@@ -26,6 +26,7 @@ export default defineComponent({
     descriptorMeta: { type: Object as PropType<Record<string, NodeTypeDescriptor>>, required: true }
   },
   setup(props) {
+    const { t } = useI18n();
     return () => {
       const isStart = props.nodeKind === "start";
       const isOutput = props.nodeKind === "output";
@@ -51,8 +52,8 @@ export default defineComponent({
             <>
               <Handle type="source" id="true" position={Position.Bottom} class="workflow-flow-node__handle-true" />
               <Handle type="source" id="false" position={Position.Bottom} class="workflow-flow-node__handle-false" />
-              <span class="workflow-flow-node__port-label workflow-flow-node__port-label--true">真</span>
-              <span class="workflow-flow-node__port-label workflow-flow-node__port-label--false">假</span>
+              <span class="workflow-flow-node__port-label workflow-flow-node__port-label--true">{t("workflow.flowNode.portTrue")}</span>
+              <span class="workflow-flow-node__port-label workflow-flow-node__port-label--false">{t("workflow.flowNode.portFalse")}</span>
             </>
           ) : (
             !isOutput && <Handle type="source" position={Position.Bottom} />

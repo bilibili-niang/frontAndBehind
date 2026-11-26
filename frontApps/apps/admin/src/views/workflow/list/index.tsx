@@ -33,6 +33,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "WorkflowList",
   setup() {
+    const { t } = useI18n();
     const router = useRouter();
     let tableRefresh: (() => void) | null = null;
 
@@ -57,7 +58,7 @@ export default defineComponent({
           tip: '删除工作流',
           successMsg: '', // 成功提示由 api 层 reqToast（工作流已删除）统一弹出，置空防双弹
           customContent: (r: { name: string }) => (
-            <>确定删除工作流「{r.name}」吗？运行历史会保留（快照可读），定义本身不可恢复。</>
+            <>{t("workflow.list.delConfirm", { name: r.name })}</>
           )
         },
         deleteWorkflow,
@@ -104,7 +105,7 @@ export default defineComponent({
       requestURL: "/api/workflow/list",
       toolbar: (
         <Button type="primary" onClick={() => goEdit({})}>
-          新建工作流
+          {t("workflow.list.newFlow")}
         </Button>
       ),
       filter: {
@@ -134,7 +135,7 @@ export default defineComponent({
                 | { runId: number; status: string; totalDurationMs: number | null; error: string | null; createdAt: string }
                 | null
                 | undefined;
-              if (!last) return <span class="workflow-list__never-run">从未运行</span>;
+              if (!last) return <span class="workflow-list__never-run">{t("workflow.list.neverRun")}</span>;
               const meta = RUN_STATUS_META[last.status] || { label: last.status, color: "default" };
               const dur = last.totalDurationMs === null || last.totalDurationMs === undefined
                 ? ""

@@ -20,6 +20,7 @@ export default defineComponent({
   },
   emits: ["close", "save"],
   setup(props, { emit }) {
+    const { t } = useI18n();
     const draft = ref<Record<string, any>>({});
     const nodeName = ref("");
 
@@ -64,12 +65,12 @@ export default defineComponent({
       return (
         <aside class="node-config-drawer">
           <header class="node-config-drawer__header">
-            <h3 class="node-config-drawer__title">配置 · {descriptor.value.name}</h3>
+            <h3 class="node-config-drawer__title">{t("workflow.node.cfgTitle", { name: descriptor.value.name })}</h3>
             <Button type="text" size="small" onClick={() => emit("close")}>✕</Button>
           </header>
           <div class="node-config-drawer__body">
             <label class="node-config-drawer__field">
-              <span class="node-config-drawer__label">节点名称</span>
+              <span class="node-config-drawer__label">{t("workflow.node.fNodeName")}</span>
               <Input
                 v-model={nodeName.value}
                 placeholder={descriptor.value.name}
@@ -80,9 +81,9 @@ export default defineComponent({
             ))}
             {(props.upstream.length > 0 || props.inLoop) && (
               <div class="node-config-drawer__vars">
-                <div class="node-config-drawer__vars-title">可引用变量</div>
+                <div class="node-config-drawer__vars-title">{t("workflow.node.varsTitle")}</div>
                 {props.inLoop && (
-                  <div class="node-config-drawer__var"><code>{"{{item}}"}</code> 循环当前项 / <code>{"{{index}}"}</code> 下标</div>
+                  <div class="node-config-drawer__var"><code>{"{{item}}"}</code> {t("workflow.node.varLoop")} / <code>{"{{index}}"}</code> {t("workflow.node.varIdx")}</div>
                 )}
                 {props.upstream.map(u => (
                   <div key={u.id} class="node-config-drawer__var">
@@ -93,8 +94,8 @@ export default defineComponent({
             )}
           </div>
           <footer class="node-config-drawer__footer">
-            <Button onClick={() => emit("close")}>取消</Button>
-            <Button type="primary" onClick={save}>保存</Button>
+            <Button onClick={() => emit("close")}>{t("common.confirm.cancel")}</Button>
+            <Button type="primary" onClick={save}>{t("workflow.node.save")}</Button>
           </footer>
         </aside>
       );

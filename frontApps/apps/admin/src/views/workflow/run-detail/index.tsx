@@ -24,6 +24,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "WorkflowRunDetail",
   setup() {
+    const { t } = useI18n();
     const route = useRoute();
     const router = useRouter();
     const runId = computed(() => Number(route.query.runId || 0));
@@ -49,17 +50,17 @@ export default defineComponent({
         ) : (
           <>
             <header class="workflow-run-detail__header">
-              <Button type="text" onClick={goBack}>← 返回</Button>
+              <Button type="text" onClick={goBack}>{t("workflow.editor.back")}</Button>
               <h2 class="workflow-run-detail__title">
-                {run.value.definitionName} · 运行 #{run.value.id}
+                {t("workflow.run.titleLine", { name: run.value.definitionName, id: run.value.id })}
               </h2>
               {(() => {
                 const meta = RUN_STATUS_META[run.value!.status] || { label: run.value!.status, color: "default" };
                 return <Tag color={meta.color}>{meta.label}</Tag>;
               })()}
-              <span class="workflow-run-detail__meta">耗时 {fmtMs(run.value.totalDurationMs)}</span>
+              <span class="workflow-run-detail__meta">{t("workflow.run.elapsed", { v: fmtMs(run.value.totalDurationMs) })}</span>
               {run.value.status === "running" && (
-                <Button size="small" danger onClick={cancelRunning}>取消运行</Button>
+                <Button size="small" danger onClick={cancelRunning}>{t("workflow.run.cancelRun")}</Button>
               )}
             </header>
             {run.value.error && (

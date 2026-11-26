@@ -383,13 +383,13 @@ export default defineComponent({
           </aside>
           <div class="workflow-editor__canvas" >
             <header class="workflow-editor__topbar">
-              <Button type="text" onClick={() => void router.push("/workflow/list")}>← 返回</Button>
+              <Button type="text" onClick={() => void router.push("/workflow/list")}>{bridgeT("workflow.editor.back")}</Button>
               <Input v-model:value={name.value} placeholder="工作流名称" size="large" class="workflow-editor__name" />
               <Input v-model:value={description.value} placeholder="描述（可选）" size="large" class="workflow-editor__desc" />
               <div class="workflow-editor__actions">
-                <Button size="large" class="workflow-editor__action" onClick={() => { showRunPanel.value = !showRunPanel.value; }}>运行…</Button>
-                <Button type="primary" size="large" loading={saving.value} class="workflow-editor__action" onClick={handleSave}>保存</Button>
-                <Button danger type="text" onClick={deleteSelected} disabled={!selectedNodeId.value}>删除节点</Button>
+                <Button size="large" class="workflow-editor__action" onClick={() => { showRunPanel.value = !showRunPanel.value; }}>{bridgeT("workflow.editor.run")}</Button>
+                <Button type="primary" size="large" loading={saving.value} class="workflow-editor__action" onClick={handleSave}>{bridgeT("workflow.editor.save")}</Button>
+                <Button danger type="text" onClick={deleteSelected} disabled={!selectedNodeId.value}>{bridgeT("workflow.editor.delNode")}</Button>
               </div>
             </header>
             <VueFlow
@@ -437,8 +437,8 @@ export default defineComponent({
             {consoleOpen.value && liveRun.value && (
               <div class="workflow-editor__console">
                 <header class="workflow-editor__console-head">
-                  <span>运行 #{liveRun.value.id} · {liveRun.value.status}</span>
-                  <Button type="text" size="small" onClick={closeConsole}>收起</Button>
+                  <span>{bridgeT("workflow.editor.runId", { id: liveRun.value.id, status: liveRun.value.status })}</span>
+                  <Button type="text" size="small" onClick={closeConsole}>{bridgeT("workflow.editor.collapse")}</Button>
                 </header>
                 <RunStepTimeline steps={liveRun.value.steps} liveDelta={liveDelta.value} />
               </div>
