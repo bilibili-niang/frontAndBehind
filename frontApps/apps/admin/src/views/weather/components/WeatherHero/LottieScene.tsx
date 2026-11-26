@@ -1,5 +1,6 @@
 // @ts-nocheck - 临时方案：lottie-web + dynamic import 类型推断异常（16 处 TS2322/TS2349 报错），统一在重构时再放开
 import { defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from "vue-i18n";
 import lottie, { type AnimationItem } from 'lottie-web'
 import type { WeatherSceneType, WeatherIntensity } from '@/utils/weatherApi'
 
@@ -71,6 +72,7 @@ export default defineComponent({
     }
   },
   setup(props) {
+    const { t } = useI18n();
     const containerRef = ref<HTMLDivElement | null>(null)
     const current = ref<AnimationItem | null>(null)
     const loading = ref(false)
@@ -198,10 +200,10 @@ export default defineComponent({
           aria-hidden="true"
         />
         {loading.value ? (
-          <div class="weather-hero__visual-lottie-loading">载入中...</div>
+          <div class="weather-hero__visual-lottie-loading">{t("weather.lottieLoading")}</div>
         ) : null}
         {loadError.value ? (
-          <div class="weather-hero__visual-lottie-fallback">无动画</div>
+          <div class="weather-hero__visual-lottie-fallback">{t("weather.lottieNone")}</div>
         ) : null}
       </div>
     )

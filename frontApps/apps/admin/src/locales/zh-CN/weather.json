@@ -1,0 +1,17 @@
+{
+  "weather": {
+    "hourlyTitle": "分时预览", "hourlyHint": "温度、降水与风速趋势", "precip": "降水 {p}%", "wind": "风速 {v} km/h",
+    "dayInTrend": "7 日趋势中的一天", "feelRhythm": "体感节奏", "viewDetail": "查看详情",
+    "lottieLoading": "载入中...", "lottieNone": "无动画",
+    "pillCoverage": "全球覆盖", "pillForecast": "7 天预报",
+    "backList": "返回天气列表", "reload": "重新加载",
+    "loadingDay": "正在整理这一天的天气节奏...",
+    "tempLow": "最低 {t}°",
+    "curveTitle": "24 小时温度曲线", "curveHint": "从清晨到夜晚的变化",
+    "legendCold": "寒冷", "legendCool": "偏凉", "legendMild": "舒适", "legendWarm": "偏热", "legendHot": "炎热",
+    "metricsTitle": "重点指标", "metricsHint": "帮助快速判断出行节奏",
+    "mHigh": "最高温", "mLow": "最低温", "mPeakPrecip": "峰值降水概率", "mPeakWind": "峰值风速",
+    "hourlyDetailTitle": "分时气象详情", "hourlyDetailHint": "温度、天气状态、降水概率、风速",
+    "trendTitle": "未来 7 天趋势", "trendHint": "点击单日卡片展开分时预览，或进入详情页查看 24 小时变化。"
+  }
+}
