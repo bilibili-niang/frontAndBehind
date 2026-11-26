@@ -190,8 +190,8 @@ export default defineComponent({
     // rowSelection 传普通对象，selectedRowKeys 引用外部 ref（antd-vue 内部兼容 Ref 读取）
     const renderToolbar = () => (
       <div class="admin-share-batch-bar">
-        <Button onClick={jobs.handleExcelImport}>Excel 导入</Button>
-        <Button onClick={jobs.handleBatchLinkCheck}>批量检测链接</Button>
+        <Button onClick={jobs.handleExcelImport}>{t('shareAdmin.toolbar.excelImport')}</Button>
+        <Button onClick={jobs.handleBatchLinkCheck}>{t('shareAdmin.toolbar.batchCheck')}</Button>
         {selectedRowKeys.value.length > 0 && (
           <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
             <Button
@@ -199,7 +199,7 @@ export default defineComponent({
               disabled={jobs.linkCheckJob.active.value}
               onClick={handleCheckSelected}
             >
-              检测链接
+              {t('shareAdmin.toolbar.checkLinks')}
             </Button>
             <Button
               disabled={jobs.tmdbEnrichJob.active.value}
@@ -210,7 +210,7 @@ export default defineComponent({
                 )
               }
             >
-              下架
+              {t('shareAdmin.status.off')}
             </Button>
             <Button
               type="primary"
@@ -219,7 +219,7 @@ export default defineComponent({
                 batchActions.handleBatchSetStatus(selectedRowKeys.value, SHARE_STATUS.ONLINE)
               }
             >
-              上架
+              {t('shareAdmin.status.on')}
             </Button>
             <Button
               type="primary"
@@ -227,29 +227,29 @@ export default defineComponent({
               disabled={jobs.tmdbEnrichJob.active.value}
               onClick={handleEnrichSelected}
             >
-              匹配 TMDB
+              {t('shareAdmin.toolbar.enrichTmdb')}
             </Button>
             <Button
               disabled={jobs.fileTreeJob.active.value}
               onClick={handleTreeSelected}
             >
-              更新文件树
+              {t('shareAdmin.toolbar.refreshTree')}
             </Button>
             <Button onClick={() => batchActions.handleBatchRestore(selectedRowKeys.value)}>
-              恢复
+              {t('shareAdmin.action.restore')}
             </Button>
             <Button
               danger
               onClick={() => batchActions.handleBatchDelete(selectedRowKeys.value)}
             >
-              批量删除
+              {t('shareAdmin.confirm.batchDeleteTitle')}
             </Button>
             <Button
               danger
               type="primary"
               onClick={() => batchActions.handleBatchHardDelete(selectedRowKeys.value)}
             >
-              硬删除
+              {t('shareAdmin.action.hardDelete')}
             </Button>
           </BatchSelection>
         )}
