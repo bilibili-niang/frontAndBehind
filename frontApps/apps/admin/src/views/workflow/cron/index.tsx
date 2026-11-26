@@ -6,6 +6,7 @@
  * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.3.1
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Tag, message } from '@pkg/ui'
 import type { TableProps } from '@pkg/ui'
 import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
@@ -49,6 +50,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'CronJobList',
   setup() {
+    const { t } = useI18n();
     const jobTypes = ref<JobType[]>([])
     const showForm = ref(false)
     const showDetail = ref(false)
@@ -95,7 +97,7 @@ export default defineComponent({
           tip: '删除任务',
           successMsg: '',
           customContent: (r: { name: string }) => (
-            <>确定要删除任务「{r.name}」吗？删除后将停止调度。</>
+            <>{t("workflow.cronList.delConfirm", { name: r.name })}</>
           )
         },
         deleteCronJob,
@@ -125,7 +127,7 @@ export default defineComponent({
             showForm.value = true
           }}
         >
-          + 新建任务
+          {t("workflow.cronList.newJob")}
         </Button>
       ),
       filter: () => ({

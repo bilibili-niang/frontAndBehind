@@ -28,6 +28,7 @@ const BATCH_LIMIT = 500;
 export default defineComponent({
   name: "WorkflowRuns",
   setup() {
+    const { t } = useI18n();
     const router = useRouter();
     const route = useRoute();
     const presetDefinitionId = route.query.definitionId
@@ -50,8 +51,8 @@ export default defineComponent({
         width: 480,
         content: () => (
           <p class="workflow-runs__delete-tip">
-            将真删除选中的 <b>{ids.length}</b> 条运行记录及其全部步骤日志（不可恢复）。
-            运行中的记录会自动跳过，可先取消运行再删。
+            {t("workflow.runs.delTip1", { n: ids.length })}
+            {t("workflow.runs.delTip2")}
           </p>
         ),
         confirmText: "真删除",
@@ -77,7 +78,7 @@ export default defineComponent({
         {selectedRowKeys.value.length > 0 && (
           <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
             <Button danger onClick={openBatchDeleteModal}>
-              批量删除
+              {t("workflow.runs.batchDel")}
             </Button>
           </BatchSelection>
         )}
@@ -173,7 +174,7 @@ export default defineComponent({
                   })
                 }
               >
-                查看详情
+                {t("workflow.runs.viewDetail")}
               </a>
             ),
           },

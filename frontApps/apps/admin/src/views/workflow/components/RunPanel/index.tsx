@@ -15,6 +15,7 @@ export default defineComponent({
   },
   emits: ["close", "started"],
   setup(props, { emit }) {
+    const { t } = useI18n();
     const values = ref<Record<string, string>>({});
     const running = ref(false);
 
@@ -41,7 +42,7 @@ export default defineComponent({
     return () => (
       <div class="workflow-run-panel">
         {props.inputDefs.length === 0 ? (
-          <p class="workflow-run-panel__hint">该工作流无入参，直接运行。</p>
+          <p class="workflow-run-panel__hint">{t("workflow.run.noInput")}</p>
         ) : (
           props.inputDefs.map(name => (
             <label key={name} class="workflow-run-panel__field">
@@ -56,9 +57,9 @@ export default defineComponent({
           ))
         )}
         <div class="workflow-run-panel__footer">
-          <Button onClick={() => emit("close")}>取消</Button>
+          <Button onClick={() => emit("close")}>{t("common.confirm.cancel")}</Button>
           <Button type="primary" loading={running.value} disabled={props.inputDefs.length > 0 && !canSubmit.value} onClick={submit}>
-            运行
+            {t("workflow.run.runBtn")}
           </Button>
         </div>
       </div>

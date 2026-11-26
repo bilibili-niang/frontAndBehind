@@ -40,6 +40,7 @@ export default defineComponent({
     liveDelta: { type: Object as PropType<{ nodeId: string; text: string } | null>, default: null }
   },
   setup(props) {
+    const { t } = useI18n();
     const expandedKey = ref<string | null>(null);
     const toggle = (key: string) => {
       expandedKey.value = expandedKey.value === key ? null : key;
@@ -83,7 +84,7 @@ export default defineComponent({
         )}
         {props.liveDelta && props.liveDelta.text && (
           <div class="run-step-timeline__stream">
-            <div class="run-step-timeline__stream-title">LLM 输出中（{props.liveDelta.nodeId}）</div>
+            <div class="run-step-timeline__stream-title">{t("workflow.run.llmStream", { id: props.liveDelta.nodeId })}</div>
             <pre class="run-step-timeline__stream-body">{props.liveDelta.text}</pre>
           </div>
         )}

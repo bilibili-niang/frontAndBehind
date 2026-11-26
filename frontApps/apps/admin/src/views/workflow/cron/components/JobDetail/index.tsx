@@ -5,6 +5,7 @@
  * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.3
  */
 import { defineComponent, onMounted, ref, type PropType } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Spin, Tag } from '@pkg/ui'
 import type { TableProps } from '@pkg/ui'
 import { useModal, useSearchTable, formatDate } from '@pkg/core'
@@ -36,6 +37,7 @@ export default defineComponent({
     onClose: { type: Function as PropType<() => void>, required: true }
   },
   setup(props) {
+    const { t } = useI18n();
     const job = ref<CronJob | null>(null)
     const stats = ref<JobStats | null>(null)
     const loading = ref(false)
@@ -135,7 +137,7 @@ export default defineComponent({
         width: 860,
         content: Table,
         actions: () => (
-          <Button onClick={() => logModal?.close?.()}>关闭</Button>
+          <Button onClick={() => logModal?.close?.()}>{t("common.close")}</Button>
         )
       })
     }
@@ -165,7 +167,7 @@ export default defineComponent({
           {job.value ? (
             <div class="cron-job-detail">
               <section class="cron-job-detail__section">
-                <h4 class="cron-job-detail__section-title">基本信息</h4>
+                <h4 class="cron-job-detail__section-title">{t("workflow.detail.secBase")}</h4>
                 {renderDetailItem('任务名称', job.value.name)}
                 {renderDetailItem('任务类型', job.value.type)}
                 {renderDetailItem('描述', job.value.description || '-')}
@@ -196,7 +198,7 @@ export default defineComponent({
               </section>
 
               <section class="cron-job-detail__section">
-                <h4 class="cron-job-detail__section-title">执行统计</h4>
+                <h4 class="cron-job-detail__section-title">{t("workflow.detail.secStats")}</h4>
                 {stats.value ? (
                   <div class="cron-job-detail__stats">
                     {renderStatItem('执行次数', stats.value.totalRuns)}
@@ -205,12 +207,12 @@ export default defineComponent({
                     {renderStatItem('累计链接', stats.value.totalLinks)}
                   </div>
                 ) : (
-                  <span>暂无统计</span>
+                  <span>{t("workflow.detail.noStats")}</span>
                 )}
               </section>
 
               <section class="cron-job-detail__section">
-                <h4 class="cron-job-detail__section-title">任务配置</h4>
+                <h4 class="cron-job-detail__section-title">{t("workflow.detail.secCfg")}</h4>
                 <pre class="cron-job-detail__config">{JSON.stringify(job.value.config, null, 2)}</pre>
               </section>
             </div>
@@ -222,9 +224,9 @@ export default defineComponent({
       actions: () => (
         <div class="cron-job-detail__actions">
           <Button type="primary" onClick={openLogs}>
-            查看执行日志
+            {t("workflow.detail.openLogs")}
           </Button>
-          <Button onClick={() => modal?.close?.()}>关闭</Button>
+          <Button onClick={() => modal?.close?.()}>{t("common.close")}</Button>
         </div>
       )
     })

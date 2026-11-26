@@ -174,7 +174,7 @@ export default defineComponent({
       key: "workflow-email-template-list",
       className: "workflow-templates",
       requestURL: "/api/workflow/template/list",
-      toolbar: <Button type="primary" onClick={() => onCreate()}>新建模板</Button>,
+      toolbar: <Button type="primary" onClick={() => onCreate()}>{bridgeT("workflow.templates.newTpl")}</Button>,
       table: () => ({
         columns: [
           { dataIndex: "name", title: "名称", minWidth: 180 },

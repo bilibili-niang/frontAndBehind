@@ -19,6 +19,7 @@ export default defineComponent({
   },
   emits: ["close"],
   setup(props, { emit }) {
+    const { t } = useI18n();
     const runIdRef = computed(() => props.runId || 0);
     const { run, loading, loadError, liveDelta, cancelRunning } = useWorkflowRun(runIdRef);
     // 遮罩层叠序对齐全局 Modal 体系（useModal 同源），替代手写 z-index 魔法数
@@ -41,10 +42,10 @@ export default defineComponent({
                 const meta = RUN_STATUS_META[run.value.status] || { label: run.value.status, color: "default" };
                 return <Tag color={meta.color}>{meta.label}</Tag>;
               })()}
-              {run.value && <span class="workflow-run-modal__meta">耗时 {fmtMs(run.value.totalDurationMs)}</span>}
+              {run.value && <span class="workflow-run-modal__meta">{t("workflow.run.elapsed", { v: fmtMs(run.value.totalDurationMs) })}</span>}
               <div class="workflow-run-modal__spacer" />
               {run.value?.status === "running" && (
-                <Button size="small" danger onClick={() => void cancelRunning()}>取消运行</Button>
+                <Button size="small" danger onClick={() => void cancelRunning()}>{t("workflow.run.cancelRun")}</Button>
               )}
               <Button type="text" size="small" onClick={() => emit("close")}>✕</Button>
             </header>

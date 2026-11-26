@@ -17,6 +17,7 @@ export default defineComponent({
   },
   emits: ["close", "openRun"],
   setup(props, { emit }) {
+    const { t } = useI18n();
     const rows = ref<WorkflowRunRow[]>([]);
     const loading = ref(false);
     const activeRunId = ref<number | null>(null);
@@ -48,7 +49,7 @@ export default defineComponent({
         >
           <div class="workflow-runs-modal" onClick={(e: Event) => e.stopPropagation()}>
             <header class="workflow-runs-modal__head">
-              <h3 class="workflow-runs-modal__title">运行历史 · {props.definitionName}</h3>
+              <h3 class="workflow-runs-modal__title">{t("workflow.run.historyTitle", { name: props.definitionName })}</h3>
               <button type="button" class="workflow-runs-modal__close" onClick={() => emit("close")}>✕</button>
             </header>
             <div class="workflow-runs-modal__body">

@@ -6,6 +6,7 @@
  * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.3
  */
 import { defineComponent, reactive, ref, type PropType } from 'vue'
+import { useI18n } from "vue-i18n";
 import dayjs from 'dayjs'
 import { Button, DatePicker, Input, InputNumber, Radio, Select, Switch, Tag, message } from '@pkg/ui'
 import { useModal, formatDate } from '@pkg/core'
@@ -43,6 +44,7 @@ export default defineComponent({
     onClose: { type: Function as PropType<(changed?: boolean) => void>, required: true }
   },
   setup(props) {
+    const { t } = useI18n();
     const editing = !!props.job
     const state = reactive({
       name: props.job?.name || '',
@@ -240,7 +242,7 @@ export default defineComponent({
         return (
           <div class="cron-job-form__field">
             <label class="cron-job-form__label">
-              目标工作流<span class="cron-job-form__required">*</span>
+              {t("workflow.form.fWorkflow")}<span class="cron-job-form__required">*</span>
             </label>
             <Select
               class="cron-job-form__control"
@@ -257,7 +259,7 @@ export default defineComponent({
               onChange={(v: number) => handleWorkflowSelect(v)}
             />
             <div class="cron-job-form__feedback">
-              到点以 cron 来源触发；同一工作流上一轮未结束会自动跳过本次（防重复执行）
+              {t("workflow.form.wfHint")}
             </div>
           </div>
         )
@@ -341,7 +343,7 @@ export default defineComponent({
         <div class="cron-job-form">
           <div class="cron-job-form__field">
             <label class="cron-job-form__label">
-              任务名称<span class="cron-job-form__required">*</span>
+              {t("workflow.form.fJobName")}<span class="cron-job-form__required">*</span>
             </label>
             <Input
               class="cron-job-form__control"
@@ -353,13 +355,13 @@ export default defineComponent({
 
           {!editing && (
             <div class="cron-job-form__field">
-              <label class="cron-job-form__label">任务来源</label>
+              <label class="cron-job-form__label">{t("workflow.form.srcLabel")}</label>
               <Radio.Group
                 value={sourceMode.value}
                 onChange={(e: any) => applySourceMode(e.target.value as 'manual' | 'workflow')}
               >
-                <Radio.Button value="manual">手动添加</Radio.Button>
-                <Radio.Button value="workflow">从工作流添加</Radio.Button>
+                <Radio.Button value="manual">{t("workflow.form.srcManual")}</Radio.Button>
+                <Radio.Button value="workflow">{t("workflow.form.srcWorkflow")}</Radio.Button>
               </Radio.Group>
             </div>
           )}
@@ -367,7 +369,7 @@ export default defineComponent({
           {!editing && sourceMode.value === 'manual' && (
             <div class="cron-job-form__field">
               <label class="cron-job-form__label">
-                任务类型<span class="cron-job-form__required">*</span>
+                {t("workflow.form.fJobType")}<span class="cron-job-form__required">*</span>
               </label>
               <Select
                 class="cron-job-form__control"
@@ -379,7 +381,7 @@ export default defineComponent({
           )}
 
           <div class="cron-job-form__field">
-            <label class="cron-job-form__label">任务描述</label>
+            <label class="cron-job-form__label">{t("workflow.form.fJobDesc")}</label>
             <Input
               class="cron-job-form__control"
               modelValue={state.description}
@@ -390,7 +392,7 @@ export default defineComponent({
 
           <div class="cron-job-form__row">
             <div class="cron-job-form__field">
-              <label class="cron-job-form__label">调度类型</label>
+              <label class="cron-job-form__label">{t("workflow.form.schedType")}</label>
               <Select
                 class="cron-job-form__control"
                 v-model={state.scheduleType}
@@ -402,7 +404,7 @@ export default defineComponent({
             {state.scheduleType === 'interval' ? (
               <div class="cron-job-form__row cron-job-form__row--interval">
                 <div class="cron-job-form__field">
-                  <label class="cron-job-form__label">间隔值</label>
+                  <label class="cron-job-form__label">{t("workflow.form.fInterval")}</label>
                   <InputNumber
                     class="cron-job-form__control"
                     v-model={state.intervalValue}
@@ -410,7 +412,7 @@ export default defineComponent({
                   />
                 </div>
                 <div class="cron-job-form__field">
-                  <label class="cron-job-form__label">单位</label>
+                  <label class="cron-job-form__label">{t("workflow.form.fUnit")}</label>
                   <Select
                     class="cron-job-form__control"
                     v-model={state.intervalUnit}
@@ -421,7 +423,7 @@ export default defineComponent({
             ) : state.scheduleType === 'cron' ? (
               <div class="cron-job-form__field">
                 <label class="cron-job-form__label">
-                  Cron 表达式（分 时 日 月 周）
+                  {t("workflow.form.cronExpr")}
                   <span class="cron-job-form__required">*</span>
                 </label>
                 <Input
@@ -446,13 +448,13 @@ export default defineComponent({
                 ) : nextRunText.value ? (
                   <div class="cron-job-form__feedback">{nextRunText.value}</div>
                 ) : (
-                  <div class="cron-job-form__feedback">5 个字段，不支持秒级调度；支持 * 、a-b 范围、a,b,c 列表、*/n 步进</div>
+                  <div class="cron-job-form__feedback">{t("workflow.form.cronHint")}</div>
                 )}
               </div>
             ) : (
               <div class="cron-job-form__field">
                 <label class="cron-job-form__label">
-                  执行时间
+                  {t("workflow.form.execTime")}
                   <span class="cron-job-form__required">*</span>
                 </label>
                 <DatePicker
@@ -464,14 +466,14 @@ export default defineComponent({
                   disabledDate={(d: any) => !!d && d.isBefore(dayjs().startOf('day'))}
                   onChange={(d: any) => { onceTime.value = d }}
                 />
-                <div class="cron-job-form__feedback">到所选时间执行一次，执行后自动停止调度</div>
+                <div class="cron-job-form__feedback">{t("workflow.form.onceHint")}</div>
               </div>
             )}
           </div>
 
           <div class="cron-job-form__row">
             <div class="cron-job-form__field">
-              <label class="cron-job-form__label">随机延迟下限（分钟）</label>
+              <label class="cron-job-form__label">{t("workflow.form.delayMin")}</label>
               <InputNumber
                 class="cron-job-form__control"
                 v-model={state.randomDelayMin}
@@ -479,7 +481,7 @@ export default defineComponent({
               />
             </div>
             <div class="cron-job-form__field">
-              <label class="cron-job-form__label">随机延迟上限（分钟）</label>
+              <label class="cron-job-form__label">{t("workflow.form.delayMax")}</label>
               <InputNumber
                 class="cron-job-form__control"
                 v-model={state.randomDelayMax}
@@ -489,13 +491,13 @@ export default defineComponent({
           </div>
 
           <div class="cron-job-form__divider">
-            <span>任务配置（{sourceMode.value === 'workflow' ? '工作流触发' : currentJobType()?.name || state.type}）</span>
+            <span>{t("workflow.form.taskCfg", { mode: sourceMode.value === 'workflow' ? t("workflow.form.modeWorkflow") : currentJobType()?.name || state.type })}</span>
           </div>
 
           {renderConfigFields()}
 
           <div class="cron-job-form__field cron-job-form__field--switch">
-            <label class="cron-job-form__label">创建后立即启用</label>
+            <label class="cron-job-form__label">{t("workflow.form.enableNow")}</label>
             <Switch
               checked={state.enabled}
               onUpdate:checked={(v: any) => { state.enabled = v }}
@@ -505,9 +507,9 @@ export default defineComponent({
       ),
       actions: () => (
         <div class="cron-job-form__actions">
-          <Button onClick={() => modal?.close?.()}>取消</Button>
+          <Button onClick={() => modal?.close?.()}>{t("common.confirm.cancel")}</Button>
           <Button type="primary" loading={state.submitting} onClick={handleSubmit}>
-            保存
+            {t("workflow.form.save")}
           </Button>
         </div>
       )
