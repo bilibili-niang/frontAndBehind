@@ -12,6 +12,7 @@ import { RUN_STATUS } from '@/config/workflowEnums'
 import { workflowRunEngine } from './RunEngine'
 import { validateGraph } from './graph'
 import { randomUUID } from 'node:crypto'
+import seq from '@/config/db'
 import type { WorkflowEdgeConfig, WorkflowNodeConfig } from '@/schema/workflow/WorkflowDefinition'
 
 export interface DefinitionPayload {
@@ -153,6 +154,31 @@ export class WorkflowService {
 
   async cancel(runId: number): Promise<{ cancelled: boolean }> {
     return { cancelled: await workflowRunEngine.cancel(runId) }
+  }
+
+  /**
+   * 批量真删除运行记录（2026-11-26 运行历史批量清理需求）：硬删（workflow_run 无 paranoid）。
+   * 事务内先删步骤日志（workflow_run_step 按 runId）再删运行行，防孤儿步骤；
+   * 跳过 status=running——运行中的 run 被删会让引擎状态悬挂、WS 进度写入打空，
+   * skippedRunning 返回给前端提示（先取消再删）。传入不存在的 id 幂等忽略。
+   */
+  async deleteRuns(ids: number[]): Promise<{ deleted: number; stepsDeleted: number; skippedRunning: number }> {
+    const unique = [...new Set(ids.map(Number).filter(n => Number.isFinite(n)))]
+    if (!unique.length) return { deleted: 0, stepsDeleted: 0, skippedRunning: 0 }
+    return seq.transaction(async (transaction) => {
+      const rows = await WorkflowRun.findAll({
+        where: { id: unique },
+        attributes: ['id', 'status'],
+        transaction,
+        raw: true
+      }) as Array<{ id: number; status: string }>
+      const deletable = rows.filter(r => r.status !== RUN_STATUS.RUNNING).map(r => Number(r.id))
+      const skippedRunning = rows.length - deletable.length
+      if (!deletable.length) return { deleted: 0, stepsDeleted: 0, skippedRunning }
+      const stepsDeleted = await WorkflowRunStep.destroy({ where: { runId: deletable }, transaction })
+      const deleted = await WorkflowRun.destroy({ where: { id: deletable }, transaction })
+      return { deleted, stepsDeleted, skippedRunning }
+    })
   }
 
   async runList(params: { current: number; size: number; definitionId?: number; status?: string }): Promise<{

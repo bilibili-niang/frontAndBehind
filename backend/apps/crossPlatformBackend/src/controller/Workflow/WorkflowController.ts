@@ -11,7 +11,7 @@ import { getErrorMessage } from '@/types/controller'
 import { workflowService } from '@/service/Workflow/WorkflowService'
 import { getNodeTypes } from '@/service/Workflow/nodeRegistry'
 import {
-  CancelRes, DefinitionListRes, DefinitionPayloadReq, DefinitionRes, IdBodyReq,
+  BatchDeleteRunsReq, BatchDeleteRunsRes, CancelRes, DefinitionListRes, DefinitionPayloadReq, DefinitionRes, IdBodyReq,
   NodeTypesRes, RunCreatedRes, RunDetailRes, RunReq
 } from './type'
 import { normalizePositiveInt as normalizePage } from '@behind/common'
@@ -192,6 +192,27 @@ export class WorkflowController {
       })
     } catch (e: any) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '触发失败', data: null })
+    }
+  }
+
+  @routeConfig({ method: 'post', path: '/workflow/run/batch-delete', summary: '批量真删除运行记录（含步骤日志；运行中的跳过）', tags: ['工作流编排'] })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(BatchDeleteRunsReq)
+  @responses(BatchDeleteRunsRes)
+  async batchDeleteRuns(ctx: Context) {
+    try {
+      const { ids } = ctx.parsed?.body as any
+      const data = await workflowService.deleteRuns(ids)
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: data.skippedRunning > 0
+          ? `已删除 ${data.deleted} 条（${data.skippedRunning} 条运行中已跳过，可先取消再删）`
+          : `已删除 ${data.deleted} 条运行记录`,
+        data
+      })
+    } catch (e: any) {
+      ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.INTERNAL_ERROR, msg: e?.message || '批量删除失败', data: null })
     }
   }
 

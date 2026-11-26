@@ -188,6 +188,15 @@ export const cancelWorkflowRun = (id: number): Promise<ResponseChain<{ cancelled
     errorMsg: "取消运行失败",
   })
 
+/** 批量真删除运行记录（含步骤日志；运行中的由后端跳过）。数量提示由调用方按返回值弹（report 页同模式） */
+export const batchDeleteWorkflowRuns = (
+  ids: number[]
+): Promise<ResponseChain<{ deleted: number; stepsDeleted: number; skippedRunning: number }> | null> =>
+  reqResolve(request.post("/api/workflow/run/batch-delete", { ids })).reqToast({
+    showSuccess: false,
+    errorMsg: "删除运行记录失败",
+  })
+
 // ============ 邮件模板（S8） ============
 
 export const listEmailTemplates = (params: {
