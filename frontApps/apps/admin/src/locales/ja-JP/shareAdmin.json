@@ -4,7 +4,7 @@
       "title": "タイトル", "platform": "プラットフォーム", "extractCode": "コード", "type": "種類", "source": "ソース",
       "viewCount": "閲覧", "status": "ステータス", "linkStatus": "リンク状態", "tree": "ファイルツリー",
       "aiReview": "AI判定", "metaMatch": "スクレイプ", "createdAt": "公開日時", "actions": "操作",
-      "poster": "ポスター", "season": "季", "externalSource": "外部ソース", "matchStatus": "照合状態", "versionCount": "バージョン数", "updatedAt": "更新日時", "builtin": "組み込み", "tagName": "タグ名", "refCount": "参照件数"
+      "poster": "ポスター", "season": "季", "externalSource": "外部ソース", "matchStatus": "照合状態", "versionCount": "バージョン数", "updatedAt": "更新日時", "builtin": "組み込み", "tagName": "タグ名", "refCount": "参照件数", "keyword": "キーワード", "handleStatus": "処理状態", "reportTime": "通報日時", "reportDesc": "通報内容", "contact": "連絡先", "handleNote": "処理メモ", "reprocess": "再処理"
     },
     "action": { "detail": "詳細", "restore": "復元", "hardDelete": "完全削除", "copy": "コピー" },
     "code": {
@@ -19,6 +19,38 @@
       "enrichTmdb": "TMDB照合", "refreshTree": "ツリー更新"
     },
     "batch": { "selected": "{n} 件選択中", "cancelSelect": "選択解除" },
+    "review": {
+      "segInvalid": "失効リソース", "segInvalidDesc": "決定的に失効（再確認でも失効なら削除可）",
+      "segInvalidNoTree": "失効かつツリーなし", "segInvalidNoTreeDesc": "最も安全な完全削除対象",
+      "segNoTree": "ツリーなし（参考）", "segNoTreeDesc": "有効リンクでコード不足を含む。参考表示のみで削除対象外",
+      "segRecycled": "ゴミ箱失効", "segRecycledDesc": "ソフト削除済みの失効リソース、再確認なしで完全削除可",
+      "recheckBtn": "選択を再確認", "hardDeleteBtn": "一括完全削除",
+      "recheckEmpty": "再確認対象がありません", "recheckRunning": "リンク再確認中",
+      "pickRecheck": "再確認するリソースを選択してください", "recheckVerb": "再確認",
+      "pickDelete": "削除するリソースを選択してください", "deleteVerb": "削除",
+      "hardTitle": "一括完全削除の確認", "hardOk": "完全削除",
+      "hardContent": "選択した {n} 件のリソースを完全削除しますか？",
+      "hardCondSoft": "これらはソフト削除済みかつ再確認で失効判定です。",
+      "hardCondLive": "有効なものは先にソフト削除してから完全削除し、「失効判定」のものだけが削除されます。",
+      "hardWarn": "削除後は復元できません。確認してください。",
+      "hardDone": "完全削除完了：{deleted} 件削除、{skipped} 件スキップ",
+      "colVerdict": "判定根拠", "colOpStatus": "運用状態", "colCheckedAt": "確認日時", "colSoftDeletedAt": "削除日時"
+    },
+    "report": {
+      "pickHandle": "処理する通報を選択してください",
+      "done": "処理済み", "ignore": "無視", "reprocess": "再処理",
+      "batchTitle": "一括{action}",
+      "batchContent": "選択した {n} 件の通報を{action}します。既に同状態の記録は自動スキップ。",
+      "batchDone": "一括{action}完了：{handled} 件処理、{skipped} 件スキップ",
+      "confirmAction": "{action}を確認",
+      "phBatchDone": "備考（任意、一括共通）：検証済み・該当リソースを非公開",
+      "phBatchIgnore": "備考（任意、一括共通）：証拠不足のため対応せず",
+      "phDone": "備考（任意）：検証済み・該当リソースを非公開",
+      "phIgnore": "却下理由（任意）：証拠不足",
+      "markDone": "処理済みにマーク", "markIgnore": "通報を無視",
+      "confirmDone": "処理済みを確認", "confirmIgnore": "無視を確認",
+      "batchDoneBtn": "一括処理済み", "batchIgnoreBtn": "一括無視"
+    },
     "item": {
       "deleteTip": "アイテム削除",
       "deleteContent": "アイテム「{name}」を削除しますか？全 {count} 件のリソース関連も同時に削除され、C サイトから即座に非表示になり復元できません。",

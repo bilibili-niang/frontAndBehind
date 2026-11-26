@@ -4,7 +4,7 @@
       "title": "Title", "platform": "Platform", "extractCode": "Code", "type": "Type", "source": "Source",
       "viewCount": "Views", "status": "Status", "linkStatus": "Link", "tree": "File tree",
       "aiReview": "AI review", "metaMatch": "Scrape", "createdAt": "Published", "actions": "Actions",
-      "poster": "Poster", "season": "Season", "externalSource": "External source", "matchStatus": "Match status", "versionCount": "Versions", "updatedAt": "Updated at", "builtin": "Built-in", "tagName": "Tag name", "refCount": "References"
+      "poster": "Poster", "season": "Season", "externalSource": "External source", "matchStatus": "Match status", "versionCount": "Versions", "updatedAt": "Updated at", "builtin": "Built-in", "tagName": "Tag name", "refCount": "References", "keyword": "Keyword", "handleStatus": "Handle status", "reportTime": "Reported at", "reportDesc": "Report", "contact": "Contact", "handleNote": "Handle note", "reprocess": "Re-handle"
     },
     "action": { "detail": "Detail", "restore": "Restore", "hardDelete": "Purge", "copy": "Copy" },
     "code": {
@@ -19,6 +19,38 @@
       "enrichTmdb": "TMDB match", "refreshTree": "Refresh trees"
     },
     "batch": { "selected": "{n} selected", "cancelSelect": "Clear selection" },
+    "review": {
+      "segInvalid": "Dead links", "segInvalidDesc": "Deterministically dead (still dead after recheck → deletable)",
+      "segInvalidNoTree": "Dead, no tree", "segInvalidNoTreeDesc": "Safest hard-delete target",
+      "segNoTree": "No tree (ref)", "segNoTreeDesc": "Includes alive links missing codes — reference only, not a delete candidate",
+      "segRecycled": "Recycled dead", "segRecycledDesc": "Soft-deleted dead shares — hard delete without recheck",
+      "recheckBtn": "Recheck selected", "hardDeleteBtn": "Batch purge",
+      "recheckEmpty": "Nothing to recheck", "recheckRunning": "Rechecking links",
+      "pickRecheck": "Select shares to recheck first", "recheckVerb": "recheck",
+      "pickDelete": "Select shares to delete first", "deleteVerb": "delete",
+      "hardTitle": "Batch purge", "hardOk": "Purge",
+      "hardContent": "Permanently purge {n} selected shares?",
+      "hardCondSoft": "These shares are soft-deleted and confirmed dead by recheck.",
+      "hardCondLive": "Alive shares are soft-deleted first, then purged — only those still confirmed dead are removed.",
+      "hardWarn": "This cannot be undone. Please confirm.",
+      "hardDone": "Purge done: {deleted} purged, {skipped} skipped",
+      "colVerdict": "Verdict", "colOpStatus": "Status", "colCheckedAt": "Checked at", "colSoftDeletedAt": "Deleted at"
+    },
+    "report": {
+      "pickHandle": "Select reports to handle first",
+      "done": "Handled", "ignore": "Ignored", "reprocess": "Re-handle",
+      "batchTitle": "Batch {action}",
+      "batchContent": "{action} {n} selected reports; records already in that state are skipped.",
+      "batchDone": "Batch {action} done: {handled} handled, {skipped} skipped",
+      "confirmAction": "Confirm {action}",
+      "phBatchDone": "Note (optional, applied to all): verified, take the share offline",
+      "phBatchIgnore": "Note (optional, applied to all): insufficient evidence",
+      "phDone": "Note (optional): verified, take the share offline",
+      "phIgnore": "Rejection reason (optional): insufficient evidence",
+      "markDone": "Mark handled", "markIgnore": "Ignore report",
+      "confirmDone": "Confirm handled", "confirmIgnore": "Confirm ignore",
+      "batchDoneBtn": "Batch handle", "batchIgnoreBtn": "Batch ignore"
+    },
     "item": {
       "deleteTip": "Delete item",
       "deleteContent": "Delete item \"{name}\"? All {count} resource edges will be removed too — it becomes invisible on the C-side immediately and cannot be undone.",
