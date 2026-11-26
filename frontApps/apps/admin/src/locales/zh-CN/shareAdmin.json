@@ -19,6 +19,28 @@
       "enrichTmdb": "匹配 TMDB", "refreshTree": "更新文件树"
     },
     "batch": { "selected": "已选 {n} 条", "cancelSelect": "取消选择" },
+    "health": {
+      "metricInvalidRate": "失效率", "metricExtractRate": "有码率", "metricTreeRate": "建树率", "metricTmdbRate": "TMDB 覆盖率",
+      "gapTmdbMissing": "TMDB 缺失", "gapLiveNoTree": "活链无树", "gapNotFoundStale": "notFound 超期", "gapQuarkNoFid": "夸克未取 fid",
+      "thPlatform": "平台", "thTotal": "总量", "thAlive": "活链", "thTree": "有树", "thMeta": "有元数据",
+      "optInvalid": "失效链接", "optLiveNoTree": "活链无树", "optTmdbMissing": "TMDB 缺失",
+      "optNotFoundStale": "notFound 超期", "optNoFid": "夸克未取 fid", "optError": "检测异常", "optUnchecked": "未检测",
+      "fidTitle": "补一批夸克 fid",
+      "fidContent": "将以 4 道并发重爬 200 条「有树但缺 fid」的夸克资源（后台任务，进度见消息通知），完成后缺口数字自动下降。继续？",
+      "fidOk": "开始补齐", "fidStart": "补 fid 批次已开始", "fidDone": "补 fid 批次完成，缺口已更新",
+      "drillTitle": "点击查看{label}清单",
+      "totalLabel": "资源总量 {n}", "snapshotToday": "当日快照", "snapshotRealtime": "实时采集（今日快照尚未生成）",
+      "trendTitle": "健康度趋势",
+      "statFrom": "统计日期从", "statTo": "至", "dateFromPh": "开始日期", "dateToPh": "结束日期",
+      "colStatDate": "统计日期", "colTotal": "资源总量",
+      "colInvalidRate": "失效率", "colExtractRate": "有码率", "colTreeRate": "建树率", "colTmdbRate": "TMDB 覆盖率",
+      "colLiveNoTree": "活链无树", "colNoFid": "夸克未取 fid", "colTmdbMissing": "TMDB 缺失", "colCollectedAt": "采集时间",
+      "abnormalTitle": "异常资源",
+      "colTmdbTitle": "TMDB 标题", "notMatched": "未匹配",
+      "tabTrend": "健康度趋势", "tabAbnormal": "异常资源",
+      "fidBtn": "补一批 fid（200 条 ×4 并发）",
+      "allPlatform": "全部平台"
+    },
     "review": {
       "segInvalid": "失效资源", "segInvalidDesc": "链接确定性失效（复检仍失效可删）",
       "segInvalidNoTree": "失效且无树", "segInvalidNoTreeDesc": "最安全的硬删对象",

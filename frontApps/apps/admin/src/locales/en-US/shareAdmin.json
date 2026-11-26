@@ -19,6 +19,28 @@
       "enrichTmdb": "TMDB match", "refreshTree": "Refresh trees"
     },
     "batch": { "selected": "{n} selected", "cancelSelect": "Clear selection" },
+    "health": {
+      "metricInvalidRate": "Dead rate", "metricExtractRate": "Coded rate", "metricTreeRate": "Tree rate", "metricTmdbRate": "TMDB coverage",
+      "gapTmdbMissing": "TMDB missing", "gapLiveNoTree": "Alive, no tree", "gapNotFoundStale": "notFound stale", "gapQuarkNoFid": "Quark no fid",
+      "thPlatform": "Platform", "thTotal": "Total", "thAlive": "Alive", "thTree": "Tree", "thMeta": "Meta",
+      "optInvalid": "Dead links", "optLiveNoTree": "Alive, no tree", "optTmdbMissing": "TMDB missing",
+      "optNotFoundStale": "notFound stale", "optNoFid": "Quark no fid", "optError": "Check error", "optUnchecked": "Unchecked",
+      "fidTitle": "Backfill quark fids",
+      "fidContent": "Re-crawl 200 quark shares that have trees but lack fids with 4-way concurrency (background job, progress in messages). The gap will drop automatically. Continue?",
+      "fidOk": "Start backfill", "fidStart": "Fid batch started", "fidDone": "Fid batch done, gaps updated",
+      "drillTitle": "Click to view the {label} list",
+      "totalLabel": "Total shares: {n}", "snapshotToday": "Today's snapshot", "snapshotRealtime": "Realtime (today's snapshot pending)",
+      "trendTitle": "Health trend",
+      "statFrom": "Stat date from", "statTo": "to", "dateFromPh": "Start date", "dateToPh": "End date",
+      "colStatDate": "Stat date", "colTotal": "Total",
+      "colInvalidRate": "Dead rate", "colExtractRate": "Coded rate", "colTreeRate": "Tree rate", "colTmdbRate": "TMDB coverage",
+      "colLiveNoTree": "Alive, no tree", "colNoFid": "Quark no fid", "colTmdbMissing": "TMDB missing", "colCollectedAt": "Collected at",
+      "abnormalTitle": "Abnormal shares",
+      "colTmdbTitle": "TMDB title", "notMatched": "Not matched",
+      "tabTrend": "Health trend", "tabAbnormal": "Abnormal shares",
+      "fidBtn": "Backfill fids (200 × 4 workers)",
+      "allPlatform": "All platforms"
+    },
     "review": {
       "segInvalid": "Dead links", "segInvalidDesc": "Deterministically dead (still dead after recheck → deletable)",
       "segInvalidNoTree": "Dead, no tree", "segInvalidNoTreeDesc": "Safest hard-delete target",
