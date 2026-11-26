@@ -1,4 +1,6 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { bridgeT } from '@pkg/utils'
 import { Empty, Pagination, Spin, Tag } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 import { PLATFORM_TAG_LABEL } from '@/constants/share'
@@ -10,14 +12,15 @@ const emptyResultText = (progress?: PanCrawlTaskProgress | null): string => {
   const extracted = progress?.extractedCount ?? 0
   const duplicate = progress?.duplicateCount ?? 0
   if (extracted > 0 && duplicate > 0) {
-    return `本次提取 ${extracted} 条，其中 ${duplicate} 条与库内已有资源重复；未新增资源`
+    return bridgeT('shareAdmin.crawl.extractedSummary', { extracted, duplicate })
   }
-  return '本次任务未命中资源'
+  return bridgeT('shareAdmin.crawl.emptyResult')
 }
 
 export default defineComponent({
   name: 'ResourceTable',
   setup() {
+    const { t } = useI18n()
     const store = usePanCrawlStore()
 
     const changePage = (current: number) => {
@@ -28,25 +31,37 @@ export default defineComponent({
       <section class="pan-crawl-panel pan-crawl-resource-table">
         <div class="pan-crawl-panel__heading">
           <div>
-            <h3>爬取结果</h3>
-            <p class="pan-crawl-muted">{store.currentTaskId ? `当前任务共 ${store.resourceTotal} 条资源` : '选择任务后查看结果'}</p>
+            <h3>{t('shareAdmin.crawl.results')}</h3>
+            <p class="pan-crawl-muted">
+              {store.currentTaskId
+                ? t('shareAdmin.crawl.resultsTotal', { n: store.resourceTotal })
+                : t('shareAdmin.crawl.resultsPick')}
+            </p>
           </div>
         </div>
         <Spin spinning={store.resourceListLoading}>
-          {!store.currentTaskId ? <Empty description="在左侧选择任务查看结果" /> : store.resources.length === 0 ? (
-            <Empty description={store.currentProgress?.status === 'pending' ? '任务等待执行，暂未产生结果' : emptyResultText(store.currentProgress)} />
+          {!store.currentTaskId ? (
+            <Empty description={t('shareAdmin.crawl.selectTaskResult')} />
+          ) : store.resources.length === 0 ? (
+            <Empty
+              description={
+                store.currentProgress?.status === 'pending'
+                  ? t('shareAdmin.crawl.emptyPending')
+                  : emptyResultText(store.currentProgress)
+              }
+            />
           ) : (
             <div class="pan-crawl-resource-list">
               {store.resources.map(item => (
                 <article key={item.id} class="pan-crawl-resource-item">
                   <div class="pan-crawl-resource-item__main">
                     <strong>{item.title}</strong>
-                    {item.searchQuery && <span>搜索词：{item.searchQuery}</span>}
+                    {item.searchQuery && <span>{t('shareAdmin.crawl.searchQuery', { q: item.searchQuery })}</span>}
                   </div>
                   <Tag color={PLATFORM_TAG_LABEL[item.platform]?.color || 'default'}>
                     {PLATFORM_TAG_LABEL[item.platform]?.label || item.platform}
                   </Tag>
-                  <a href={item.url} target="_blank" rel="noreferrer">打开链接</a>
+                  <a href={item.url} target="_blank" rel="noreferrer">{t('shareAdmin.crawl.openLink')}</a>
                 </article>
               ))}
             </div>

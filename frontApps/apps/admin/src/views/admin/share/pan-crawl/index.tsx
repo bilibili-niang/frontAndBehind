@@ -8,6 +8,7 @@
  * - 布局由 spec 表达：Workspace 双栏（任务记录 / 进度+结果）
  */
 import { defineComponent, computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Drawer } from '@pkg/ui'
 import { JSONUIProvider, Renderer } from '@pkg/json-render'
 import { usePanCrawlStore } from '@/store/pan-crawl'
@@ -29,6 +30,7 @@ const RUNNING_STATUSES = ['pending', 'running']
 export default defineComponent({
   name: 'PanCrawlIndex',
   setup() {
+    const { t } = useI18n()
     const store = usePanCrawlStore()
     const createOpen = ref(false)
 
@@ -102,13 +104,13 @@ export default defineComponent({
       <div class="pan-crawl-page jr-page">
         <div class="pan-crawl-page__header">
           <div>
-            <p>创建任务后在同一页面跟踪进度，结果按任务独立保存。</p>
+            <p>{t('shareAdmin.crawl.intro')}</p>
           </div>
-          <Button type="primary" onClick={() => { createOpen.value = true }}>创建爬取任务</Button>
+          <Button type="primary" onClick={() => { createOpen.value = true }}>{t('shareAdmin.crawl.createTask')}</Button>
         </div>
 
         <Drawer
-          title="创建爬取任务"
+          title={t('shareAdmin.crawl.createTask')}
           width={520}
           open={createOpen.value}
           onClose={() => { createOpen.value = false }}

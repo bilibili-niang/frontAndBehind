@@ -11,6 +11,7 @@
  */
 import type { Spec } from '@pkg/json-render'
 import type { PanCrawlTaskItem, PanCrawlTaskProgress, PanCrawlResourceItem } from '@/api/pan-crawl'
+import { bridgeT } from '@pkg/utils'
 import { formatTaskTime, getTaskTitle } from './taskDisplay'
 import { PLATFORM_TAG_LABEL } from '@/constants/share'
 
@@ -40,9 +41,9 @@ const emptyResultText = (progress: PanCrawlTaskProgress | null): string => {
   const extracted = progress?.extractedCount ?? 0
   const duplicate = progress?.duplicateCount ?? 0
   if (extracted > 0 && duplicate > 0) {
-    return `本次提取 ${extracted} 条，其中 ${duplicate} 条与库内已有资源重复；未新增资源`
+    return bridgeT('shareAdmin.crawl.extractedSummary', { extracted, duplicate })
   }
-  return '本次任务未命中资源'
+  return bridgeT('shareAdmin.crawl.emptyResult')
 }
 
 /**
@@ -99,7 +100,7 @@ export const buildPanCrawlSpec = (input: PanCrawlSpecInput): Spec => {
       hasTask: !!input.activeTaskId,
       // 选中任务但进度尚未返回：加载态，避免闪现空态（沿用旧 TaskProgress 口径）
       progressLoading: !!input.activeTaskId && !progress,
-      title: input.currentTask ? getTaskTitle(input.currentTask) : '任务详情',
+      title: input.currentTask ? getTaskTitle(input.currentTask) : bridgeT('shareAdmin.crawl.taskDetail'),
       createdAt: input.currentTask ? formatTaskTime(input.currentTask.createdAt) : null,
       status: progress?.status ?? 'pending',
       processedKeywords: progress?.processedKeywords ?? 0,
