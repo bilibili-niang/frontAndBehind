@@ -179,6 +179,7 @@ pnpm codeScope:test
 ### 7.3 样式约束
 
 - **禁止行内样式**（零容忍）：`style="..."` / `:style` / `style={{...}}` / `bodyStyle` / `listStyle` 等
+- **行内样式唯一例外（2026-11-26 修订）**：运行时动态值经 CSS 变量注入豁免——`style={{ '--x': 计算值 }}`（进度百分比 / 动画延迟 / 驱动尺寸等 scss 无法承载的数据），静态布局与颜色仍禁止；先例 `search-table/filter.tsx`「props 驱动动态尺寸」、weather/car3d 进度动画
 - 统一 `class + scss/less`，样式写在 `index.scss`
 - **CSS 变量**：严禁硬编码，禁止 `--tw-*` 或自造变量
 - **禁止 `rgba(var(--x), α)` 形态**（透明度无法参与主题推导）——统一写 `color-mix(in srgb, var(--x) N%, transparent)`（2026-10-23 整改先例）
