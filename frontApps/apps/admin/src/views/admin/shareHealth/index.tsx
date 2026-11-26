@@ -8,6 +8,7 @@
  * 来源：.docs/09-10/攒点工具需求开发文档.md §3.2
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Segmented, Tag, message } from '@pkg/ui'
 import { useConfirmAction } from '@/composables/useConfirmAction'
 import { useSearchTable, formatDate } from '@pkg/core'
@@ -34,18 +35,18 @@ export const routeMeta: RouteMeta = {
   fillHeight: true
 }
 
-const RATE_CARDS: Array<{ key: keyof HealthMetrics['rates']; label: string }> = [
-  { key: 'invalidRate', label: '失效率' },
-  { key: 'extractRate', label: '有码率' },
-  { key: 'treeRate', label: '建树率' },
-  { key: 'tmdbRate', label: 'TMDB 覆盖率' }
+const RATE_CARDS: Array<{ key: keyof HealthMetrics['rates']; labelKey: string }> = [
+  { key: 'invalidRate', labelKey: 'shareAdmin.health.metricInvalidRate' },
+  { key: 'extractRate', labelKey: 'shareAdmin.health.metricExtractRate' },
+  { key: 'treeRate', labelKey: 'shareAdmin.health.metricTreeRate' },
+  { key: 'tmdbRate', labelKey: 'shareAdmin.health.metricTmdbRate' }
 ]
 
-const GAP_CARDS: Array<{ key: keyof HealthMetrics['gaps']; label: string }> = [
-  { key: 'tmdbMissing', label: 'TMDB 缺失' },
-  { key: 'liveNoTree', label: '活链无树' },
-  { key: 'notFoundStale', label: 'notFound 超期' },
-  { key: 'quarkNoFid', label: '夸克未取 fid' }
+const GAP_CARDS: Array<{ key: keyof HealthMetrics['gaps']; labelKey: string }> = [
+  { key: 'tmdbMissing', labelKey: 'shareAdmin.health.gapTmdbMissing' },
+  { key: 'liveNoTree', labelKey: 'shareAdmin.health.gapLiveNoTree' },
+  { key: 'notFoundStale', labelKey: 'shareAdmin.health.gapNotFoundStale' },
+  { key: 'quarkNoFid', labelKey: 'shareAdmin.health.gapQuarkNoFid' }
 ]
 
 /** 卡片 → 异常资源下钻映射（可点击下钻的卡片） */
@@ -57,21 +58,29 @@ const CARD_DRILLDOWN: Partial<Record<keyof HealthMetrics['rates'] | keyof Health
   quarkNoFid: 'noFid'
 }
 
-const PLATFORM_TABLE_HEADER = ['平台', '总量', '活链', '有树', '有元数据']
+// 表头 i18n key 数组（渲染时 t 解析）
+const PLATFORM_TABLE_HEADER = [
+  'shareAdmin.health.thPlatform',
+  'shareAdmin.health.thTotal',
+  'shareAdmin.health.thAlive',
+  'shareAdmin.health.thTree',
+  'shareAdmin.health.thMeta',
+]
 
-const ABNORMAL_TYPE_OPTIONS: Array<{ label: string; value: AbnormalType }> = [
-  { label: '失效链接', value: 'invalid' },
-  { label: '活链无树', value: 'liveNoTree' },
-  { label: 'TMDB 缺失', value: 'tmdbMissing' },
-  { label: 'notFound 超期', value: 'notFoundStale' },
-  { label: '夸克未取 fid', value: 'noFid' },
-  { label: '检测异常', value: 'error' },
-  { label: '未检测', value: 'unchecked' }
+const ABNORMAL_TYPE_OPTIONS: Array<{ labelKey: string; value: AbnormalType }> = [
+  { labelKey: 'shareAdmin.health.optInvalid', value: 'invalid' },
+  { labelKey: 'shareAdmin.health.optLiveNoTree', value: 'liveNoTree' },
+  { labelKey: 'shareAdmin.health.optTmdbMissing', value: 'tmdbMissing' },
+  { labelKey: 'shareAdmin.health.optNotFoundStale', value: 'notFoundStale' },
+  { labelKey: 'shareAdmin.health.optNoFid', value: 'noFid' },
+  { labelKey: 'shareAdmin.health.optError', value: 'error' },
+  { labelKey: 'shareAdmin.health.optUnchecked', value: 'unchecked' }
 ]
 
 export default defineComponent({
   name: 'ShareHealthList',
   setup() {
+    const { t } = useI18n()
     const latest = ref<LatestSnapshot | null>(null)
     const activeTab = ref<'trend' | 'abnormal'>('trend')
     const abnormalType = ref<AbnormalType>('invalid')
@@ -81,9 +90,9 @@ export default defineComponent({
     /** 夸克缺口一键补 fid：触发定量重爬批次（noFid 队列，后台任务经 WS/消息盒子推进度） */
     const triggerFidBackfill = () => {
       useConfirmAction({
-        title: '补一批夸克 fid',
-        content: () => '将以 4 道并发重爬 200 条「有树但缺 fid」的夸克资源（后台任务，进度见消息通知），完成后缺口数字自动下降。继续？',
-        confirmText: '开始补齐',
+        title: t('shareAdmin.health.fidTitle'),
+        content: () => t('shareAdmin.health.fidContent'),
+        confirmText: t('shareAdmin.health.fidOk'),
         danger: true,
         onConfirm: async () => {
           fidBackfilling.value = true
@@ -91,7 +100,7 @@ export default defineComponent({
             const res = await adminBackfillFid(200)
             if (res?.isSuccess()) {
               // 进度语义提示保留：开始/完成两个时机（api 层 adminBackfillFid 成功静默，无双弹）
-              message.success('补 fid 批次已开始')
+              message.success(t('shareAdmin.health.fidStart'))
               abnormalTable.refresh()
               const latestRes = await getLatestShareHealth()
               latest.value = latestRes?.getData() ?? null
@@ -104,7 +113,7 @@ export default defineComponent({
                     const fresh = await getLatestShareHealth()
                     latest.value = fresh?.getData() ?? null
                     abnormalTable.refresh()
-                    message.success('补 fid 批次完成，缺口已更新')
+                    message.success(t('shareAdmin.health.fidDone'))
                   })()
                 })
                 fidUnsubFinished = unsub
@@ -141,7 +150,7 @@ export default defineComponent({
         <div
           key={key}
           class={['health-card', { 'is-gap': !!drill, 'is-clickable': !!drill }]}
-          title={drill ? `点击查看${label}清单` : undefined}
+          title={drill ? t('shareAdmin.health.drillTitle', { label }) : undefined}
           onClick={drill ? () => drillToAbnormal(drill) : undefined}
         >
           <span class="health-card-value">{value}</span>
@@ -152,19 +161,19 @@ export default defineComponent({
         <div class="health-summary">
           <div class="health-summary-head">
             <span class="health-summary-date">{statDate}</span>
-            <span class="health-summary-total">资源总量 {metrics.total}</span>
+            <span class="health-summary-total">{t('shareAdmin.health.totalLabel', { n: metrics.total })}</span>
             {persisted ? (
-              <Tag color="green">当日快照</Tag>
+              <Tag color="green">{t('shareAdmin.health.snapshotToday')}</Tag>
             ) : (
-              <Tag color="orange">实时采集（今日快照尚未生成）</Tag>
+              <Tag color="orange">{t('shareAdmin.health.snapshotRealtime')}</Tag>
             )}
           </div>
           <div class="health-cards">
-            {RATE_CARDS.map(({ key, label }) =>
-              renderCard(key, `${metrics.rates[key]}%`, label, CARD_DRILLDOWN[key])
+            {RATE_CARDS.map(({ key, labelKey }) =>
+              renderCard(key, `${metrics.rates[key]}%`, t(labelKey), CARD_DRILLDOWN[key])
             )}
-            {GAP_CARDS.map(({ key, label }) =>
-              renderCard(key, metrics.gaps[key], label, CARD_DRILLDOWN[key])
+            {GAP_CARDS.map(({ key, labelKey }) =>
+              renderCard(key, metrics.gaps[key], t(labelKey), CARD_DRILLDOWN[key])
             )}
           </div>
         </div>
@@ -174,9 +183,9 @@ export default defineComponent({
     const renderPlatformRows = (metrics: HealthMetrics) => (
       <div class="platform-expand">
         <div class="platform-row platform-row-head">
-          {PLATFORM_TABLE_HEADER.map(title => (
-            <span class="platform-cell" key={title}>
-              {title}
+          {PLATFORM_TABLE_HEADER.map(hKey => (
+            <span class="platform-cell" key={hKey}>
+              {t(hKey)}
             </span>
           ))}
         </div>
@@ -195,76 +204,77 @@ export default defineComponent({
     // ---- 健康度趋势：统计日期范围筛选 ----
     const trendTable = useSearchTable({
       key: 'share-health-list',
-      title: '健康度趋势',
+      // title 在 setup 期求值（同页多表先例）；filter/table 函数式保证列头/占位随语言重算
+      title: t('shareAdmin.health.trendTitle'),
       className: 'share-health-list',
       requestURL: '/api/admin/share-health/snapshots',
-      filter: {
+      filter: () => ({
         list: [
           {
             key: 'statDateFrom',
-            label: '统计日期从',
+            label: t('shareAdmin.health.statFrom'),
             type: 'date-picker',
             fixed: true,
             flex: 4,
             minWidth: 170,
-            config: { showTime: false, valueFormat: 'YYYY-MM-DD', placeholder: '开始日期' }
+            config: { showTime: false, valueFormat: 'YYYY-MM-DD', placeholder: t('shareAdmin.health.dateFromPh') }
           },
           {
             key: 'statDateTo',
-            label: '至',
+            label: t('shareAdmin.health.statTo'),
             type: 'date-picker',
             fixed: true,
             flex: 4,
             minWidth: 170,
-            config: { showTime: false, valueFormat: 'YYYY-MM-DD', placeholder: '结束日期' }
+            config: { showTime: false, valueFormat: 'YYYY-MM-DD', placeholder: t('shareAdmin.health.dateToPh') }
           }
         ]
-      },
+      }),
       onInterceptRequest: (params: any) => ({
         current: params.current,
         size: params.size,
         statDateFrom: params.statDateFrom || undefined,
         statDateTo: params.statDateTo || undefined
       }),
-      table: {
+      table: () => ({
         rowKey: 'id',
         columns: [
-          { dataIndex: 'statDate', title: '统计日期', width: 120 },
-          { dataIndex: ['metrics', 'total'], title: '资源总量', width: 100 },
+          { dataIndex: 'statDate', title: t('shareAdmin.health.colStatDate'), width: 120 },
+          { dataIndex: ['metrics', 'total'], title: t('shareAdmin.health.colTotal'), width: 100 },
           {
             dataIndex: ['metrics', 'rates', 'invalidRate'],
-            title: '失效率',
+            title: t('shareAdmin.health.colInvalidRate'),
             width: 90,
             customRender: ({ text }: any) => `${text ?? 0}%`
           },
           {
             dataIndex: ['metrics', 'rates', 'extractRate'],
-            title: '有码率',
+            title: t('shareAdmin.health.colExtractRate'),
             width: 90,
             customRender: ({ text }: any) => `${text ?? 0}%`
           },
           {
             dataIndex: ['metrics', 'rates', 'treeRate'],
-            title: '建树率',
+            title: t('shareAdmin.health.colTreeRate'),
             width: 90,
             customRender: ({ text }: any) => `${text ?? 0}%`
           },
           {
             dataIndex: ['metrics', 'rates', 'tmdbRate'],
-            title: 'TMDB 覆盖率',
+            title: t('shareAdmin.health.colTmdbRate'),
             width: 120,
             customRender: ({ text }: any) => `${text ?? 0}%`
           },
           {
             dataIndex: ['metrics', 'gaps', 'liveNoTree'],
-            title: '活链无树',
+            title: t('shareAdmin.health.colLiveNoTree'),
             width: 100,
             customRender: ({ text }: any) =>
               text > 0 ? <Tag color="orange">{text}</Tag> : <Tag color="green">0</Tag>
           },
           {
             dataIndex: ['metrics', 'gaps', 'quarkNoFid'],
-            title: '夸克未取 fid',
+            title: t('shareAdmin.health.colNoFid'),
             width: 110,
             // 该指标 2026-10-06 起采集，历史快照无此字段——显示 '-' 而非误导性的 0
             customRender: ({ text }: any) =>
@@ -272,13 +282,13 @@ export default defineComponent({
           },
           {
             dataIndex: ['metrics', 'gaps', 'tmdbMissing'],
-            title: 'TMDB 缺失',
+            title: t('shareAdmin.health.colTmdbMissing'),
             width: 110,
             customRender: ({ text }: any) => `${text ?? 0}`
           },
           {
             dataIndex: 'createdAt',
-            title: '采集时间',
+            title: t('shareAdmin.health.colCollectedAt'),
             width: 160,
             customRender: ({ text }: any) => formatDate(text) || '-'
           }
@@ -286,30 +296,30 @@ export default defineComponent({
         expandable: {
           expandedRowRender: (record: ShareHealthSnapshot) => renderPlatformRows(record.metrics)
         }
-      }
+      })
     } as any)
 
     // ---- 异常资源清单：类型 Segmented + 平台/关键词筛选 ----
     const abnormalTable = useSearchTable({
       key: 'share-health-abnormal',
-      title: '异常资源',
+      title: t('shareAdmin.health.abnormalTitle'),
       className: 'share-health-abnormal',
       requestURL: '/api/admin/share-health/abnormal-resources',
-      filter: {
+      filter: () => ({
         list: [
-          { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 200 },
+          { key: 'keyword', label: t('shareAdmin.col.title'), type: 'input', fixed: true, flex: 4, minWidth: 200 },
           {
             key: 'platform',
-            label: '平台',
+            label: t('shareAdmin.col.platform'),
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: PLATFORM_OPTIONS, placeholder: '全部平台' }
+            config: { options: PLATFORM_OPTIONS, placeholder: t('shareAdmin.health.allPlatform') }
           }
         ]
-      },
+      }),
       onInterceptRequest: (params: any) => ({
         current: params.current,
         size: params.size,
@@ -317,12 +327,12 @@ export default defineComponent({
         platform: params.platform || undefined,
         keyword: params.keyword || undefined
       }),
-      table: {
+      table: () => ({
         rowKey: 'id',
         columns: [
           {
             dataIndex: 'title',
-            title: '标题',
+            title: t('shareAdmin.col.title'),
             width: 220,
             customRender: ({ record }: any) => (
               <span title={record.url}>{record.title || '-'}</span>
@@ -330,32 +340,34 @@ export default defineComponent({
           },
           {
             dataIndex: 'platform',
-            title: '平台',
+            title: t('shareAdmin.col.platform'),
             width: 110,
             customRender: ({ text }: any) => PLATFORM_LABELS[text] || text || '-'
           },
           {
             dataIndex: 'linkStatus',
-            title: '链接状态',
+            title: t('shareAdmin.col.linkStatus'),
             width: 100,
             customRender: ({ text }: any) => {
               const conf = (LINK_STATUS_TAG_LABEL as any)[text]
               return conf ? <Tag color={conf.color}>{conf.label}</Tag> : '-'
             }
           },
-          { dataIndex: 'extractCode', title: '提取码', width: 90, customRender: ({ text }: any) => text || '-' },
+          { dataIndex: 'extractCode', title: t('shareAdmin.col.extractCode'), width: 90, customRender: ({ text }: any) => text || '-' },
           {
             dataIndex: 'tmdbTitle',
-            title: 'TMDB 标题',
+            title: t('shareAdmin.health.colTmdbTitle'),
             width: 180,
             customRender: ({ record }: any) => {
               if (record.tmdbTitle) return record.tmdbTitle
-              return record.tmdbNotFound ? <Tag color="orange">未匹配</Tag> : '-'
+              return record.tmdbNotFound
+                ? <Tag color="orange">{t('shareAdmin.health.notMatched')}</Tag>
+                : '-'
             }
           },
           {
             dataIndex: 'linkCheckReason',
-            title: '判定依据',
+            title: t('shareAdmin.review.colVerdict'),
             width: 220,
             customRender: ({ text }: any) => (
               <span class="abnormal-reason" title={text || undefined}>
@@ -365,22 +377,22 @@ export default defineComponent({
           },
           {
             dataIndex: 'updatedAt',
-            title: '更新时间',
+            title: t('shareAdmin.col.updatedAt'),
             width: 160,
             customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'actions',
-            title: '操作',
+            title: t('shareAdmin.col.actions'),
             width: 80,
             customRender: ({ record }: any) => (
               <a href={`#/share/detail/${record.id}`} target="_blank" rel="noopener">
-                详情
+                {t('shareAdmin.action.detail')}
               </a>
             )
           }
         ]
-      }
+      })
     } as any)
 
     // 组件别名（JSX 大写开头规范；useSearchTable 返回的 Table 为组件对象）
@@ -397,8 +409,8 @@ export default defineComponent({
             if (val === 'trend' || val === 'abnormal') activeTab.value = val
           }}
           options={[
-            { label: '健康度趋势', value: 'trend' },
-            { label: '异常资源', value: 'abnormal' }
+            { label: t('shareAdmin.health.tabTrend'), value: 'trend' },
+            { label: t('shareAdmin.health.tabAbnormal'), value: 'abnormal' }
           ]}
           class="share-health-tabs"
         />
@@ -416,7 +428,10 @@ export default defineComponent({
                   abnormalType.value = next
                   abnormalTable.refresh()
                 }}
-                options={ABNORMAL_TYPE_OPTIONS}
+                options={ABNORMAL_TYPE_OPTIONS.map(opt => ({
+                  label: t(opt.labelKey),
+                  value: opt.value,
+                }))}
               />
               {abnormalType.value === 'noFid' && (
                 <Button
@@ -425,7 +440,7 @@ export default defineComponent({
                   loading={fidBackfilling.value}
                   onClick={triggerFidBackfill}
                 >
-                  补一批 fid（200 条 ×4 并发）
+                  {t('shareAdmin.health.fidBtn')}
                 </Button>
               )}
             </div>

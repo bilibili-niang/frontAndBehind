@@ -19,6 +19,28 @@
       "enrichTmdb": "TMDB照合", "refreshTree": "ツリー更新"
     },
     "batch": { "selected": "{n} 件選択中", "cancelSelect": "選択解除" },
+    "health": {
+      "metricInvalidRate": "失効率", "metricExtractRate": "コード付与率", "metricTreeRate": "ツリー率", "metricTmdbRate": "TMDBカバー率",
+      "gapTmdbMissing": "TMDB欠損", "gapLiveNoTree": "有効リンクでツリーなし", "gapNotFoundStale": "notFound超過", "gapQuarkNoFid": "Quark fid未取得",
+      "thPlatform": "プラットフォーム", "thTotal": "総数", "thAlive": "有効", "thTree": "ツリー", "thMeta": "メタ",
+      "optInvalid": "失効リンク", "optLiveNoTree": "有効リンクでツリーなし", "optTmdbMissing": "TMDB欠損",
+      "optNotFoundStale": "notFound超過", "optNoFid": "Quark fid未取得", "optError": "確認エラー", "optUnchecked": "未確認",
+      "fidTitle": "Quark fidを一括補完",
+      "fidContent": "ツリーはあるが fid のない Quark リソース 200 件を 4 並列で再クロールします（バックグラウンドジョブ、進捗はメッセージ通知）。欠損数は自動的に減ります。続けますか？",
+      "fidOk": "補完開始", "fidStart": "fidバッチを開始しました", "fidDone": "fidバッチ完了、欠損を更新しました",
+      "drillTitle": "{label}リストをクリックで表示",
+      "totalLabel": "リソース総数 {n}", "snapshotToday": "本日のスナップショット", "snapshotRealtime": "リアルタイム収集（本日分未生成）",
+      "trendTitle": "健全性トレンド",
+      "statFrom": "集計日（から）", "statTo": "至", "dateFromPh": "開始日", "dateToPh": "終了日",
+      "colStatDate": "集計日", "colTotal": "総数",
+      "colInvalidRate": "失効率", "colExtractRate": "コード付与率", "colTreeRate": "ツリー率", "colTmdbRate": "TMDBカバー率",
+      "colLiveNoTree": "有効リンクでツリーなし", "colNoFid": "Quark fid未取得", "colTmdbMissing": "TMDB欠損", "colCollectedAt": "収集日時",
+      "abnormalTitle": "異常リソース",
+      "colTmdbTitle": "TMDBタイトル", "notMatched": "未照合",
+      "tabTrend": "健全性トレンド", "tabAbnormal": "異常リソース",
+      "fidBtn": "fid補完（200件 ×4並列）",
+      "allPlatform": "すべてのプラットフォーム"
+    },
     "review": {
       "segInvalid": "失効リソース", "segInvalidDesc": "決定的に失効（再確認でも失効なら削除可）",
       "segInvalidNoTree": "失効かつツリーなし", "segInvalidNoTreeDesc": "最も安全な完全削除対象",
