@@ -6,6 +6,7 @@
  * 数据源：/api/market/events（明细，start/end 范围）与 /api/market/events/summary（聚合，before 游标）。
  */
 import { defineComponent, onMounted, onBeforeUnmount, ref, computed } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, DatePicker, Empty, Popover, Select, Spin, Tabs, TabPane, Tag } from '@pkg/ui'
 import { useModal } from '@pkg/core'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -208,11 +209,11 @@ export default defineComponent({
       })
       return (
         <div class="event-timeline__follow">
-          <span class="event-timeline__follow-label">后续</span>
+          <span class="event-timeline__follow-label">{t("market.events.follow")}</span>
           {segs.map((s, i) => (
             <span key={i} class="event-timeline__follow-item">{s}</span>
           ))}
-          <span class="event-timeline__follow-note">复盘归因 · 非因果证明</span>
+          <span class="event-timeline__follow-note">{t("market.events.followNote")}</span>
         </div>
       )
     }
@@ -226,7 +227,7 @@ export default defineComponent({
         width: 760,
         rootClassName: 'admin-event-detail-modal',
         content: () => <EventDetailModal impactId={row.id} onClose={() => detailModal?.close?.()} />,
-        actions: () => <Button onClick={() => detailModal?.close?.()}>关闭</Button>
+        actions: () => <Button onClick={() => detailModal?.close?.()}>{t("common.close")}</Button>
       })
     }
 
@@ -242,9 +243,9 @@ export default defineComponent({
                 <div key={i} class="event-peek__title">{t}</div>
               ))
             ) : (
-              <div class="event-peek__title event-peek__title--empty">（无事件标题）</div>
+              <div class="event-peek__title event-peek__title--empty">{t("market.events.noTitle")}</div>
             )}
-            {evs.length > 2 && <span class="event-peek__more">等 {evs.length} 条</span>}
+            {evs.length > 2 && <span class="event-peek__more">{t("market.events.moreN", { n: evs.length })}</span>}
           </div>
           <div class="event-peek__badges">
             <Tag color={row.direction === '中性' ? 'default' : row.direction === '利好' ? 'error' : 'success'}>{row.direction}</Tag>
@@ -253,7 +254,7 @@ export default defineComponent({
           </div>
           {targets.length > 0 && <div class="event-peek__targets">{targets.slice(0, 5).join('、')}</div>}
           {row.analysis && <div class="event-peek__analysis">{row.analysis}</div>}
-          <div class="event-peek__hint" onClick={() => openDetail(row)}>点击查看完整详情 →</div>
+          <div class="event-peek__hint" onClick={() => openDetail(row)}>{t("market.events.viewFull")}</div>
         </div>
       )
     }
@@ -303,7 +304,7 @@ export default defineComponent({
         {granularity.value === 'day' ? (
           <div class="event-timeline__day">
             <div class="event-timeline__filters">
-              <Button size="small" onClick={() => { date.value = shiftDay(date.value, -1); dayCurrent.value = 1; loadDay() }}>← 上一日</Button>
+              <Button size="small" onClick={() => { date.value = shiftDay(date.value, -1); dayCurrent.value = 1; loadDay() }}>{t("market.events.prevDay")}</Button>
               <DatePicker
                 class="event-timeline__control"
                 value={date.value || undefined}
@@ -312,7 +313,7 @@ export default defineComponent({
                 allowClear
                 onChange={(v: string) => { date.value = v ?? todayBeijing(); dayCurrent.value = 1; loadDay() }}
               />
-              <Button size="small" disabled={date.value >= todayBeijing()} onClick={() => { date.value = shiftDay(date.value, 1); dayCurrent.value = 1; loadDay() }}>下一日 →</Button>
+              <Button size="small" disabled={date.value >= todayBeijing()} onClick={() => { date.value = shiftDay(date.value, 1); dayCurrent.value = 1; loadDay() }}>{t("market.events.nextDay")}</Button>
               <Select
                 class="event-timeline__control"
                 value={impact.value || undefined}
@@ -337,7 +338,7 @@ export default defineComponent({
                   { value: '中性', label: '中性' }
                 ]}
               />
-              <span class="event-timeline__total">共 {dayTotal.value} 组</span>
+              <span class="event-timeline__total">{t("market.events.totalGroups", { n: dayTotal.value })}</span>
             </div>
             {dayLoading.value ? (
               <div class="event-timeline__loading"><Spin /></div>
@@ -362,9 +363,9 @@ export default defineComponent({
                   </div>
                 ))}
                 <div class="event-timeline__pager">
-                  <Button size="small" disabled={dayCurrent.value <= 1} onClick={() => { dayCurrent.value -= 1; loadDay() }}>上一页</Button>
-                  <span class="event-timeline__pager-info">第 {dayCurrent.value} 页 / 共 {dayTotal.value} 组</span>
-                  <Button size="small" disabled={dayCurrent.value * DAY_SIZE >= dayTotal.value} onClick={() => { dayCurrent.value += 1; loadDay() }}>下一页</Button>
+                  <Button size="small" disabled={dayCurrent.value <= 1} onClick={() => { dayCurrent.value -= 1; loadDay() }}>{t("market.events.prevPage")}</Button>
+                  <span class="event-timeline__pager-info">{t("market.events.pageInfo", { p: dayCurrent.value, n: dayTotal.value })}</span>
+                  <Button size="small" disabled={dayCurrent.value * DAY_SIZE >= dayTotal.value} onClick={() => { dayCurrent.value += 1; loadDay() }}>{t("market.events.nextPage")}</Button>
                 </div>
               </div>
             )}
@@ -385,15 +386,15 @@ export default defineComponent({
                       <div class="event-timeline__bucket-head">
                         <span class="event-timeline__bucket-label">{b.bucket}</span>
                         <span class="event-timeline__bucket-range">{dayOf(b.startAt)} ~ {dayOf(b.endAt)}</span>
-                        <span class="event-timeline__bucket-total">{b.total} 组</span>
+                        <span class="event-timeline__bucket-total">{t("market.events.groupN", { n: b.total })}</span>
                       </div>
                       {impactBar(b)}
                       <div class="event-timeline__bucket-stats">
-                        <span data-impact="high">高 {b.high}</span>
-                        <span data-impact="medium">中 {b.medium}</span>
-                        <span data-impact="low">低 {b.low}</span>
-                        <span data-tone="up">利好 {b.bullish}</span>
-                        <span data-tone="down">利空 {b.bearish}</span>
+                        <span data-impact="high">{t("market.events.impactHigh")} {b.high}</span>
+                        <span data-impact="medium">{t("market.events.impactMedium")} {b.medium}</span>
+                        <span data-impact="low">{t("market.events.impactLow")} {b.low}</span>
+                        <span data-tone="up">{t("market.events.toneBull")} {b.bullish}</span>
+                        <span data-tone="down">{t("market.events.toneBear")} {b.bearish}</span>
                       </div>
                       <Button size="small" onClick={() => loadDrill(b)}>
                         {drill.value?.bucket === b.bucket ? '收起明细' : '查看明细'}
@@ -409,7 +410,7 @@ export default defineComponent({
                               <div class="event-timeline__drill-rows">{renderRows(drill.value!.rows, true)}</div>
                               {drillTruncated.value && (
                                 <div class="event-timeline__drill-note">
-                                  明细较多，仅显示前 {EVENT_DRILL_LIMIT} 条（事件链仍在持续积累）
+                                  {t("market.events.drillNote", { n: EVENT_DRILL_LIMIT })}
                                 </div>
                               )}
                             </>
@@ -420,8 +421,8 @@ export default defineComponent({
                   </div>
                 ))}
                 <div class="event-timeline__pager">
-                  <Button size="small" disabled={summaryExhausted.value || summaryLoading.value} onClick={() => loadSummary(true)}>加载更早</Button>
-                  {summaryExhausted.value && <span class="event-timeline__pager-info">已到最早</span>}
+                  <Button size="small" disabled={summaryExhausted.value || summaryLoading.value} onClick={() => loadSummary(true)}>{t("market.events.loadMore")}</Button>
+                  {summaryExhausted.value && <span class="event-timeline__pager-info">{t("market.events.reachedEarliest")}</span>}
                 </div>
               </div>
             )}

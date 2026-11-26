@@ -6,6 +6,7 @@
  * 样式见同目录 index.scss；去 AI 味口径：单列、功能色仅红涨/绿跌/灰、无渐变装饰。
  */
 import { defineComponent, ref } from 'vue'
+import { bridgeT } from "@pkg/utils";
 import { Button, Popover, Spin } from '@pkg/ui'
 import { useModal } from '@pkg/core'
 import { fetchSymbolHistoryStats, type SymbolHistoryStats } from '@/api/market'
@@ -84,7 +85,7 @@ export default defineComponent({
             onClose={() => detailModal?.close?.()}
           />
         ),
-        actions: () => <Button onClick={() => detailModal?.close?.()}>关闭</Button>
+        actions: () => <Button onClick={() => detailModal?.close?.()}>{bridgeT("common.close")}</Button>
       })
     }
 
@@ -94,10 +95,10 @@ export default defineComponent({
         return <div class="symbol-trend__loading"><Spin size={16} /></div>
       }
       if (failed.value) {
-        return <div class="symbol-trend__empty">获取失败，稍后重试</div>
+        return <div class="symbol-trend__empty">{bridgeT("market.trend.fetchFail")}</div>
       }
       if (!stats.value) {
-        return <div class="symbol-trend__empty">暂无数据</div>
+        return <div class="symbol-trend__empty">{bridgeT("market.trend.empty")}</div>
       }
       const s = stats.value
       const pts = sparkPoints(s.series ?? [])
@@ -113,7 +114,7 @@ export default defineComponent({
             </span>
             <span class="symbol-trend__price">
               {s.latest.close !== null ? s.latest.close.toFixed(3) : '--'}
-              <i>{s.latest.date?.slice(5).replace('-', '/')} 收</i>
+              <i>{bridgeT("market.trend.yearClose", { date: s.latest.date?.slice(5).replace('-', '/') })}</i>
             </span>
           </div>
           <div class="symbol-trend__rows">
@@ -132,11 +133,11 @@ export default defineComponent({
               <svg class="symbol-trend__spark" viewBox="0 0 100 24" preserveAspectRatio="none">
                 <polyline points={pts} fill="none" stroke="currentColor" stroke-width={1.5} vector-effect="non-scaling-stroke" />
               </svg>
-              <span class="symbol-trend__spark-label">近一年</span>
+              <span class="symbol-trend__spark-label">{bridgeT("market.trend.yearLabel")}</span>
             </div>
           )}
-          <div class="symbol-trend__note">区间按首末收盘价 · 数据源东方财富</div>
-          <div class="symbol-trend__detail-link" onClick={() => openDetail()}>点击查看标的详情 →</div>
+          <div class="symbol-trend__note">{bridgeT("market.trend.note")}</div>
+          <div class="symbol-trend__detail-link" onClick={() => openDetail()}>{bridgeT("market.trend.detailLink")}</div>
         </div>
       )
     }

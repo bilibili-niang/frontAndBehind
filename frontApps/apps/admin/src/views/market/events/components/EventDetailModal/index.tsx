@@ -94,9 +94,9 @@ export default defineComponent({
     if (this.failed || !this.detail) {
       return (
         <div class="event-detail__failed">
-          <span>详情获取失败</span>
+          <span>{bridgeT("market.events.fetchFail")}</span>
           <Button size="small" onClick={() => void this.load()}>
-            重试
+            {bridgeT("market.detail.retry")}
           </Button>
         </div>
       );
@@ -152,7 +152,7 @@ export default defineComponent({
               ))
             ) : (
               <div class="event-detail__title-item event-detail__title-item--empty">
-                （无事件标题）
+                {bridgeT("market.events.noTitle")}
               </div>
             )}
           </div>
@@ -182,7 +182,7 @@ export default defineComponent({
 
         {/* B 判定内容 */}
         <section class="event-detail__section">
-          <h4 class="event-detail__section-title">判定内容</h4>
+          <h4 class="event-detail__section-title">{bridgeT("market.events.verdictTitle")}</h4>
           <p class="event-detail__analysis">
             {impact.analysis || "（无分析文本）"}
           </p>
@@ -199,14 +199,14 @@ export default defineComponent({
 
         {/* C 当日快照 */}
         <section class="event-detail__section">
-          <h4 class="event-detail__section-title">当日快照（判定时点涨跌）</h4>
+          <h4 class="event-detail__section-title">{bridgeT("market.events.snapTitle")}</h4>
           {snapshot.length ? (
             <table class="event-detail__table">
               <thead>
                 <tr>
-                  <th>标的</th>
-                  <th>名称</th>
-                  <th class="event-detail__col-num">当日涨跌</th>
+                  <th>{bridgeT("market.events.thSymbol")}</th>
+                  <th>{bridgeT("market.events.thName")}</th>
+                  <th class="event-detail__col-num">{bridgeT("market.events.thDayChange")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -225,14 +225,14 @@ export default defineComponent({
               </tbody>
             </table>
           ) : (
-            <div class="event-detail__empty">（当日无关联标的快照）</div>
+            <div class="event-detail__empty">{bridgeT("market.events.noSnap")}</div>
           )}
         </section>
 
         {/* D 后验追踪 */}
         <section class="event-detail__section">
           <h4 class="event-detail__section-title">
-            后验追踪
+            {bridgeT("market.events.postTrackTitle")}
             {impact.hitLevel && (
               <span class="event-detail__hit" data-hit={impact.hitLevel}>
                 {HIT_LEVEL_META[impact.hitLevel] ?? impact.hitLevel}
@@ -241,15 +241,15 @@ export default defineComponent({
           </h4>
           {followPending ? (
             <div class="event-detail__empty">
-              后验未到期（T+1/3/5 交易日回填）
+              {bridgeT("market.events.postPending")}
             </div>
           ) : followEmpty ? (
-            <div class="event-detail__empty">无关联标的，不参与命中统计</div>
+            <div class="event-detail__empty">{bridgeT("market.events.noHit")}</div>
           ) : followRows.length ? (
             <table class="event-detail__table">
               <thead>
                 <tr>
-                  <th>标的</th>
+                  <th>{bridgeT("market.events.thSymbol")}</th>
                   <th class="event-detail__col-num">T+1</th>
                   <th class="event-detail__col-num">T+3</th>
                   <th class="event-detail__col-num">T+5</th>
@@ -273,7 +273,7 @@ export default defineComponent({
                   </tr>
                 ))}
                 <tr class="event-detail__avg-row">
-                  <td>均值</td>
+                  <td>{bridgeT("market.events.avg")}</td>
                   {(["t1", "t3", "t5"] as const).map((f) => {
                     const avg = avgOf(f);
                     return (
@@ -290,21 +290,21 @@ export default defineComponent({
               </tbody>
             </table>
           ) : (
-            <div class="event-detail__empty">未分档（无有效涨跌数据）</div>
+            <div class="event-detail__empty">{bridgeT("market.events.noBucket")}</div>
           )}
           <div class="event-detail__follow-note">
             {impact.followFilledAt
               ? `回填于 ${fmtDateTime(impact.followFilledAt)}`
               : "未回填"}
             <span class="event-detail__follow-disclaimer">
-              复盘归因 · 非因果证明
+              {bridgeT("market.events.followNote")}
             </span>
           </div>
         </section>
 
         {/* E 关联原文 */}
         <section class="event-detail__section">
-          <h4 class="event-detail__section-title">关联原文</h4>
+          <h4 class="event-detail__section-title">{bridgeT("market.events.verdictSource")}</h4>
           {news.length ? (
             <div class="event-detail__news">
               {news.map((n) => (
@@ -317,7 +317,7 @@ export default defineComponent({
                       </span>
                     )}
                     {n.multiSourceConfirmed && (
-                      <span class="event-detail__news-multi">多源确认</span>
+                      <span class="event-detail__news-multi">{bridgeT("market.events.multiNews")}</span>
                     )}
                   </div>
                   {n.url ? (
@@ -340,7 +340,7 @@ export default defineComponent({
             </div>
           ) : (
             <div class="event-detail__empty">
-              暂无匹配原文（按标题精确匹配，联率约 50%，未匹配不影响判定展示）
+              {bridgeT("market.events.noNews")}
             </div>
           )}
         </section>
@@ -348,23 +348,23 @@ export default defineComponent({
         {/* F 元信息 · 溯源 */}
         <footer class="event-detail__meta">
           <span class="event-detail__meta-item">
-            判定运行：
+            {bridgeT("market.events.runLabel")}
             {impact.sourceRunId ? (
               <Button type="link" size="small" onClick={this.goRun}>
-                查看判定运行
+                {bridgeT("market.events.viewRun")}
               </Button>
             ) : (
-              <span class="event-detail__meta-muted">无运行记录</span>
+              <span class="event-detail__meta-muted">{bridgeT("market.events.noRun")}</span>
             )}
           </span>
           <span class="event-detail__meta-item">
-            prompt 版本：
+            {bridgeT("market.events.promptLabel")}
             <span class="event-detail__meta-muted">
               {impact.promptVersion || "—"}
             </span>
           </span>
           <span class="event-detail__meta-item">
-            判定 ID：
+            {bridgeT("market.events.verdictIdLabel")}
             <span class="event-detail__meta-muted">#{impact.id}</span>
           </span>
         </footer>

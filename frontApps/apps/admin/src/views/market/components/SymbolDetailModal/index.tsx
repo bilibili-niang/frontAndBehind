@@ -103,9 +103,9 @@ export default defineComponent({
     if (this.failed || !this.stats) {
       return (
         <div class="symbol-detail__failed">
-          <span>标的详情获取失败</span>
+          <span>{bridgeT("market.detail.fetchFail")}</span>
           <Button size="small" onClick={() => void this.load()}>
-            重试
+            {bridgeT("market.detail.retry")}
           </Button>
         </div>
       );
@@ -171,31 +171,31 @@ export default defineComponent({
             ) : (
               <span class="symbol-detail__snap-change symbol-detail__snap-change--none">--</span>
             )}
-            <span class="symbol-detail__snap-date">{stats.latest.date} 收盘</span>
+            <span class="symbol-detail__snap-date">{bridgeT("market.detail.snapClose", { date: stats.latest.date })}</span>
           </div>
           {snap ? (
             <div class="symbol-detail__snap-grid">
-              <span class="symbol-detail__kv"><i>今开</i>{snap.open !== null ? Number(snap.open).toFixed(3) : "--"}</span>
-              <span class="symbol-detail__kv"><i>最高</i><b data-change="up">{snap.high !== null ? Number(snap.high).toFixed(3) : "--"}</b></span>
-              <span class="symbol-detail__kv"><i>最低</i><b data-change="down">{snap.low !== null ? Number(snap.low).toFixed(3) : "--"}</b></span>
-              <span class="symbol-detail__kv"><i>昨收</i>{snap.prevClose !== null ? Number(snap.prevClose).toFixed(3) : "--"}</span>
-              <span class="symbol-detail__kv"><i>成交量</i>{fmtAmount(snap.volume)}</span>
-              <span class="symbol-detail__kv"><i>成交额</i>{fmtAmount(snap.turnover)}</span>
+              <span class="symbol-detail__kv"><i>{bridgeT("market.detail.kvOpen")}</i>{snap.open !== null ? Number(snap.open).toFixed(3) : "--"}</span>
+              <span class="symbol-detail__kv"><i>{bridgeT("market.detail.kvHigh")}</i><b data-change="up">{snap.high !== null ? Number(snap.high).toFixed(3) : "--"}</b></span>
+              <span class="symbol-detail__kv"><i>{bridgeT("market.detail.kvLow")}</i><b data-change="down">{snap.low !== null ? Number(snap.low).toFixed(3) : "--"}</b></span>
+              <span class="symbol-detail__kv"><i>{bridgeT("market.detail.kvPrevClose")}</i>{snap.prevClose !== null ? Number(snap.prevClose).toFixed(3) : "--"}</span>
+              <span class="symbol-detail__kv"><i>{bridgeT("market.detail.kvVolume")}</i>{fmtAmount(snap.volume)}</span>
+              <span class="symbol-detail__kv"><i>{bridgeT("market.detail.kvTurnover")}</i>{fmtAmount(snap.turnover)}</span>
             </div>
           ) : (
-            <div class="symbol-detail__empty">暂无日线快照（该标的未采集行情）</div>
+            <div class="symbol-detail__empty">{bridgeT("market.detail.snapEmpty")}</div>
           )}
         </section>
 
         {/* B 区间涨跌矩阵 */}
         <section class="symbol-detail__section">
-          <h4 class="symbol-detail__section-title">区间涨跌</h4>
+          <h4 class="symbol-detail__section-title">{bridgeT("market.detail.rangeTitle")}</h4>
           <table class="symbol-detail__table">
             <thead>
               <tr>
-                <th>区间</th>
-                <th>起止</th>
-                <th class="symbol-detail__col-num">涨跌幅</th>
+                <th>{bridgeT("market.detail.rangeCol")}</th>
+                <th>{bridgeT("market.detail.rangeSpan")}</th>
+                <th class="symbol-detail__col-num">{bridgeT("market.detail.rangePct")}</th>
               </tr>
             </thead>
             <tbody>
@@ -217,7 +217,7 @@ export default defineComponent({
         {/* C 时间走势 */}
         <section class="symbol-detail__section">
           <h4 class="symbol-detail__section-title">
-            走势（近一年收盘）
+            {bridgeT("market.detail.trendLineTitle")}
             <Radio.Group
               class="symbol-detail__range-switch"
               value={this.chartRange}
@@ -243,7 +243,7 @@ export default defineComponent({
                     <g>
                       <circle class="symbol-detail__dot-hi" cx={hiPt.x} cy={hiPt.y} r="3.5" />
                       <text class="symbol-detail__label-hi" x={Math.min(hiPt.x + 6, 640 - 90)} y={Math.max(hiPt.y - 6, 12)}>
-                        高 {hi.toFixed(3)}（{fmtDate(sliced[hiIdx].date)}）
+                        {bridgeT("market.detail.svgHigh", { v: hi.toFixed(3), d: fmtDate(sliced[hiIdx].date) })}
                       </text>
                     </g>
                   )}
@@ -251,7 +251,7 @@ export default defineComponent({
                     <g>
                       <circle class="symbol-detail__dot-lo" cx={loPt.x} cy={loPt.y} r="3.5" />
                       <text class="symbol-detail__label-lo" x={Math.min(loPt.x + 6, 640 - 90)} y={Math.min(loPt.y + 14, 180 - 6)}>
-                        低 {lo.toFixed(3)}（{fmtDate(sliced[loIdx].date)}）
+                        {bridgeT("market.detail.svgLow", { v: lo.toFixed(3), d: fmtDate(sliced[loIdx].date) })}
                       </text>
                     </g>
                   )}
@@ -276,24 +276,24 @@ export default defineComponent({
               </div>
               {/* 52 周高低位置条：游标位置为数据驱动（备案例外，对齐 event-timeline__bar-seg 先例） */}
               <div class="symbol-detail__pos">
-                <span class="symbol-detail__pos-end">低 {lo.toFixed(3)}</span>
+                <span class="symbol-detail__pos-end">{bridgeT("market.detail.posLow", { v: lo.toFixed(3) })}</span>
                 <div class="symbol-detail__pos-track">
                   <i class="symbol-detail__pos-mark" style={{ left: `${posPct.toFixed(1)}%` }} />
                 </div>
-                <span class="symbol-detail__pos-end">高 {hi.toFixed(3)}</span>
+                <span class="symbol-detail__pos-end">{bridgeT("market.detail.posHigh", { v: hi.toFixed(3) })}</span>
                 <span class="symbol-detail__pos-now" data-change={directionColor(closes.length ? last - closes[0] : null)}>
-                  当前 {last.toFixed(3)} · {posPct.toFixed(0)}% 分位
+                  {bridgeT("market.detail.posNow", { v: last.toFixed(3), p: posPct.toFixed(0) })}
                 </span>
               </div>
             </>
           ) : (
-            <div class="symbol-detail__empty">序列不足（少于 2 个交易日）</div>
+            <div class="symbol-detail__empty">{bridgeT("market.detail.seriesShort")}</div>
           )}
         </section>
 
         {/* D 关联事件 */}
         <section class="symbol-detail__section">
-          <h4 class="symbol-detail__section-title">关联事件（近 {this.events.length} 条）</h4>
+          <h4 class="symbol-detail__section-title">{bridgeT("market.detail.eventsTitle", { n: this.events.length })}</h4>
           {this.events.length ? (
             <div class="symbol-detail__events">
               {this.events.map((ev) => (
@@ -310,13 +310,13 @@ export default defineComponent({
               ))}
             </div>
           ) : (
-            <div class="symbol-detail__empty">该标的暂无关联事件判定</div>
+            <div class="symbol-detail__empty">{bridgeT("market.detail.eventsEmpty")}</div>
           )}
         </section>
 
         {/* E 数据源脚注 */}
         <footer class="symbol-detail__source">
-          东财日 K · 当日缓存；快照与事件为站内数据（供研判参考，非投资建议）
+          {bridgeT("market.detail.disclaimer")}
         </footer>
       </div>
     );
