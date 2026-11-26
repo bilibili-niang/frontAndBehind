@@ -7,6 +7,7 @@
  */
 
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Input, Spin, Empty, Button } from '@pkg/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
@@ -28,6 +29,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ShareSearch',
   setup() {
+    const { t } = useI18n();
     const route = useRoute()
     const router = useRouter()
     const store = useShareStore()
@@ -137,7 +139,7 @@ export default defineComponent({
             {store.list.length === 0
               ? <Empty description={`未找到"${keyword.value}"相关资源`} />
               : <>
-                  <div class="share-search__count">共 {store.total} 条资源</div>
+                  <div class="share-search__count">{t("sharePublic.search.totalCount", { n: store.total })}</div>
                   <div class="share-search__grid">
                     {store.list.map(item => (
                       <ResourceCard

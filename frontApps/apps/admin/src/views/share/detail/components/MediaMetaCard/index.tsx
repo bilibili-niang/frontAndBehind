@@ -16,6 +16,7 @@ export default defineComponent({
     hideMediaTypeTag: { type: Boolean, default: false },
   },
   setup(props) {
+    const { t } = useI18n();
     const releaseLabel = computed(() => {
       if (props.tmdbMeta?.year) return String(props.tmdbMeta.year);
       if (props.tmdbMeta?.releaseDate) return props.tmdbMeta.releaseDate;
@@ -47,7 +48,7 @@ export default defineComponent({
                 {!props.hideMediaTypeTag && <Tag>{mediaTypeLabel.value}</Tag>}
                 {props.tmdbMeta.voteAverage !== null && (
                   <Tag color="orange">
-                    评分 {props.tmdbMeta.voteAverage.toFixed(1)}
+                    {t("sharePublic.media.score", { v: props.tmdbMeta.voteAverage.toFixed(1) })}
                   </Tag>
                 )}
                 {props.tmdbMeta.genres.map((genre) => (
@@ -58,7 +59,7 @@ export default defineComponent({
             {props.tmdbMeta.overview && (
               <p class="media-meta-card__overview">{props.tmdbMeta.overview}</p>
             )}
-            <p class="media-meta-card__source">影视资料来自 {sourceLabel.value}</p>
+            <p class="media-meta-card__source">{t("sharePublic.media.sourceFrom", { source: sourceLabel.value })}</p>
           </>
         ) : (
           <div class="media-meta-card__empty-content">

@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import { useRouter } from 'vue-router'
 import { Button } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -16,6 +17,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'Error403',
   setup() {
+    const { t } = useI18n();
     const router = useRouter()
 
     const handleBack = () => {
@@ -26,8 +28,8 @@ export default defineComponent({
       <div class="error-403">
         <div class="error-403__content">
           <div class="error-403__code">403</div>
-          <div class="error-403__msg">您没有权限访问此页面</div>
-          <Button type="primary" onClick={handleBack}>返回首页</Button>
+          <div class="error-403__msg">{t("sharePublic.error.noPerm")}</div>
+          <Button type="primary" onClick={handleBack}>{t("sharePublic.error.backHome")}</Button>
         </div>
       </div>
     )

@@ -32,6 +32,7 @@ export default defineComponent({
     shareId: { type: String, required: true },
   },
   setup(props) {
+    const { t } = useI18n();
     const list = ref<ShareItem[]>([]);
     const loading = ref(true);
     /** 标签名（区块标题旁的说明） */
@@ -99,9 +100,9 @@ export default defineComponent({
       return (
         <section class="related-resources" aria-label="相关资源">
           <div class="related-resources__header">
-            <h2 class="related-resources__title">相关资源</h2>
+            <h2 class="related-resources__title">{t("sharePublic.related.title")}</h2>
             {tagName.value && (
-              <span class="related-resources__tag">同「{tagName.value}」标签</span>
+              <span class="related-resources__tag">{t("sharePublic.related.sameTag", { name: tagName.value })}</span>
             )}
           </div>
 

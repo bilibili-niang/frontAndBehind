@@ -14,6 +14,7 @@ export default defineComponent({
   },
   emits: ["more"],
   setup(props, { emit }) {
+    const { t } = useI18n();
     return () =>
       props.hasMore ? (
         <div class="share-load-more">
@@ -24,7 +25,7 @@ export default defineComponent({
             loading={props.loading}
             onClick={() => emit("more")}
           >
-            加载更多
+            {t("sharePublic.moreBtn")}
           </Button>
         </div>
       ) : null;

@@ -18,6 +18,7 @@ export default defineComponent({
     },
   },
   setup(props) {
+    const { t } = useI18n();
     const copiedField = ref<"link" | "code" | null>(null);
     let resetTimer: number | undefined;
 
@@ -42,7 +43,7 @@ export default defineComponent({
             class="share-access-card__open"
             onClick={() => props.onOpen(props.share.url)}
           >
-            打开网盘链接
+            {t("sharePublic.card.openLink")}
           </Button>
           <Button
             size="large"
@@ -59,7 +60,7 @@ export default defineComponent({
               class="share-access-card__report"
               onClick={() => props.onReport?.()}
             >
-              投诉侵权
+              {t("sharePublic.access.report")}
             </Button>
           )}
         </div>
@@ -75,7 +76,7 @@ export default defineComponent({
             ]}
             onClick={() => copy(props.share.extractCode || "", "code")}
           >
-            <span class="share-access-card__code-label">提取码</span>
+            <span class="share-access-card__code-label">{t("sharePublic.card.fExtract")}</span>
             <code class="share-access-card__code-value">
               {props.share.extractCode}
             </code>
@@ -84,7 +85,7 @@ export default defineComponent({
             </span>
           </button>
         ) : (
-          <div class="share-access-card__code-empty">暂无提取码，打开链接后以网盘页面提示为准</div>
+          <div class="share-access-card__code-empty">{t("sharePublic.access.noCode")}</div>
         )}
       </section>
     );

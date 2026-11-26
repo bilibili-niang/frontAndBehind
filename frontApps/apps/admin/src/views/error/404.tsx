@@ -4,6 +4,7 @@
  * 未匹配路由在布局外渲染时会永远停在「加载中」分支。
  */
 import { defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import './404.scss'
@@ -11,13 +12,14 @@ import './404.scss'
 export default defineComponent({
   name: 'NotFoundPage',
   setup() {
+    const { t } = useI18n();
     const router = useRouter()
     return () => (
       <div class="not-found-page">
         <div class="not-found-page__code">404</div>
-        <p class="not-found-page__desc">页面不存在或已被移除</p>
+        <p class="not-found-page__desc">{t("sharePublic.error.notFound")}</p>
         <Button type="primary" onClick={() => router.replace('/')}>
-          返回首页
+          {t("sharePublic.error.backHome")}
         </Button>
       </div>
     )

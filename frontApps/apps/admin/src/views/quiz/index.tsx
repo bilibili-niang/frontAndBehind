@@ -1,4 +1,5 @@
 import { defineComponent, ref, onMounted, computed } from 'vue'
+import { bridgeT } from "@pkg/utils";
 import { Button, Input, Progress } from '@pkg/ui'
 import type { ResponseChain } from '@pkg/utils'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -249,7 +250,7 @@ export default defineComponent({
         {phase.value === 'questioning' && (
           <div class="tool-plain__panel">
             {resumeBanner.value && (
-              <div class="ai-quiz-hint" role="status">已恢复上次未完成的测试，继续作答即可。</div>
+              <div class="ai-quiz-hint" role="status">{bridgeT("sharePublic.quiz.restored")}</div>
             )}
             <Progress
               percent={Math.round((answeredCount.value / QUESTION_COUNT) * 100)}
@@ -292,9 +293,9 @@ export default defineComponent({
         {/* —— 阶段三：生成中（出题 loading / 分析 loading，含失败重试） —— */}
         {phase.value === 'analyzing' && (
           <div class="tool-plain__panel">
-            <div class="ai-quiz-hint" role="status">AI 处理中（生成报告约 30~60 秒），请稍候…</div>
+            <div class="ai-quiz-hint" role="status">{bridgeT("sharePublic.quiz.analyzing")}</div>
             {!analysis.value && allAnswered.value && (
-              <Button size="small" onClick={retryAnalyze}>重新分析</Button>
+              <Button size="small" onClick={retryAnalyze}>{bridgeT("sharePublic.quiz.reanalyze")}</Button>
             )}
           </div>
         )}
@@ -303,7 +304,7 @@ export default defineComponent({
         {phase.value === 'result' && analysis.value && session.value && (
           <div class="tool-plain__panel">
             <h3 class="quiz-result__title">{analysis.value.title}</h3>
-            <p class="quiz-result__theme">主题：{session.value.themeName}{session.value.nickname ? ` · ${session.value.nickname}` : ''}</p>
+            <p class="quiz-result__theme">{bridgeT("sharePublic.quiz.theme", { name: session.value.themeName })}{session.value.nickname ? ` · ${session.value.nickname}` : ''}</p>
             <div class="tool-plain__divider" />
             {analysis.value.dimensions.map((d) => (
               <div key={d.name} class="quiz-result__dim">
@@ -318,7 +319,7 @@ export default defineComponent({
             <div class="tool-plain__divider" />
             <p class="quiz-result__summary">{analysis.value.summary}</p>
             <div class="tool-plain__divider" />
-            <Button size="small" onClick={restart}>再测一次</Button>
+            <Button size="small" onClick={restart}>{bridgeT("sharePublic.quiz.again")}</Button>
           </div>
         )}
       </ToolPageShell>
