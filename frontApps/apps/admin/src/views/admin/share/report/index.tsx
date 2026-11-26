@@ -142,7 +142,7 @@ export default defineComponent({
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
-            flex: 2,
+            flex: 4,
             minWidth: 150,
             config: { options: REPORT_STATUS_TAG_OPTIONS, placeholder: '全部' }
           }

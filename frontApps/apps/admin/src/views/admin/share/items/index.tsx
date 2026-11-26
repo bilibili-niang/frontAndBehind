@@ -250,7 +250,7 @@ export default defineComponent({
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
-            flex: 2,
+            flex: 4,
             minWidth: 150,
             config: { options: KIND_TAG_OPTIONS, placeholder: '全部类型' }
           },
@@ -260,7 +260,7 @@ export default defineComponent({
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
-            flex: 2,
+            flex: 4,
             minWidth: 150,
             config: { options: ITEM_MATCH_STATUS_TAG_OPTIONS, placeholder: '全部状态' }
           },
@@ -270,7 +270,7 @@ export default defineComponent({
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
-            flex: 2,
+            flex: 4,
             minWidth: 150,
             config: { options: ITEM_STATUS_TAG_OPTIONS, placeholder: '全部' }
           }
