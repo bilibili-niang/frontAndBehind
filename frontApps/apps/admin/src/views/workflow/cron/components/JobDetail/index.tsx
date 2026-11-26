@@ -68,8 +68,8 @@ export default defineComponent({
               key: 'status',
               label: '状态',
               type: 'select',
-              fixed: false,
-              flex: 2,
+              fixed: true,
+              flex: 4,
               config: {
                 options: [
                   { value: '', label: '全部' },

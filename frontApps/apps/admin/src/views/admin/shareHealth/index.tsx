@@ -204,7 +204,8 @@ export default defineComponent({
             key: 'statDateFrom',
             label: '统计日期从',
             type: 'date-picker',
-            flex: 2,
+            fixed: true,
+            flex: 4,
             minWidth: 170,
             config: { showTime: false, valueFormat: 'YYYY-MM-DD', placeholder: '开始日期' }
           },
@@ -212,7 +213,8 @@ export default defineComponent({
             key: 'statDateTo',
             label: '至',
             type: 'date-picker',
-            flex: 2,
+            fixed: true,
+            flex: 4,
             minWidth: 170,
             config: { showTime: false, valueFormat: 'YYYY-MM-DD', placeholder: '结束日期' }
           }
@@ -295,14 +297,14 @@ export default defineComponent({
       requestURL: '/api/admin/share-health/abnormal-resources',
       filter: {
         list: [
-          { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 3, minWidth: 200 },
+          { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 200 },
           {
             key: 'platform',
             label: '平台',
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
-            flex: 2,
+            flex: 4,
             minWidth: 150,
             config: { options: PLATFORM_OPTIONS, placeholder: '全部平台' }
           }
