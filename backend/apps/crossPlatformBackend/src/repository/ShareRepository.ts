@@ -209,7 +209,7 @@ export default class ShareRepository extends BaseRepository<Share> {
   /** 公开口径行查询（listWorks/rank 等共用；order/limit 由调用方给定）。2026-11-19 闸门变异步读取 */
   async findPublicScopeRows(extra: Record<string | symbol, unknown> = {}, order: any[] = [['viewCount', 'DESC'], ['id', 'ASC']], limit?: number) {
     return this.model.findAll({
-      where: this.buildPublicScopeWhere(extra),
+      where: await this.buildPublicScopeWhere(extra),
       order,
       ...(limit != null ? { limit } : {})
     } as any)
@@ -236,7 +236,7 @@ export default class ShareRepository extends BaseRepository<Share> {
     offset?: number
   ) {
     const rows = await this.model.findAll({
-      where: this.buildPublicScopeWhere({
+      where: await this.buildPublicScopeWhere({
         ...(filters.platform ? { platform: filters.platform } : {}),
         ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
       }),
@@ -263,7 +263,7 @@ export default class ShareRepository extends BaseRepository<Share> {
   async findWorkShareRowsThin(ids: string[]) {
     if (!ids.length) return [] as Array<Record<string, any>>
     const rows = await this.model.findAll({
-      where: this.buildPublicScopeWhere({ id: { [Op.in]: ids } }),
+      where: await this.buildPublicScopeWhere({ id: { [Op.in]: ids } }),
       attributes: {
         exclude: ['fileTree', 'tmdbMeta'],
         include: [
@@ -291,7 +291,7 @@ export default class ShareRepository extends BaseRepository<Share> {
       where:
         opts?.publicScope === false
           ? { id: { [Op.in]: ids } }
-          : this.buildPublicScopeWhere({ id: { [Op.in]: ids } }),
+          : await this.buildPublicScopeWhere({ id: { [Op.in]: ids } }),
       attributes: {
         include: [
           [Sequelize.fn('JSON_EXTRACT', Sequelize.col('fileTree'), Sequelize.literal("'$.fileCount'")), 'fileCountPath'],
@@ -353,7 +353,7 @@ export default class ShareRepository extends BaseRepository<Share> {
    */
   async countWorkGroups(filters: { platform?: string; ids?: string[] }): Promise<number> {
     const shares = await this.model.findAll({
-      where: this.buildPublicScopeWhere({
+      where: await this.buildPublicScopeWhere({
         ...(filters.platform ? { platform: filters.platform } : {}),
         ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
       }),
@@ -765,7 +765,7 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   async countPlatformGroups(): Promise<Array<{ platform: string; count: number }>> {
     const rows = await this.model.findAll({
-      where: this.buildPublicScopeWhere(),
+      where: await this.buildPublicScopeWhere(),
       attributes: ['platform', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
       group: ['platform'],
       order: [[Sequelize.literal('COUNT(`platform`)'), 'DESC']],
