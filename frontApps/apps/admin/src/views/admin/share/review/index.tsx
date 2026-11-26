@@ -33,7 +33,7 @@ import {
   type LinkCheckProgress,
   type LinkCheckSummary
 } from '@/api/share'
-import { LINK_STATUS_TAG_LABEL } from '@/constants/share'
+import { LINK_STATUS_TAG_LABEL, tagText } from '@/constants/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -108,7 +108,7 @@ export default defineComponent({
             width: 100,
             customRender: ({ text }: any) => {
               const conf = LINK_STATUS_TAG_LABEL[text as number]
-              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
+              return conf ? <Tag color={conf.color} size="small">{tagText(conf, t)}</Tag> : '-'
             }
           },
           {

@@ -19,7 +19,7 @@ import {
 import type { RouteMeta } from '@/router/routeMeta'
 import { useRowSelection } from '@/composables/useRowSelection'
 import BatchSelection from '../components/BatchSelection'
-import { REPORT_STATUS_LABEL, REPORT_STATUS_TAG_CONFIG, REPORT_STATUS_TAG_OPTIONS } from '@/constants/share'
+import { REPORT_STATUS_LABEL, REPORT_STATUS_TAG_CONFIG, REPORT_STATUS_TAG_OPTIONS, tagText, translateOptions } from '@/constants/share'
 import './index.scss'
 
 export const routeMeta: RouteMeta = {
@@ -157,7 +157,7 @@ export default defineComponent({
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: REPORT_STATUS_TAG_OPTIONS, placeholder: t('perm.common.all') }
+            config: { options: translateOptions(REPORT_STATUS_TAG_OPTIONS, t), placeholder: t('perm.common.all') }
           }
         ]
       }),
@@ -198,7 +198,9 @@ export default defineComponent({
             width: 100,
             customRender: ({ text }: any) => {
               const conf = REPORT_STATUS_TAG_CONFIG[Number(text)]
-              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : REPORT_STATUS_LABEL[Number(text)] || '-'
+              return conf
+                ? <Tag color={conf.color} size="small">{tagText(conf, t)}</Tag>
+                : REPORT_STATUS_LABEL[Number(text)] || '-'
             }
           },
           {

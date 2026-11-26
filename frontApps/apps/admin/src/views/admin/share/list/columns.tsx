@@ -25,6 +25,7 @@ import {
   META_MATCH_STATUS_TAG_OPTIONS,
   META_MATCH_STATUS_TAG_LABEL,
 } from "@/constants/share";
+import { tagText, translateOptions } from "@/constants/share";
 import type { ShareItem } from "@/api/share";
 import {
   CODE_STATUS_FILTER_OPTIONS,
@@ -81,13 +82,13 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
       dataIndex: "platform",
       title: t("shareAdmin.col.platform"),
       width: 100,
-      filters: toColumnFilters(platformColumnFilterOptions),
+      filters: toColumnFilters(translateOptions(platformColumnFilterOptions, t)),
       filterMultiple: false,
       customRender: ({ text }: any) => {
         const conf = PLATFORM_TAG_LABEL[text as string];
         return conf ? (
           <Tag color={conf.color} size="small">
-            {conf.label}
+            {tagText(conf, t)}
           </Tag>
         ) : (
           text || "-"
@@ -155,7 +156,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
       title: t("shareAdmin.col.source"),
       width: 80,
       filters: toColumnFilters(
-        SOURCE_TYPE_TAG_OPTIONS.filter((o) => o.value !== "all"),
+        translateOptions(SOURCE_TYPE_TAG_OPTIONS.filter((o) => o.value !== "all"), t),
       ),
       filterMultiple: false,
       customRender: ({ text }: any) => {
@@ -165,7 +166,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
         };
         return (
           <Tag color={conf.color} size="small">
-            {conf.label}
+            {tagText(conf, t)}
           </Tag>
         );
       },
@@ -175,7 +176,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
       dataIndex: "status",
       title: t("shareAdmin.col.status"),
       width: 100,
-      filters: toColumnFilters(SHARE_STATUS_TAG_OPTIONS),
+      filters: toColumnFilters(translateOptions(SHARE_STATUS_TAG_OPTIONS, t)),
       filterMultiple: false,
       customRender: ({ record, text }: any) => {
         // 0929：软删行（deletedAt 非空）优先显示「已删除」徽章；还原走操作列
@@ -183,7 +184,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
         const conf = SHARE_STATUS_TAG_LABEL[text as number];
         return conf ? (
           <Tag color={conf.color} size="small">
-            {conf.label}
+            {tagText(conf, t)}
           </Tag>
         ) : (
           "-"
@@ -194,13 +195,13 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
       dataIndex: "linkStatus",
       title: t("shareAdmin.col.linkStatus"),
       width: 100,
-      filters: toColumnFilters(LINK_STATUS_TAG_OPTIONS),
+      filters: toColumnFilters(translateOptions(LINK_STATUS_TAG_OPTIONS, t)),
       filterMultiple: false,
       customRender: ({ text }: any) => {
         const conf = LINK_STATUS_TAG_LABEL[text as number];
         return conf ? (
           <Tag color={conf.color} size="small">
-            {conf.label}
+            {tagText(conf, t)}
           </Tag>
         ) : (
           "-"
@@ -231,7 +232,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
       title: t("shareAdmin.col.aiReview"),
       width: 110,
       filters: toColumnFilters(
-        AI_REVIEW_STATUS_TAG_OPTIONS.filter((o) => o.value !== ""),
+        translateOptions(AI_REVIEW_STATUS_TAG_OPTIONS.filter((o) => o.value !== ""), t),
       ),
       filterMultiple: false,
       customRender: ({ record }: any) => {
@@ -254,7 +255,7 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
             size="small"
             title={parts.join(" · ")}
           >
-            {conf.label}
+            {tagText(conf, t)}
           </Tag>
         );
       },
@@ -263,13 +264,13 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
       dataIndex: "metaMatchStatus",
       title: t("shareAdmin.col.metaMatch"),
       width: 100,
-      filters: toColumnFilters(META_MATCH_STATUS_TAG_OPTIONS),
+      filters: toColumnFilters(translateOptions(META_MATCH_STATUS_TAG_OPTIONS, t)),
       filterMultiple: false,
       customRender: ({ text }: any) => {
         const conf = META_MATCH_STATUS_TAG_LABEL[text as string];
         return conf ? (
           <Tag color={conf.color} size="small">
-            {conf.label}
+            {tagText(conf, t)}
           </Tag>
         ) : (
           "-"

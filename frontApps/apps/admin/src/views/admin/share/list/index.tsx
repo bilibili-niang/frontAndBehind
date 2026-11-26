@@ -32,6 +32,7 @@ import {
   PLATFORM_TAG_LABEL,
   PLATFORM_TAG_OPTIONS,
   ORIGIN_COUNTRY_OPTIONS,
+  translateOptions,
 } from "@/constants/share";
 import { useShareDetail } from "@/composables/useShareDetail";
 import { useShareJobs } from "./useShareJobs";
@@ -180,6 +181,7 @@ export default defineComponent({
             platformColumnFilterOptions.push({
               value: p.platform,
               label: PLATFORM_TAG_LABEL[p.platform]?.label ?? p.platform,
+              labelKey: "dict.platform." + p.platform,
             });
           }
         }
@@ -293,8 +295,7 @@ export default defineComponent({
               // flex 遵循 use-search-table-modal 规则：最小 4（2026-11-26 技能收口）
               flex: 4,
               minWidth: 200,
-              // ORIGIN_COUNTRY_OPTIONS 共享字典保持 zh，随共享字典批次处理
-              config: { options: [...ORIGIN_COUNTRY_OPTIONS], placeholder: t("shareAdmin.filter.countryAll") },
+              config: { options: translateOptions([...ORIGIN_COUNTRY_OPTIONS], t), placeholder: t("shareAdmin.filter.countryAll") },
             },
           ],
         }),

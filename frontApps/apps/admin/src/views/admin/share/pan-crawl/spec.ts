@@ -13,7 +13,7 @@ import type { Spec } from '@pkg/json-render'
 import type { PanCrawlTaskItem, PanCrawlTaskProgress, PanCrawlResourceItem } from '@/api/pan-crawl'
 import { bridgeT } from '@pkg/utils'
 import { formatTaskTime, getTaskTitle } from './taskDisplay'
-import { PLATFORM_TAG_LABEL } from '@/constants/share'
+import { PLATFORM_TAG_LABEL, platformText } from '@/constants/share'
 
 /** spec 组装输入（与页面 computed 保持同形） */
 export interface PanCrawlSpecInput {
@@ -141,7 +141,7 @@ export const buildPanCrawlSpec = (input: PanCrawlSpecInput): Spec => {
           id: r.id,
           title: r.title,
           searchQuery: r.searchQuery ?? null,
-          platformLabel: label?.label ?? r.platform,
+          platformLabel: platformText(r.platform, bridgeT),
           platformColor: label?.color ?? 'default',
           url: r.url,
         }

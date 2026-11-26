@@ -16,7 +16,7 @@ import {
   type ShareItemAdminRow,
   type ShareItemAdminUpdateInput
 } from '@/api/share'
-import { KIND_TAG_OPTIONS, ITEM_EXTERNAL_SOURCE_TAG_OPTIONS } from '@/constants/share'
+import { KIND_TAG_OPTIONS, ITEM_EXTERNAL_SOURCE_TAG_OPTIONS, translateOptions } from '@/constants/share'
 
 export default defineComponent({
   name: 'AdminShareItemEditModal',
@@ -95,7 +95,7 @@ export default defineComponent({
             <Select
               modelValue={form.kind}
               onUpdate:modelValue={(v: string) => (form.kind = v)}
-              options={KIND_TAG_OPTIONS}
+              options={translateOptions(KIND_TAG_OPTIONS, t)}
             />
           </label>
           <label class="admin-share-items-field">
@@ -113,7 +113,7 @@ export default defineComponent({
             <Select
               modelValue={form.externalSource}
               onUpdate:modelValue={(v: string) => (form.externalSource = v)}
-              options={ITEM_EXTERNAL_SOURCE_TAG_OPTIONS}
+              options={translateOptions(ITEM_EXTERNAL_SOURCE_TAG_OPTIONS, t)}
             />
           </label>
           <label class="admin-share-items-field">

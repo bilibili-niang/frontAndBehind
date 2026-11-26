@@ -28,7 +28,8 @@ import {
   KIND_TAG_LABEL,
   LINK_STATUS_TAG_LABEL,
   PLATFORM_TAG_LABEL,
-  SHARE_STATUS_TAG_LABEL
+  SHARE_STATUS_TAG_LABEL,
+  tagText
 } from '@/constants/share'
 
 /** 边状态展示（0 = 正常；1 = 停用；其余原始值兜底展示） */
@@ -109,7 +110,7 @@ export default defineComponent({
         width: 100,
         customRender: ({ text }: any) => {
           const conf = PLATFORM_TAG_LABEL[text as string]
-          return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : text || '-'
+          return conf ? <Tag color={conf.color} size="small">{tagText(conf, t)}</Tag> : text || '-'
         }
       },
       {
@@ -118,7 +119,7 @@ export default defineComponent({
         width: 100,
         customRender: ({ text }: any) => {
           const conf = LINK_STATUS_TAG_LABEL[text as number]
-          return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
+          return conf ? <Tag color={conf.color} size="small">{tagText(conf, t)}</Tag> : '-'
         }
       },
       {
@@ -161,12 +162,12 @@ export default defineComponent({
             </span>
             {kindConf && (
               <Tag color={kindConf.color} size="small">
-                {kindConf.label}
+                {tagText(kindConf, t)}
               </Tag>
             )}
             {shareStatusConf && (
               <Tag color={shareStatusConf.color} size="small">
-                {shareStatusConf.label}
+                {tagText(shareStatusConf, t)}
               </Tag>
             )}
             <span class="admin-share-items-edges__count">

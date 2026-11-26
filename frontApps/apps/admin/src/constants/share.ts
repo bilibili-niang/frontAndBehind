@@ -58,15 +58,46 @@ export { LINK_STATUS, SHARE_SOURCE_TYPE, SHARE_STATUS } from '@zandian/contracts
 import { PLATFORM_LABELS, PLATFORM_META } from '@pkg/config'
 export { PLATFORM_LABELS }
 
+/**
+ * 标签文本助手（.docs/11-25 多语言）：labelKey 优先经 t 解析；
+ * 无 labelKey 的项（品牌/专有名词如 TMDB/AniList/豆瓣）回退 label（zh 原文）。
+ * 渲染点统一 tagText(conf, t)，勿直接读 conf.label。
+ */
+export const tagText = (
+  item: { label: string; labelKey?: string } | undefined,
+  t: (key: string) => string,
+): string => (item ? (item.labelKey ? t(item.labelKey) : item.label) : ''),
+
+/**
+ * 选项数组翻译（filter 工厂/Select options 用）：带 labelKey 的项经 t 解析，
+ * 无 key 项（品牌/接口回传文案）原样透传。
+ */
+export const translateOptions = <T extends { label: string; labelKey?: string }>(
+  options: T[],
+  t: (key: string) => string,
+): T[] =>
+  options.map(o => ({ ...o, label: o.labelKey ? t(o.labelKey) : o.label }))
+
+/**
+ * 平台名展示（PLATFORM_LABELS 纯值映射 → dict.platform.* i18n；
+ * 未知平台/空值原样透传）。
+ */
+export const platformText = (platform: string | undefined | null, t: (key: string) => string): string =>
+  platform && PLATFORM_LABELS[platform] ? t('dict.platform.' + platform) : (platform ?? '')
+
 /** 管理端：平台标签（自 @pkg/config PLATFORM_META 派生——label/tagColor 真源在 META，勿手改） */
 export const PLATFORM_TAG_LABEL: StatusTagConfig = Object.fromEntries(
-  Object.entries(PLATFORM_META).map(([key, meta]) => [key, { label: meta.label, color: meta.tagColor }])
+  Object.entries(PLATFORM_META).map(([key, meta]) => [key, { label: meta.label, labelKey: `dict.platform.${key}`, color: meta.tagColor }])
 ) as StatusTagConfig
 
 /** 平台筛选选项（Select 组件用） */
 export const PLATFORM_OPTIONS = [
-  { value: '', label: '全部平台' },
-  ...Object.entries(PLATFORM_LABELS).map(([value, label]) => ({ value, label })),
+  { value: '', label: '全部平台', labelKey: 'dict.platformAll' },
+  ...Object.entries(PLATFORM_LABELS).map(([value, label]) => ({
+    value,
+    label,
+    labelKey: `dict.platform.${value}`,
+  })),
 ]
 
 /** C 端：链接状态文案 */
@@ -79,26 +110,26 @@ export const LINK_STATUS_LABEL: Record<number, string> = {
 
 /** 管理端：资源状态标签（带颜色） */
 export const SHARE_STATUS_TAG_LABEL: StatusTagConfig = {
-  [SHARE_STATUS.ONLINE]: { label: '上架', color: 'green' },
-  [SHARE_STATUS.OFFLINE]: { label: '已下架', color: 'orange' },
+  [SHARE_STATUS.ONLINE]: { label: '上架', labelKey: 'dict.shareStatus.online', color: 'green' },
+  [SHARE_STATUS.OFFLINE]: { label: '已下架', labelKey: 'dict.shareStatus.offline', color: 'orange' },
   /** ⚠️ DELETED(2) 是前端哨兵值仅供筛选下拉展示：软删行 status 保持删除前的值，库里恒无 status=2 行。
    *  onInterceptRequest 把 status===2 翻译成后端 deleted='true'（deletedAt 维度），2 不会透传给后端 */
-  [SHARE_STATUS.DELETED]: { label: '已删除', color: 'red' },
+  [SHARE_STATUS.DELETED]: { label: '已删除', labelKey: 'dict.shareStatus.deleted', color: 'red' },
 }
 
 /** 管理端：链接状态标签（带颜色） */
 export const LINK_STATUS_TAG_LABEL: StatusTagConfig = {
-  [LINK_STATUS.UNCHECKED]: { label: '待检测', color: 'default' },
-  [LINK_STATUS.VALID]: { label: '有效', color: 'green' },
-  [LINK_STATUS.INVALID]: { label: '已失效', color: 'red' },
-  [LINK_STATUS.ERROR]: { label: '异常', color: 'orange' },
+  [LINK_STATUS.UNCHECKED]: { label: '待检测', labelKey: 'dict.link.unchecked', color: 'default' },
+  [LINK_STATUS.VALID]: { label: '有效', labelKey: 'dict.link.valid', color: 'green' },
+  [LINK_STATUS.INVALID]: { label: '已失效', labelKey: 'dict.link.invalid', color: 'red' },
+  [LINK_STATUS.ERROR]: { label: '异常', labelKey: 'dict.link.error', color: 'orange' },
 }
 
 /** 管理端：来源类型标签（带颜色） */
 export const SOURCE_TYPE_TAG_LABEL: StatusTagConfig = {
-  manual: { label: '手动', color: 'blue' },
-  crawl: { label: '爬取', color: 'purple' },
-  import: { label: '导入', color: 'geekblue' },
+  manual: { label: '手动', labelKey: 'dict.sourceType.manual', color: 'blue' },
+  crawl: { label: '爬取', labelKey: 'dict.sourceType.crawl', color: 'purple' },
+  import: { label: '导入', labelKey: 'dict.sourceType.import', color: 'geekblue' },
 }
 
 // PLATFORM_TAG_LABEL 已上移至本文件头部：自 @pkg/config PLATFORM_META 派生（2026-10-27 收敛）
@@ -107,9 +138,10 @@ export const SOURCE_TYPE_TAG_LABEL: StatusTagConfig = {
 // ========== 管理端筛选项（从标签映射派生，保证文案与覆盖面单一来源） ==========
 
 const toOptions = (config: StatusTagConfig, numeric = false) =>
-  Object.entries(config).map(([value, { label }]) => ({
+  Object.entries(config).map(([value, { label, labelKey }]) => ({
     value: numeric ? Number(value) : value,
-    label
+    label,
+    labelKey,
   }))
 
 /** 平台筛选选项 */
@@ -130,77 +162,77 @@ export const SOURCE_TYPE_TAG_OPTIONS = [
 /** 0922 T6.3：AI 审查状态（CodeReview 状态机四态 + AiReviewService 流程态 + 未审查）
  *  2026-10-02 移除 no_tree：服务对无树资源写的是 passed + aiReviewResult.skipped='no_tree'，
  *  'no_tree' 状态值生产库 0 行，作为筛选项永远命中不了（死枚举清理） */
-export const AI_REVIEW_STATUS_TAG_LABEL: Record<string, { label: string; color: string }> = {
-  passed: { label: '通过', color: 'green' },
-  unbound: { label: '误匹配', color: 'orange' },
-  suspicious: { label: '待人工', color: 'gold' },
-  offline_illegal: { label: '违规下架', color: 'red' },
-  failed: { label: '审查失败', color: 'volcano' },
-  content_blocked: { label: '内容屏蔽', color: 'magenta' },
-  deleted_invalid: { label: '已删无效', color: 'default' }
+export const AI_REVIEW_STATUS_TAG_LABEL: Record<string, { label: string; labelKey?: string; color: string }> = {
+  passed: { label: '通过', labelKey: 'dict.aiReview.passed', color: 'green' },
+  unbound: { label: '误匹配', labelKey: 'dict.aiReview.unbound', color: 'orange' },
+  suspicious: { label: '待人工', labelKey: 'dict.aiReview.suspicious', color: 'gold' },
+  offline_illegal: { label: '违规下架', labelKey: 'dict.aiReview.offlineIllegal', color: 'red' },
+  failed: { label: '审查失败', labelKey: 'dict.aiReview.failed', color: 'volcano' },
+  content_blocked: { label: '内容屏蔽', labelKey: 'dict.aiReview.contentBlocked', color: 'magenta' },
+  deleted_invalid: { label: '已删无效', labelKey: 'dict.aiReview.deletedInvalid', color: 'default' }
 }
 
 /** AI 审查状态筛选选项（含"全部"与"未审查"——未审查对应后端 __none__ 即 NULL） */
 export const AI_REVIEW_STATUS_TAG_OPTIONS = [
-  { value: '', label: '全部' },
-  { value: '__none__', label: '未审查' },
+  { value: '', label: '全部', labelKey: 'perm.common.all' },
+  { value: '__none__', label: '未审查', labelKey: 'dict.aiReview.none' },
   ...toOptions(AI_REVIEW_STATUS_TAG_LABEL)
 ]
 
 /** 2026-10-10：刮削匹配状态（标识影片信息是否走过外部 API 匹配刮削） */
-export const META_MATCH_STATUS_TAG_LABEL: Record<string, { label: string; color: string }> = {
-  unmatched: { label: '未刮削', color: 'default' },
-  matched: { label: '已匹配', color: 'green' },
-  not_found: { label: '查无', color: 'orange' }
+export const META_MATCH_STATUS_TAG_LABEL: Record<string, { label: string; labelKey?: string; color: string }> = {
+  unmatched: { label: '未刮削', labelKey: 'dict.metaMatch.unmatched', color: 'default' },
+  matched: { label: '已匹配', labelKey: 'dict.metaMatch.matched', color: 'green' },
+  not_found: { label: '查无', labelKey: 'dict.metaMatch.notFound', color: 'orange' }
 }
 
 /** 刮削匹配状态筛选选项（含"全部"） */
 export const META_MATCH_STATUS_TAG_OPTIONS = [
-  { value: '', label: '全部' },
+  { value: '', label: '全部', labelKey: 'perm.common.all' },
   ...toOptions(META_MATCH_STATUS_TAG_LABEL)
 ]
 
 /** 出品国家/地区筛选选项（ISO 3166-1 码 → 中文；2026-10-15 国家筛选需求，覆盖主要来源） */
 export const ORIGIN_COUNTRY_OPTIONS = [
-  { value: "CN", label: "中国大陆" },
-  { value: "HK", label: "中国香港" },
-  { value: "TW", label: "中国台湾" },
-  { value: "US", label: "美国" },
-  { value: "KR", label: "韩国" },
-  { value: "JP", label: "日本" },
-  { value: "GB", label: "英国" },
-  { value: "FR", label: "法国" },
-  { value: "DE", label: "德国" },
-  { value: "TH", label: "泰国" },
-  { value: "IN", label: "印度" },
-  { value: "CA", label: "加拿大" },
+  { value: "CN", label: "中国大陆", labelKey: "dict.country.CN" },
+  { value: "HK", label: "中国香港", labelKey: "dict.country.HK" },
+  { value: "TW", label: "中国台湾", labelKey: "dict.country.TW" },
+  { value: "US", label: "美国", labelKey: "dict.country.US" },
+  { value: "KR", label: "韩国", labelKey: "dict.country.KR" },
+  { value: "JP", label: "日本", labelKey: "dict.country.JP" },
+  { value: "GB", label: "英国", labelKey: "dict.country.GB" },
+  { value: "FR", label: "法国", labelKey: "dict.country.FR" },
+  { value: "DE", label: "德国", labelKey: "dict.country.DE" },
+  { value: "TH", label: "泰国", labelKey: "dict.country.TH" },
+  { value: "IN", label: "印度", labelKey: "dict.country.IN" },
+  { value: "CA", label: "加拿大", labelKey: "dict.country.CA" },
 ] as const;
 /** R5 分类筛选：TMDB 类型选项（与后端 TMDB_GENRE_WHITELIST 白名单同源子集） */
 export const TMDB_GENRE_OPTIONS = [
-  { value: '', label: '全部类型' },
-  { value: '科幻', label: '科幻' },
-  { value: '动作', label: '动作' },
-  { value: '喜剧', label: '喜剧' },
-  { value: '剧情', label: '剧情' },
-  { value: '悬疑', label: '悬疑' },
-  { value: '惊悚', label: '惊悚' },
-  { value: '恐怖', label: '恐怖' },
-  { value: '犯罪', label: '犯罪' },
-  { value: '爱情', label: '爱情' },
-  { value: '动画', label: '动画' },
-  { value: '奇幻', label: '奇幻' },
-  { value: '冒险', label: '冒险' },
-  { value: '战争', label: '战争' },
-  { value: '纪录', label: '纪录' },
+  { value: '', label: '全部类型', labelKey: 'perm.common.all' },
+  { value: '科幻', label: '科幻', labelKey: 'dict.genre.科幻' },
+  { value: '动作', label: '动作', labelKey: 'dict.genre.动作' },
+  { value: '喜剧', label: '喜剧', labelKey: 'dict.genre.喜剧' },
+  { value: '剧情', label: '剧情', labelKey: 'dict.genre.剧情' },
+  { value: '悬疑', label: '悬疑', labelKey: 'dict.genre.悬疑' },
+  { value: '惊悚', label: '惊悚', labelKey: 'dict.genre.惊悚' },
+  { value: '恐怖', label: '恐怖', labelKey: 'dict.genre.恐怖' },
+  { value: '犯罪', label: '犯罪', labelKey: 'dict.genre.犯罪' },
+  { value: '爱情', label: '爱情', labelKey: 'dict.genre.爱情' },
+  { value: '动画', label: '动画', labelKey: 'dict.genre.动画' },
+  { value: '奇幻', label: '奇幻', labelKey: 'dict.genre.奇幻' },
+  { value: '冒险', label: '冒险', labelKey: 'dict.genre.冒险' },
+  { value: '战争', label: '战争', labelKey: 'dict.genre.战争' },
+  { value: '纪录', label: '纪录', labelKey: 'dict.genre.纪录' },
 ]
 
 /** R5 年代区间选项（映射 yearFrom/yearTo） */
 export const YEAR_RANGE_OPTIONS = [
-  { value: '', label: '全部年份' },
-  { value: '2024-', label: '2024 至今' },
-  { value: '2020-2023', label: '2020 - 2023' },
-  { value: '2010-2019', label: '2010 - 2019' },
-  { value: '-2009', label: '2010 之前' },
+  { value: '', label: '全部年份', labelKey: 'dict.yearAll' },
+  { value: '2024-', label: '2024 至今', labelKey: 'dict.year.y2024' },
+  { value: '2020-2023', label: '2020 - 2023', labelKey: 'dict.year.y2020_2023' },
+  { value: '2010-2019', label: '2010 - 2019', labelKey: 'dict.year.y2010_2019' },
+  { value: '-2009', label: '2010 之前', labelKey: 'dict.year.yBefore2010' },
 ]
 
 // ========== 侵权投诉（share_report） ==========
@@ -211,15 +243,15 @@ export const REPORT_STATUS_LABEL: Record<number, string> = {
   2: '已忽略'
 }
 
-export const REPORT_STATUS_TAG_CONFIG: Record<number, { label: string; color: string }> = {
-  0: { label: '待处理', color: 'warning' },
-  1: { label: '已处理', color: 'success' },
-  2: { label: '已忽略', color: 'default' }
+export const REPORT_STATUS_TAG_CONFIG: Record<number, { label: string; labelKey?: string; color: string }> = {
+  0: { label: '待处理', labelKey: 'dict.reportStatus.pending', color: 'warning' },
+  1: { label: '已处理', labelKey: 'dict.reportStatus.handled', color: 'success' },
+  2: { label: '已忽略', labelKey: 'dict.reportStatus.ignored', color: 'default' }
 }
 
 /** 投诉处理状态筛选选项 */
 export const REPORT_STATUS_TAG_OPTIONS = [
-  { value: 'all', label: '全部' },
+  { value: 'all', label: '全部', labelKey: 'perm.common.all' },
   // 键与 label 与 REPORT_STATUS_LABEL 完全一致，走 StatusTagConfig 形态适配 toOptions 契约
   ...toOptions(REPORT_STATUS_TAG_CONFIG, true)
 ]
@@ -234,8 +266,8 @@ export const ITEM_STATUS = {
 
 /** 管理端：条目状态标签（带颜色） */
 export const ITEM_STATUS_TAG_LABEL: StatusTagConfig = {
-  [ITEM_STATUS.SHOW]: { label: '显示', color: 'green' },
-  [ITEM_STATUS.HIDDEN]: { label: '隐藏', color: 'orange' }
+  [ITEM_STATUS.SHOW]: { label: '显示', labelKey: 'dict.itemStatus.show', color: 'green' },
+  [ITEM_STATUS.HIDDEN]: { label: '隐藏', labelKey: 'dict.itemStatus.hide', color: 'orange' }
 }
 
 /** 条目状态筛选选项 */
@@ -243,10 +275,10 @@ export const ITEM_STATUS_TAG_OPTIONS = toOptions(ITEM_STATUS_TAG_LABEL, true)
 
 /** 管理端：条目匹配状态标签（share_item.matchStatus） */
 export const ITEM_MATCH_STATUS_TAG_LABEL: StatusTagConfig = {
-  pending: { label: '待匹配', color: 'default' },
-  matched: { label: '已匹配', color: 'green' },
-  verified: { label: '已校验', color: 'geekblue' },
-  notFound: { label: '未找到', color: 'red' }
+  pending: { label: '待匹配', labelKey: 'dict.itemMatch.pending', color: 'default' },
+  matched: { label: '已匹配', labelKey: 'dict.itemMatch.matched', color: 'green' },
+  verified: { label: '已校验', labelKey: 'dict.itemMatch.verified', color: 'geekblue' },
+  notFound: { label: '未找到', labelKey: 'dict.itemMatch.notFound', color: 'red' }
 }
 
 /** 匹配状态筛选选项 */
@@ -254,15 +286,15 @@ export const ITEM_MATCH_STATUS_TAG_OPTIONS = toOptions(ITEM_MATCH_STATUS_TAG_LAB
 
 /** 管理端：条目内容类型标签（share_item.kind，与 AI 审查/AI 清洗的 kind 枚举一致） */
 export const KIND_TAG_LABEL: StatusTagConfig = {
-  movie: { label: '电影', color: 'geekblue' },
-  tv: { label: '剧集', color: 'blue' },
-  game: { label: '游戏', color: 'purple' },
-  book: { label: '书籍', color: 'cyan' },
-  comic: { label: '漫画', color: 'magenta' },
-  software: { label: '软件', color: 'gold' },
-  course: { label: '课程', color: 'orange' },
-  music: { label: '音乐', color: 'lime' },
-  other: { label: '其他', color: 'default' }
+  movie: { label: '电影', labelKey: 'dict.kind.movie', color: 'geekblue' },
+  tv: { label: '剧集', labelKey: 'dict.kind.tv', color: 'blue' },
+  game: { label: '游戏', labelKey: 'dict.kind.game', color: 'purple' },
+  book: { label: '书籍', labelKey: 'dict.kind.book', color: 'cyan' },
+  comic: { label: '漫画', labelKey: 'dict.kind.comic', color: 'magenta' },
+  software: { label: '软件', labelKey: 'dict.kind.software', color: 'gold' },
+  course: { label: '课程', labelKey: 'dict.kind.course', color: 'orange' },
+  music: { label: '音乐', labelKey: 'dict.kind.music', color: 'lime' },
+  other: { label: '其他', labelKey: 'dict.kind.other', color: 'default' }
 }
 
 /** 内容类型筛选/表单选项 */
@@ -279,7 +311,7 @@ export const ITEM_EXTERNAL_SOURCE_TAG_LABEL: StatusTagConfig = {
   douban: { label: TMDB_SOURCE_LABEL.douban, color: 'lime' },
   youku: { label: TMDB_SOURCE_LABEL.youku, color: 'orange' },
   custom: { label: TMDB_SOURCE_LABEL.custom, color: 'gold' },
-  none: { label: '无', color: 'default' }
+  none: { label: '无', labelKey: 'dict.externalNone', color: 'default' }
 }
 
 /** 外部来源筛选/表单选项 */
