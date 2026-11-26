@@ -7,6 +7,7 @@
  * 类名沿用页面 share-work__* 完整前缀（样式来自页面 index.scss，本组件不建 scss）。
  */
 import { computed, defineAsyncComponent, defineComponent, ref, type PropType } from "vue";
+import { useI18n } from "vue-i18n";
 import { Button, Icon, Spin } from "@pkg/ui";
 import type { FileTreeNode } from "@pkg/core";
 import { PLATFORM_LABELS } from "@/constants/share";
@@ -38,6 +39,7 @@ export default defineComponent({
   },
   emits: ["playFile", "playPrefetch", "playFirst", "refresh", "purged", "quarkSave"],
   setup(props, { emit }) {
+    const { t } = useI18n();
     // 复制提取码（0924 用户需求）：clipboard API + execCommand 兜底，按钮文案 2s 反馈
     const copied = ref(false);
     let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -68,43 +70,43 @@ export default defineComponent({
     return () => (
       <section class="share-work__detail-card">
         <div class="share-work__section-heading">
-          <span>资源详情</span>
+          <span>{t("sharePublic.card.detailTitle")}</span>
         </div>
         <div class="share-work__detail-info">
           <dl class="share-work__detail-meta">
             <div class="share-work__detail-item">
-              <dt>资源标题</dt>
+              <dt>{t("sharePublic.card.fTitle")}</dt>
               <dd>{props.record?.title}</dd>
             </div>
             <div class="share-work__detail-item">
-              <dt>平台</dt>
-              <dd>{PLATFORM_LABELS[props.record?.platform ?? ""] ?? props.record?.platform}</dd>
+              <dt>{t("sharePublic.card.fPlatform")}</dt>
+              <dd>{platformText(props.record?.platform ?? "", t)}</dd>
             </div>
             <div class="share-work__detail-item">
-              <dt>链接状态</dt>
+              <dt>{t("sharePublic.card.fLinkStatus")}</dt>
               <dd>{linkStatusLabel(props.record?.linkStatus)}</dd>
             </div>
             {(props.record as { coveredSeasons?: number[] } | null)?.coveredSeasons?.length ? (
               <div class="share-work__detail-item">
-                <dt>覆盖季</dt>
+                <dt>{t("sharePublic.card.fSeasons")}</dt>
                 <dd>{formatSeasonCoverage((props.record as unknown as { coveredSeasons?: number[] }).coveredSeasons)}</dd>
               </div>
             ) : null}
             <div class="share-work__detail-item">
-              <dt>内容体积</dt>
-              <dd>{formatBytes((props.record as { totalSize?: number | null } | null)?.totalSize) ?? "未知"}</dd>
+              <dt>{t("sharePublic.card.fSize")}</dt>
+              <dd>{formatBytes((props.record as { totalSize?: number | null } | null)?.totalSize) ?? t("sharePublic.card.unknown")}</dd>
             </div>
             <div class="share-work__detail-item">
-              <dt>文件数</dt>
+              <dt>{t("sharePublic.card.fFiles")}</dt>
               <dd>{fileCountLabel.value}</dd>
             </div>
             <div class="share-work__detail-item">
-              <dt>收录时间</dt>
+              <dt>{t("sharePublic.card.fCreatedAt")}</dt>
               <dd>{formatDateTime(props.record?.createdAt)}</dd>
             </div>
             {props.record?.extractCode ? (
               <div class="share-work__detail-item">
-                <dt>提取码</dt>
+                <dt>{t("sharePublic.card.fExtract")}</dt>
                 <dd>{props.record.extractCode}</dd>
               </div>
             ) : null}
@@ -118,7 +120,7 @@ export default defineComponent({
                 onPointerdown={() => emit("playPrefetch", props.firstPlayable!)}
                 onClick={() => emit("playFirst")}
               >
-                在线播放
+                {t("sharePublic.card.onlinePlay")}
               </Button>
             )}
             {props.record?.extractCode && (
@@ -130,7 +132,7 @@ export default defineComponent({
             {props.record?.url && (
               <Button type="primary" class="share-work__open" onClick={openLink}>
                 <Icon name="link" />
-                打开网盘链接
+                {t("sharePublic.card.openLink")}
               </Button>
             )}
           </div>
@@ -149,7 +151,7 @@ export default defineComponent({
         )}
         <div class="share-work__tree">
           <div class="share-work__section-heading">
-            <span>资源文件树</span>
+            <span>{t("sharePublic.card.fileTree")}</span>
           </div>
           {/* 固定高度容器：加载/空态/树三种状态渲染在同一容器内，切换选中不抖动 */}
           <div class="share-work__tree-scroll">

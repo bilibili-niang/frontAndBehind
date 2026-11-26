@@ -32,6 +32,8 @@
       "movie": "映画", "tv": "ドラマ", "game": "ゲーム", "book": "書籍", "comic": "コミック",
       "software": "ソフトウェア", "course": "コース", "music": "音楽", "other": "その他"
     },
-    "externalNone": "なし"
+    "externalNone": "なし",
+    "linkUnknown": "状態不明",
+    "landing": { "statShares": "収録リソース", "statPlatforms": "対応プラットフォーム", "statMovies": "映画条目照合" }
   }
 }

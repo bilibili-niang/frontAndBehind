@@ -1,4 +1,5 @@
 import { computed, defineAsyncComponent, defineComponent, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { Button, Empty, Icon, message } from "@pkg/ui";
 import { tmdbImageUrl, writeClipboard } from "@pkg/utils";
 import { usePermissionStore, useModal } from "@pkg/core";
@@ -42,6 +43,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "ShareDetail",
   setup() {
+    const { t } = useI18n();
     const route = useRoute();
     const router = useRouter();
     const store = useShareStore();
@@ -229,7 +231,7 @@ export default defineComponent({
             <div class="share-detail__loading">
               <Empty description="分享不存在或已下架">
                 <Button type="primary" onClick={() => router.push("/share/home")}>
-                  返回资源广场
+                  {t("sharePublic.detail.backHome")}
                 </Button>
               </Empty>
             </div>
@@ -240,8 +242,8 @@ export default defineComponent({
       const share = detail.value;
       const freshness = getLinkFreshness(share.linkCheckedAt);
       const tree = share.fileTree?.tree || null;
-      const platformLabel = PLATFORM_LABELS[share.platform] || share.platform;
-      const statusLabel = LINK_STATUS_LABEL[share.linkStatus] || "状态未知";
+      const platformLabel = platformText(share.platform, t);
+      const statusLabel = linkStatusText(share.linkStatus, t);
       const statusLevel = LINK_STATUS_LABEL[share.linkStatus]
         ? share.linkStatus
         : LINK_STATUS.UNCHECKED;
@@ -265,7 +267,7 @@ export default defineComponent({
             <header class="share-detail__header">
               <Button class="share-detail__back" onClick={() => router.back()}>
                 <Icon name="back" />
-                返回资源广场
+                {t("sharePublic.detail.backHome")}
               </Button>
               <h1 class="share-detail__title">{share.title}</h1>
               <div class="share-detail__tags">
@@ -298,7 +300,7 @@ export default defineComponent({
                   {freshness.label}
                 </span>
                 <span class="share-detail__checked-at">
-                  最后检测 {formatDateTime(share.linkCheckedAt)}
+                  {t("sharePublic.detail.lastChecked", { time: formatDateTime(share.linkCheckedAt) })}
                 </span>
               </div>
             </header>
@@ -309,7 +311,7 @@ export default defineComponent({
                   ▶
                 </span>
                 <span class="share-detail__resume-text">
-                  上次看到
+                  {t("sharePublic.detail.lastResume")}
                   {resumeName.value && (
                     <span class="share-detail__resume-file" title={resumeName.value}>
                       {resumeName.value}
@@ -320,7 +322,7 @@ export default defineComponent({
                   )}
                 </span>
                 <Button type="primary" size="small" onClick={handleResume}>
-                  继续播放
+                  {t("sharePublic.detail.resumePlay")}
                 </Button>
               </div>
             )}
@@ -361,26 +363,26 @@ export default defineComponent({
 
                   <section class="share-detail__archive-section">
                     <div class="share-detail__section-heading">
-                      <span>收录详情</span>
+                      <span>{t("sharePublic.detail.sectionDetail")}</span>
                     </div>
                     <dl class="share-detail__archive-list">
                       <div class="share-detail__archive-item">
-                        <dt>收录时间</dt>
+                        <dt>{t("sharePublic.detail.createdAt")}</dt>
                         <dd>{formatDateTime(share.createdAt)}</dd>
                       </div>
                       <div class="share-detail__archive-item">
-                        <dt>收录方式</dt>
+                        <dt>{t("sharePublic.detail.createdBy")}</dt>
                         <dd>
                           {share.sourceType === "crawl" ? "自动收录" : "人工收录"}
                         </dd>
                       </div>
                       <div class="share-detail__archive-item">
-                        <dt>浏览次数</dt>
+                        <dt>{t("sharePublic.detail.viewCount")}</dt>
                         <dd>{share.viewCount}</dd>
                       </div>
                       {share.fileTree?.probedAt && (
                         <div class="share-detail__archive-item">
-                          <dt>结构探测</dt>
+                          <dt>{t("sharePublic.detail.probedAt")}</dt>
                           <dd>{formatDateTime(share.fileTree.probedAt)}</dd>
                         </div>
                       )}

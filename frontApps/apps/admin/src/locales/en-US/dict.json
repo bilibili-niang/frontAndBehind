@@ -32,6 +32,8 @@
       "movie": "Movie", "tv": "TV series", "game": "Game", "book": "Book", "comic": "Comic",
       "software": "Software", "course": "Course", "music": "Music", "other": "Other"
     },
-    "externalNone": "None"
+    "externalNone": "None",
+    "linkUnknown": "Unknown status",
+    "landing": { "statShares": "Shares indexed", "statPlatforms": "Platforms covered", "statMovies": "Items matched" }
   }
 }

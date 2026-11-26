@@ -13,11 +13,18 @@ import {
   onMounted,
   ref,
 } from "vue";
+import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
 import { Button, Empty, Spin, Select, Input, Pagination } from "@pkg/ui";
 import LandingHeader from "@/components/landing/LandingHeader";
 import type { RouteMeta } from "@/router/routeMeta";
-import { PLATFORM_LABELS, TMDB_GENRE_OPTIONS, YEAR_RANGE_OPTIONS, ORIGIN_COUNTRY_OPTIONS } from "@/constants/share";
+import {
+  PLATFORM_LABELS,
+  TMDB_GENRE_OPTIONS,
+  YEAR_RANGE_OPTIONS,
+  ORIGIN_COUNTRY_OPTIONS,
+  translateOptions,
+} from "@/constants/share";
 import { getShareTagTypes, listSharePlatforms, listItems, type ShareTagItem, type ShareItemCard } from "@/api/share";
 import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
@@ -74,12 +81,13 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "ShareHome",
   setup() {
+    const { t } = useI18n();
     const route = useRoute();
     const keyword = ref("");
     const selectedPlatform = ref("");
     // 平台筛选项动态化（2026-09-19）：按库内实际有资源的平台生成，避免「选中即空结果」的死选项；
     // 加载失败回落全平台常量（PLATFORM_OPTIONS 语义）
-    const platformOptions = ref([{ value: "", label: "全部平台" }]);
+    const platformOptions = ref([{ value: "", label: "全部平台", labelKey: "dict.platformAll" }]);
     const loadPlatformOptions = async () => {
       const res = await listSharePlatforms();
       // 失败 toast 已由 api 层统一提示；list 为空时保持回落选项（全平台常量）
@@ -87,7 +95,11 @@ export default defineComponent({
       if (list.length) {
         platformOptions.value = [
           { value: "", label: "全部平台" },
-          ...list.map((p) => ({ value: p.platform, label: PLATFORM_LABELS[p.platform] ?? p.platform })),
+          ...list.map((p) => ({
+            value: p.platform,
+            label: PLATFORM_LABELS[p.platform] ?? p.platform,
+            labelKey: "dict.platform." + p.platform,
+          }))
         ];
       }
     };
@@ -145,7 +157,7 @@ export default defineComponent({
     // 国家/地区筛选：首项空值选项承载「全部国家/地区」文案——Select 初始值为 ""，
     // 没有匹配选项时显示空白而非 placeholder，与其他筛选下拉同模式（TAG_OPTIONS 同款）
     const COUNTRY_OPTIONS = [
-      { label: "全部国家/地区", value: "" },
+      { label: "全部国家/地区", value: "", labelKey: "shareAdmin.filter.countryAll" },
       ...ORIGIN_COUNTRY_OPTIONS,
     ];
 
@@ -359,7 +371,7 @@ export default defineComponent({
                 size={isNarrowViewport.value ? "default" : "large"}
                 onClick={handleSearch}
               >
-                搜索
+                {t("sharePublic.home.search")}
               </Button>
             </div>
             {/* 筛选下拉独立一行（flex-wrap：过窄时自动换行） */}
@@ -367,7 +379,7 @@ export default defineComponent({
               <Select
                 class="share-home__platform-select"
                 v-model={selectedPlatform.value}
-                options={platformOptions.value}
+                options={translateOptions(platformOptions.value, t)}
                 size={isNarrowViewport.value ? "middle" : "large"}
                 placeholder="全部平台"
                 onChange={handlePlatformChange}
@@ -383,25 +395,25 @@ export default defineComponent({
               <Select
                 class="share-home__genre-select"
                 v-model={selectedGenre.value}
-                options={TMDB_GENRE_OPTIONS}
+                options={translateOptions(TMDB_GENRE_OPTIONS, t)}
                 size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder="全部类型"
+                placeholder={t("perm.common.all")}
                 onChange={handleGenreChange}
               />
               <Select
                 class="share-home__country-select"
                 v-model={selectedCountry.value}
-                options={COUNTRY_OPTIONS}
+                options={translateOptions(COUNTRY_OPTIONS, t)}
                 size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder="全部国家/地区"
+                placeholder={t("shareAdmin.filter.countryAll")}
                 onChange={handleCountryChange}
               />
               <Select
                 class="share-home__year-select"
                 v-model={selectedYearRange.value}
-                options={YEAR_RANGE_OPTIONS}
+                options={translateOptions(YEAR_RANGE_OPTIONS, t)}
                 size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder="全部年份"
+                placeholder={t("dict.yearAll")}
                 onChange={handleYearRangeChange}
               />
               {/* 标签筛选（单选） */}
@@ -431,7 +443,7 @@ export default defineComponent({
           ) : (
             <>
               {worksTotal.value > 0 && (
-                <div class="share-home__count">共 {worksTotal.value} 部作品</div>
+                <div class="share-home__count">{t("sharePublic.home.worksCount", { n: worksTotal.value })}</div>
               )}
               <div class="share-home__grid">
                 {works.value.map((work) => (

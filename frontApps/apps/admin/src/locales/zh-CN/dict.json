@@ -32,6 +32,8 @@
       "movie": "电影", "tv": "剧集", "game": "游戏", "book": "书籍", "comic": "漫画",
       "software": "软件", "course": "课程", "music": "音乐", "other": "其他"
     },
-    "externalNone": "无"
+    "externalNone": "无",
+    "linkUnknown": "状态未知",
+    "landing": { "statShares": "已收录资源", "statPlatforms": "覆盖网盘平台", "statMovies": "影视条目匹配" }
   }
 }

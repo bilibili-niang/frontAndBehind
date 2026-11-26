@@ -1,0 +1,26 @@
+{
+  "sharePublic": {
+    "history": {
+      "title": "Play history", "clear": "Clear",
+      "loadFail": "Failed to load play history, please retry", "retry": "Retry",
+      "resume": "▶ Resume", "remove": "Remove",
+      "loadMore": "Load more ({n})"
+    },
+    "detail": {
+      "backHome": "Back to shares",
+      "lastChecked": "Checked {time}",
+      "lastResume": "Last watched", "resumePlay": "Resume",
+      "sectionDetail": "Details",
+      "createdAt": "Indexed at", "createdBy": "Source",
+      "viewCount": "Views", "probedAt": "Tree probed"
+    },
+    "home": { "search": "Search", "worksCount": "{n} works" },
+    "card": {
+      "detailTitle": "Share detail",
+      "fTitle": "Title", "fPlatform": "Platform", "fLinkStatus": "Link status",
+      "fSeasons": "Seasons", "fSize": "Size", "fFiles": "Files",
+      "fCreatedAt": "Indexed at", "fExtract": "Extract code", "unknown": "Unknown",
+      "onlinePlay": "Play online", "openLink": "Open drive link", "fileTree": "File tree"
+    }
+  }
+}
