@@ -11,6 +11,7 @@
  * - 布局由 spec 表达：auto-fill 紧凑网格 + 涨跌统计头 + 卡片内 text 操作
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Input, Drawer, Empty, Spin, Tag } from '@pkg/ui'
 import { JSONUIProvider, Renderer } from '@pkg/json-render'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -220,7 +221,7 @@ export default defineComponent({
             allowClear
           />
           <span class="ice-market-watch__hint">
-            关注标的自动进入：盘中采集 + 异动敏感告警（±1.5%）+ 研判邮件重点分析
+            {t("market.watch.hint")}
           </span>
         </div>
 
@@ -276,12 +277,12 @@ export default defineComponent({
                   <div class="ice-market-watch__event-analysis">{row.analysis}</div>
                   {(row.targetsSnapshot ?? []).some(s => s.symbol === eventsSymbol.value.code) && (
                     <div class="ice-market-watch__event-snap">
-                      当日 {changeText(row.targetsSnapshot!.find(s => s.symbol === eventsSymbol.value.code)!.changePct)}
+                      {t("market.watch.dayChange", { v: changeText(row.targetsSnapshot!.find(s => s.symbol === eventsSymbol.value.code)!.changePct) })}
                     </div>
                   )}
                 </div>
               ))}
-              <div class="ice-market-watch__events-note">复盘归因 · 非因果证明 · 仅供参考</div>
+              <div class="ice-market-watch__events-note">{t("market.watch.note")}</div>
             </div>
           )}
         </Drawer>

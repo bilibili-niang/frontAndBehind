@@ -52,7 +52,69 @@
       "toneBull": "好材料", "toneBear": "悪材料",
       "drillNote": "詳細が多いため先頭 {n} 件のみ表示（イベントチェーンは継続蓄積）",
       "loadMore": "より古い読む",
-      "reachedEarliest": "最古に到達"
+      "reachedEarliest": "最古に到達",
+    "settings": {
+      "llmTitle": "LLM 使用量（本日 {date} · 見積値）",
+      "callVerb": "呼び出し", "callUnit": "回",
+      "costApprox": "≈{v} 元", "costPrefix": "概算費用",
+      "perModel": "{k}: {calls} 回 / {tokens} tk",
+      "amountPush": "金額とプッシュ", "amountLimit": "1件あたり上限",
+      "amountHint": "段階：{ladder}（上限超過は {max} に収束、その他は最寄り段階へ）",
+      "mailTo": "メール受信者",
+      "sourceSwitches": "データソース", "primary": "主ソース",
+      "dirSwitch": "方向スイッチ（銘柄プールは「銘柄」ページで管理）",
+      "symbolStats": "銘柄 {n} 件（注目 {watched}）｜行情节目 {quotes}｜ニュース {news}",
+      "saveCfg": "設定を保存"
+    },
+    "outlook": {
+      "actual": "実際 {v}",
+      "yuan": "{v} 元",
+      "conviction": "確信度 {v}",
+      "risk": "リスク：{v}",
+      "hitRate": "的中率", "hit": "的中", "miss": "外れ", "pendingFill": "未回填", "watch": "見守り",
+      "curveTitle": "的中カーブ（棒=1ラウンド基準騰落、赤騰緑落；線=10ラウンド滚动的中率）",
+      "bucketTitle": "的中率バケット（無作為基準 {baseline}% 比較——下回ればコイン投げより悪い）",
+      "rounds": "{key} {n} ラウンド · 的中率",
+      "noData": "データなし",
+      "empty": "見解記録なし（定期ラウンドまたは手動収集待ち）",
+      "prevPage": "前へ", "nextPage": "次へ"
+    },
+    "quotes": {
+      "chartNote": "全市場ETF（500銘柄）は分線/ヒートマップ対象外：単一ページは横断データ。",
+      "chartNote2": "上の期間で詳細を絞るか、「テクノロジー」「国債&配当」に切替えて推移を表示。",
+      "closeTrend": "終値推移", "closeTrendSub": "現在ページ/期間スナップショット · 銘柄ごと線",
+      "calendarHeat": "カレンダーヒート", "calendarHeatSub": "当日基準騰落平均 · 赤騰緑落",
+      "crossSource": "ソース間比較", "crossSourceSub": "同銘柄同日マルチソース終値/騰落整列 · 採集は相互排他で互いにバックアップ"
+    },
+    "compare": {
+      "empty": "この期間にマルチソース重複なし（単一ソースは上のリストへ）",
+      "miss": "—"
+    },
+    "symbols": {
+      "removeConfirm": "「{name}」をプールから外しますか？保存後に反映されます。",
+      "benchmarkHint": "ベンチマーク：{name}（{code}）；星印は銘柄ごと LLM 研判対象",
+      "addSymbol": "+ 銘柄追加",
+      "saveCfg": "設定を保存",
+      "benchmarkTag": "基準"
+    },
+    "add": {
+      "searchLabel": "連想検索",
+      "manualLabel": "手入力",
+      "tip": "新銘柄はデフォルトで星印（銘柄ごと LLM 研判）。保存後に反映されます。",
+      "confirmAdd": "追加確認"
+    },
+    "gold": {
+      "futures": "先物",
+      "tradeDate": "取引日 {d}",
+      "refresh": "行情节目更新",
+      "loading": "読み込み中..."
+    },
+    "watch": {
+      "hint": "注目銘柄は自動参加：寄中採集 + 異動アラート（±1.5%）+ 研判メール重点分析",
+      "dayChange": "当日 {v}",
+      "note": "復帰帰因 · 因果ではない · 参考のみ"
+    },
+    "multiSource": "マルチソース"
     }
     },
     "trend": {

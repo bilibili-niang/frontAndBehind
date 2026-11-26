@@ -5,6 +5,7 @@
  * 标的池增删在「标的池」页；PUT subscription 整对象覆盖保存。
  */
 import { defineComponent, onMounted, reactive, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, InputNumber, Select, Switch, Tag, message } from '@pkg/ui'
 import { fetchLlmUsageToday, getSubscription, putSubscription, type LlmUsageToday, type MarketSubscription } from '@/api/market'
 import { AMOUNT_LADDER, MAX_AMOUNT, SOURCE_NAME_META } from '@/constants/market'
@@ -21,6 +22,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'MarketSettings',
   setup() {
+    const { t } = useI18n();
     const loading = ref(false)
     const saving = ref(false)
     const llmUsage = ref<LlmUsageToday | null>(null)
@@ -80,21 +82,21 @@ export default defineComponent({
       <div class="ice-market-settings">
         {llmUsage.value && (
           <div class="ice-market-settings__section ice-market-settings__usage">
-            <div class="ice-market-settings__title">LLM 用量（今日 {llmUsage.value.date} · 估算值）</div>
+            <div class="ice-market-settings__title">{t("market.settings.llmTitle", { date: llmUsage.value.date })}</div>
             <div class="ice-market-settings__usage-row">
-              <span>调用 <b>{llmUsage.value.calls}</b> 次</span>
+              <span>{t("market.settings.callVerb")} <b>{llmUsage.value.calls}</b> {t("market.settings.callUnit")}</span>
               <span>tokens <b>{llmUsage.value.totalTokens.toLocaleString('zh-CN')}</b></span>
-              <span>估算费用 <b>≈{llmUsage.value.costEstimate} 元</b></span>
+              <span>{t("market.settings.costPrefix")} <b>{t("market.settings.costApprox", { v: llmUsage.value.costEstimate })}</b></span>
               {Object.entries(llmUsage.value.byProvider).map(([k, v]) => (
-                <span key={k}>{k}: {v.calls} 次 / {v.totalTokens.toLocaleString('zh-CN')} tk</span>
+                <span key={k}>{t("market.settings.perModel", { k, calls: v.calls, tokens: v.totalTokens.toLocaleString('en-US') })}</span>
               ))}
             </div>
           </div>
         )}
         <div class="ice-market-settings__section">
-          <div class="ice-market-settings__title">金额与推送</div>
+          <div class="ice-market-settings__title">{t("market.settings.amountPush")}</div>
           <div class="ice-market-settings__row">
-            <span class="ice-market-settings__label">单笔金额上限</span>
+            <span class="ice-market-settings__label">{t("market.settings.amountLimit")}</span>
             <InputNumber
               min={0}
               max={MAX_AMOUNT}
@@ -103,11 +105,11 @@ export default defineComponent({
               onUpdate:value={(v: number) => (form.maxAmount = v)}
             />
             <span class="ice-market-settings__hint">
-              档位：{AMOUNT_LADDER.join(' / ')}（超上限收敛到 {MAX_AMOUNT}，其余吸附最近档位）
+              {t("market.settings.amountHint", { ladder: AMOUNT_LADDER.join(' / '), max: MAX_AMOUNT })}
             </span>
           </div>
           <div class="ice-market-settings__row">
-            <span class="ice-market-settings__label">邮件接收人</span>
+            <span class="ice-market-settings__label">{t("market.settings.mailTo")}</span>
             <Select
               class="ice-market-settings__mail"
               mode="tags"
@@ -121,18 +123,18 @@ export default defineComponent({
         </div>
 
         <div class="ice-market-settings__section">
-          <div class="ice-market-settings__title">数据源开关</div>
+          <div class="ice-market-settings__title">{t("market.settings.sourceSwitches")}</div>
           <div class="ice-market-settings__sources">
             {Object.keys(SOURCE_NAME_META).map(k => (
               <div class="ice-market-settings__source" key={k}>
                 <Switch size="small" checked={form.sources.includes(k)} onChange={(checked: any) => toggleSource(k, !!checked)} />
                 <span class="ice-market-settings__source-name">{SOURCE_NAME_META[k]}</span>
-                {form.primarySource === k && <Tag color="red">主源</Tag>}
+                {form.primarySource === k && <Tag color="red">{t("market.settings.primary")}</Tag>}
               </div>
             ))}
           </div>
           <div class="ice-market-settings__row">
-            <span class="ice-market-settings__label">主源</span>
+            <span class="ice-market-settings__label">{t("market.settings.primary")}</span>
             <Select
               class="ice-market-settings__primary"
               value={form.primarySource}
@@ -143,13 +145,13 @@ export default defineComponent({
         </div>
 
         <div class="ice-market-settings__section">
-          <div class="ice-market-settings__title">方向开关（标的池在「标的池」页维护）</div>
+          <div class="ice-market-settings__title">{t("market.settings.dirSwitch")}</div>
           {form.directions.map(d => (
             <div class="ice-market-settings__row" key={d.key}>
               <Switch size="small" checked={d.enabled} onChange={(checked: any) => { d.enabled = !!checked }} />
               <span class="ice-market-settings__source-name">{d.label ?? d.key}</span>
               <span class="ice-market-settings__hint">
-                标的 {d.symbols.length} 个（关注 {d.symbols.filter(s => s.watched).length}）｜行情源 {d.quoteSources.length}｜新闻源 {(d.newsSources ?? []).length}
+                {t("market.settings.symbolStats", { n: d.symbols.length, watched: d.symbols.filter(s => s.watched).length, quotes: d.quoteSources.length, news: (d.newsSources ?? []).length })}
               </span>
             </div>
           ))}
@@ -157,7 +159,7 @@ export default defineComponent({
 
         <div class="ice-market-settings__footer">
           <Button type="primary" loading={saving.value} onClick={() => void handleSave()}>
-            保存配置
+            {t("market.settings.saveCfg")}
           </Button>
         </div>
       </div>

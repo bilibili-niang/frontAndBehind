@@ -52,7 +52,69 @@
       "toneBull": "Bull", "toneBear": "Bear",
       "drillNote": "Long detail; showing first {n} (event chain keeps growing)",
       "loadMore": "Load earlier",
-      "reachedEarliest": "Earliest reached"
+      "reachedEarliest": "Earliest reached",
+    "settings": {
+      "llmTitle": "LLM usage (today {date} · est.)",
+      "callVerb": "Calls", "callUnit": "",
+      "costApprox": "≈{v} CNY", "costPrefix": "Est. cost",
+      "perModel": "{k}: {calls} calls / {tokens} tk",
+      "amountPush": "Amount & push", "amountLimit": "Per-trade cap",
+      "amountHint": "Steps: {ladder} (over cap clamped to {max}, others snap to nearest)",
+      "mailTo": "Mail recipients",
+      "sourceSwitches": "Data sources", "primary": "Primary",
+      "dirSwitch": "Direction switches (pool managed on Symbols page)",
+      "symbolStats": "{n} symbols ({watched} starred) | quotes: {quotes} | news: {news}",
+      "saveCfg": "Save config"
+    },
+    "outlook": {
+      "actual": "Actual {v}",
+      "yuan": "{v} CNY",
+      "conviction": "Conviction {v}",
+      "risk": "Risk: {v}",
+      "hitRate": "Hit rate", "hit": "Hit", "miss": "Miss", "pendingFill": "Pending", "watch": "Watch",
+      "curveTitle": "Hit curve (bars = per-round benchmark move, red up/green down; line = rolling hit rate over 10 rounds)",
+      "bucketTitle": "Hit-rate buckets (vs random baseline {baseline}% — below baseline is worse than a coin flip)",
+      "rounds": "{key} {n} rounds · hit rate",
+      "noData": "No data",
+      "empty": "No outlook records (waiting for scheduled rounds or manual collection)",
+      "prevPage": "Prev", "nextPage": "Next"
+    },
+    "quotes": {
+      "chartNote": "All-market ETFs (500 symbols) don't support per-symbol lines/heatmaps: a single page is cross-sectional.",
+      "chartNote2": "Use the date range above for details, or switch to Tech / Treasury&Dividend for trend charts.",
+      "closeTrend": "Close trend", "closeTrendSub": "Current page/range snapshot · one line per symbol",
+      "calendarHeat": "Calendar heatmap", "calendarHeatSub": "Same-day benchmark move avg · red up/green down",
+      "crossSource": "Cross-source compare", "crossSourceSub": "Same symbol/day multi-source close & move aligned · exclusive collection as backup"
+    },
+    "compare": {
+      "empty": "No multi-source overlap in this range (single-source data is in the list above)",
+      "miss": "—"
+    },
+    "symbols": {
+      "removeConfirm": "Remove {name} from the pool? Takes effect after save.",
+      "benchmarkHint": "Benchmark: {name} ({code}); starred symbols get per-symbol LLM review",
+      "addSymbol": "+ Add symbol",
+      "saveCfg": "Save config",
+      "benchmarkTag": "Benchmark"
+    },
+    "add": {
+      "searchLabel": "Suggest search",
+      "manualLabel": "Manual type",
+      "tip": "New symbols default to starred (per-symbol LLM review); takes effect after save.",
+      "confirmAdd": "Add"
+    },
+    "gold": {
+      "futures": "Futures",
+      "tradeDate": "Trade date {d}",
+      "refresh": "Refresh quotes",
+      "loading": "Loading..."
+    },
+    "watch": {
+      "hint": "Watched symbols auto-join: intraday collection + move alerts (±1.5%) + highlighted in review mails",
+      "dayChange": "Day {v}",
+      "note": "Retrospective attribution · not causal · for reference only"
+    },
+    "multiSource": "Multi-source"
     }
     },
     "trend": {

@@ -6,6 +6,7 @@
  * 数据源 = 订阅配置 directions[].symbols（cron_config KV，整对象覆盖保存）。
  */
 import { computed, defineComponent, onMounted, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Switch, Table, Tabs, TabPane, Tag, message } from '@pkg/ui'
 import { useModal, useTableAction } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
@@ -38,6 +39,7 @@ const TYPE_TAG_COLOR: Record<string, string> = {
 export default defineComponent({
   name: 'MarketSymbols',
   setup() {
+    const { t } = useI18n();
     const activeKey = ref<string>(MARKET_DIRECTIONS[0].key)
     const subscription = ref<MarketSubscription | null>(null)
     const loading = ref(false)
@@ -80,7 +82,7 @@ export default defineComponent({
           tip: '移除标的',
           successMsg: '已移出标的池，保存后生效',
           customContent: (r: { name: string; id: string }) => (
-            <>确定要将「{r.name || r.id}」移出标的池吗？保存后生效。</>
+            <>{t("market.symbols.removeConfirm", { name: r.name || r.id })}</>
           )
         },
         async () => {
@@ -151,12 +153,12 @@ export default defineComponent({
               <TabPane key={d.key} tab={`${dirMeta?.label ?? d.label ?? d.key}（${dirSymbols.length}）`}>
               <div class="ice-market-symbols__bar">
                 <span class="ice-market-symbols__hint">
-                  基准：{dirMeta?.benchmarkName ?? '-'}（{dirMeta?.benchmark ?? '-'}）；星标关注 = 进入 LLM 逐标的重点研判
+                  {t("market.symbols.benchmarkHint", { name: dirMeta?.benchmarkName ?? '-', code: dirMeta?.benchmark ?? '-' })}
                 </span>
                 <div class="ice-market-symbols__actions">
-                  <Button onClick={openAddModal}>+ 添加标的</Button>
+                  <Button onClick={openAddModal}>{t("market.symbols.addSymbol")}</Button>
                   <Button type="primary" disabled={!dirty.value} loading={saving.value} onClick={() => void handleSave()}>
-                    保存配置
+                    {t("market.symbols.saveCfg")}
                   </Button>
                 </div>
               </div>
@@ -199,7 +201,7 @@ export default defineComponent({
                     width: 90,
                     customRender: ({ record }: { record: MarketSymbol }) =>
                       record.code === currentDirection.value?.benchmark ? (
-                        <Tag class="ice-market-symbols__benchmark-tag">基准</Tag>
+                        <Tag class="ice-market-symbols__benchmark-tag">{t("market.symbols.benchmarkTag")}</Tag>
                       ) : (
                         '-'
                       )
