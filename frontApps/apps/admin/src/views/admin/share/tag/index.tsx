@@ -7,6 +7,7 @@
  */
 
 import { computed, defineComponent, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { Button, Input, Table, Tag } from "@pkg/ui";
 import { useModal, useTableAction } from "@pkg/core";
 import { commonDelete } from "@pkg/utils";
@@ -33,6 +34,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "AdminShareTag",
   setup() {
+    const { t } = useI18n();
     const types = ref<ShareTagTypeItem[]>([]);
     const selectedTypeId = ref<string>("");
     const loading = ref(false);
@@ -63,9 +65,9 @@ export default defineComponent({
               onPressEnter={() => submit()}
             />
             <div class="tag-prompt-actions">
-              <Button onClick={() => modal?.close?.()}>取消</Button>
+              <Button onClick={() => modal?.close?.()}>{t("common.confirm.cancel")}</Button>
               <Button type="primary" onClick={() => submit()}>
-                确定
+                {t("common.confirm")}
               </Button>
             </div>
           </div>
@@ -79,7 +81,7 @@ export default defineComponent({
         const res = await getShareTagTypes();
         if (res?.isSuccess()) {
           types.value = res.getData() || [];
-          if (!types.value.some((t) => t.id === selectedTypeId.value)) {
+          if (!types.value.some((ty) => ty.id === selectedTypeId.value)) {
             selectedTypeId.value = types.value[0]?.id ?? "";
           }
         }
@@ -89,11 +91,11 @@ export default defineComponent({
     };
     onMounted(loadTypes);
 
-    const currentType = computed(() => types.value.find((t) => t.id === selectedTypeId.value));
+    const currentType = computed(() => types.value.find((ty) => ty.id === selectedTypeId.value));
     const currentTags = computed(() => currentType.value?.tags ?? []);
 
     const handleCreateType = () => {
-      promptInput("新增标签类型", "如：资源分类 / 规格 / 地区", async (name) => {
+      promptInput(t("shareAdmin.tag.newTypePrompt"), t("shareAdmin.tag.newTypePh"), async (name) => {
         const res = await createShareTagType(name);
         if (res?.isSuccess()) {
           await loadTypes();
@@ -105,14 +107,14 @@ export default defineComponent({
     const handleCreateTag = () => {
       if (!currentType.value) return;
       const typeId = currentType.value.id;
-      promptInput(`新增「${currentType.value.name}」标签`, "标签名称", async (name) => {
+      promptInput(t("shareAdmin.tag.newTagPrompt", { name: currentType.value.name }), t("shareAdmin.tag.tagNamePrompt"), async (name) => {
         const res = await createShareTag(typeId, name);
         if (res?.isSuccess()) await loadTypes();
       });
     };
 
     const handleRenameTag = (tag: ShareTagItem) => {
-      promptInput("重命名标签", "标签名称", async (name) => {
+      promptInput(t("shareAdmin.tag.renamePrompt"), t("shareAdmin.tag.tagNamePrompt"), async (name) => {
         const res = await updateShareTag(tag.id, name);
         if (res?.isSuccess()) await loadTypes();
       });
@@ -124,12 +126,12 @@ export default defineComponent({
         {
           name: tag.name,
           id: tag.id,
-          tip: '删除标签',
+          tip: t('shareAdmin.tag.deleteTip'),
           // 传 '' 静默：成功提示由 api 层 reqToast 弹「标签已删除」，避免双重提示
           successMsg: '',
           customContent: (r: { name: string }) => (
             <>
-              确定删除标签「{r.name}」吗？将同时解除 {tag.shareCount} 条资源的挂载。
+              {t('shareAdmin.tag.deleteContent', { name: r.name, count: tag.shareCount })}
             </>
           )
         },
@@ -139,23 +141,25 @@ export default defineComponent({
     };
 
     const tagColumns = [
-      { title: "标签名", dataIndex: "name" },
-      { title: "引用资源数", dataIndex: "shareCount", width: 120 },
+      { title: t("shareAdmin.tag.colName"), dataIndex: "name" },
+      { title: t("shareAdmin.tag.colRefCount"), dataIndex: "shareCount", width: 120 },
       {
-        title: "内置",
+        title: t("shareAdmin.tag.builtin"),
         dataIndex: "isBuiltin",
         width: 90,
         customRender: ({ record }: any) =>
-          record.isBuiltin ? <Tag color="blue">内置</Tag> : <Tag>普通</Tag>,
+          record.isBuiltin
+            ? <Tag color="blue">{t("shareAdmin.tag.builtin")}</Tag>
+            : <Tag>{t("shareAdmin.tag.normal")}</Tag>,
       },
       {
-        title: "操作",
+        title: t("shareAdmin.col.actions"),
         width: 160,
         customRender: ({ record }: any) =>
           useTableAction({
             list: [
-              { title: "重命名", onClick: () => handleRenameTag(record) },
-              { title: "删除", type: "danger", disabled: !!record.isBuiltin, onClick: () => handleDeleteTag(record) }
+              { title: t("shareAdmin.tag.rename"), onClick: () => handleRenameTag(record) },
+              { title: t("shareAdmin.action.delete"), type: "danger", disabled: !!record.isBuiltin, onClick: () => handleDeleteTag(record) }
             ]
           }),
       },
@@ -165,31 +169,31 @@ export default defineComponent({
       <div class="share-tag-admin">
         <aside class="share-tag-admin__types">
           <div class="share-tag-admin__types-head">
-            <span>标签类型</span>
+            <span>{t("shareAdmin.tag.typeLabel")}</span>
             <Button type="link" size="small" onClick={handleCreateType}>
-              + 新增类型
+              {t("shareAdmin.tag.addType")}
             </Button>
           </div>
-          {types.value.map((t) => (
+          {types.value.map((ty) => (
             <div
-              key={t.id}
+              key={ty.id}
               class={[
                 "share-tag-admin__type",
-                { "share-tag-admin__type--active": t.id === selectedTypeId.value },
+                { "share-tag-admin__type--active": ty.id === selectedTypeId.value },
               ]}
-              onClick={() => (selectedTypeId.value = t.id)}
+              onClick={() => (selectedTypeId.value = ty.id)}
             >
-              <span>{t.name}</span>
-              <span class="share-tag-admin__type-count">{t.tags.length}</span>
+              <span>{ty.name}</span>
+              <span class="share-tag-admin__type-count">{ty.tags.length}</span>
             </div>
           ))}
         </aside>
 
         <section class="share-tag-admin__panel">
           <div class="share-tag-admin__panel-head">
-            <h3>{currentType.value?.name ?? "标签"}</h3>
+            <h3>{currentType.value?.name ?? t("shareAdmin.tag.title")}</h3>
             <Button type="primary" size="small" disabled={!currentType.value} onClick={handleCreateTag}>
-              新增标签
+              {t("shareAdmin.tag.addTitle")}
             </Button>
           </div>
           <Table

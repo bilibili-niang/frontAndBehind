@@ -11,6 +11,7 @@
  */
 
 import { defineComponent, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Table, Tag } from '@pkg/ui'
 import { useTableAction } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
@@ -31,9 +32,9 @@ import {
 } from '@/constants/share'
 
 /** 边状态展示（0 = 正常；1 = 停用；其余原始值兜底展示） */
-const EDGE_STATUS_VIEW: Record<number, { label: string; color: string }> = {
-  0: { label: '正常', color: 'green' },
-  1: { label: '已停用', color: 'orange' }
+const EDGE_STATUS_VIEW: Record<number, { labelKey: string; color: string }> = {
+  0: { labelKey: 'shareAdmin.edge.normal', color: 'green' },
+  1: { labelKey: 'shareAdmin.edge.disabled', color: 'orange' }
 }
 
 export default defineComponent({
@@ -43,6 +44,7 @@ export default defineComponent({
   },
   emits: ['changed', 'close'],
   setup(props, { emit }) {
+    const { t } = useI18n()
     const loading = ref(false)
     const detail = ref<ShareItemAdminDetail | null>(null)
 
@@ -65,13 +67,13 @@ export default defineComponent({
         {
           name: edge.shareTitle,
           id: edge.shareId,
-          tip: '解绑资源',
+          tip: t('shareAdmin.edge.unbindTip'),
           // api 层成功静默（防批量场景刷屏），解绑成功提示由此处统一弹出
-          successMsg: '已移除关联资源',
-          okText: '解绑',
+          successMsg: t('shareAdmin.edge.unbindDone'),
+          okText: t('shareAdmin.edge.unbindOk'),
           customContent: (r: { name: string }) => (
             <>
-              确定将资源「{r.name}」从条目解绑吗？若条目再无关联资源将一并删除。
+              {t('shareAdmin.edge.unbindContent', { name: r.name })}
             </>
           )
         },
@@ -97,13 +99,13 @@ export default defineComponent({
     const columns = [
       {
         dataIndex: 'shareTitle',
-        title: '资源标题',
+        title: t('shareAdmin.col.title'),
         ellipsis: true,
         customRender: ({ text }: any) => text || '-'
       },
       {
         dataIndex: 'platform',
-        title: '平台',
+        title: t('shareAdmin.col.platform'),
         width: 100,
         customRender: ({ text }: any) => {
           const conf = PLATFORM_TAG_LABEL[text as string]
@@ -112,7 +114,7 @@ export default defineComponent({
       },
       {
         dataIndex: 'linkStatus',
-        title: '链接状态',
+        title: t('shareAdmin.col.linkStatus'),
         width: 100,
         customRender: ({ text }: any) => {
           const conf = LINK_STATUS_TAG_LABEL[text as number]
@@ -121,28 +123,28 @@ export default defineComponent({
       },
       {
         dataIndex: 'edgeStatus',
-        title: '边状态',
+        title: t('shareAdmin.edge.edgeStatus'),
         width: 90,
         customRender: ({ text }: any) => {
           const conf = EDGE_STATUS_VIEW[text as number]
-          return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : String(text ?? '-')
+          return conf ? <Tag color={conf.color} size="small">{t(conf.labelKey)}</Tag> : String(text ?? '-')
         }
       },
       {
         dataIndex: 'evidence',
-        title: '证据路径数',
+        title: t('shareAdmin.edge.evidence'),
         width: 100,
         customRender: ({ record }: any) => record.evidence?.paths?.length ?? 0
       },
       {
         dataIndex: 'actions',
-        title: '操作',
+        title: t('shareAdmin.col.actions'),
         width: 160,
         customRender: ({ record }: any) =>
           useTableAction({
             list: [
-              { title: '查看资源', onClick: () => openShareDetail(record.shareId) },
-              { title: '解绑边', type: 'danger', onClick: () => handleUnbind(record) }
+              { title: t('shareAdmin.edge.view'), onClick: () => openShareDetail(record.shareId) },
+              { title: t('shareAdmin.edge.unbind'), type: 'danger', onClick: () => handleUnbind(record) }
             ]
           })
       }
@@ -168,7 +170,7 @@ export default defineComponent({
               </Tag>
             )}
             <span class="admin-share-items-edges__count">
-              共 {detail.value?.edges?.length ?? 0} 条资源关联
+              {t('shareAdmin.edge.summary', { n: detail.value?.edges?.length ?? 0 })}
             </span>
           </div>
           <Table

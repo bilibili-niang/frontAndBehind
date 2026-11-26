@@ -9,6 +9,7 @@
  */
 
 import { defineComponent, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber, Select, message } from '@pkg/ui'
 import {
   adminUpdateShareItem,
@@ -24,6 +25,7 @@ export default defineComponent({
   },
   emits: ['success', 'close'],
   setup(props, { emit }) {
+    const { t } = useI18n()
     const saving = ref(false)
 
     // 表单初值取列表行；externalSource 为 null（标题键条目）时下拉显示「无」
@@ -42,7 +44,7 @@ export default defineComponent({
 
     const handleSave = async () => {
       if (!form.title.trim()) {
-        message.warning('标题必填')
+        message.warning(t('shareAdmin.item.titleRequired'))
         return
       }
       saving.value = true
@@ -68,7 +70,7 @@ export default defineComponent({
         // api 层成功静默（showSuccess:false），成功提示在此补发
         const res = await adminUpdateShareItem(props.item.id, payload)
         if (!res) return
-        message.success('保存成功')
+        message.success(t('shareAdmin.item.saveOk'))
         emit('success')
         emit('close')
       } finally {
@@ -80,16 +82,16 @@ export default defineComponent({
       <div class="admin-share-items-edit">
         <div class="admin-share-items-edit__grid">
           <label class="admin-share-items-field admin-share-items-field--full">
-            <span class="admin-share-items-field__label">标题</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldTitle')}</span>
             <Input
               value={form.title}
               onUpdate:value={(v: string) => (form.title = v)}
-              placeholder="必填，展示给用户的条目名"
+              placeholder={t('shareAdmin.item.fieldTitlePh')}
               maxlength={200}
             />
           </label>
           <label class="admin-share-items-field">
-            <span class="admin-share-items-field__label">类型</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldKind')}</span>
             <Select
               modelValue={form.kind}
               onUpdate:modelValue={(v: string) => (form.kind = v)}
@@ -97,17 +99,17 @@ export default defineComponent({
             />
           </label>
           <label class="admin-share-items-field">
-            <span class="admin-share-items-field__label">季号</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldSeason')}</span>
             <InputNumber
               value={form.seasonNumber}
               onUpdate:value={(v: number | null) => (form.seasonNumber = v ?? 0)}
               min={0}
               precision={0}
-              placeholder="0 = 非剧集/整部"
+              placeholder={t('shareAdmin.item.fieldSeasonPh')}
             />
           </label>
           <label class="admin-share-items-field">
-            <span class="admin-share-items-field__label">外部来源</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldSource')}</span>
             <Select
               modelValue={form.externalSource}
               onUpdate:modelValue={(v: string) => (form.externalSource = v)}
@@ -115,55 +117,55 @@ export default defineComponent({
             />
           </label>
           <label class="admin-share-items-field">
-            <span class="admin-share-items-field__label">外部 ID</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldExtId')}</span>
             <Input
               value={form.externalId}
               onUpdate:value={(v: string) => (form.externalId = v)}
-              placeholder="如 TMDB id"
+              placeholder={t('shareAdmin.item.fieldExtIdPh')}
             />
           </label>
           <label class="admin-share-items-field">
-            <span class="admin-share-items-field__label">年份</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldYear')}</span>
             <InputNumber
               value={form.year}
               onUpdate:value={(v: number | null) => (form.year = v)}
               min={1900}
               max={2999}
               precision={0}
-              placeholder="如 2024"
+              placeholder={t('shareAdmin.item.fieldYearPh')}
             />
           </label>
           <label class="admin-share-items-field admin-share-items-field--full">
-            <span class="admin-share-items-field__label">海报路径</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldPoster')}</span>
             <Input
               value={form.posterPath}
               onUpdate:value={(v: string) => (form.posterPath = v)}
-              placeholder="TMDB 相对路径（/xxx.jpg）或完整图片 URL"
+              placeholder={t('shareAdmin.item.fieldPosterPh')}
             />
           </label>
           <label class="admin-share-items-field admin-share-items-field--full">
-            <span class="admin-share-items-field__label">类型标签</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldTags')}</span>
             <Input
               value={form.genresText}
               onUpdate:value={(v: string) => (form.genresText = v)}
-              placeholder="逗号分隔，如：科幻, 冒险"
+              placeholder={t('shareAdmin.item.fieldTagsPh')}
             />
           </label>
           <label class="admin-share-items-field admin-share-items-field--full">
-            <span class="admin-share-items-field__label">简介</span>
+            <span class="admin-share-items-field__label">{t('shareAdmin.item.fieldOverview')}</span>
             <Input
               type="textarea"
               rows={3}
               value={form.overview}
               onUpdate:value={(v: string) => (form.overview = v)}
-              placeholder="剧情/内容简介"
+              placeholder={t('shareAdmin.item.fieldOverviewPh')}
             />
           </label>
         </div>
         <div class="admin-share-items-edit__footer">
-          <Button onClick={() => emit('close')}>取消</Button>
+          <Button onClick={() => emit('close')}>{t('common.confirm.cancel')}</Button>
           <Button type="primary" loading={saving.value} disabled={!form.title.trim()} onClick={handleSave}>
-            保存
+            {t('shareAdmin.item.save')}
           </Button>
         </div>
       </div>

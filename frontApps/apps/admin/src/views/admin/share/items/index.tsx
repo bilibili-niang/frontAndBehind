@@ -16,6 +16,7 @@
  */
 
 import { defineComponent, ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction, formatDate } from '@pkg/core'
 import { useModalHost } from '@/composables/useModalHost'
@@ -61,6 +62,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'AdminShareItems',
   setup() {
+    const { t } = useI18n()
     const modalHost = useModalHost();
     // 移动端视口（标题列固定左侧 + 收窄用；matchMedia 监听横竖屏/拉窗切换）
     const mobileMq = window.matchMedia('(max-width: 768px)')
@@ -81,13 +83,15 @@ export default defineComponent({
         {
           name: record.title,
           id: record.id,
-          tip: '删除条目',
+          tip: t('shareAdmin.item.deleteTip'),
           // 传 '' 静默：成功提示由 api 层 reqToast 弹「条目已删除」，避免双重提示
           successMsg: '',
           customContent: (r: { name: string }) => (
             <>
-              确定删除条目「{r.name}」吗？将同时删除全部 {record.versionCount} 条资源关联边，
-              C 端立即不可见且不可恢复。
+              {t('shareAdmin.item.deleteContent', {
+                name: r.name,
+                count: record.versionCount,
+              })}
             </>
           )
         },
@@ -104,11 +108,11 @@ export default defineComponent({
       const submit = async (close: () => void) => {
         const tid = targetId.value.trim()
         if (!tid) {
-          message.warning('请输入目标条目 ID')
+          message.warning(t('shareAdmin.item.enterTargetId'))
           return
         }
         if (tid === record.id) {
-          message.warning('目标条目不能是当前条目自己')
+          message.warning(t('shareAdmin.item.targetIsSelf'))
           return
         }
         merging.value = true
@@ -117,7 +121,7 @@ export default defineComponent({
           // 失败（目标不存在/409 同键冲突等）已由 api 层 reqToast toast 后端 msg：
           // 返回 null 时判空退出并保持弹窗打开，不再走 catch 展示（避免双弹）
           if (!res) return
-          message.success(`合并完成，已移交 ${res.getData()?.movedEdges ?? 0} 条资源关联`)
+          message.success(t('shareAdmin.item.mergeDone', { n: res.getData()?.movedEdges ?? 0 }))
           close()
           refresh()
         } finally {
@@ -126,16 +130,16 @@ export default defineComponent({
       }
 
       modalHost.open({
-        title: '合并条目',
+        title: t('shareAdmin.item.mergeTitle'),
         width: SHARE_MODAL_WIDTH.CONFIRM,
         // content 必须是渲染函数：受控 Input 更新 ref 后弹窗内容才会重渲染（见标签管理页 promptInput 注释）
         content: (close) => (
           <div class="admin-share-items-confirm">
             <p class="admin-share-items-confirm__line">
-              将把当前条目的<b>全部资源关联</b>移交给目标条目，并<b>删除当前条目</b>。
+              {t('shareAdmin.item.mergeLead')}
             </p>
             <p class="admin-share-items-confirm__line">
-              <span class="admin-share-items-confirm__label">当前条目</span>
+              <span class="admin-share-items-confirm__label">{t('shareAdmin.item.mergeCurrent')}</span>
               <span>
                 {record.title}（ID: {record.id}）
               </span>
@@ -143,14 +147,14 @@ export default defineComponent({
             <Input
               value={targetId.value}
               onUpdate:value={(v: string) => (targetId.value = v)}
-              placeholder="输入目标条目 ID"
+              placeholder={t('shareAdmin.item.mergeTargetPh')}
               onPressEnter={() => submit(close)}
             />
-            <p class="admin-share-items-confirm__warn">合并后当前条目将被删除且不可恢复，请确认目标条目 ID 无误。</p>
+            <p class="admin-share-items-confirm__warn">{t('shareAdmin.item.mergeWarn')}</p>
             <div class="admin-share-items-confirm__actions">
-              <Button onClick={close}>取消</Button>
+              <Button onClick={close}>{t('common.confirm.cancel')}</Button>
               <Button type="primary" danger loading={merging.value} onClick={() => submit(close)}>
-                确认合并
+                {t('shareAdmin.item.mergeOk')}
               </Button>
             </div>
           </div>
@@ -162,7 +166,7 @@ export default defineComponent({
     const handleEdit = (record: ShareItemAdminRow) => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
-        title: '编辑条目',
+        title: t('shareAdmin.item.editTitle'),
         width: SHARE_MODAL_WIDTH.ITEM_EDIT,
         content: () => (
           <ItemEditModal
@@ -181,7 +185,7 @@ export default defineComponent({
     const handleViewEdges = (record: ShareItemAdminRow) => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
-        title: '成员资源',
+        title: t('shareAdmin.item.edgesTitle'),
         width: SHARE_MODAL_WIDTH.ITEM_EDGES,
         content: () => (
           <ItemEdgesModal
@@ -190,7 +194,7 @@ export default defineComponent({
             onClose={() => modal?.close?.()}
           />
         ),
-        actions: () => <Button onClick={() => modal?.close?.()}>关闭</Button>
+        actions: () => <Button onClick={() => modal?.close?.()}>{t('common.close')}</Button>
       })
     }
 
@@ -201,23 +205,36 @@ export default defineComponent({
 
     const itemEnrichJob = useShareAsyncJob<ItemEnrichProgress, ItemEnrichFinished>({
       msgKey: 'admin-share-items-enrich',
-      emptyMessage: '没有可刮削的条目',
-      runningLabel: '条目刮削中',
+      emptyMessage: t('shareAdmin.item.enrichEmpty'),
+      runningLabel: t('shareAdmin.item.enrichRunning'),
       topicPrefix: 'share:item-enrich',
       // 单条 enrichByTitle 1-2s（TMDB 外网），缓存命中更快；估 2s/条 + 60s 缓冲
       estimateMsPerItem: 2_000,
       bufferMs: 60_000,
       start: () => adminEnrichShareItems(selectedRowKeys.value),
-      formatProgress: (s, c, t) =>
-        `条目刮削中 ${c}/${t}（成功 ${s.enriched} / 未命中 ${s.notFound} / 跳过 ${s.skipped} / 失败 ${s.failed}）…`,
-      formatDone: (s, t) =>
-        `条目刮削完成：成功 ${s.enriched} / 未命中 ${s.notFound} / 跳过 ${s.skipped} / 失败 ${s.failed}，共 ${t} 条`,
+      formatProgress: (s, c, total) =>
+        t('shareAdmin.item.enrichProgress', {
+          current: c,
+          total,
+          enriched: s.enriched,
+          notFound: s.notFound,
+          skipped: s.skipped,
+          failed: s.failed,
+        }),
+      formatDone: (s, total) =>
+        t('shareAdmin.item.enrichDone', {
+          total,
+          enriched: s.enriched,
+          notFound: s.notFound,
+          skipped: s.skipped,
+          failed: s.failed,
+        }),
       onFinished: () => refresh()
     })
 
     const handleEnrichSelected = () => {
       const ids = selectedRowKeys.value
-      if (!ids.length || !assertBatchLimit(ids, 500, '刮削')) return
+      if (!ids.length || !assertBatchLimit(ids, 500, t('shareAdmin.item.enrichVerb'))) return
       itemEnrichJob.run()
       clearSelection()
     }
@@ -228,7 +245,7 @@ export default defineComponent({
         {selectedRowKeys.value.length > 0 && (
           <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
             <Button type="primary" disabled={itemEnrichJob.active.value} onClick={handleEnrichSelected}>
-              TMDB 刮削
+              {t('shareAdmin.item.enrichBtn')}
             </Button>
           </BatchSelection>
         )}
@@ -241,41 +258,42 @@ export default defineComponent({
       key: 'admin-share-items',
       className: 'admin-share-items',
       requestURL: '/api/admin/share/items',
-      filter: {
+      // 函数式配置（useComputedValue）：label/占位随语言切换重算
+      filter: () => ({
         list: [
-          { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 },
+          { key: 'keyword', label: t('shareAdmin.filter.keyword'), type: 'input', fixed: true, flex: 4, minWidth: 220 },
           {
             key: 'kind',
-            label: '类型',
+            label: t('shareAdmin.col.type'),
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: KIND_TAG_OPTIONS, placeholder: '全部类型' }
+            config: { options: KIND_TAG_OPTIONS, placeholder: t('perm.common.all') }
           },
           {
             key: 'matchStatus',
-            label: '匹配状态',
+            label: t('shareAdmin.col.matchStatus'),
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: ITEM_MATCH_STATUS_TAG_OPTIONS, placeholder: '全部状态' }
+            config: { options: ITEM_MATCH_STATUS_TAG_OPTIONS, placeholder: t('shareAdmin.filter.allStatus') }
           },
           {
             key: 'status',
-            label: '状态',
+            label: t('shareAdmin.col.status'),
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: ITEM_STATUS_TAG_OPTIONS, placeholder: '全部' }
+            config: { options: ITEM_STATUS_TAG_OPTIONS, placeholder: t('perm.common.all') }
           }
         ]
-      },
+      }),
       onInterceptRequest: (params) => ({
         current: params.current,
         size: params.size,
@@ -293,13 +311,13 @@ export default defineComponent({
         columns: [
           {
             dataIndex: 'posterPath',
-            title: '海报',
+            title: t('shareAdmin.col.poster'),
             width: 76,
             customRender: ({ record }: any) => {
               // posterPath 经后端图片代理（tmdbImageUrl）；完整 URL 原样返回
               const url = tmdbImageUrl(record.posterPath, 'w92')
               if (!url) {
-                return <span class="admin-share-items-poster admin-share-items-poster--empty">无</span>
+                return <span class="admin-share-items-poster admin-share-items-poster--empty">{t('shareAdmin.item.none')}</span>
               }
               return <img class="admin-share-items-poster" src={url} alt={record.title} loading="lazy" />
             }
@@ -308,7 +326,7 @@ export default defineComponent({
           // 移动端横滚时标题固定左侧保持行上下文（2026-10-09 移动端展示优化）
           {
             dataIndex: 'title',
-            title: '标题',
+            title: t('shareAdmin.col.title'),
             width: isMobileViewport.value ? 150 : 260,
             fixed: isMobileViewport.value ? 'left' : undefined,
             ellipsis: true,
@@ -320,7 +338,7 @@ export default defineComponent({
           },
           {
             dataIndex: 'kind',
-            title: '类型',
+            title: t('shareAdmin.col.type'),
             width: 90,
             customRender: ({ text }: any) => {
               const conf = KIND_TAG_LABEL[text as string]
@@ -329,13 +347,13 @@ export default defineComponent({
           },
           {
             dataIndex: 'seasonNumber',
-            title: '季',
+            title: t('shareAdmin.col.season'),
             width: 80,
-            customRender: ({ text }: any) => (text > 0 ? `第 ${text} 季` : '-')
+            customRender: ({ text }: any) => (text > 0 ? t('shareAdmin.item.seasonN', { n: text }) : '-')
           },
           {
             dataIndex: 'externalSource',
-            title: '外部来源',
+            title: t('shareAdmin.col.externalSource'),
             width: 110,
             customRender: ({ text }: any) => {
               if (!text) return '-'
@@ -345,7 +363,7 @@ export default defineComponent({
           },
           {
             dataIndex: 'matchStatus',
-            title: '匹配状态',
+            title: t('shareAdmin.col.matchStatus'),
             width: 100,
             customRender: ({ record }: any) => {
               const conf = ITEM_MATCH_STATUS_TAG_LABEL[record.matchStatus as string]
@@ -353,7 +371,7 @@ export default defineComponent({
               // hover 展示匹配置信度
               const tip =
                 typeof record.matchConfidence === 'number'
-                  ? `置信度 ${record.matchConfidence}`
+                  ? t('shareAdmin.item.confidence', { n: record.matchConfidence })
                   : undefined
               return (
                 <Tag color={conf.color} size="small" title={tip}>
@@ -362,10 +380,10 @@ export default defineComponent({
               )
             }
           },
-          { dataIndex: 'versionCount', title: '版本数', width: 80 },
+          { dataIndex: 'versionCount', title: t('shareAdmin.col.versionCount'), width: 80 },
           {
             dataIndex: 'status',
-            title: '状态',
+            title: t('shareAdmin.col.status'),
             width: 80,
             customRender: ({ text }: any) => {
               const conf = ITEM_STATUS_TAG_LABEL[text as number]
@@ -374,27 +392,29 @@ export default defineComponent({
           },
           {
             dataIndex: 'updatedAt',
-            title: '更新时间',
+            title: t('shareAdmin.col.updatedAt'),
             width: 160,
             customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'actions',
-            title: '操作',
+            title: t('shareAdmin.col.actions'),
             width: 300,
             fixed: 'right',
             customRender: ({ record }: any) =>
               useTableAction({
                 list: [
                   // TableAction.type 仅 'danger' 有意义（渲染判红），默认动作不传该字段
-                  { title: '编辑', onClick: () => handleEdit(record) },
-                  { title: '成员资源', onClick: () => handleViewEdges(record) },
+                  { title: t('shareAdmin.action.edit'), onClick: () => handleEdit(record) },
+                  { title: t('shareAdmin.item.edges'), onClick: () => handleViewEdges(record) },
                   {
-                    title: record.status === ITEM_STATUS.SHOW ? '隐藏' : '显示',
+                    title: record.status === ITEM_STATUS.SHOW
+                      ? t('shareAdmin.item.hide')
+                      : t('shareAdmin.item.show'),
                     onClick: () => handleToggleStatus(record)
                   },
-                  { title: '合并', onClick: () => handleMerge(record) },
-                  { title: '删除', type: 'danger', onClick: () => handleRemove(record) }
+                  { title: t('shareAdmin.item.merge'), onClick: () => handleMerge(record) },
+                  { title: t('shareAdmin.action.delete'), type: 'danger', onClick: () => handleRemove(record) }
                 ]
               })
           }
