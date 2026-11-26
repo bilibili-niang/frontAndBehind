@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button } from '@pkg/ui'
 import WeatherIcon from '@/components/weather/WeatherIcon'
 import { formatDateChinese, type DailyWeather, type HourlyWeather } from '@/utils/weatherApi'
@@ -34,6 +35,7 @@ export default defineComponent({
     }
   },
   setup(props) {
+    const { t } = useI18n();
     return () => (
       <article
         class={[
@@ -45,7 +47,7 @@ export default defineComponent({
         <div class="weather-day-card__surface">
           <div class="weather-day-card__date-block">
             <div class="weather-day-card__date">{formatDateChinese(props.day.date)}</div>
-            <div class="weather-day-card__label">7 日趋势中的一天</div>
+            <div class="weather-day-card__label">{t("weather.dayInTrend")}</div>
           </div>
 
           <div class="weather-day-card__visual">
@@ -63,7 +65,7 @@ export default defineComponent({
 
           <div class="weather-day-card__summary">
             <div class="weather-day-card__summary-item">
-              <span class="weather-day-card__summary-label">体感节奏</span>
+              <span class="weather-day-card__summary-label">{t("weather.feelRhythm")}</span>
               <strong class="weather-day-card__summary-value">
                 {props.day.temperatureMax - props.day.temperatureMin > 8 ? '昼夜温差明显' : '温差平稳'}
               </strong>
@@ -89,7 +91,7 @@ export default defineComponent({
                 props.onDetail()
               }}
             >
-              查看详情
+              {t("weather.viewDetail")}
             </Button>
           </div>
         </div>

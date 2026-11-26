@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import WeatherIcon from '@/components/weather/WeatherIcon'
 import { formatHourlyTime, getWeatherInfo, type HourlyWeather } from '@/utils/weatherApi'
 import './index.scss'
@@ -12,11 +13,12 @@ export default defineComponent({
     }
   },
   setup(props) {
+    const { t } = useI18n();
     return () => (
       <div class="hourly-preview-panel">
         <div class="hourly-preview-panel__header">
-          <span class="hourly-preview-panel__title">分时预览</span>
-          <span class="hourly-preview-panel__hint">温度、降水与风速趋势</span>
+          <span class="hourly-preview-panel__title">{t("weather.hourlyTitle")}</span>
+          <span class="hourly-preview-panel__hint">{t("weather.hourlyHint")}</span>
         </div>
         <div class="hourly-preview-panel__list">
           {props.hours.map((hour) => {
@@ -26,7 +28,7 @@ export default defineComponent({
                 <span class="hourly-preview-panel__time">{formatHourlyTime(hour.time)}</span>
                 <WeatherIcon type={weatherInfo.icon} size={18} animated={false} />
                 <span class="hourly-preview-panel__temp">{hour.temperature}°</span>
-                <span class="hourly-preview-panel__extra">降水 {hour.precipitationProbability}%</span>
+                <span class="hourly-preview-panel__extra">{t("weather.precip", { p: hour.precipitationProbability })}</span>
               </div>
             )
           })}

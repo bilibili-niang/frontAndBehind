@@ -1,0 +1,17 @@
+{
+  "weather": {
+    "hourlyTitle": "時間別プレビュー", "hourlyHint": "気温・降水・風のトレンド", "precip": "降水 {p}%", "wind": "風速 {v} km/h",
+    "dayInTrend": "7日間トレンドの1日", "feelRhythm": "体感リズム", "viewDetail": "詳細を見る",
+    "lottieLoading": "読み込み中...", "lottieNone": "アニメなし",
+    "pillCoverage": "グローバル対応", "pillForecast": "7日間予報",
+    "backList": "天気一覧へ戻る", "reload": "再読み込み",
+    "loadingDay": "この日の天気リズムを整理中...",
+    "tempLow": "最低 {t}°",
+    "curveTitle": "24時間気温カーブ", "curveHint": "夜明けから夜まで",
+    "legendCold": "寒い", "legendCool": "少し寒い", "legendMild": "快適", "legendWarm": "暖かい", "legendHot": "暑い",
+    "metricsTitle": "主要指標", "metricsHint": "外出のリズムを素早く判断",
+    "mHigh": "最高気温", "mLow": "最低気温", "mPeakPrecip": "降水確率ピーク", "mPeakWind": "風速ピーク",
+    "hourlyDetailTitle": "時間別詳細", "hourlyDetailHint": "気温・天気・降水確率・風速",
+    "trendTitle": "今後7日間", "trendHint": "日付カードをタップで時間別、詳細ページで24時間表示。"
+  }
+}

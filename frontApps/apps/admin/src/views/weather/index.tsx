@@ -1,4 +1,5 @@
 import { computed, defineComponent, onMounted, ref, watch } from 'vue'
+import { useI18n } from "vue-i18n";
 import { useRouter } from 'vue-router'
 import { Button, Empty } from '@pkg/ui'
 import { useGsapList } from '@pkg/utils'
@@ -21,6 +22,7 @@ import './index.scss'
 export default defineComponent({
   name: 'WeatherList',
   setup() {
+    const { t } = useI18n();
     const router = useRouter()
     const loading = ref(true)
     const error = ref<string | null>(null)
@@ -151,9 +153,9 @@ export default defineComponent({
 
           <section class="weather-page__toolbar">
             <div class="weather-page__toolbar-copy" data-animate="fade-up" data-animate-delay="100">
-              <h2 class="weather-page__section-title">未来 7 天趋势</h2>
+              <h2 class="weather-page__section-title">{t("weather.trendTitle")}</h2>
               <p class="weather-page__section-subtitle">
-                点击单日卡片展开分时预览，或进入详情页查看 24 小时变化。
+                {t("weather.trendHint")}
               </p>
             </div>
             <CitySwitcher
@@ -178,7 +180,7 @@ export default defineComponent({
             <section class="weather-page__error-state">
               <Empty description={error.value}>
                 <Button type="primary" onClick={retry}>
-                  重新加载
+                  {t("weather.reload")}
                 </Button>
               </Empty>
             </section>

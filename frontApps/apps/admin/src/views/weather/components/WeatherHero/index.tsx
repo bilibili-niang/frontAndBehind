@@ -1,4 +1,5 @@
 import { computed, defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import WeatherIcon from '@/components/weather/WeatherIcon'
 import { formatDateChinese, getWeatherScene, type DailyWeather, type WeatherScene } from '@/utils/weatherApi'
 import LottieScene from './LottieScene'
@@ -21,6 +22,7 @@ export default defineComponent({
     }
   },
   setup(props) {
+    const { t } = useI18n();
     const titleText = computed(() => {
       if (!props.today) return '未来 7 天城市天气趋势'
       return `${props.cityName} · ${props.today.description}`
@@ -102,8 +104,8 @@ export default defineComponent({
                 : '以更顺滑的节奏查看城市天气与分时变化'}
             </p>
             <div class="weather-hero__meta">
-              <span class="weather-hero__meta-pill">全球覆盖</span>
-              <span class="weather-hero__meta-pill">7 天预报</span>
+              <span class="weather-hero__meta-pill">{t("weather.pillCoverage")}</span>
+              <span class="weather-hero__meta-pill">{t("weather.pillForecast")}</span>
               {props.timezone ? <span class="weather-hero__meta-pill">{props.timezone}</span> : null}
             </div>
           </div>

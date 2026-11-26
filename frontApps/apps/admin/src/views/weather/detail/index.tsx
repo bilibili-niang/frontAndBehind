@@ -1,4 +1,5 @@
 import { computed, defineComponent, nextTick, onMounted, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Empty } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
@@ -21,6 +22,7 @@ import '../detail.scss'
 export default defineComponent({
   name: 'WeatherDetailPage',
   setup() {
+    const { t } = useI18n();
     const route = useRoute()
     const router = useRouter()
     const loading = ref(true)
@@ -96,14 +98,14 @@ export default defineComponent({
         <div class="weather-detail-page__shell">
           <div class="weather-detail-page__nav" data-animate="fade-up" data-animate-delay="100">
             <Button type="link" onClick={goBack}>
-              返回天气列表
+              {t("weather.backList")}
             </Button>
           </div>
 
           {loading.value ? (
             <div class="weather-detail-page__loading">
               <div class="weather-detail-page__spinner" />
-              <p>正在整理这一天的天气节奏...</p>
+              <p>{t("weather.loadingDay")}</p>
             </div>
           ) : null}
 
@@ -111,7 +113,7 @@ export default defineComponent({
             <div class="weather-detail-page__error">
               <Empty description={error.value}>
                 <Button type="primary" onClick={loadWeather}>
-                  重新加载
+                  {t("weather.reload")}
                 </Button>
               </Empty>
             </div>
@@ -132,22 +134,22 @@ export default defineComponent({
                 </div>
                 <div class="weather-detail-hero__temp">
                   <span class="weather-detail-hero__temp-main">{selectedDay.value.temperatureMax}°</span>
-                  <span class="weather-detail-hero__temp-sub">最低 {selectedDay.value.temperatureMin}°</span>
+                  <span class="weather-detail-hero__temp-sub">{t("weather.tempLow", { t: selectedDay.value.temperatureMin })}</span>
                 </div>
               </section>
 
               <section class="weather-detail-grid" data-animate="fade-up" data-animate-delay="180">
                 <div class="weather-detail-card weather-detail-card--chart">
                   <div class="weather-detail-card__header">
-                    <h2>24 小时温度曲线</h2>
-                    <span>从清晨到夜晚的变化</span>
+                    <h2>{t("weather.curveTitle")}</h2>
+                    <span>{t("weather.curveHint")}</span>
                   </div>
                   <div class="weather-temperature-legend">
-                    <span class="weather-temperature-legend__item weather-temperature-legend__item--cold">寒冷</span>
-                    <span class="weather-temperature-legend__item weather-temperature-legend__item--cool">偏凉</span>
-                    <span class="weather-temperature-legend__item weather-temperature-legend__item--mild">舒适</span>
-                    <span class="weather-temperature-legend__item weather-temperature-legend__item--warm">偏热</span>
-                    <span class="weather-temperature-legend__item weather-temperature-legend__item--hot">炎热</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--cold">{t("weather.legendCold")}</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--cool">{t("weather.legendCool")}</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--mild">{t("weather.legendMild")}</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--warm">{t("weather.legendWarm")}</span>
+                    <span class="weather-temperature-legend__item weather-temperature-legend__item--hot">{t("weather.legendHot")}</span>
                   </div>
                   <div class="weather-hour-chart">
                     {hourlyData.value.map((hour, index) => {
@@ -169,24 +171,24 @@ export default defineComponent({
 
                 <div class="weather-detail-card weather-detail-card--metrics">
                   <div class="weather-detail-card__header">
-                    <h2>重点指标</h2>
-                    <span>帮助快速判断出行节奏</span>
+                    <h2>{t("weather.metricsTitle")}</h2>
+                    <span>{t("weather.metricsHint")}</span>
                   </div>
                   <div class="weather-metrics">
                     <div class="weather-metrics__item">
-                      <span class="weather-metrics__label">最高温</span>
+                      <span class="weather-metrics__label">{t("weather.mHigh")}</span>
                       <strong class="weather-metrics__value">{selectedDay.value.temperatureMax}°</strong>
                     </div>
                     <div class="weather-metrics__item">
-                      <span class="weather-metrics__label">最低温</span>
+                      <span class="weather-metrics__label">{t("weather.mLow")}</span>
                       <strong class="weather-metrics__value">{selectedDay.value.temperatureMin}°</strong>
                     </div>
                     <div class="weather-metrics__item">
-                      <span class="weather-metrics__label">峰值降水概率</span>
+                      <span class="weather-metrics__label">{t("weather.mPeakPrecip")}</span>
                       <strong class="weather-metrics__value">{Math.max(...hourlyData.value.map((item) => item.precipitationProbability), 0)}%</strong>
                     </div>
                     <div class="weather-metrics__item">
-                      <span class="weather-metrics__label">峰值风速</span>
+                      <span class="weather-metrics__label">{t("weather.mPeakWind")}</span>
                       <strong class="weather-metrics__value">{Math.max(...hourlyData.value.map((item) => item.windSpeed), 0)} km/h</strong>
                     </div>
                   </div>
@@ -195,8 +197,8 @@ export default defineComponent({
 
               <section class="weather-detail-timeline" data-animate="fade-up" data-animate-delay="240">
                 <div class="weather-detail-card__header weather-detail-card__header--timeline">
-                  <h2>分时气象详情</h2>
-                  <span>温度、天气状态、降水概率、风速</span>
+                  <h2>{t("weather.hourlyDetailTitle")}</h2>
+                  <span>{t("weather.hourlyDetailHint")}</span>
                 </div>
                 <div class="weather-detail-timeline__list">
                   {hourlyData.value.map((hour, index) => {
@@ -212,8 +214,8 @@ export default defineComponent({
                         <div class={['weather-detail-timeline__metric', level.className]}>
                           {hour.temperature}° · {level.label}
                         </div>
-                        <div class="weather-detail-timeline__metric">降水 {hour.precipitationProbability}%</div>
-                        <div class="weather-detail-timeline__metric">风速 {hour.windSpeed} km/h</div>
+                        <div class="weather-detail-timeline__metric">{t("weather.precip", { p: hour.precipitationProbability })}</div>
+                        <div class="weather-detail-timeline__metric">{t("weather.wind", { v: hour.windSpeed })}</div>
                       </div>
                     )
                   })}
