@@ -19,7 +19,7 @@ import {
   type LatestSnapshot,
   type ShareHealthSnapshot
 } from '@/api/shareHealth'
-import { LINK_STATUS_TAG_LABEL, PLATFORM_LABELS, PLATFORM_OPTIONS } from '@/constants/share'
+import { LINK_STATUS_TAG_LABEL, PLATFORM_LABELS, PLATFORM_OPTIONS, platformText, tagText, translateOptions } from '@/constants/share'
 import { adminBackfillFid, } from '@/api/share'
 import { taskEventKey } from '@/constants/share'
 import { realtimeClient } from '@/services/realtimeClient'
@@ -316,7 +316,7 @@ export default defineComponent({
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: PLATFORM_OPTIONS, placeholder: t('shareAdmin.health.allPlatform') }
+            config: { options: translateOptions(PLATFORM_OPTIONS, t), placeholder: t('shareAdmin.health.allPlatform') }
           }
         ]
       }),
@@ -342,7 +342,7 @@ export default defineComponent({
             dataIndex: 'platform',
             title: t('shareAdmin.col.platform'),
             width: 110,
-            customRender: ({ text }: any) => PLATFORM_LABELS[text] || text || '-'
+            customRender: ({ text }: any) => platformText(text, t) || '-'
           },
           {
             dataIndex: 'linkStatus',
@@ -350,7 +350,7 @@ export default defineComponent({
             width: 100,
             customRender: ({ text }: any) => {
               const conf = (LINK_STATUS_TAG_LABEL as any)[text]
-              return conf ? <Tag color={conf.color}>{conf.label}</Tag> : '-'
+              return conf ? <Tag color={conf.color}>{tagText(conf, t)}</Tag> : '-'
             }
           },
           { dataIndex: 'extractCode', title: t('shareAdmin.col.extractCode'), width: 90, customRender: ({ text }: any) => text || '-' },

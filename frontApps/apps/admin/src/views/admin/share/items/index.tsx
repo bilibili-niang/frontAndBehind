@@ -46,6 +46,7 @@ import {
   ITEM_EXTERNAL_SOURCE_TAG_LABEL,
   SHARE_MODAL_WIDTH
 } from '@/constants/share'
+import { tagText, translateOptions } from '@/constants/share';
 import ItemEditModal from './components/ItemEditModal'
 import ItemEdgesModal from './components/ItemEdgesModal'
 import './index.scss'
@@ -270,7 +271,7 @@ export default defineComponent({
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: KIND_TAG_OPTIONS, placeholder: t('perm.common.all') }
+            config: { options: translateOptions(KIND_TAG_OPTIONS, t), placeholder: t('perm.common.all') }
           },
           {
             key: 'matchStatus',
@@ -280,7 +281,7 @@ export default defineComponent({
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: ITEM_MATCH_STATUS_TAG_OPTIONS, placeholder: t('shareAdmin.filter.allStatus') }
+            config: { options: translateOptions(ITEM_MATCH_STATUS_TAG_OPTIONS, t), placeholder: t('shareAdmin.filter.allStatus') }
           },
           {
             key: 'status',
@@ -290,7 +291,7 @@ export default defineComponent({
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: ITEM_STATUS_TAG_OPTIONS, placeholder: t('perm.common.all') }
+            config: { options: translateOptions(ITEM_STATUS_TAG_OPTIONS, t), placeholder: t('perm.common.all') }
           }
         ]
       }),
@@ -342,7 +343,7 @@ export default defineComponent({
             width: 90,
             customRender: ({ text }: any) => {
               const conf = KIND_TAG_LABEL[text as string]
-              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : text || '-'
+              return conf ? <Tag color={conf.color} size="small">{tagText(conf, t)}</Tag> : text || '-'
             }
           },
           {
@@ -358,7 +359,7 @@ export default defineComponent({
             customRender: ({ text }: any) => {
               if (!text) return '-'
               const conf = ITEM_EXTERNAL_SOURCE_TAG_LABEL[text as string]
-              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : text
+              return conf ? <Tag color={conf.color} size="small">{tagText(conf, t)}</Tag> : text
             }
           },
           {
@@ -375,7 +376,7 @@ export default defineComponent({
                   : undefined
               return (
                 <Tag color={conf.color} size="small" title={tip}>
-                  {conf.label}
+                  {tagText(conf, t)}
                 </Tag>
               )
             }
@@ -387,7 +388,7 @@ export default defineComponent({
             width: 80,
             customRender: ({ text }: any) => {
               const conf = ITEM_STATUS_TAG_LABEL[text as number]
-              return conf ? <Tag color={conf.color} size="small">{conf.label}</Tag> : '-'
+              return conf ? <Tag color={conf.color} size="small">{tagText(conf, t)}</Tag> : '-'
             }
           },
           {

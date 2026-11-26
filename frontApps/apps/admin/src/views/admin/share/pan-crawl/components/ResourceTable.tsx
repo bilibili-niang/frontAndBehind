@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { bridgeT } from '@pkg/utils'
 import { Empty, Pagination, Spin, Tag } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
-import { PLATFORM_TAG_LABEL } from '@/constants/share'
+import { PLATFORM_TAG_LABEL, platformText } from '@/constants/share'
 import type { PanCrawlTaskProgress } from '@/api/pan-crawl'
 
 /** 空态文案透出去重语义：提取了但全与库内重复时，不再笼统说「未命中」（2026-10-09） */
@@ -59,7 +59,7 @@ export default defineComponent({
                     {item.searchQuery && <span>{t('shareAdmin.crawl.searchQuery', { q: item.searchQuery })}</span>}
                   </div>
                   <Tag color={PLATFORM_TAG_LABEL[item.platform]?.color || 'default'}>
-                    {PLATFORM_TAG_LABEL[item.platform]?.label || item.platform}
+                    {platformText(item.platform, t)}
                   </Tag>
                   <a href={item.url} target="_blank" rel="noreferrer">{t('shareAdmin.crawl.openLink')}</a>
                 </article>
