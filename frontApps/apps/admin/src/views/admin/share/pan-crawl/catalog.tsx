@@ -15,6 +15,7 @@
 import { h } from 'vue'
 import { defineCatalog, defineRegistry, schema, z } from '@pkg/json-render'
 import { Tag, Pagination, Empty, Spin } from '@pkg/ui'
+import { bridgeT } from '@pkg/utils'
 import { CRAWL_STATUS_TAG_LABEL } from '@/constants/crawl'
 
 // ============ catalog：组件与 action 契约 ============
@@ -143,13 +144,13 @@ export const { registry: panCrawlRegistry } = defineRegistry(panCrawlCatalog, {
     TaskListPanel: ({ props, slots, on }) =>
       h('section', { class: 'jr-panel jr-pc-tasks' }, [
         h('div', { class: 'jr-panel__heading' }, [
-          h('h3', null, '任务记录'),
-          h('p', { class: 'jr-muted' }, `共 ${props.total} 个任务`),
+          h('h3', null, bridgeT('shareAdmin.crawl.taskRecords')),
+          h('p', { class: 'jr-muted' }, bridgeT('shareAdmin.crawl.taskCount', { n: props.total })),
         ]),
         props.loading
           ? h('div', { class: 'jr-loading' }, h(Spin, { size: 16 }))
           : props.total === 0
-            ? h(Empty, { description: '还没有爬取任务' })
+            ? h(Empty, { description: bridgeT('shareAdmin.crawl.noTasks') })
             : h('div', { class: 'jr-pc-tasks__items' }, slots.default?.()),
         props.total > props.size
           ? h(Pagination, {
@@ -185,7 +186,7 @@ export const { registry: panCrawlRegistry } = defineRegistry(panCrawlCatalog, {
           ]),
           h('span', { class: 'jr-pc-task__meta' }, [
             h('span', null, props.createdAt),
-            h('span', null, `提取 ${props.extractedCount} · 新增 ${props.importedCount}`),
+            h('span', null, bridgeT('shareAdmin.crawl.counters', { extracted: props.extractedCount, imported: props.importedCount })),
           ]),
         ],
       )
@@ -194,7 +195,7 @@ export const { registry: panCrawlRegistry } = defineRegistry(panCrawlCatalog, {
     ProgressPanel: ({ props }) => {
       // 空态：未选任务
       if (!props.hasTask) {
-        return h('section', { class: 'jr-panel jr-pc-progress' }, h(Empty, { description: '在左侧选择任务查看进度' }))
+        return h('section', { class: 'jr-panel jr-pc-progress' }, h(Empty, { description: bridgeT('shareAdmin.crawl.selectTaskHint') }))
       }
       // 已选中但进度尚未返回：加载态，避免闪现空态
       if (props.progressLoading) {
@@ -203,25 +204,25 @@ export const { registry: panCrawlRegistry } = defineRegistry(panCrawlCatalog, {
 
       const status = CRAWL_STATUS_TAG_LABEL[props.status] || { label: props.status, color: 'default' }
       const stats = [
-        { label: '新增', value: props.importedCount, tone: props.importedCount > 0 ? 'is-success' : '' },
-        { label: '提取', value: props.extractedCount, tone: '' },
-        { label: '去重', value: props.duplicateCount, tone: '' },
+        { label: bridgeT('shareAdmin.crawl.statImported'), value: props.importedCount, tone: props.importedCount > 0 ? 'is-success' : '' },
+        { label: bridgeT('shareAdmin.crawl.statExtracted'), value: props.extractedCount, tone: '' },
+        { label: bridgeT('shareAdmin.crawl.statDedup'), value: props.duplicateCount, tone: '' },
         // 口径 = 成功执行完的关键词个数（非资源数）：全部关键词执行成功但零提取时，与「共 0 条资源」并不矛盾
-        { label: '关键词成功', value: props.successCount, tone: '' },
-        { label: '关键词失败', value: props.failCount, tone: props.failCount > 0 ? 'is-danger' : '' },
+        { label: bridgeT('shareAdmin.crawl.statKwOk'), value: props.successCount, tone: '' },
+        { label: bridgeT('shareAdmin.crawl.statKwFail'), value: props.failCount, tone: props.failCount > 0 ? 'is-danger' : '' },
       ]
       return h('section', { class: 'jr-panel jr-pc-progress' }, [
         h('div', { class: 'jr-panel__heading' }, [
           h('div', null, [
             h('h3', null, props.title),
-            props.createdAt ? h('p', { class: 'jr-muted' }, `创建于 ${props.createdAt}`) : null,
+            props.createdAt ? h('p', { class: 'jr-muted' }, bridgeT('shareAdmin.crawl.createdAt', { time: props.createdAt })) : null,
           ]),
           h(Tag, { color: status.color }, () => status.label),
         ]),
         props.totalKeywords > 0
           ? h('div', { class: 'jr-pc-progress__line' }, [
               h('progress', { class: 'jr-pc-progress__bar', max: 100, value: props.percent }),
-              h('span', { class: 'jr-pc-progress__text' }, `关键词 ${props.processedKeywords}/${props.totalKeywords} · ${props.percent}%`),
+              h('span', { class: 'jr-pc-progress__text' }, bridgeT('shareAdmin.crawl.kwProgress', { processed: props.processedKeywords, total: props.totalKeywords, percent: props.percent })),
             ])
           : null,
         h('div', { class: 'jr-pc-stats' }, stats.map(s =>
@@ -231,29 +232,40 @@ export const { registry: panCrawlRegistry } = defineRegistry(panCrawlCatalog, {
           ]),
         )),
         props.errorMessage ? h('p', { class: 'jr-pc-error' }, props.errorMessage) : null,
-        !props.errorMessage && props.runningHint ? h('p', { class: 'jr-muted' }, '任务执行中，进度实时更新。') : null,
-        !props.errorMessage && props.zeroYieldHint ? h('p', { class: 'jr-muted' }, '本轮无新增资源，建议调整关键词来源或冷却天数。') : null,
+        !props.errorMessage && props.runningHint
+    ? h('p', { class: 'jr-muted' }, bridgeT('shareAdmin.crawl.runningHint'))
+    : null,
+        !props.errorMessage && props.zeroYieldHint
+    ? h('p', { class: 'jr-muted' }, bridgeT('shareAdmin.crawl.zeroYieldHint'))
+    : null,
       ])
     },
 
     ResourceListPanel: ({ props, on }) =>
       h('section', { class: 'jr-panel jr-pc-resources' }, [
         h('div', { class: 'jr-panel__heading' }, [
-          h('h3', null, '爬取结果'),
-          h('p', { class: 'jr-muted' }, props.selected ? `当前任务共 ${props.total} 条资源` : '选择任务后查看结果'),
+          h('h3', null, bridgeT('shareAdmin.crawl.results')),
+          h('p', { class: 'jr-muted' },
+    props.selected
+      ? bridgeT('shareAdmin.crawl.resultsTotal', { n: props.total })
+      : bridgeT('shareAdmin.crawl.resultsPick')),
         ]),
         props.loading
           ? h('div', { class: 'jr-loading' }, h(Spin, { size: 16 }))
           : !props.selected || props.rows.length === 0
-            ? h(Empty, { description: !props.selected ? '在左侧选择任务查看结果' : props.emptyText ?? '本次任务未命中资源' })
+            ? h(Empty, {
+        description: !props.selected
+          ? bridgeT('shareAdmin.crawl.selectTaskResult')
+          : props.emptyText ?? bridgeT('shareAdmin.crawl.emptyResult'),
+      })
             : h('div', { class: 'jr-pc-res-list' }, props.rows.map(r =>
                 h('article', { key: r.id, class: 'jr-pc-res' }, [
                   h('div', { class: 'jr-pc-res__main' }, [
                     h('strong', null, r.title),
-                    r.searchQuery ? h('span', null, `搜索词：${r.searchQuery}`) : null,
+                    r.searchQuery ? h('span', null, bridgeT('shareAdmin.crawl.searchQuery', { q: r.searchQuery })) : null,
                   ]),
                   h(Tag, { color: r.platformColor || 'default' }, () => r.platformLabel),
-                  h('a', { href: r.url, target: '_blank', rel: 'noreferrer' }, '打开链接'),
+                  h('a', { href: r.url, target: '_blank', rel: 'noreferrer' }, bridgeT('shareAdmin.crawl.openLink')),
                 ]),
               )),
         props.selected && props.total > props.size

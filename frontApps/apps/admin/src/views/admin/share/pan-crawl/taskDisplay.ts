@@ -1,4 +1,5 @@
 import { formatDate } from '@pkg/core'
+import { bridgeT } from '@pkg/utils'
 import type { PanCrawlTaskItem } from '@/api/pan-crawl'
 
 export const formatTaskTime = (iso: string) => formatDate(iso, 'YYYY-MM-DD HH:mm')
@@ -7,7 +8,11 @@ export const formatTaskTime = (iso: string) => formatDate(iso, 'YYYY-MM-DD HH:mm
 export const getTaskTitle = (task: PanCrawlTaskItem) => {
   if (task.remark) return task.remark
   if (Array.isArray(task.keywords) && task.keywords.length > 0) {
-    return task.keywords.length > 1 ? `${task.keywords[0]} 等 ${task.keywords.length} 个关键词` : task.keywords[0]
+    return task.keywords.length > 1
+      ? bridgeT('shareAdmin.crawl.kwMany', { first: task.keywords[0], n: task.keywords.length })
+      : task.keywords[0]
   }
-  return task.mode === 'manual' ? '手动关键词任务' : '自动模式任务'
+  return task.mode === 'manual'
+    ? bridgeT('shareAdmin.crawl.manualTask')
+    : bridgeT('shareAdmin.crawl.autoTask')
 }

@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber, Select, message } from '@pkg/ui'
 import { usePanCrawlStore } from '@/store/pan-crawl'
 
@@ -6,6 +7,7 @@ export default defineComponent({
   name: 'TaskForm',
   emits: ['cancel', 'created'],
   setup(_, { emit }) {
+    const { t } = useI18n()
     const store = usePanCrawlStore()
     const mode = ref<'auto' | 'manual'>('manual')
     const keywords = ref('')
@@ -43,7 +45,7 @@ export default defineComponent({
           .map(item => item.trim())
           .filter(Boolean)
         if (list.length === 0) {
-          message.warning('手动模式下请填写关键词')
+          message.warning(t('shareAdmin.crawl.manualRequired'))
           return
         }
         payload.keywords = list
@@ -65,53 +67,53 @@ export default defineComponent({
     return () => (
       <div class="pan-crawl-task-form">
         <div class="pan-crawl-task-form__field">
-          <span>任务模式</span>
-          <div class="pan-crawl-mode-switch" role="tablist" aria-label="任务模式">
+          <span>{t('shareAdmin.crawl.modeLabel')}</span>
+          <div class="pan-crawl-mode-switch" role="tablist" aria-label={t('shareAdmin.crawl.modeLabel')}>
             <button
               class={{ 'pan-crawl-mode-switch__item': true, 'is-active': mode.value === 'manual' }}
               type="button"
               onClick={() => { mode.value = 'manual' }}
-            >手动关键词</button>
+            >{t('shareAdmin.crawl.manualMode')}</button>
             <button
               class={{ 'pan-crawl-mode-switch__item': true, 'is-active': mode.value === 'auto' }}
               type="button"
               onClick={() => { mode.value = 'auto' }}
-            >自动模式</button>
+            >{t('shareAdmin.crawl.autoMode')}</button>
           </div>
         </div>
 
         {mode.value === 'manual' ? (
           <div class="pan-crawl-task-form__field">
-            <span>关键词</span>
+            <span>{t('shareAdmin.crawl.keywords')}</span>
             <Input
               type="textarea"
               v-model={keywords.value}
               rows={4}
-              placeholder="输入关键词，每行一个，也支持逗号分隔"
+              placeholder={t('shareAdmin.crawl.keywordsPh')}
             />
           </div>
         ) : (
           <div class="pan-crawl-form-grid">
             <label>
-              <span>每个关键词页数</span>
+              <span>{t('shareAdmin.crawl.pagesPerKeyword')}</span>
               <InputNumber v-model={pageLimit.value} min={1} max={100} />
             </label>
             <label>
-              <span>关键词来源（多选）</span>
+              <span>{t('shareAdmin.crawl.keywordSource')}</span>
               <Select
                 mode="multiple"
                 v-model={keywordSources.value}
                 options={sourceOptions}
-                placeholder="留空默认豆瓣+猫眼"
+                placeholder={t('shareAdmin.crawl.sourcePh')}
               />
             </label>
             <label>
-              <span>豆瓣标签（多选，轮换）</span>
+              <span>{t('shareAdmin.crawl.doubanTags')}</span>
               <Select
                 mode="multiple"
                 v-model={doubanTags.value}
                 options={doubanTagOptions}
-                placeholder="留空默认热门"
+                placeholder={t('shareAdmin.crawl.tagsPh')}
               />
             </label>
           </div>
@@ -119,18 +121,18 @@ export default defineComponent({
 
         <div class="pan-crawl-form-grid">
           <label>
-            <span>搜索后缀</span>
-            <Input v-model={searchSuffix.value} placeholder="例如：4K 夸克网盘" />
+            <span>{t('shareAdmin.crawl.searchSuffix')}</span>
+            <Input v-model={searchSuffix.value} placeholder={t('shareAdmin.crawl.suffixPh')} />
           </label>
           <label>
-            <span>备注</span>
-            <Input v-model={remark.value} placeholder="可选，将作为任务标题展示" />
+            <span>{t('shareAdmin.crawl.remark')}</span>
+            <Input v-model={remark.value} placeholder={t('shareAdmin.crawl.remarkPh')} />
           </label>
         </div>
 
         <div class="pan-crawl-task-form__actions">
-          <Button onClick={() => emit('cancel')}>取消</Button>
-          <Button type="primary" loading={store.submitting} onClick={handleSubmit}>创建任务</Button>
+          <Button onClick={() => emit('cancel')}>{t('common.confirm.cancel')}</Button>
+          <Button type="primary" loading={store.submitting} onClick={handleSubmit}>{t('shareAdmin.crawl.submit')}</Button>
         </div>
       </div>
     )
