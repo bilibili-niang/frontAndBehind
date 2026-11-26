@@ -85,6 +85,20 @@ export const translateOptions = <T extends { label: string; labelKey?: string }>
 export const platformText = (platform: string | undefined | null, t: (key: string) => string): string =>
   platform && PLATFORM_LABELS[platform] ? t('dict.platform.' + platform) : (platform ?? '')
 
+/**
+ * C 端链接状态文本（LINK_STATUS 枚举 → dict.link.*；枚举外回退 dict.linkUnknown）。
+ */
+export const linkStatusText = (status: number, t: (key: string) => string): string =>
+  status === LINK_STATUS.UNCHECKED
+    ? t('dict.link.unchecked')
+    : status === LINK_STATUS.VALID
+      ? t('dict.link.valid')
+      : status === LINK_STATUS.INVALID
+        ? t('dict.link.invalid')
+        : status === LINK_STATUS.ERROR
+          ? t('dict.link.error')
+          : t('dict.linkUnknown')
+
 /** 管理端：平台标签（自 @pkg/config PLATFORM_META 派生——label/tagColor 真源在 META，勿手改） */
 export const PLATFORM_TAG_LABEL: StatusTagConfig = Object.fromEntries(
   Object.entries(PLATFORM_META).map(([key, meta]) => [key, { label: meta.label, labelKey: `dict.platform.${key}`, color: meta.tagColor }])

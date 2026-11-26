@@ -1,0 +1,26 @@
+{
+  "sharePublic": {
+    "history": {
+      "title": "視聴履歴", "clear": "クリア",
+      "loadFail": "視聴履歴の読み込みに失敗しました。後でもう一度お試しください", "retry": "再試行",
+      "resume": "▶ 再開", "remove": "削除",
+      "loadMore": "もっと見る（{n}）"
+    },
+    "detail": {
+      "backHome": "リソース広場へ戻る",
+      "lastChecked": "最終確認 {time}",
+      "lastResume": "前回の視聴位置", "resumePlay": "再開",
+      "sectionDetail": "収録詳細",
+      "createdAt": "収録日時", "createdBy": "収録方法",
+      "viewCount": "閲覧回数", "probedAt": "構造プローブ"
+    },
+    "home": { "search": "検索", "worksCount": "{n} 作品" },
+    "card": {
+      "detailTitle": "リソース詳細",
+      "fTitle": "タイトル", "fPlatform": "プラットフォーム", "fLinkStatus": "リンク状態",
+      "fSeasons": "カバー季", "fSize": "容量", "fFiles": "ファイル数",
+      "fCreatedAt": "収録日時", "fExtract": "抽出コード", "unknown": "不明",
+      "onlinePlay": "オンライン再生", "openLink": "ドライブリンクを開く", "fileTree": "ファイルツリー"
+    }
+  }
+}

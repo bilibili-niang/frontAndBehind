@@ -1,0 +1,26 @@
+{
+  "sharePublic": {
+    "history": {
+      "title": "播放历史", "clear": "清空",
+      "loadFail": "播放历史加载失败，请稍后重试", "retry": "重试",
+      "resume": "▶ 继续观看", "remove": "删除",
+      "loadMore": "加载更多（{n}）"
+    },
+    "detail": {
+      "backHome": "返回资源广场",
+      "lastChecked": "最后检测 {time}",
+      "lastResume": "上次看到", "resumePlay": "继续播放",
+      "sectionDetail": "收录详情",
+      "createdAt": "收录时间", "createdBy": "收录方式",
+      "viewCount": "浏览次数", "probedAt": "结构探测"
+    },
+    "home": { "search": "搜索", "worksCount": "共 {n} 部作品" },
+    "card": {
+      "detailTitle": "资源详情",
+      "fTitle": "资源标题", "fPlatform": "平台", "fLinkStatus": "链接状态",
+      "fSeasons": "覆盖季", "fSize": "内容体积", "fFiles": "文件数",
+      "fCreatedAt": "收录时间", "fExtract": "提取码", "unknown": "未知",
+      "onlinePlay": "在线播放", "openLink": "打开网盘链接", "fileTree": "资源文件树"
+    }
+  }
+}

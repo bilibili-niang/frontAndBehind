@@ -4,6 +4,7 @@
  * 单条删除 / 清空。路由 meta 走默认登录守卫（未登录自动弹登录框）。
  */
 import { defineComponent, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { Button, Empty, Spin } from "@pkg/ui";
 import type { RouteMeta } from "@/router/routeMeta";
@@ -57,6 +58,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "PlayHistoryPage",
   setup() {
+    const { t } = useI18n();
     const router = useRouter();
     const list = ref<PlayHistoryRow[]>([]);
     const total = ref(0);
@@ -150,19 +152,19 @@ export default defineComponent({
         <LandingHeader />
         <div class="play-history">
           <div class="play-history__head">
-            <span class="play-history__title">播放历史</span>
+            <span class="play-history__title">{t("sharePublic.history.title")}</span>
             {total.value > 0 && (
               <Button type="text" danger size="small" loading={clearing.value} onClick={handleClear}>
-                清空
+                {t("sharePublic.history.clear")}
               </Button>
             )}
           </div>
 
           {loadError.value && !loading.value ? (
             <div class="play-history__error">
-              <p class="play-history__error-text">播放历史加载失败，请稍后重试</p>
+              <p class="play-history__error-text">{t("sharePublic.history.loadFail")}</p>
               <Button size="small" onClick={() => load(true)}>
-                重试
+                {t("sharePublic.history.retry")}
               </Button>
             </div>
           ) : inited.value && list.value.length === 0 ? (
@@ -177,7 +179,7 @@ export default defineComponent({
                     <div class="play-history__poster-wrap" onClick={() => goDetail(row)}>
                       {/* lazyLoad 非标准属性无任何懒加载效果，改用 HTML 标准 loading="lazy" 使意图真正生效 */}
                       <img class="play-history__poster" src={tmdbImageUrl(row.posterPath, "w300") || ""} loading="lazy" />
-                      <div class="play-history__resume-badge">▶ 继续观看</div>
+                      <div class="play-history__resume-badge">{t("sharePublic.history.resume")}</div>
                     </div>
                     <div class="play-history__body">
                       <div class="play-history__video-title" title={row.videoTitle} onClick={() => goDetail(row)}>
@@ -185,7 +187,7 @@ export default defineComponent({
                       </div>
                       <div class="play-history__file">
                         <span class="play-history__file-name" title={row.fileName}>{row.fileName || "-"}</span>
-                        <span class="play-history__platform">{PLATFORM_LABELS[row.platform] ?? row.platform}</span>
+                        <span class="play-history__platform">{platformText(row.platform, t)}</span>
                       </div>
                       <div class="play-history__progress-wrap">
                         <div class="play-history__progress">
@@ -201,7 +203,7 @@ export default defineComponent({
                       <div class="play-history__foot">
                         <span class="play-history__time">{fmtRelative(row.updatedAt)}</span>
                         <Button type="text" danger size="small" onClick={() => handleRemove(row)}>
-                          删除
+                          {t("sharePublic.history.remove")}
                         </Button>
                       </div>
                     </div>
@@ -214,7 +216,7 @@ export default defineComponent({
           {loading.value && <Spin />}
           {!loading.value && list.value.length < total.value && (
             <div class="play-history__more">
-              <Button onClick={() => load(false)}>加载更多（{total.value - list.value.length}）</Button>
+              <Button onClick={() => load(false)}>{t("sharePublic.history.loadMore", { n: total.value - list.value.length })}</Button>
             </div>
           )}
         </div>
