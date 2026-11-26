@@ -16,6 +16,7 @@ export default defineComponent({
     onClose: { type: Function as PropType<() => void>, required: true },
   },
   setup(props) {
+    const { t } = useI18n();
     const form = reactive({ reason: "", contact: "" });
     const submitting = ref(false);
     const submitted = ref(false);
@@ -59,20 +60,20 @@ export default defineComponent({
             <span class="share-report__done-icon" aria-hidden="true">
               ✓
             </span>
-            <p class="share-report__done-title">投诉已提交</p>
-            <p class="share-report__done-desc">我们会尽快核实处理，感谢你的反馈</p>
+            <p class="share-report__done-title">{t("sharePublic.report.doneTitle")}</p>
+            <p class="share-report__done-desc">{t("sharePublic.report.doneDesc")}</p>
             <Button type="primary" onClick={close}>
-              知道了
+              {t("sharePublic.report.ok")}
             </Button>
           </div>
         ) : (
           <div class="share-report__form">
             <div class="share-report__target">
-              投诉对象：<strong>{props.shareTitle || "该网盘资源"}</strong>
+              {t("sharePublic.report.targetLabel")}<strong>{props.shareTitle || t("sharePublic.report.targetFallback")}</strong>
             </div>
             <div class="share-report__field">
               <label class="share-report__label" for="share-report-reason">
-                投诉说明 <span class="share-report__required">*</span>
+                {t("sharePublic.report.reasonLabel")} <span class="share-report__required">*</span>
               </label>
               {/* @pkg/ui 的 Input 封装无 TextArea 静态子组件，多行走 type="textarea"（封装层转 AntInput.TextArea） */}
               <Input
@@ -89,12 +90,12 @@ export default defineComponent({
                   reasonLength.value < REASON_MIN && "share-report__count--lacking",
                 ]}
               >
-                {reasonLength.value}/{REASON_MAX}（至少 {REASON_MIN} 字）
+                {t("sharePublic.report.reasonCount", { n: reasonLength.value, max: REASON_MAX, min: REASON_MIN })}
               </span>
             </div>
             <div class="share-report__field">
               <label class="share-report__label" for="share-report-contact">
-                联系方式（选填）
+                {t("sharePublic.report.contactLabel")}
               </label>
               <Input
                 id="share-report-contact"
@@ -103,16 +104,16 @@ export default defineComponent({
                 placeholder="手机号 / 邮箱 / 微信号，便于我们向你反馈处理结果"
               />
             </div>
-            <p class="share-report__tip">恶意投诉可能需要承担相应法律责任，请如实填写</p>
+            <p class="share-report__tip">{t("sharePublic.report.tip")}</p>
             <div class="share-report__actions">
-              <Button onClick={close}>取消</Button>
+              <Button onClick={close}>{t("common.confirm.cancel")}</Button>
               <Button
                 type="primary"
                 loading={submitting.value}
                 disabled={!canSubmit.value}
                 onClick={submit}
               >
-                提交投诉
+                {t("sharePublic.report.submit")}
               </Button>
             </div>
           </div>

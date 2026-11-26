@@ -4,6 +4,7 @@
  * 的应用」入口卡片。路由路径保持不变，避免已有深链断裂。
  */
 import { defineComponent } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Card } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
@@ -22,6 +23,7 @@ const APPS = [
 export default defineComponent({
   name: 'AppEntryPage',
   setup() {
+    const { t } = useI18n();
     const goApp = (baseName: string) => {
       // 跳转到对应应用的根路径，应用自身会根据配置重定向到首页
       const origin = window.location.origin
@@ -32,7 +34,7 @@ export default defineComponent({
     return () => (
       <div class="app-entry-page">
         <div class="app-entry-page__panel">
-          <h2 class="app-entry-page__title">请选择进入的应用</h2>
+          <h2 class="app-entry-page__title">{t("sharePublic.entry.pickApp")}</h2>
           <div class="app-entry-page__list">
             {APPS.map(app => (
               <Card key={app.key} class="app-entry-page__card">
@@ -40,7 +42,7 @@ export default defineComponent({
                   <div class="app-entry-page__card-name">{app.title}</div>
                   <div class="app-entry-page__card-path">/{app.baseName}/</div>
                 </div>
-                <Button type="primary" onClick={() => goApp(app.baseName)}>进入</Button>
+                <Button type="primary" onClick={() => goApp(app.baseName)}>{t("sharePublic.entry.enter")}</Button>
               </Card>
             ))}
           </div>

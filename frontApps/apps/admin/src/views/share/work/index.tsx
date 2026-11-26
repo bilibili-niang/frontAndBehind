@@ -386,7 +386,7 @@ export default defineComponent({
             <div class="share-work__empty">
               <Empty description="作品不存在或暂无可用版本">
                 <Button type="primary" onClick={() => void router.push("/share/home")}>
-                  返回资源广场
+                  {bridgeT("sharePublic.detail.backHome")}
                 </Button>
               </Empty>
             </div>

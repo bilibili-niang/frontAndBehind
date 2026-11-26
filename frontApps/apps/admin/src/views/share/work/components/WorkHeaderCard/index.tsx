@@ -30,6 +30,7 @@ export default defineComponent({
   },
   emits: ["back"],
   setup(props, { emit }) {
+    const { t } = useI18n();
     // 头部海报地址（作品接口无 TMDB 全量元数据，不强行套 MediaPosterCard）。
     // posterPath 是 TMDB 相对路径，必须经 tmdbImageUrl 走后端代理拼接（直拼相对路径会 404 裂图）
     const posterUrl = computed(() => tmdbImageUrl(props.work.posterPath) ?? "");
@@ -52,7 +53,7 @@ export default defineComponent({
       <header class="share-work__header">
         <Button class="share-work__back" onClick={() => emit("back")}>
           <Icon name="back" />
-          返回资源广场
+          {t("sharePublic.detail.backHome")}
         </Button>
         <div class="share-work__head-row">
           <aside class="share-work__poster">
@@ -64,7 +65,7 @@ export default defineComponent({
               />
             ) : (
               <span class="share-work__poster-empty" aria-hidden="true">
-                暂无海报
+                {t("sharePublic.list.noPoster")}
               </span>
             )}
           </aside>
@@ -74,12 +75,12 @@ export default defineComponent({
               {kindLabel.value && (
                 <span class="share-work__kind-chip">{kindLabel.value}</span>
               )}
-              {props.work.year ? <span>{props.work.year} 年</span> : null}
+              {props.work.year ? <span>{t("sharePublic.work.yearN", { y: props.work.year })}</span> : null}
               {props.work.rating != null && (
-                <span class="share-work__rating">{props.work.rating.toFixed(1)} 分</span>
+                <span class="share-work__rating">{t("sharePublic.work.scoreN", { v: props.work.rating.toFixed(1) })}</span>
               )}
-              <span>{versionCount.value} 个版本</span>
-              <span>{validCount.value} 条有效链接</span>
+              <span>{t("sharePublic.work.versionN", { n: versionCount.value })}</span>
+              <span>{t("sharePublic.work.validLinks", { n: validCount.value })}</span>
             </p>
             {/* 影片详情（0924）：TMDB 简介直接展示在头部 */}
             {props.work.overview && <p class="share-work__overview">{props.work.overview}</p>}

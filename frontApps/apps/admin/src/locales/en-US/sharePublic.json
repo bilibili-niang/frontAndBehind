@@ -20,7 +20,66 @@
       "fTitle": "Title", "fPlatform": "Platform", "fLinkStatus": "Link status",
       "fSeasons": "Seasons", "fSize": "Size", "fFiles": "Files",
       "fCreatedAt": "Indexed at", "fExtract": "Extract code", "unknown": "Unknown",
-      "onlinePlay": "Play online", "openLink": "Open drive link", "fileTree": "File tree"
+      "onlinePlay": "Play online", "openLink": "Open drive link", "fileTree": "File tree",
+    "error": { "noPerm": "You don't have permission to view this page", "notFound": "Page not found or removed", "backHome": "Back to home" },
+    "entry": { "pickApp": "Choose an app to enter", "enter": "Enter" },
+    "quiz": {
+      "restored": "Restored your unfinished test — continue answering.",
+      "analyzing": "AI working (report takes ~30-60s), please wait…",
+      "reanalyze": "Re-analyze",
+      "theme": "Theme: {name}",
+      "again": "Try again"
+    },
+    "list": {
+      "fileCountN": "{n} files · {size}",
+      "noPoster": "No poster",
+      "scoreN": "{v} pts",
+      "contentTitle": "Contents",
+      "treeEmpty": "Directory structure not fetched yet; links still work.",
+      "treeStats": "{total} items · {files} files",
+      "treeNotice": "Tree too deep or too large — showing part of it.",
+      "treeBlank": "Directory is empty."
+    },
+    "moreBtn": "Load more",
+    "related": { "title": "Related shares", "sameTag": "Same \"{name}\" tag" },
+    "media": { "score": "Score {v}", "sourceFrom": "Media data from {source}" },
+    "access": { "report": "Report abuse", "noCode": "No extract code; follow the drive page after opening" },
+    "report": {
+      "doneTitle": "Report submitted",
+      "doneDesc": "We'll verify it soon — thanks for the feedback",
+      "ok": "Got it",
+      "targetLabel": "Reporting:",
+      "targetFallback": "this drive share",
+      "reasonLabel": "Report reason",
+      "reasonCount": "{n}/{max} (min {min} chars)",
+      "contactLabel": "Contact (optional)",
+      "tip": "False reports may carry legal liability — please be truthful",
+      "submit": "Submit report"
+    },
+    "work": {
+      "versionN": "{n} versions",
+      "viewN": "{n} views",
+      "loading": "Entering share...",
+      "yearN": "{y}",
+      "scoreN": "{v} pts",
+      "validLinks": "{n} valid links"
+    },
+    "rank": { "title": "Ranking" },
+    "search": { "totalCount": "{n} shares" },
+    "quark": {
+      "folder": "Folder",
+      "saveTo": "Save to my Quark drive",
+      "recent": "Recent",
+      "rootDir": "Root",
+      "pickRes": "Pick resources to save",
+      "summary": "{n} selected → \"{dir}\"",
+      "save": "Save"
+    },
+    "version": {
+      "allVersions": "All versions",
+      "tip": "Click to view resource detail & file tree",
+      "offline": "Offline"
+    }
     }
   }
 }

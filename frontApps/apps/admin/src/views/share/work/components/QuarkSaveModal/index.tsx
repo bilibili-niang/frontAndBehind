@@ -7,6 +7,7 @@
  */
 
 import { computed, defineComponent, onMounted, ref, type PropType } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Checkbox, Empty, message, Spin, Tag } from '@pkg/ui'
 import { adminQuarkFolders, adminQuarkSave, type QuarkFolderItem, type ShareItem } from '@/api/share'
 import type { FileTreeNode } from '@pkg/core'
@@ -20,6 +21,7 @@ export default defineComponent({
     onClose: { type: Function as PropType<() => void>, required: true }
   },
   setup(props) {
+    const { t } = useI18n();
     // ---- 目标文件夹浏览器 ----
     // 路径栈（不含根目录；fid='0' 为根）。最近使用只存 {fid,name}，跳转后路径栈为单层
     const pathStack = ref<RecentDir[]>([])
@@ -101,7 +103,7 @@ export default defineComponent({
           >
             {node.name}
           </span>
-          {node.type === 'dir' && <Tag size="small" class="quark-save-modal__tree-tag">文件夹</Tag>}
+          {node.type === 'dir' && <Tag size="small" class="quark-save-modal__tree-tag">{t("sharePublic.quark.folder")}</Tag>}
         </div>
         {node.type === 'dir' && expandedKeys.value.has(key)
           ? (node.children ?? []).map((child, i) => renderNode(child, `${key}-${i}`, depth + 1))
@@ -140,10 +142,10 @@ export default defineComponent({
     return () => (
       <div class="quark-save-modal">
         <div class="quark-save-modal__dirs">
-          <div class="quark-save-modal__pane-title">保存到我的夸克网盘</div>
+          <div class="quark-save-modal__pane-title">{t("sharePublic.quark.saveTo")}</div>
           {recentDirs.value.length > 0 && (
             <div class="quark-save-modal__recent">
-              <span class="quark-save-modal__recent-label">最近使用</span>
+              <span class="quark-save-modal__recent-label">{t("sharePublic.quark.recent")}</span>
               {recentDirs.value.map(dir => (
                 <Button key={dir.fid} size="small" onClick={() => useRecentDir(dir)}>
                   {dir.name}
@@ -153,7 +155,7 @@ export default defineComponent({
           )}
           <div class="quark-save-modal__breadcrumb">
             <button type="button" class="quark-save-modal__crumb" onClick={() => jumpTo(0)}>
-              根目录
+              {t("sharePublic.quark.rootDir")}
             </button>
             {pathStack.value.map((seg, i) => (
               <>
@@ -191,7 +193,7 @@ export default defineComponent({
           </div>
         </div>
         <div class="quark-save-modal__tree">
-          <div class="quark-save-modal__pane-title">选择要保存的资源</div>
+          <div class="quark-save-modal__pane-title">{t("sharePublic.quark.pickRes")}</div>
           <div class="quark-save-modal__tree-body">
             {treeRoot.value
               ? (treeRoot.value.children ?? []).map((child, i) => renderNode(child, `node-${i}`, 0))
@@ -200,17 +202,17 @@ export default defineComponent({
         </div>
         <div class="quark-save-modal__footer">
           <span class="quark-save-modal__summary">
-            已选 {checkedFids.value.length} 项 → 「{currentName.value}」
+            {t("sharePublic.quark.summary", { n: checkedFids.value.length, dir: currentName.value })}
           </span>
           <span class="quark-save-modal__footer-actions">
-            <Button onClick={props.onClose}>取消</Button>
+            <Button onClick={props.onClose}>{t("common.confirm.cancel")}</Button>
             <Button
               type="primary"
               loading={saving.value}
               disabled={checkedFids.value.length === 0}
               onClick={handleSave}
             >
-              保存
+              {t("sharePublic.quark.save")}
             </Button>
           </span>
         </div>

@@ -25,11 +25,12 @@ export default defineComponent({
   },
   emits: ["select", "prefetch"],
   setup(props, { emit }) {
+    const { t } = useI18n();
     return () => (
       <section class="share-work__versions-card">
         <div class="share-work__section-heading">
-          <span>全部版本</span>
-          <span class="share-work__section-tip">点击选中查看资源详情与文件树</span>
+          <span>{t("sharePublic.version.allVersions")}</span>
+          <span class="share-work__section-tip">{t("sharePublic.version.tip")}</span>
         </div>
         <div class="share-work__grid">
           {props.versions.map((v) => (
@@ -58,7 +59,7 @@ export default defineComponent({
               <ResourceCard item={v} seen={props.isSeen(v.id)} />
               {/* 管理端口径（0925）：下架版本在组内可见可管理，左上角状态徽章 */}
               {Number((v as { status?: number }).status) === SHARE_STATUS.OFFLINE && (
-                <span class="share-work__cell-offline">已下架</span>
+                <span class="share-work__cell-offline">{t("sharePublic.version.offline")}</span>
               )}
               {/* 多季合集资源覆盖标识 */}
               {formatSeasonCoverage((v as { coveredSeasons?: number[] }).coveredSeasons) && (

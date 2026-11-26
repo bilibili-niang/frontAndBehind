@@ -16,6 +16,7 @@ export default defineComponent({
     work: { type: Object as PropType<ShareItemCard>, required: true },
   },
   setup(props) {
+    const { t } = useI18n();
     const router = useRouter();
 
     const posterUrl = computed(() =>
@@ -50,7 +51,7 @@ export default defineComponent({
             <>
               <div class="card-info-head">
                 <span class="resource-card__tag resource-card__status resource-card__status--valid">
-                  {props.work.versionCount} 个版本
+                  {t("sharePublic.work.versionN", { n: props.work.versionCount })}
                 </span>
                 <span class="resource-card__tag resource-card__platform card-info-platform">
                   {props.work.seasonNumber > 0 ? `第 ${props.work.seasonNumber} 季` : props.work.year ? `${props.work.year} 年` : "作品"}
@@ -66,7 +67,7 @@ export default defineComponent({
               </div>
               <div class="card-info-secondary">
                 <div class="card-info-meta">
-                  <span>{props.work.viewCount} 次浏览</span>
+                  <span>{t("sharePublic.work.viewN", { n: props.work.viewCount })}</span>
                 </div>
                 <div class="card-info-footer">
                   {/* 2026-10-24 用户需求：hover 层「查看全部版本」文字 → 该作品收录的网盘平台 icon 组 */}
