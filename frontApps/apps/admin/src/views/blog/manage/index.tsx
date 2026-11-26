@@ -80,7 +80,7 @@ export default defineComponent({
               type: 'select',
               autoSearchOnChange: true,
               fixed: true,
-              flex: 2,
+              flex: 4,
               minWidth: 140,
               config: {
                 options: [
