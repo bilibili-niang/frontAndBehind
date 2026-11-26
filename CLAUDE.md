@@ -115,10 +115,10 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 | ❌ `v-data-table` / `Vuetify 3` / `--v-theme-*` | file-manager 旧项目 | admin 用 `@pkg/ui`（前缀 `ice-`） |
 | ❌ `SuperTable` | file-manager 旧项目 | admin 用 `@pkg/core` 的 `useSearchTable` hook 或手写 `.tsx`（`SearchTable` 默认导出已于 2026-10-27 从 `lib.ts` 移除） |
 | ❌ `Express` + `sql.js` / `better-sqlite3` | file-manager 旧项目 | 全栈用 **Koa + Sequelize + MySQL** |
-| ❌ `successMsg: ''` | admin 全栈 | 改 `{ showSuccess: false }` |
+| ⚠️ `successMsg: ''` | admin 全栈 | **分层判断（2026-11-26 修订）**：api 层 `reqToast` 的提示开关用 `{ showSuccess: false }`；`commonDelete` 传 `successMsg: ''` 是其正式静默契约（2026-10-27 删除收敛，api 层已弹、置空防双弹），**保留勿改** |
 | ❌ `&__xxx` SCSS 缩写 | admin 全栈 | 完整类名书写 |
-| ❌ 行内样式（`style` / `:style` / `bodyStyle`） | admin 全栈 | class + scss（AGENTS.md §7.3 零容忍） |
-| ❌ `h()` 渲染函数 | admin 全栈 | TSX |
+| ⚠️ 行内样式（`style` / `:style` / `bodyStyle`） | admin 全栈 | class + scss（AGENTS.md §7.3 零容忍；**唯一例外**：运行时动态值经 CSS 变量注入豁免 `style={{ '--x': 计算值 }}`，见 §7.3 例外条款） |
+| ⚠️ `h()` 渲染函数 | admin 全栈 | TSX。**例外（2026-11-26 修订）**：json-render `defineRegistry` 的 h 注入是库契约（pan-crawl / market-watch catalog，2026-11-19 重构先例），非业务手写渲染 |
 | ❌ Tailwind / `--tw-*` | admin 全栈 | ICE UI + CSS 变量 + SCSS |
 | ❌ `useSearchTable` 用 `customRequest` | admin 全栈 | 统一 `requestURL`；本地/store 数据用官方 `dataSource?: () => any[]` 配置（2026-10-27 新增，`customRequest` 已剥离且无执行分支） |
 | ❌ 视图层手写删除 `Modal.confirm` | admin 全栈 | 删除统一 `commonDelete`（@pkg/utils，含高危防线 + reqResolve/envelope 双形态响应兼容）；批量/非删除危险确认用 `useConfirmAction` + `assertBatchLimit`（2026-10-27 收敛，见 `.docs/10-27/Admin列表页增删改封装收敛审查.md`） |
