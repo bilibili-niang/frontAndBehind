@@ -4,7 +4,7 @@
       "title": "标题", "platform": "平台", "extractCode": "提取码", "type": "类型", "source": "来源",
       "viewCount": "浏览", "status": "状态", "linkStatus": "链接状态", "tree": "文件树",
       "aiReview": "AI 识别", "metaMatch": "刮削状态", "createdAt": "发布时间", "actions": "操作",
-      "poster": "海报", "season": "季", "externalSource": "外部来源", "matchStatus": "匹配状态", "versionCount": "版本数", "updatedAt": "更新时间", "builtin": "内置", "tagName": "标签名", "refCount": "引用资源数"
+      "poster": "海报", "season": "季", "externalSource": "外部来源", "matchStatus": "匹配状态", "versionCount": "版本数", "updatedAt": "更新时间", "builtin": "内置", "tagName": "标签名", "refCount": "引用资源数", "keyword": "关键词", "handleStatus": "处理状态", "reportTime": "投诉时间", "reportDesc": "投诉说明", "contact": "联系方式", "handleNote": "处理备注", "reprocess": "重新处理"
     },
     "action": { "detail": "详情", "restore": "还原", "hardDelete": "硬删除", "copy": "复制" },
     "code": {
@@ -19,6 +19,38 @@
       "enrichTmdb": "匹配 TMDB", "refreshTree": "更新文件树"
     },
     "batch": { "selected": "已选 {n} 条", "cancelSelect": "取消选择" },
+    "review": {
+      "segInvalid": "失效资源", "segInvalidDesc": "链接确定性失效（复检仍失效可删）",
+      "segInvalidNoTree": "失效且无树", "segInvalidNoTreeDesc": "最安全的硬删对象",
+      "segNoTree": "无树（参考）", "segNoTreeDesc": "含活链缺码，仅展示不作硬删候选",
+      "segRecycled": "回收站失效", "segRecycledDesc": "已软删的失效资源，免复检直接硬删",
+      "recheckBtn": "复检选中", "hardDeleteBtn": "批量硬删",
+      "recheckEmpty": "没有可复检的资源", "recheckRunning": "链接复检中",
+      "pickRecheck": "请先勾选要复检的资源", "recheckVerb": "复检",
+      "pickDelete": "请先勾选要删除的资源", "deleteVerb": "删除",
+      "hardTitle": "批量硬删确认", "hardOk": "彻底删除",
+      "hardContent": "确定对选中的 {n} 条资源执行物理删除吗？",
+      "hardCondSoft": "这批资源已软删且复检判定失效。",
+      "hardCondLive": "将先软删再彻底删除，仅「仍判定失效」的资源会被清理。",
+      "hardWarn": "删除后不可恢复，请确认无误。",
+      "hardDone": "彻底删除完成：删除 {deleted} 条，跳过 {skipped} 条",
+      "colVerdict": "判定依据", "colOpStatus": "运营状态", "colCheckedAt": "检测时间", "colSoftDeletedAt": "软删时间"
+    },
+    "report": {
+      "pickHandle": "请先勾选要处理的投诉",
+      "done": "已处理", "ignore": "忽略", "reprocess": "重新处理",
+      "batchTitle": "批量{action}",
+      "batchContent": "将对选中的 {n} 条投诉执行{action}操作；已是该状态的记录自动跳过。",
+      "batchDone": "批量{action}完成：处理 {handled} 条，跳过 {skipped} 条",
+      "confirmAction": "确认{action}",
+      "phBatchDone": "处理备注（选填，批量统一附注），如：已核实并下架对应资源",
+      "phBatchIgnore": "处理备注（选填，批量统一附注），如：证据不足，不予处理",
+      "phDone": "处理备注（选填），如：已核实并下架该资源",
+      "phIgnore": "忽略原因（选填），如：投诉证据不足",
+      "markDone": "标记已处理", "markIgnore": "忽略投诉",
+      "confirmDone": "确认已处理", "confirmIgnore": "确认忽略",
+      "batchDoneBtn": "批量已处理", "batchIgnoreBtn": "批量忽略"
+    },
     "item": {
       "deleteTip": "删除条目",
       "deleteContent": "确定删除条目「{name}」吗？将同时删除全部 {count} 条资源关联边，C 端立即不可见且不可恢复。",

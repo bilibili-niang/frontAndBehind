@@ -7,6 +7,7 @@
  */
 
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Tag, message } from '@pkg/ui'
 import { useSearchTable, useTableAction, formatDate } from '@pkg/core'
 import { useConfirmAction, assertBatchLimit } from '@/composables/useConfirmAction'
@@ -34,6 +35,7 @@ const BATCH_LIMIT = 500
 export default defineComponent({
   name: 'AdminShareReportList',
   setup() {
+    const { t } = useI18n()
     const statusOptions = REPORT_STATUS_TAG_OPTIONS
 
     // 多选批量处理：selectedRowKeys 引用外部 ref；rowSelection 在函数式 table() 内
@@ -44,22 +46,24 @@ export default defineComponent({
     const openBatchHandleModal = (targetStatus: 1 | 2) => {
       const ids = selectedRowKeys.value
       if (!ids.length) {
-        message.warning('请先勾选要处理的投诉')
+        message.warning(t('shareAdmin.report.pickHandle'))
         return
       }
-      if (!assertBatchLimit(ids, BATCH_LIMIT, '操作')) return
-      const label = targetStatus === 1 ? '已处理' : '忽略'
+      if (!assertBatchLimit(ids, BATCH_LIMIT, t('shareAdmin.verb.action'))) return
+      const label = targetStatus === 1
+        ? t('shareAdmin.report.done')
+        : t('shareAdmin.report.ignore')
       const note = ref('')
       // useConfirmAction：危险确认弹窗统一（与 share/list 批量操作同款；失败提示由 api 层 reqToast 处理）
       useConfirmAction({
-        title: `批量${label}`,
+        title: t('shareAdmin.report.batchTitle', { action: label }),
         width: 480,
         rootClassName: 'share-report-handle-modal',
         contentClassName: 'share-report-handle',
         content: () => (
           <>
             <p class="share-report-handle__reason">
-              将对选中的 <b>{ids.length}</b> 条投诉执行<b>{label}</b>操作；已是该状态的记录自动跳过。
+              {t('shareAdmin.report.batchContent', { n: ids.length, action: label })}
             </p>
             <textarea
               class="share-report-handle__note"
@@ -67,15 +71,19 @@ export default defineComponent({
               onInput={(e: any) => (note.value = e.target.value)}
               rows={3}
               maxlength={255}
-              placeholder={`处理备注（选填，批量统一附注），如：${targetStatus === 1 ? '已核实并下架对应资源' : '证据不足，不予处理'}`}
+              placeholder={targetStatus === 1 ? t('shareAdmin.report.phBatchDone') : t('shareAdmin.report.phBatchIgnore')}
             />
           </>
         ),
-        confirmText: `确认${label}`,
+        confirmText: t('shareAdmin.report.confirmAction', { action: label }),
         onConfirm: async () => {
           const res = await adminBatchHandleShareReport({ ids, status: targetStatus, handleNote: note.value })
           if (res?.isSuccess()) {
-            message.success(`批量${label}完成：处理 ${res.getData()?.handled ?? 0} 条，跳过 ${res.getData()?.skipped ?? 0} 条`)
+            message.success(t('shareAdmin.report.batchDone', {
+              action: label,
+              handled: res.getData()?.handled ?? 0,
+              skipped: res.getData()?.skipped ?? 0,
+            }))
           }
           refresh()
           clearSelection()
@@ -87,7 +95,9 @@ export default defineComponent({
     const openHandleModal = (record: ShareReportItem, targetStatus: 1 | 2) => {
       const note = ref('')
       useConfirmAction({
-        title: targetStatus === 1 ? '标记已处理' : '忽略投诉',
+        title: targetStatus === 1
+          ? t('shareAdmin.report.markDone')
+          : t('shareAdmin.report.markIgnore'),
         width: 480,
         rootClassName: 'share-report-handle-modal',
         contentClassName: 'share-report-handle',
@@ -100,11 +110,13 @@ export default defineComponent({
               onInput={(e: any) => (note.value = e.target.value)}
               rows={3}
               maxlength={255}
-              placeholder={targetStatus === 1 ? '处理备注（选填），如：已核实并下架该资源' : '忽略原因（选填），如：投诉证据不足'}
+              placeholder={targetStatus === 1 ? t('shareAdmin.report.phDone') : t('shareAdmin.report.phIgnore')}
             />
           </>
         ),
-        confirmText: targetStatus === 1 ? '确认已处理' : '确认忽略',
+        confirmText: targetStatus === 1
+          ? t('shareAdmin.report.confirmDone')
+          : t('shareAdmin.report.confirmIgnore'),
         onConfirm: async () => {
           // 成功/失败提示由 api 层 reqToast 统一处理（successMsg「处理成功」）
           await adminHandleShareReport({ id: record.id, status: targetStatus, handleNote: note.value })
@@ -119,10 +131,10 @@ export default defineComponent({
         {selectedRowKeys.value.length > 0 && (
           <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
             <Button type="primary" onClick={() => openBatchHandleModal(1)}>
-              批量已处理
+              {t('shareAdmin.report.batchDoneBtn')}
             </Button>
             <Button onClick={() => openBatchHandleModal(2)}>
-              批量忽略
+              {t('shareAdmin.report.batchIgnoreBtn')}
             </Button>
           </BatchSelection>
         )}
@@ -133,21 +145,22 @@ export default defineComponent({
       key: 'admin-share-report-list',
       className: 'admin-share-report-list',
       requestURL: '/api/share/report/list',
-      filter: {
+      // 函数式配置（useComputedValue）：label/占位随语言切换重算
+      filter: () => ({
         list: [
-          { key: 'keyword', label: '关键词', type: 'input', fixed: true, flex: 4, minWidth: 220 },
+          { key: 'keyword', label: t('shareAdmin.col.keyword'), type: 'input', fixed: true, flex: 4, minWidth: 220 },
           {
             key: 'status',
-            label: '处理状态',
+            label: t('shareAdmin.col.handleStatus'),
             type: 'select',
             autoSearchOnChange: true,
             fixed: true,
             flex: 4,
             minWidth: 150,
-            config: { options: REPORT_STATUS_TAG_OPTIONS, placeholder: '全部' }
+            config: { options: REPORT_STATUS_TAG_OPTIONS, placeholder: t('perm.common.all') }
           }
         ]
-      },
+      }),
       onInterceptRequest: (params) => ({
         current: params.current,
         size: params.size,
@@ -162,26 +175,26 @@ export default defineComponent({
         columns: [
           {
             dataIndex: 'createdAt',
-            title: '投诉时间',
+            title: t('shareAdmin.col.reportTime'),
             width: 170,
             customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'reason',
-            title: '投诉说明',
+            title: t('shareAdmin.col.reportDesc'),
             width: 320,
             ellipsis: true
           },
           {
             dataIndex: 'contact',
-            title: '联系方式',
+            title: t('shareAdmin.col.contact'),
             width: 160,
             ellipsis: true,
             customRender: ({ text }: any) => text || '-'
           },
           {
             dataIndex: 'status',
-            title: '处理状态',
+            title: t('shareAdmin.col.handleStatus'),
             width: 100,
             customRender: ({ text }: any) => {
               const conf = REPORT_STATUS_TAG_CONFIG[Number(text)]
@@ -190,14 +203,14 @@ export default defineComponent({
           },
           {
             dataIndex: 'handleNote',
-            title: '处理备注',
+            title: t('shareAdmin.col.handleNote'),
             width: 200,
             ellipsis: true,
             customRender: ({ text }: any) => text || '-'
           },
           {
             dataIndex: 'action',
-            title: '操作',
+            title: t('shareAdmin.col.actions'),
             width: 160,
             fixed: 'right',
             customRender: ({ record }: any) =>
@@ -206,10 +219,10 @@ export default defineComponent({
                 list:
                   Number(record.status) === 0
                     ? [
-                        { title: '已处理', onClick: () => openHandleModal(record, 1) },
-                        { title: '忽略', type: 'danger', onClick: () => openHandleModal(record, 2) }
+                        { title: t('shareAdmin.report.done'), onClick: () => openHandleModal(record, 1) },
+                        { title: t('shareAdmin.report.ignore'), type: 'danger', onClick: () => openHandleModal(record, 2) }
                       ]
-                    : [{ title: '重新处理', onClick: () => openHandleModal(record, 1) }]
+                    : [{ title: t('shareAdmin.report.reprocess'), onClick: () => openHandleModal(record, 1) }]
               })
           }
         ]

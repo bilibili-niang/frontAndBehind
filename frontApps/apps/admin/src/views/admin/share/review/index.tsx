@@ -14,6 +14,7 @@
  */
 
 import { defineComponent, ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Tag, message } from '@pkg/ui'
 import { useSearchTable, formatDate } from '@pkg/core'
 import { useConfirmAction, assertBatchLimit } from '@/composables/useConfirmAction'
@@ -47,23 +48,25 @@ export const routeMeta: RouteMeta = {
 
 interface DimensionConfig {
   key: ShareReviewDimension
-  label: string
-  desc: string
+  /** i18n key（.docs/11-25）：卡片渲染时 t 解析 */
+  labelKey: string
+  descKey: string
   /** 该维度允许的动作（硬删候选才允许；noTree 仅参考） */
   canRecheck: boolean
   canHardDelete: boolean
 }
 
 const DIMENSIONS: DimensionConfig[] = [
-  { key: 'invalid', label: '失效资源', desc: '链接确定性失效（复检仍失效可删）', canRecheck: true, canHardDelete: true },
-  { key: 'invalidNoTree', label: '失效且无树', desc: '最安全的硬删对象', canRecheck: true, canHardDelete: true },
-  { key: 'noTree', label: '无树（参考）', desc: '含活链缺码，仅展示不作硬删候选', canRecheck: true, canHardDelete: false },
-  { key: 'recycled', label: '回收站失效', desc: '已软删的失效资源，免复检直接硬删', canRecheck: false, canHardDelete: true }
+  { key: 'invalid', labelKey: 'shareAdmin.review.segInvalid', descKey: 'shareAdmin.review.segInvalidDesc', canRecheck: true, canHardDelete: true },
+  { key: 'invalidNoTree', labelKey: 'shareAdmin.review.segInvalidNoTree', descKey: 'shareAdmin.review.segInvalidNoTreeDesc', canRecheck: true, canHardDelete: true },
+  { key: 'noTree', labelKey: 'shareAdmin.review.segNoTree', descKey: 'shareAdmin.review.segNoTreeDesc', canRecheck: true, canHardDelete: false },
+  { key: 'recycled', labelKey: 'shareAdmin.review.segRecycled', descKey: 'shareAdmin.review.segRecycledDesc', canRecheck: false, canHardDelete: true }
 ]
 
 export default defineComponent({
   name: 'AdminShareReview',
   setup() {
+    const { t } = useI18n()
     const dimension = ref<ShareReviewDimension>('invalid')
     const summary = ref<ShareReviewSummary | null>(null)
 
@@ -93,15 +96,15 @@ export default defineComponent({
         columns: [
           {
             dataIndex: 'title',
-            title: '标题',
+            title: t('shareAdmin.col.title'),
             width: 280,
             fixed: 'left',
             ellipsis: true
           },
-          { dataIndex: 'platform', title: '平台', width: 90 },
+          { dataIndex: 'platform', title: t('shareAdmin.col.platform'), width: 90 },
           {
             dataIndex: 'linkStatus',
-            title: '链接状态',
+            title: t('shareAdmin.col.linkStatus'),
             width: 100,
             customRender: ({ text }: any) => {
               const conf = LINK_STATUS_TAG_LABEL[text as number]
@@ -110,32 +113,37 @@ export default defineComponent({
           },
           {
             dataIndex: 'linkCheckReason',
-            title: '判定依据',
+            title: t('shareAdmin.review.colVerdict'),
             width: 220,
             ellipsis: true,
             customRender: ({ text }: any) => text || '-'
           },
           {
             dataIndex: 'extractCode',
-            title: '提取码',
+            title: t('shareAdmin.col.extractCode'),
             width: 90,
             customRender: ({ text }: any) => text || '-'
           },
           {
             dataIndex: 'status',
-            title: '运营状态',
+            title: t('shareAdmin.review.colOpStatus'),
             width: 90,
-            customRender: ({ text }: any) => (text === 0 ? '上架' : text === 1 ? '下架' : String(text))
+            customRender: ({ text }: any) =>
+              text === 0
+                ? t('shareAdmin.status.on')
+                : text === 1
+                  ? t('shareAdmin.status.off')
+                  : String(text)
           },
           {
             dataIndex: 'linkCheckedAt',
-            title: '检测时间',
+            title: t('shareAdmin.review.colCheckedAt'),
             width: 160,
             customRender: ({ text }: any) => formatDate(text) || '-'
           },
           {
             dataIndex: 'deletedAt',
-            title: '软删时间',
+            title: t('shareAdmin.review.colSoftDeletedAt'),
             width: 160,
             customRender: ({ text }: any) => formatDate(text) || '-'
           }
@@ -151,12 +159,12 @@ export default defineComponent({
               <BatchSelection count={count} onClear={clearSelection}>
                 {conf.canRecheck && (
                   <Button loading={recheckJob.active.value} onClick={handleRecheckSelected}>
-                    复检选中
+                    {t('shareAdmin.review.recheckBtn')}
                   </Button>
                 )}
                 {conf.canHardDelete && (
                   <Button type="primary" danger onClick={handleHardDeleteSelected}>
-                    批量硬删
+                    {t('shareAdmin.review.hardDeleteBtn')}
                   </Button>
                 )}
               </BatchSelection>
@@ -169,15 +177,28 @@ export default defineComponent({
     // ========== 复检（useShareAsyncJob：link-check 精确 ids + WS 进度 + 安全超时） ==========
     const recheckJob = useShareAsyncJob<LinkCheckProgress['summary'], LinkCheckSummary>({
       msgKey: 'admin-share-review-recheck',
-      emptyMessage: '没有可复检的资源',
-      runningLabel: '链接复检中',
+      emptyMessage: t('shareAdmin.review.recheckEmpty'),
+      runningLabel: t('shareAdmin.review.recheckRunning'),
       topicPrefix: 'share:link-check',
       // 单条探测数秒级；估 5s/条 + 60s 缓冲
       estimateMsPerItem: 5_000,
       bufferMs: 60_000,
       start: () => adminLinkCheck({ ids: selectedRowKeys.value, limit: 100 }),
-      formatProgress: (s, c, t) => `链接复检中 ${c}/${t}（有效 ${s.valid} / 失效 ${s.invalid} / 异常 ${s.error}）…`,
-      formatDone: (s, t) => `复检完成：有效 ${s.valid} / 失效 ${s.invalid} / 异常 ${s.error}，共 ${t} 条`,
+      formatProgress: (s, c, total) =>
+        t('shareAdmin.jobs.linkProgress', {
+          current: c,
+          total,
+          valid: s.valid,
+          invalid: s.invalid,
+          error: s.error,
+        }),
+      formatDone: (s, total) =>
+        t('shareAdmin.jobs.linkDone', {
+          valid: s.valid,
+          invalid: s.invalid,
+          error: s.error,
+          total,
+        }),
       onFinished: () => {
         // 复检翻白（变有效/异常）的行自动移出候选：刷新列表与统计卡
         refresh()
@@ -188,11 +209,11 @@ export default defineComponent({
     const handleRecheckSelected = () => {
       const ids = selectedRowKeys.value
       if (!ids.length) {
-        message.warning('请先勾选要复检的资源')
+        message.warning(t('shareAdmin.review.pickRecheck'))
         return
       }
       // link-check 精确 ids 模式同样受 limit 上限（100）约束
-      if (!assertBatchLimit(ids, 100, '复检')) return
+      if (!assertBatchLimit(ids, 100, t('shareAdmin.review.recheckVerb'))) return
       recheckJob.run()
       clearSelection()
     }
@@ -201,25 +222,25 @@ export default defineComponent({
     const handleHardDeleteSelected = () => {
       const ids = selectedRowKeys.value
       if (!ids.length) {
-        message.warning('请先勾选要删除的资源')
+        message.warning(t('shareAdmin.review.pickDelete'))
         return
       }
-      if (!assertBatchLimit(ids, 500, '删除')) return
+      if (!assertBatchLimit(ids, 500, t('shareAdmin.review.deleteVerb'))) return
       const recycled = dimension.value === 'recycled'
       // useConfirmAction：危险确认弹窗统一（与 share/list 批量操作同款；失败提示由 api 层 reqToast 处理）
       useConfirmAction({
-        title: '批量硬删确认',
+        title: t('shareAdmin.review.hardTitle'),
         width: 560,
         content: () => (
           <>
-            确定对选中的 <b>{ids.length}</b> 条资源执行物理删除吗？
+            {t('shareAdmin.review.hardContent', { n: ids.length })}
             {recycled
-              ? '这批资源已软删且复检判定失效。'
-              : '将先软删再彻底删除，仅「仍判定失效」的资源会被清理。'}
-            删除后不可恢复，请确认无误。
+              ? t('shareAdmin.review.hardCondSoft')
+              : t('shareAdmin.review.hardCondLive')}
+            {t('shareAdmin.review.hardWarn')}
           </>
         ),
-        confirmText: '彻底删除',
+        confirmText: t('shareAdmin.review.hardOk'),
         danger: true,
         onConfirm: async () => {
           if (!recycled) {
@@ -230,7 +251,7 @@ export default defineComponent({
           const res = await adminBatchHardDeleteShare(ids)
           if (res?.isSuccess()) {
             const { deleted, skipped } = res.getData() ?? {}
-            message.success(`彻底删除完成：删除 ${deleted ?? 0} 条，跳过 ${skipped ?? 0} 条`)
+            message.success(t('shareAdmin.review.hardDone', { deleted: deleted ?? 0, skipped: skipped ?? 0 }))
           }
           clearSelection()
           refresh()
@@ -258,9 +279,9 @@ export default defineComponent({
             ]}
             onClick={() => handleSwitchDimension(d.key)}
           >
-            <span class="admin-share-review-cards__label">{d.label}</span>
+            <span class="admin-share-review-cards__label">{t(d.labelKey)}</span>
             <span class="admin-share-review-cards__count">{summary.value?.[d.key] ?? '-'}</span>
-            <span class="admin-share-review-cards__desc">{d.desc}</span>
+            <span class="admin-share-review-cards__desc">{t(d.descKey)}</span>
           </button>
         ))}
       </div>
