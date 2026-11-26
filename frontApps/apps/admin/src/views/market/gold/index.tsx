@@ -10,6 +10,7 @@
  * refreshListTabs 按 tableKey 外部刷新异动/消息（useSearchTableRefresh）。
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref, type VNode } from 'vue'
+import { bridgeT } from "@pkg/utils";
 import { Button, Segmented, Select, Tag, message } from '@pkg/ui'
 import { formatDate, useSearchTableRefresh, useTabSearchTable } from '@pkg/core'
 import { sourceName } from '@/constants/market'
@@ -197,7 +198,7 @@ export default defineComponent({
       { dataIndex: 'sourceId', title: '品种', width: 110 },
       { dataIndex: 'productName', title: '名称', minWidth: 130, customRender: ({ record }: { record: GoldQuoteRow }) => (
         <span>
-          {record.sourceType === 'sinaFutures' && <Tag color="gold">期货</Tag>}
+          {record.sourceType === 'sinaFutures' && <Tag color="gold">{bridgeT("market.gold.futures")}</Tag>}
           {record.productName || '-'}
         </span>
       ) },
@@ -321,7 +322,7 @@ export default defineComponent({
         dataIndex: 'multiSourceConfirmed',
         title: '多源',
         width: 70,
-        customRender: ({ record }: { record: GoldNewsRow }) => (record.multiSourceConfirmed ? <Tag color="red">多源</Tag> : '-')
+        customRender: ({ record }: { record: GoldNewsRow }) => (record.multiSourceConfirmed ? <Tag color="red">{bridgeT("market.multiSource")}</Tag> : '-')
       }
     ]
 
@@ -367,9 +368,9 @@ export default defineComponent({
     return () => (
       <div class="ice-market-gold">
         <div class="ice-market-gold__bar">
-          {tradeDate.value && <span class="ice-market-gold__bar-date">交易日 {tradeDate.value}</span>}
+          {tradeDate.value && <span class="ice-market-gold__bar-date">{bridgeT("market.gold.tradeDate", { d: tradeDate.value })}</span>}
           <Button type="primary" loading={loading.value} onClick={() => void handlePull()}>
-            刷新行情
+            {bridgeT("market.gold.refresh")}
           </Button>
         </div>
 
@@ -410,7 +411,7 @@ export default defineComponent({
                 />
               </div>
               {historyLoading.value ? (
-                <div class="ice-market-gold__chart-loading">加载中...</div>
+                <div class="ice-market-gold__chart-loading">{bridgeT("market.gold.loading")}</div>
               ) : trendPoints.value.length === 0 ? (
                 <div class="ice-market-gold__chart-loading">
                   {isFuturesSource() && granularity.value === 'minute'

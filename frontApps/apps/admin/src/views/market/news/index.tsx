@@ -12,6 +12,7 @@
  * 会被响应体 current 回写归一，见 search-table/index.tsx 数据回填段）。
  */
 import { defineComponent, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Select, Tag } from '@pkg/ui'
 import { formatDate, useSearchTable } from '@pkg/core'
 import { SOURCE_NAME_META, sourceName } from '@/constants/market'
@@ -29,6 +30,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'MarketNews',
   setup() {
+    const { t } = useI18n();
     const sourceFilter = ref<string>('')
     /** 来源变化后下一次请求回第一页（onInterceptRequest 消费后复位） */
     let resetPage = false
@@ -85,7 +87,7 @@ export default defineComponent({
             title: '多源确认',
             width: 100,
             customRender: ({ record }: { record: MarketNewsRow }) =>
-              record.multiSourceConfirmed ? <Tag color="red">多源</Tag> : '-'
+              record.multiSourceConfirmed ? <Tag color="red">{t("market.multiSource")}</Tag> : '-'
           }
         ]
       })

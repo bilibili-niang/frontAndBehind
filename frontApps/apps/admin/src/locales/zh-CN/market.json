@@ -52,7 +52,69 @@
       "toneBull": "利好", "toneBear": "利空",
       "drillNote": "明细较多，仅显示前 {n} 条（事件链仍在持续积累）",
       "loadMore": "加载更早",
-      "reachedEarliest": "已到最早"
+      "reachedEarliest": "已到最早",
+    "settings": {
+      "llmTitle": "LLM 用量（今日 {date} · 估算值）",
+      "callVerb": "调用", "callUnit": "次",
+      "costApprox": "≈{v} 元", "costPrefix": "估算费用",
+      "perModel": "{k}: {calls} 次 / {tokens} tk",
+      "amountPush": "金额与推送", "amountLimit": "单笔金额上限",
+      "amountHint": "档位：{ladder}（超上限收敛到 {max}，其余吸附最近档位）",
+      "mailTo": "邮件接收人",
+      "sourceSwitches": "数据源开关", "primary": "主源",
+      "dirSwitch": "方向开关（标的池在「标的池」页维护）",
+      "symbolStats": "标的 {n} 个（关注 {watched}）｜行情源 {quotes}｜新闻源 {news}",
+      "saveCfg": "保存配置"
+    },
+    "outlook": {
+      "actual": "实际 {v}",
+      "yuan": "{v} 元",
+      "conviction": "置信 {v}",
+      "risk": "风险：{v}",
+      "hitRate": "命中率", "hit": "命中", "miss": "未中", "pendingFill": "待回填", "watch": "观望",
+      "curveTitle": "命中曲线（柱=单轮基准涨跌红涨绿跌；线=滚动命中率 10 轮窗口）",
+      "bucketTitle": "命中率分桶（对照随机基准 {baseline}%——低于基准即不如抛硬币）",
+      "rounds": "{key} {n} 轮 · 命中率",
+      "noData": "暂无数据",
+      "empty": "暂无研判记录（等待定时轮次或手动触发采集）",
+      "prevPage": "上一页", "nextPage": "下一页"
+    },
+    "quotes": {
+      "chartNote": "全市场ETF（500 标的）不适用分线/热力图：单页数据为横截面、按标的分线无法成图。",
+      "chartNote2": "可用上方日期区间筛选明细，或切「科技」「国债&红利低波」查看走势图。",
+      "closeTrend": "收盘走势", "closeTrendSub": "当前页/区间快照 · 按标的分线",
+      "calendarHeat": "日历热力", "calendarHeatSub": "当日基准涨跌均值 · 红涨绿跌",
+      "crossSource": "跨源对比", "crossSourceSub": "同标的同日多源收盘/涨跌幅对齐 · 互斥采集互为备份"
+    },
+    "compare": {
+      "empty": "当前区间无多源重叠快照（单源数据直接看上方列表即可）",
+      "miss": "缺"
+    },
+    "symbols": {
+      "removeConfirm": "确定要将「{name}」移出标的池吗？保存后生效。",
+      "benchmarkHint": "基准：{name}（{code}）；星标关注 = 进入 LLM 逐标的重点研判",
+      "addSymbol": "+ 添加标的",
+      "saveCfg": "保存配置",
+      "benchmarkTag": "基准"
+    },
+    "add": {
+      "searchLabel": "联想搜索",
+      "manualLabel": "手输类型",
+      "tip": "新标的默认星标关注（进入 LLM 逐标的研判）；保存配置后生效。",
+      "confirmAdd": "确认添加"
+    },
+    "gold": {
+      "futures": "期货",
+      "tradeDate": "交易日 {d}",
+      "refresh": "刷新行情",
+      "loading": "加载中..."
+    },
+    "watch": {
+      "hint": "关注标的自动进入：盘中采集 + 异动敏感告警（±1.5%）+ 研判邮件重点分析",
+      "dayChange": "当日 {v}",
+      "note": "复盘归因 · 非因果证明 · 仅供参考"
+    },
+    "multiSource": "多源"
     }
     },
     "trend": {

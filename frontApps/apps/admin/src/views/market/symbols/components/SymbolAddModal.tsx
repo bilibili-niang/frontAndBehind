@@ -6,6 +6,7 @@
  * 选中回填代码/名称；支持手输兜底（Enter 直接以输入文本为代码入池，类型手选）。
  */
 import { defineComponent, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Input, Select, message } from '@pkg/ui'
 import { searchSymbols, type MarketSymbol, type SymbolCandidate } from '@/api/market'
 import { symbolTypeOf } from '@/constants/market'
@@ -24,6 +25,7 @@ export default defineComponent({
     onClose: { type: Function as any, required: true }
   },
   setup(props) {
+    const { t } = useI18n();
     const keyword = ref('')
     const options = ref<SymbolCandidate[]>([])
     const searching = ref(false)
@@ -88,7 +90,7 @@ export default defineComponent({
     return () => (
       <div class="ice-market-symbol-add">
         <div class="ice-market-symbol-add__field">
-          <span class="ice-market-symbol-add__label">联想搜索</span>
+          <span class="ice-market-symbol-add__label">{t("market.add.searchLabel")}</span>
           <Select
             class="ice-market-symbol-add__select"
             showSearch
@@ -106,18 +108,18 @@ export default defineComponent({
           />
         </div>
         <div class="ice-market-symbol-add__field">
-          <span class="ice-market-symbol-add__label">手输类型</span>
+          <span class="ice-market-symbol-add__label">{t("market.add.manualLabel")}</span>
           <Select
             class="ice-market-symbol-add__select"
             v-model:value={manualType.value}
             options={SYMBOL_TYPE_OPTIONS}
           />
         </div>
-        <div class="ice-market-symbol-add__tip">新标的默认星标关注（进入 LLM 逐标的研判）；保存配置后生效。</div>
+        <div class="ice-market-symbol-add__tip">{t("market.add.tip")}</div>
         <div class="ice-market-symbol-add__actions">
-          <Button onClick={props.onClose}>取消</Button>
+          <Button onClick={props.onClose}>{t("common.confirm.cancel")}</Button>
           <Button type="primary" onClick={handleConfirm}>
-            确认添加
+            {t("market.add.confirmAdd")}
           </Button>
         </div>
       </div>

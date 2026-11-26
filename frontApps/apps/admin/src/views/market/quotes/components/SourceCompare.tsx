@@ -5,6 +5,7 @@
  * 用于人工核对源间偏差（全源并采互为备份，§5）。
  */
 import { computed, defineComponent, type PropType } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Table } from '@pkg/ui'
 import { SOURCE_NAME_META, changeText } from '@/constants/market'
 import type { MarketQuoteRow } from '@/api/market'
@@ -20,6 +21,7 @@ export default defineComponent({
     records: { type: Array as PropType<MarketQuoteRow[]>, default: () => [] }
   },
   setup(props) {
+    const { t } = useI18n();
     /** 行 = tradeDate+symbol；列 = 出现过的源 */
     const grouped = computed(() => {
       const rows = new Map<string, { tradeDate: string; symbol: string; name: string; cells: Record<string, CompareCell> }>()
@@ -39,7 +41,7 @@ export default defineComponent({
     return () => {
       const { rows, sources } = grouped.value
       if (rows.length === 0) {
-        return <div class="ice-source-compare__empty">当前区间无多源重叠快照（单源数据直接看上方列表即可）</div>
+        return <div class="ice-source-compare__empty">{t("market.compare.empty")}</div>
       }
       return (
         <Table
@@ -63,7 +65,7 @@ export default defineComponent({
               width: 170,
               customRender: ({ record }: { record: { cells: Record<string, CompareCell> } }) => {
                 const cell = record.cells[s]
-                if (!cell) return <span class="ice-source-compare__miss">缺</span>
+                if (!cell) return <span class="ice-source-compare__miss">{t("market.compare.miss")}</span>
                 return (
                   <span class="ice-source-compare__cell">
                     {cell.close === null ? '-' : Number(cell.close).toFixed(4)}

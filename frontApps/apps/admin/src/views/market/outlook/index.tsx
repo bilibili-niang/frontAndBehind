@@ -6,6 +6,7 @@
  * HitCurve 命中曲线组件待 echarts 依赖解阻后补挂（C.7b，附录 C.9 #2）。
  */
 import { defineComponent, onMounted, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { Button, Tabs, TabPane, Tag, message } from '@pkg/ui'
 import { fetchHitStats, fetchHitBuckets, fetchOutlookList, type HitBuckets, type HitSummary, type HitTimelineItem, type MarketOutlookRow } from '@/api/market'
 import { MARKET_DIRECTIONS, ACTION_META, CONVICTION_META, SLOT_META, changeText, hitMeta } from '@/constants/market'
@@ -24,6 +25,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'MarketOutlook',
   setup() {
+    const { t } = useI18n();
     const activeKey = ref<string>(MARKET_DIRECTIONS[0].key)
     const records = ref<MarketOutlookRow[]>([])
     const summary = ref<HitSummary | null>(null)
@@ -103,16 +105,16 @@ export default defineComponent({
             <Tag>{SLOT_META[row.slot]?.label ?? row.slot}</Tag>
             <Tag color={hit.color}>{hit.label}</Tag>
             {row.actualChangePct !== null && (
-              <span class={actualClass(row.actualChangePct)}>实际 {changeText(row.actualChangePct)}</span>
+              <span class={actualClass(row.actualChangePct)}>{t("market.outlook.actual", { v: changeText(row.actualChangePct) })}</span>
             )}
           </div>
           <div class="ice-market-outlook__card-body">
             <Tag class="ice-market-outlook__action" color={action.color}>
               {action.label}
             </Tag>
-            {row.amountSuggestion !== null && <span class="ice-market-outlook__amount">{row.amountSuggestion} 元</span>}
+            {row.amountSuggestion !== null && <span class="ice-market-outlook__amount">{t("market.outlook.yuan", { v: row.amountSuggestion })}</span>}
             <span class="ice-market-outlook__conviction" data-conviction={row.conviction}>
-              置信 {conviction.label}
+              {t("market.outlook.conviction", { v: conviction.label })}
             </span>
           </div>
           {(row.watchedFocus?.length ?? 0) > 0 && (
@@ -135,7 +137,7 @@ export default defineComponent({
               {open && <div class="ice-market-outlook__reasons-text">{row.reasons}</div>}
             </div>
           )}
-          {row.riskNotes && <div class="ice-market-outlook__risk">风险：{row.riskNotes}</div>}
+          {row.riskNotes && <div class="ice-market-outlook__risk">{t("market.outlook.risk", { v: row.riskNotes })}</div>}
         </div>
       )
     }
@@ -151,35 +153,35 @@ export default defineComponent({
           <div class="ice-market-outlook__stats">
             <div class="ice-market-outlook__stat ice-market-outlook__stat--rate">
               <span class="ice-market-outlook__stat-num">{summary.value.hitRate === null ? '--' : `${summary.value.hitRate}%`}</span>
-              <span class="ice-market-outlook__stat-label">命中率</span>
+              <span class="ice-market-outlook__stat-label">{t("market.outlook.hitRate")}</span>
             </div>
             <div class="ice-market-outlook__stat">
               <span class="ice-market-outlook__stat-num">{summary.value.hitCount}</span>
-              <span class="ice-market-outlook__stat-label">命中</span>
+              <span class="ice-market-outlook__stat-label">{t("market.outlook.hit")}</span>
             </div>
             <div class="ice-market-outlook__stat">
               <span class="ice-market-outlook__stat-num">{summary.value.missCount}</span>
-              <span class="ice-market-outlook__stat-label">未中</span>
+              <span class="ice-market-outlook__stat-label">{t("market.outlook.miss")}</span>
             </div>
             <div class="ice-market-outlook__stat">
               <span class="ice-market-outlook__stat-num">{summary.value.pendingCount}</span>
-              <span class="ice-market-outlook__stat-label">待回填</span>
+              <span class="ice-market-outlook__stat-label">{t("market.outlook.pendingFill")}</span>
             </div>
             <div class="ice-market-outlook__stat">
               <span class="ice-market-outlook__stat-num">{summary.value.holdCount}</span>
-              <span class="ice-market-outlook__stat-label">观望</span>
+              <span class="ice-market-outlook__stat-label">{t("market.outlook.watch")}</span>
             </div>
           </div>
         )}
         {timeline.value.length > 0 && (
           <div class="ice-market-outlook__curve">
-            <div class="ice-market-outlook__curve-title">命中曲线（柱=单轮基准涨跌红涨绿跌；线=滚动命中率 10 轮窗口）</div>
+            <div class="ice-market-outlook__curve-title">{t("market.outlook.curveTitle")}</div>
             <HitCurve timeline={timeline.value} />
           </div>
         )}
         {buckets.value && (
           <div class="ice-market-outlook__buckets">
-            <div class="ice-market-outlook__curve-title">命中率分桶（对照随机基准 {buckets.value.baselineRandom}%——低于基准即不如抛硬币）</div>
+            <div class="ice-market-outlook__curve-title">{t("market.outlook.bucketTitle", { baseline: buckets.value.baselineRandom })}</div>
             {(['byAction', 'byConviction', 'byDirection'] as const).map(group => (
               <div key={group} class="ice-market-outlook__bucket-group">
                 <span class="ice-market-outlook__bucket-label">
@@ -187,13 +189,13 @@ export default defineComponent({
                 </span>
                 {Object.entries(buckets.value![group]).map(([key, b]) => (
                   <span key={key} class="ice-market-outlook__bucket-item">
-                    {key} {b.total} 轮 · 命中率{' '}
+                    {t("market.outlook.rounds", { key, n: b.total })}{' '}
                     <b class="ice-market-outlook__bucket-rate" data-rate={b.hitRate === null ? 'na' : b.hitRate >= buckets.value!.baselineRandom ? 'good' : 'bad'}>
                       {b.hitRate === null ? '--' : b.hitRate + '%'}
                     </b>
                   </span>
                 ))}
-                {Object.keys(buckets.value![group]).length === 0 && <span class="ice-market-outlook__bucket-item">暂无数据</span>}
+                {Object.keys(buckets.value![group]).length === 0 && <span class="ice-market-outlook__bucket-item">{t("market.outlook.noData")}</span>}
               </div>
             ))}
           </div>
@@ -201,19 +203,19 @@ export default defineComponent({
         <div class="ice-market-outlook__timeline">
           {records.value.map(renderCard)}
           {records.value.length === 0 && !loading.value && (
-            <div class="ice-market-outlook__empty">暂无研判记录（等待定时轮次或手动触发采集）</div>
+            <div class="ice-market-outlook__empty">{t("market.outlook.empty")}</div>
           )}
         </div>
         {total.value > size.value && (
           <div class="ice-market-outlook__pager">
             <Button size="small" disabled={current.value <= 1} onClick={() => handlePageChange(current.value - 1)}>
-              上一页
+              {t("market.outlook.prevPage")}
             </Button>
             <span class="ice-market-outlook__pager-text">
               {current.value} / {Math.ceil(total.value / size.value)}
             </span>
             <Button size="small" disabled={current.value >= Math.ceil(total.value / size.value)} onClick={() => handlePageChange(current.value + 1)}>
-              下一页
+              {t("market.outlook.nextPage")}
             </Button>
           </div>
         )}

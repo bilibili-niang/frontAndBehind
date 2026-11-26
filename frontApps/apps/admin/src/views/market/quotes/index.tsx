@@ -10,6 +10,7 @@
  * 返回的 dataRef（每次请求成功后由 SearchTable 写入当前页数据）。
  */
 import { defineComponent, ref } from 'vue'
+import { useI18n } from "vue-i18n";
 import { DatePicker, Select, Tabs, TabPane, Tag } from '@pkg/ui'
 import { useSearchTable } from '@pkg/core'
 import { MARKET_DIRECTIONS, SOURCE_NAME_META, changeText, sourceName } from '@/constants/market'
@@ -30,6 +31,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'MarketQuotes',
   setup() {
+    const { t } = useI18n();
     const activeKey = ref<string>(MARKET_DIRECTIONS[0].key)
     const sourceFilter = ref<string>('')
     // 2026-11-16 审查修复 #8：接口本就支持 dateFrom/dateTo 但 UI 无入口——
@@ -198,20 +200,20 @@ export default defineComponent({
         {activeKey.value === 'pan_market' ? (
           /* #8：全景池 500 标的单页是横截面、不成线——分线/热力图不适用，诚实说明替代 */
           <div class="ice-market-quotes__chart-note">
-            全市场ETF（500 标的）不适用分线/热力图：单页数据为横截面、按标的分线无法成图。
-            可用上方日期区间筛选明细，或切「科技」「国债&红利低波」查看走势图。
+            {t("market.quotes.chartNote")}
+            {t("market.quotes.chartNote2")}
           </div>
         ) : (
           dataRef.value.length > 0 && (
             <div class="ice-market-quotes__charts">
               <div class="ice-market-quotes__chart-block">
-                <div class="ice-market-quotes__chart-title">收盘走势</div>
-                <div class="ice-market-quotes__chart-subtitle">当前页/区间快照 · 按标的分线</div>
+                <div class="ice-market-quotes__chart-title">{t("market.quotes.closeTrend")}</div>
+                <div class="ice-market-quotes__chart-subtitle">{t("market.quotes.closeTrendSub")}</div>
                 <QuoteChart records={dataRef.value} />
               </div>
               <div class="ice-market-quotes__chart-block">
-                <div class="ice-market-quotes__chart-title">日历热力</div>
-                <div class="ice-market-quotes__chart-subtitle">当日基准涨跌均值 · 红涨绿跌</div>
+                <div class="ice-market-quotes__chart-title">{t("market.quotes.calendarHeat")}</div>
+                <div class="ice-market-quotes__chart-subtitle">{t("market.quotes.calendarHeatSub")}</div>
                 <CalendarHeatmap records={dataRef.value} />
               </div>
             </div>
@@ -222,8 +224,8 @@ export default defineComponent({
 
         {!sourceFilter.value && (
           <div class="ice-market-quotes__compare">
-            <div class="ice-market-quotes__compare-title">跨源对比</div>
-            <div class="ice-market-quotes__compare-subtitle">同标的同日多源收盘/涨跌幅对齐 · 互斥采集互为备份</div>
+            <div class="ice-market-quotes__compare-title">{t("market.quotes.crossSource")}</div>
+            <div class="ice-market-quotes__compare-subtitle">{t("market.quotes.crossSourceSub")}</div>
             <SourceCompare records={dataRef.value} />
           </div>
         )}
