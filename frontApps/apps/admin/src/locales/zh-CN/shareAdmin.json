@@ -3,7 +3,8 @@
     "col": {
       "title": "标题", "platform": "平台", "extractCode": "提取码", "type": "类型", "source": "来源",
       "viewCount": "浏览", "status": "状态", "linkStatus": "链接状态", "tree": "文件树",
-      "aiReview": "AI 识别", "metaMatch": "刮削状态", "createdAt": "发布时间", "actions": "操作"
+      "aiReview": "AI 识别", "metaMatch": "刮削状态", "createdAt": "发布时间", "actions": "操作",
+      "poster": "海报", "season": "季", "externalSource": "外部来源", "matchStatus": "匹配状态", "versionCount": "版本数", "updatedAt": "更新时间", "builtin": "内置", "tagName": "标签名", "refCount": "引用资源数"
     },
     "action": { "detail": "详情", "restore": "还原", "hardDelete": "硬删除", "copy": "复制" },
     "code": {
@@ -18,6 +19,64 @@
       "enrichTmdb": "匹配 TMDB", "refreshTree": "更新文件树"
     },
     "batch": { "selected": "已选 {n} 条", "cancelSelect": "取消选择" },
+    "item": {
+      "deleteTip": "删除条目",
+      "deleteContent": "确定删除条目「{name}」吗？将同时删除全部 {count} 条资源关联边，C 端立即不可见且不可恢复。",
+      "enterTargetId": "请输入目标条目 ID",
+      "targetIsSelf": "目标条目不能是当前条目自己",
+      "mergeDone": "合并完成，已移交 {n} 条资源关联",
+      "mergeTitle": "合并条目",
+      "mergeLead": "将把当前条目的全部资源关联移交给目标条目，并删除当前条目。",
+      "mergeCurrent": "当前条目",
+      "mergeTargetPh": "输入目标条目 ID",
+      "mergeWarn": "合并后当前条目将被删除且不可恢复，请确认目标条目 ID 无误。",
+      "mergeOk": "确认合并",
+      "editTitle": "编辑条目",
+      "edgesTitle": "成员资源",
+      "enrichEmpty": "没有可刮削的条目", "enrichRunning": "条目刮削中",
+      "enrichProgress": "条目刮削中 {current}/{total}（成功 {enriched} / 未命中 {notFound} / 跳过 {skipped} / 失败 {failed}）…",
+      "enrichDone": "条目刮削完成：成功 {enriched} / 未命中 {notFound} / 跳过 {skipped} / 失败 {failed}，共 {total} 条",
+      "enrichVerb": "刮削",
+      "enrichBtn": "TMDB 刮削",
+      "none": "无",
+      "seasonN": "第 {n} 季",
+      "confidence": "置信度 {n}",
+      "hide": "隐藏", "show": "显示",
+      "merge": "合并",
+      "titleRequired": "标题必填",
+      "saveOk": "保存成功",
+      "save": "保存",
+      "fieldTitle": "标题", "fieldTitlePh": "必填，展示给用户的条目名",
+      "fieldKind": "类型", "fieldSeason": "季号", "fieldSeasonPh": "0 = 非剧集/整部",
+      "fieldSource": "外部来源", "fieldExtId": "外部 ID", "fieldExtIdPh": "如 TMDB id",
+      "fieldYear": "年份", "fieldYearPh": "如 2024",
+      "fieldPoster": "海报路径", "fieldPosterPh": "TMDB 相对路径（/xxx.jpg）或完整图片 URL",
+      "fieldTags": "类型标签", "fieldTagsPh": "逗号分隔，如：科幻, 冒险",
+      "fieldOverview": "简介", "fieldOverviewPh": "剧情/内容简介"
+    },
+    "edge": {
+      "normal": "正常", "disabled": "已停用",
+      "unbindTip": "解绑资源", "unbindOk": "解绑",
+      "unbindContent": "确定将资源「{name}」从条目解绑吗？若条目再无关联资源将一并删除。",
+      "unbindDone": "已移除关联资源",
+      "edgeStatus": "边状态", "evidence": "证据路径数",
+      "view": "查看资源", "unbind": "解绑边",
+      "summary": "共 {n} 条资源关联"
+    },
+    "tag": {
+      "title": "标签",
+      "typeLabel": "标签类型",
+      "addType": "+ 新增类型",
+      "addTitle": "新增标签",
+      "newTypePrompt": "新增标签类型", "newTypePh": "如：资源分类 / 规格 / 地区",
+      "newTagPrompt": "新增「{name}」标签", "tagNamePrompt": "标签名称",
+      "renamePrompt": "重命名标签",
+      "deleteTip": "删除标签",
+      "deleteContent": "确定删除标签「{name}」吗？将同时解除 {count} 条资源的挂载。",
+      "colName": "标签名", "colRefCount": "引用资源数",
+      "builtin": "内置", "normal": "普通",
+      "rename": "重命名"
+    },
     "viewer": {
       "sizeUnknown": "大小未知", "copyFail": "复制失败",
       "files": "{n} 个文件", "probedAt": "探测于 {time}", "truncated": "内容过长已截断",
@@ -35,7 +94,7 @@
       "statusOnline": "已上架", "statusOffline": "已下架",
       "linkUnchecked": "未检测", "linkValid": "链接有效", "linkInvalid": "链接失效", "linkError": "链接异常"
     },
-    "filter": { "keyword": "标题", "country": "国家/地区", "countryAll": "全部国家/地区" },
+    "filter": { "keyword": "标题", "country": "国家/地区", "countryAll": "全部国家/地区", "allStatus": "全部状态" },
     "verb": { "refresh": "刷新", "check": "检测", "match": "匹配", "action": "操作" },
     "status": { "on": "上架", "off": "下架" },
     "detail": {

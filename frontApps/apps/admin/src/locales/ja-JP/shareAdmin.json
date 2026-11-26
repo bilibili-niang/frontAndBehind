@@ -3,7 +3,8 @@
     "col": {
       "title": "タイトル", "platform": "プラットフォーム", "extractCode": "コード", "type": "種類", "source": "ソース",
       "viewCount": "閲覧", "status": "ステータス", "linkStatus": "リンク状態", "tree": "ファイルツリー",
-      "aiReview": "AI判定", "metaMatch": "スクレイプ", "createdAt": "公開日時", "actions": "操作"
+      "aiReview": "AI判定", "metaMatch": "スクレイプ", "createdAt": "公開日時", "actions": "操作",
+      "poster": "ポスター", "season": "季", "externalSource": "外部ソース", "matchStatus": "照合状態", "versionCount": "バージョン数", "updatedAt": "更新日時", "builtin": "組み込み", "tagName": "タグ名", "refCount": "参照件数"
     },
     "action": { "detail": "詳細", "restore": "復元", "hardDelete": "完全削除", "copy": "コピー" },
     "code": {
@@ -18,6 +19,64 @@
       "enrichTmdb": "TMDB照合", "refreshTree": "ツリー更新"
     },
     "batch": { "selected": "{n} 件選択中", "cancelSelect": "選択解除" },
+    "item": {
+      "deleteTip": "アイテム削除",
+      "deleteContent": "アイテム「{name}」を削除しますか？全 {count} 件のリソース関連も同時に削除され、C サイトから即座に非表示になり復元できません。",
+      "enterTargetId": "対象アイテムIDを入力してください",
+      "targetIsSelf": "対象に現在のアイテム自身は指定できません",
+      "mergeDone": "統合完了——{n} 件のリソース関連を移管しました",
+      "mergeTitle": "アイテム統合",
+      "mergeLead": "現在のアイテムの全リソース関連を対象アイテムへ移管し、現在のアイテムは削除されます。",
+      "mergeCurrent": "現在のアイテム",
+      "mergeTargetPh": "対象アイテムIDを入力",
+      "mergeWarn": "現在のアイテムは削除され復元できません。対象アイテムIDを確認してください。",
+      "mergeOk": "統合を確認",
+      "editTitle": "アイテム編集",
+      "edgesTitle": "メンバーリソース",
+      "enrichEmpty": "スクリーニング対象がありません", "enrichRunning": "アイテムスクリーニング中",
+      "enrichProgress": "スクリーニング {current}/{total}（成功 {enriched} / 未一致 {notFound} / スキップ {skipped} / 失敗 {failed}）…",
+      "enrichDone": "スクリーニング完了：成功 {enriched} / 未一致 {notFound} / スキップ {skipped} / 失敗 {failed}、計 {total} 件",
+      "enrichVerb": "スクリーニング",
+      "enrichBtn": "TMDBスクリーニング",
+      "none": "-",
+      "seasonN": "第 {n} 季",
+      "confidence": "信頼度 {n}",
+      "hide": "非表示", "show": "表示",
+      "merge": "統合",
+      "titleRequired": "タイトルは必須です",
+      "saveOk": "保存しました",
+      "save": "保存",
+      "fieldTitle": "タイトル", "fieldTitlePh": "必須——ユーザーに表示されるアイテム名",
+      "fieldKind": "種類", "fieldSeason": "季", "fieldSeasonPh": "0 = 非シリーズ/一括",
+      "fieldSource": "外部ソース", "fieldExtId": "外部ID", "fieldExtIdPh": "例: TMDB id",
+      "fieldYear": "年", "fieldYearPh": "例: 2024",
+      "fieldPoster": "ポスターPATH", "fieldPosterPh": "TMDB 相対パス（/xxx.jpg）または完全な画像URL",
+      "fieldTags": "タイプタグ", "fieldTagsPh": "カンマ区切り、例: SF, アドベンチャー",
+      "fieldOverview": "紹介文", "fieldOverviewPh": "あらすじ/内容紹介"
+    },
+    "edge": {
+      "normal": "正常", "disabled": "停止中",
+      "unbindTip": "リソースの関連解除", "unbindOk": "解除",
+      "unbindContent": "リソース「{name}」をアイテムから関連解除しますか？アイテムにリソースがなくなると一併削除されます。",
+      "unbindDone": "関連を解除しました",
+      "edgeStatus": "エッジ状態", "evidence": "証拠パス数",
+      "view": "リソースを見る", "unbind": "関連解除",
+      "summary": "リンク済みリソース {n} 件"
+    },
+    "tag": {
+      "title": "タグ",
+      "typeLabel": "タグタイプ",
+      "addType": "+ 新規タイプ",
+      "addTitle": "タグ追加",
+      "newTypePrompt": "タグタイプを追加", "newTypePh": "例: カテゴリ / 仕様 / 地域",
+      "newTagPrompt": "「{name}」にタグ追加", "tagNamePrompt": "タグ名",
+      "renamePrompt": "タグ名を変更",
+      "deleteTip": "タグ削除",
+      "deleteContent": "タグ「{name}」を削除しますか？{count} 件のリソースからも取り外されます。",
+      "colName": "タグ名", "colRefCount": "参照件数",
+      "builtin": "組み込み", "normal": "通常",
+      "rename": "名前変更"
+    },
     "viewer": {
       "sizeUnknown": "サイズ不明", "copyFail": "コピー失敗",
       "files": "{n} ファイル", "probedAt": "探測 {time}", "truncated": "内容が長いため省略",
@@ -35,7 +94,7 @@
       "statusOnline": "公開中", "statusOffline": "非公開",
       "linkUnchecked": "未確認", "linkValid": "リンク有効", "linkInvalid": "リンク失効", "linkError": "リンク異常"
     },
-    "filter": { "keyword": "タイトル", "country": "国/地域", "countryAll": "すべての国/地域" },
+    "filter": { "keyword": "タイトル", "country": "国/地域", "countryAll": "すべての国/地域", "allStatus": "すべての状態" },
     "verb": { "refresh": "更新", "check": "確認", "match": "照合", "action": "操作" },
     "status": { "on": "公開", "off": "非公開" },
     "detail": {
