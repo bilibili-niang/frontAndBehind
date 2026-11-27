@@ -231,6 +231,15 @@
       "latestFail": "最新ヘルススナップショットの取得に失敗しました",
       "snapshotsFail": "ヘルススナップショット一覧の取得に失敗しました",
       "abnormalFail": "異常リソース一覧の取得に失敗しました"
+    },
+    "playHistory": {
+      "progressFail": "再生進捗の取得に失敗しました",
+      "listFail": "再生履歴の取得に失敗しました",
+      "unfinishedFail": "続きを見るの取得に失敗しました",
+      "removed": "記録を削除しました",
+      "removeFail": "再生記録の削除に失敗しました",
+      "cleared": "再生履歴をクリアしました",
+      "clearFail": "再生履歴のクリアに失敗しました"
     }
   }
 }

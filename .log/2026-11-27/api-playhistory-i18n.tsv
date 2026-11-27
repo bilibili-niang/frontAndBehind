@@ -1,0 +1,7 @@
+﻿api.playHistory.progressFail	Failed to load playback progress	再生進捗の取得に失敗しました	获取播放进度失败
+api.playHistory.listFail	Failed to load play history	再生履歴の取得に失敗しました	获取播放历史失败
+api.playHistory.unfinishedFail	Failed to load continue watching	続きを見るの取得に失敗しました	获取继续观看失败
+api.playHistory.removed	Record deleted	記録を削除しました	记录已删除
+api.playHistory.removeFail	Failed to delete play record	再生記録の削除に失敗しました	删除播放记录失败
+api.playHistory.cleared	Play history cleared	再生履歴をクリアしました	播放记录已清空
+api.playHistory.clearFail	Failed to clear play history	再生履歴のクリアに失敗しました	清空播放记录失败
