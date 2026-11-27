@@ -4,7 +4,14 @@
       "title": "播放历史", "clear": "清空",
       "loadFail": "播放历史加载失败，请稍后重试", "retry": "重试",
       "resume": "▶ 继续观看", "remove": "删除",
-      "loadMore": "加载更多（{n}）"
+      "loadMore": "加载更多（{n}）",
+      "empty": "还没有观看记录，去看点什么吧",
+      "groupToday": "今天", "groupYesterday": "昨天",
+      "groupCount": "{n} 条",
+      "remaining": "还剩 {pct}% · {time}",
+      "remainingUnknown": "继续观看", "finished": "已看完",
+      "removeTitle": "删除观看记录", "removeContent": "确定删除「{name}」的观看记录吗？",
+      "clearTitle": "清空播放历史", "clearContent": "确定清空全部 {n} 条观看记录吗？清空后不可恢复。"
     },
     "detail": {
       "backHome": "返回资源广场",

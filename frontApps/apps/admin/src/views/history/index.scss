@@ -22,10 +22,63 @@
     font-weight: 700;
   }
 
+  /* 时间线容器：左侧竖线贯穿所有分组，组头圆点压在线上 */
+  &__timeline {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 6);
+    padding-left: calc(var(--spacing) * 5);
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: calc(var(--spacing) * 1.5);
+      top: calc(var(--spacing) * 2);
+      bottom: calc(var(--spacing) * 2);
+      width: 2px;
+      border-radius: var(--radius-sm);
+      background: var(--color-border-split);
+    }
+  }
+
+  &__group {
+    position: relative;
+  }
+
+  &__group-head {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    margin-bottom: calc(var(--spacing) * 3);
+  }
+
+  &__group-dot {
+    position: absolute;
+    /* 容器 padding 5×spacing - 线定位 1.5×spacing - 点半径 */
+    left: calc(var(--spacing) * -4);
+    width: calc(var(--spacing) * 2.5);
+    height: calc(var(--spacing) * 2.5);
+    border-radius: 50%;
+    background: var(--ice-color-primary);
+    box-shadow: 0 0 0 calc(var(--spacing)) var(--ice-color-bg-300);
+  }
+
+  &__group-label {
+    color: var(--color-text-base);
+    font-size: var(--text-base);
+    font-weight: 700;
+  }
+
+  &__group-count {
+    color: var(--color-text-tertiary);
+    font-size: var(--text-xs);
+  }
+
   &__list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: calc(var(--spacing) * 3);
   }
 
   &__card {
@@ -97,6 +150,20 @@
     }
   }
 
+  /* 新开页角标：随标题 hover 显现，暗示点击行为（触屏常显，见移动端块） */
+  &__open-new {
+    display: inline-block;
+    margin-left: calc(var(--spacing) * 1.5);
+    color: var(--ice-color-primary);
+    font-size: var(--text-sm);
+    opacity: 0;
+    transition: opacity 0.2s var(--default-transition-timing-function);
+  }
+
+  &__video-title:hover &__open-new {
+    opacity: 1;
+  }
+
   &__file {
     display: flex;
     gap: 12px;
@@ -138,6 +205,12 @@
     width: var(--progress-width, 0%);
     background: var(--ice-color-primary);
     border-radius: 2px;
+    transition: width 0.25s var(--default-transition-timing-function);
+
+    // 已看完：进度条降为中性色，与"还剩 X%"的强调形成层级差（语义色不做装饰）
+    &.is-finished {
+      background: var(--color-text-tertiary);
+    }
   }
 
   &__progress-text {
@@ -219,5 +292,98 @@
 
   .play-history__file {
     gap: 8px;
+  }
+}
+
+/* =============================================================
+ * 首屏骨架屏（2026-11-27）：与真实卡片同构的占位，shimmer 用
+ * color-mix 派生（禁 rgba(var(--x), α)），暗色随变量自动适配。
+ * ============================================================= */
+.play-history__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+}
+
+.play-history__skeleton-card {
+  display: flex;
+  gap: calc(var(--spacing) * 3.5);
+  padding: calc(var(--spacing) * 3);
+  border: 1px solid var(--color-border-split);
+  border-radius: var(--radius-xl);
+  background: var(--ice-color-bg-300);
+}
+
+.play-history__skeleton-poster {
+  flex-shrink: 0;
+  width: 150px;
+  height: 100px;
+  border-radius: var(--radius-lg);
+  background: var(--ice-color-bg-200);
+  animation: play-history-shimmer 1.4s ease-in-out infinite;
+}
+
+.play-history__skeleton-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing)) 0;
+}
+
+.play-history__skeleton-line {
+  height: calc(var(--spacing) * 2.5);
+  border-radius: var(--radius-sm);
+  background: var(--ice-color-bg-200);
+  animation: play-history-shimmer 1.4s ease-in-out infinite;
+
+  &.is-title {
+    width: 72%;
+    height: calc(var(--spacing) * 4);
+  }
+
+  &.is-short {
+    width: 45%;
+  }
+}
+
+@keyframes play-history-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 767px) {
+  .play-history__skeleton-poster {
+    width: clamp(120px, 34vw, 180px);
+    height: auto;
+    aspect-ratio: 3 / 2;
+  }
+
+  .play-history__skeleton-lines {
+    gap: calc(var(--spacing) * 1.5);
+  }
+
+  /* 触屏无 hover：新开页角标常显 */
+  .play-history__open-new {
+    opacity: 1;
+  }
+}
+
+/* 动效降级（page-design §6 强制） */
+@media (prefers-reduced-motion: reduce) {
+  .play-history__skeleton-poster,
+  .play-history__skeleton-line,
+  .play-history__open-new,
+  .play-history__progress-bar,
+  .play-history__resume-badge {
+    animation: none;
+    transition: none;
   }
 }

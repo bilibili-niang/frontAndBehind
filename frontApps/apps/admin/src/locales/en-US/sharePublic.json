@@ -4,7 +4,14 @@
       "title": "Play history", "clear": "Clear",
       "loadFail": "Failed to load play history, please retry", "retry": "Retry",
       "resume": "▶ Resume", "remove": "Remove",
-      "loadMore": "Load more ({n})"
+      "loadMore": "Load more ({n})",
+      "empty": "No watch history yet — go find something to watch",
+      "groupToday": "Today", "groupYesterday": "Yesterday",
+      "groupCount": "{n} items",
+      "remaining": "{pct}% left · {time}",
+      "remainingUnknown": "Keep watching", "finished": "Finished",
+      "removeTitle": "Delete watch record", "removeContent": "Delete the watch record for \"{name}\"?",
+      "clearTitle": "Clear watch history", "clearContent": "Clear all {n} watch records? This cannot be undone."
     },
     "detail": {
       "backHome": "Back to shares",
