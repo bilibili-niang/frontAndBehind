@@ -1,6 +1,7 @@
 import { watch } from 'vue'
 import MainLayout from '@/layouts/MainLayout'
-import { i18n } from '@/locales'
+import { i18n, type AppLocale } from '@/locales'
+import { OG_LOCALE, localeAlternates, localeFromPath, stripLocalePrefix, withLocalePrefix } from '@/locales/localeUrl'
 import {generatedChildrenRoutes, getRawRouteMeta, menuKeyOfPath} from './auto'
 import {sharePublicRoutes} from './share-public'
 import {registerRoutes, router, usePermissionStore, setLoginRequiredHandler} from '@pkg/core'
@@ -18,11 +19,13 @@ setLoginRequiredHandler(() => openLoginModal())
 // 原显式 /test 嵌套路由整块移除——测试页不再进生产路由与产物
 
 // 将 admin 的根路由注册到 @pkg/core 的 router 实例上
+// P5 SEO（D4）：可选语言段让 /、/en/、/ja/ 命中同一棵路由树，
+// 避免复制 109 个工具页 + 后台页；redirect 必须回写前缀，否则 /en/ 会跳回 /landing
 router.addRoute({
-  path: '/',
+  path: '/:localePrefix(en|ja)?',
   name: 'root',
   component: MainLayout,
-  redirect: defaultRoutePath,
+  redirect: (to) => withLocalePrefix(defaultRoutePath, (to.params.localePrefix === 'en' ? 'en-US' : to.params.localePrefix === 'ja' ? 'ja-JP' : 'zh-CN') as AppLocale),
   children: generatedChildrenRoutes
 })
 
@@ -107,12 +110,13 @@ sharePublicRoutes.forEach((route) => {
 // 旧版线上部署的 C 端路由为 /shares/*（书签与搜索引擎收录的是该形态），
 // 现行路由为 /share/*，这里做兼容重定向，避免旧链接落到登录页/404
 router.addRoute({
-  path: '/shares/:pathMatch(.*)*',
+  path: '/:localePrefix(en|ja)?/shares/:pathMatch(.*)*',
   name: 'SharesLegacyRedirect',
   redirect: (to) => {
     const match = to.params.pathMatch
     const rest = (Array.isArray(match) ? match.join('/') : String(match ?? '')).replace(/\/+$/, '')
-    return { path: `/share/${rest}`, query: to.query, replace: true }
+    const locale = to.params.localePrefix === 'en' ? 'en-US' : to.params.localePrefix === 'ja' ? 'ja-JP' : 'zh-CN'
+    return { path: withLocalePrefix(`/share/${rest}`, locale as AppLocale), query: to.query, replace: true }
   }
 })
 
@@ -153,25 +157,93 @@ registerRoutes([
  * 兜底文案走 menu.siteFallbackTitle(随语言切换)。品牌前缀「攒点工具」不翻译
  */
 const applyDocumentTitle = (to: { path: string; meta?: Record<string, any> }): void => {
-  const key = menuKeyOfPath(to.path)
+  // 带语言前缀的 URL 必须先剥前缀再查 menu key / rawMeta，否则 /en/landing → menu.en.landing 缺失回退中文
+  const canonicalPath = stripLocalePrefix(to.path)
+  const key = menuKeyOfPath(canonicalPath)
   const translated = i18n.global.t(key)
   const pageTitle = (translated === key ? '' : translated) || to.meta?.title || ''
   document.title = pageTitle ? `攒点工具-${pageTitle}` : i18n.global.t('menu.siteFallbackTitle')
 }
 
-// 语言切换时重算当前页标题(守卫只在导航时执行;侧边菜单经 SidebarMenu computed 响应)
-watch(() => i18n.global.locale.value, () => applyDocumentTitle(router.currentRoute.value))
+/**
+ * 全局 hreflang / og:locale（P5 SEO D4）。
+ * 路由层统一注入三语 alternates，覆盖所有页面（含未接 useSeoMeta 的工具页 / 后台页）；
+ * useSeoMeta 仍可覆盖 href，但不做卸载还原，避免守卫/组件两套逻辑互相踩踏。
+ */
+const applySeoHead = (to: { path: string }): void => {
+  const head = document.head
+  const alternates = localeAlternates(stripLocalePrefix(to.path))
+  const existing = head.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]')
+  const seen = new Set<string>()
+  for (const alt of alternates) {
+    let el = Array.from(existing).find((node) => node.getAttribute('hreflang') === alt.hreflang)
+    if (!el) {
+      el = document.createElement('link')
+      el.setAttribute('rel', 'alternate')
+      el.setAttribute('hreflang', alt.hreflang)
+      head.appendChild(el)
+    }
+    el.setAttribute('href', alt.href)
+    seen.add(alt.hreflang)
+  }
+  existing.forEach((el) => {
+    if (!seen.has(el.getAttribute('hreflang') ?? '')) el.remove()
+  })
+  let ogLocale = head.querySelector<HTMLMetaElement>('meta[property="og:locale"]')
+  if (!ogLocale) {
+    ogLocale = document.createElement('meta')
+    ogLocale.setAttribute('property', 'og:locale')
+    head.appendChild(ogLocale)
+  }
+  ogLocale.setAttribute('content', OG_LOCALE[i18n.global.locale.value as AppLocale] ?? 'zh_CN')
+}
+
+// 语言切回中文时会主动跳到无前缀 URL，下面守卫的「前缀保持」逻辑必须跳过这一次，
+// 否则会被立刻改回 /en/... 形成循环
+let suppressPrefixRestore = false
+
+// 语言切换时重算标题/SEO head，并把 URL 前缀同步到目标语言
+// （守卫只在导航时执行；侧边菜单经 SidebarMenu computed 响应）
+watch(() => i18n.global.locale.value, (locale) => {
+  const current = router.currentRoute.value
+  if (!current.name) return // 初始化阶段 router 尚未就绪，避免空导航
+  applyDocumentTitle(current)
+  applySeoHead(current)
+  const nextPath = withLocalePrefix(stripLocalePrefix(current.path), locale as AppLocale)
+  if (nextPath !== current.path) {
+    suppressPrefixRestore = true
+    void router
+      .replace({ path: nextPath, query: current.query, hash: current.hash })
+      .catch(() => {})
+      .finally(() => {
+        suppressPrefixRestore = false
+      })
+  }
+})
 
 // 路由守卫：生产环境下拦截 test 路由，重定向至首页；区分登录态与权限不足
-router.beforeEach(async (to, _from, next) => {
+router.beforeEach(async (to, from, next) => {
+  // -1. 前缀保持：从 /en|/ja 页面点站内链接时补回前缀，避免多语收录链掉回中文 URL；
+  //     语言切回中文的那次 replace 由 suppressPrefixRestore 显式放行
+  const fromLocale = localeFromPath(from.path)
+  if (!suppressPrefixRestore && fromLocale && !localeFromPath(to.path)) {
+    const prefixed = withLocalePrefix(to.path, fromLocale)
+    if (prefixed !== to.path) {
+      next({ path: prefixed, query: to.query, hash: to.hash, replace: true })
+      return
+    }
+  }
+
   // 0. 全局设置页面标题与 SEO 兜底 meta（routeMeta 声明了 description/keywords/noindex 才写；
   //    页面组件仍可用 useSeoMeta 覆盖更具体的值，卸载恢复由 useSeoMeta 自管）
   applyDocumentTitle(to)
+  applySeoHead(to)
   // 路由 chunk 加载期骨架（2026-11-25 详情页「无骨架」修复 A 方案）：
   // C 端详情页组件懒加载，chunk 加载段整页白屏——导航起点即开骨架（120ms 延迟防快导航闪帧），
   // 由 afterEach 在导航完成（含 chunk 加载）后收起，交给页面自带骨架无缝接管
-  if (needRouteSkeleton(to.path)) startRouteLoading()
-  const seoMeta = getRawRouteMeta(to.path)
+  const canonicalPath = stripLocalePrefix(to.path)
+  if (needRouteSkeleton(canonicalPath)) startRouteLoading()
+  const seoMeta = getRawRouteMeta(canonicalPath)
   const head = document.head
   const ensureMeta = (name: string, content: string) => {
     let el = head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
@@ -211,7 +283,7 @@ router.beforeEach(async (to, _from, next) => {
   auth.initFromLocal()
   if (!auth.isLogin) {
     openLoginModal()
-    next({ path: defaultRoutePath, replace: true })
+    next({ path: withLocalePrefix(defaultRoutePath, i18n.global.locale.value as AppLocale), replace: true })
     return
   }
 

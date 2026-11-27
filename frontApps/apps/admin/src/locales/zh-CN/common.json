@@ -21,5 +21,22 @@
   },
   "lang": {
     "switch": "切换语言"
+  },
+  "seo": {
+    "siteName": "攒点工具",
+    "landingTitle": "攒点工具 | 资源分享社区",
+    "landingDescription": "发现并分享全网优质网盘资源，覆盖阿里云盘、夸克、百度网盘、115、123 盘、蓝奏云等主流平台。攒点工具——慢慢攒起来的实用工具集合。",
+    "landingKeywords": "攒点工具,工具集合,资源分享,网盘,阿里云盘,夸克,百度网盘,115,123盘,蓝奏云,影视,社区",
+    "welcomeTitle": "攒点工具 | 欢迎",
+    "welcomeDescription": "欢迎来到攒点工具——慢慢攒起来的实用工具集合。",
+    "welcomeKeywords": "攒点工具,工具集合,欢迎,资源分享,网盘",
+    "sharePublicTitle": "分享详情 | 攒点工具",
+    "sharePublicDescription": "查看网盘资源详情、提取码与链接检测状态，一键打开网盘链接。",
+    "shareDetailTitle": "{title} | 攒点工具",
+    "shareDetailDescription": "{title}——网盘资源详情、提取码与链接可用状态。",
+    "shareWorkTitle": "{title} | 攒点工具",
+    "shareWorkDescription": "{title}——相关网盘资源与作品详情。",
+    "blogDetailTitle": "{title} | 攒点工具",
+    "blogDetailDescription": "{title}——攒点工具社区文章。"
   }
 }

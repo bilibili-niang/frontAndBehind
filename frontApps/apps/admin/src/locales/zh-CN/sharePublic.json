@@ -1,93 +1,167 @@
 {
   "sharePublic": {
     "history": {
-      "title": "播放历史", "clear": "清空",
-      "loadFail": "播放历史加载失败，请稍后重试", "retry": "重试",
-      "resume": "▶ 继续观看", "remove": "删除",
+      "title": "播放历史",
+      "clear": "清空",
+      "loadFail": "播放历史加载失败，请稍后重试",
+      "retry": "重试",
+      "resume": "▶ 继续观看",
+      "remove": "删除",
       "loadMore": "加载更多（{n}）",
       "empty": "还没有观看记录，去看点什么吧",
-      "groupToday": "今天", "groupYesterday": "昨天",
+      "groupToday": "今天",
+      "groupYesterday": "昨天",
       "groupCount": "{n} 条",
-      "groupCollapseLabel": "折叠「{label}」分组", "groupExpandLabel": "展开「{label}」分组",
+      "groupCollapseLabel": "折叠「{label}」分组",
+      "groupExpandLabel": "展开「{label}」分组",
+      "episodesCount": "看了 {n} 集",
+      "episodeNumber": "第{n}集",
+      "removeEpisode": "删除「{name}」记录",
       "remaining": "还剩 {pct}% · {time}",
-      "remainingUnknown": "继续观看", "finished": "已看完",
-      "removeTitle": "删除观看记录", "removeContent": "确定删除「{name}」的观看记录吗？",
-      "clearTitle": "清空播放历史", "clearContent": "确定清空全部 {n} 条观看记录吗？清空后不可恢复。"
+      "remainingUnknown": "继续观看",
+      "finished": "已看完",
+      "removeTitle": "删除观看记录",
+      "removeContent": "确定删除「{name}」的观看记录吗？",
+      "clearTitle": "清空播放历史",
+      "clearContent": "确定清空全部 {n} 条观看记录吗？清空后不可恢复。"
     },
     "detail": {
       "backHome": "返回资源广场",
       "lastChecked": "最后检测 {time}",
-      "lastResume": "上次看到", "resumePlay": "继续播放",
+      "lastResume": "上次看到",
+      "resumePlay": "继续播放",
       "sectionDetail": "收录详情",
-      "createdAt": "收录时间", "createdBy": "收录方式",
-      "viewCount": "浏览次数", "probedAt": "结构探测"
+      "createdAt": "收录时间",
+      "createdBy": "收录方式",
+      "viewCount": "浏览次数",
+      "probedAt": "结构探测"
     },
-    "home": { "search": "搜索", "worksCount": "共 {n} 部作品" },
+    "home": {
+      "search": "搜索",
+      "worksCount": "共 {n} 部作品"
+    },
     "card": {
       "detailTitle": "资源详情",
-      "fTitle": "资源标题", "fPlatform": "平台", "fLinkStatus": "链接状态",
-      "fSeasons": "覆盖季", "fSize": "内容体积", "fFiles": "文件数",
-      "fCreatedAt": "收录时间", "fExtract": "提取码", "unknown": "未知",
-      "onlinePlay": "在线播放", "openLink": "打开网盘链接", "fileTree": "资源文件树",
-    "error": { "noPerm": "您没有权限访问此页面", "notFound": "页面不存在或已被移除", "backHome": "返回首页" },
-    "entry": { "pickApp": "请选择进入的应用", "enter": "进入" },
-    "quiz": {
-      "restored": "已恢复上次未完成的测试，继续作答即可。",
-      "analyzing": "AI 处理中（生成报告约 30~60 秒），请稍候…",
-      "reanalyze": "重新分析",
-      "theme": "主题：{name}",
-      "again": "再测一次"
+      "fTitle": "资源标题",
+      "fPlatform": "平台",
+      "fLinkStatus": "链接状态",
+      "fSeasons": "覆盖季",
+      "fSize": "内容体积",
+      "fFiles": "文件数",
+      "fCreatedAt": "收录时间",
+      "fExtract": "提取码",
+      "unknown": "未知",
+      "onlinePlay": "在线播放",
+      "openLink": "打开网盘链接",
+      "fileTree": "资源文件树",
+      "error": {
+        "noPerm": "您没有权限访问此页面",
+        "notFound": "页面不存在或已被移除",
+        "backHome": "返回首页"
+      },
+      "entry": {
+        "pickApp": "请选择进入的应用",
+        "enter": "进入"
+      },
+      "quiz": {
+        "restored": "已恢复上次未完成的测试，继续作答即可。",
+        "analyzing": "AI 处理中（生成报告约 30~60 秒），请稍候…",
+        "reanalyze": "重新分析",
+        "theme": "主题：{name}",
+        "again": "再测一次"
+      },
+      "list": {
+        "fileCountN": "{n} 个文件 · {size}",
+        "noPoster": "暂无海报",
+        "scoreN": "{v} 分",
+        "contentTitle": "内容清单",
+        "treeEmpty": "暂未获取目录结构，资源链接仍可正常访问。",
+        "treeStats": "{total} 项 · {files} 个文件",
+        "treeNotice": "目录过深或条目过多，当前仅展示部分内容。",
+        "treeBlank": "目录暂时为空。"
+      },
+      "moreBtn": "加载更多",
+      "related": {
+        "title": "相关资源",
+        "sameTag": "同「{name}」标签"
+      },
+      "media": {
+        "score": "评分 {v}",
+        "sourceFrom": "影视资料来自 {source}"
+      },
+      "access": {
+        "report": "投诉侵权",
+        "noCode": "暂无提取码，打开链接后以网盘页面提示为准"
+      },
+      "report": {
+        "doneTitle": "投诉已提交",
+        "doneDesc": "我们会尽快核实处理，感谢你的反馈",
+        "ok": "知道了",
+        "targetLabel": "投诉对象：",
+        "targetFallback": "该网盘资源",
+        "reasonLabel": "投诉说明",
+        "reasonCount": "{n}/{max}（至少 {min} 字）",
+        "contactLabel": "联系方式（选填）",
+        "tip": "恶意投诉可能需要承担相应法律责任，请如实填写",
+        "submit": "提交投诉"
+      },
+      "work": {
+        "versionN": "{n} 个版本",
+        "viewN": "{n} 次浏览",
+        "loading": "正在进入资源分享...",
+        "yearN": "{y} 年",
+        "scoreN": "{v} 分",
+        "validLinks": "{n} 条有效链接"
+      },
+      "rank": {
+        "title": "榜单"
+      },
+      "search": {
+        "totalCount": "共 {n} 条资源"
+      },
+      "quark": {
+        "folder": "文件夹",
+        "saveTo": "保存到我的夸克网盘",
+        "recent": "最近使用",
+        "rootDir": "根目录",
+        "pickRes": "选择要保存的资源",
+        "summary": "已选 {n} 项 → 「{dir}」",
+        "save": "保存"
+      },
+      "version": {
+        "allVersions": "全部版本",
+        "tip": "点击选中查看资源详情与文件树",
+        "offline": "已下架"
+      }
     },
-    "list": {
-      "fileCountN": "{n} 个文件 · {size}",
-      "noPoster": "暂无海报",
-      "scoreN": "{v} 分",
-      "contentTitle": "内容清单",
-      "treeEmpty": "暂未获取目录结构，资源链接仍可正常访问。",
-      "treeStats": "{total} 项 · {files} 个文件",
-      "treeNotice": "目录过深或条目过多，当前仅展示部分内容。",
-      "treeBlank": "目录暂时为空。"
+    "public": {
+      "loading": "正在加载…",
+      "unknownStatus": "未知状态",
+      "copy": "复制",
+      "copied": "{label}已复制",
+      "badHash": "链接格式不正确",
+      "notFound": "分享不存在或已下架",
+      "loadFail": "加载失败",
+      "statusUnchecked": "未检测",
+      "statusValid": "链接有效",
+      "statusInvalid": "链接已失效",
+      "statusError": "检测异常"
     },
-    "moreBtn": "加载更多",
-    "related": { "title": "相关资源", "sameTag": "同「{name}」标签" },
-    "media": { "score": "评分 {v}", "sourceFrom": "影视资料来自 {source}" },
-    "access": { "report": "投诉侵权", "noCode": "暂无提取码，打开链接后以网盘页面提示为准" },
-    "report": {
-      "doneTitle": "投诉已提交",
-      "doneDesc": "我们会尽快核实处理，感谢你的反馈",
-      "ok": "知道了",
-      "targetLabel": "投诉对象：",
-      "targetFallback": "该网盘资源",
-      "reasonLabel": "投诉说明",
-      "reasonCount": "{n}/{max}（至少 {min} 字）",
-      "contactLabel": "联系方式（选填）",
-      "tip": "恶意投诉可能需要承担相应法律责任，请如实填写",
-      "submit": "提交投诉"
-    },
-    "work": {
-      "versionN": "{n} 个版本",
-      "viewN": "{n} 次浏览",
-      "loading": "正在进入资源分享...",
-      "yearN": "{y} 年",
-      "scoreN": "{v} 分",
-      "validLinks": "{n} 条有效链接"
-    },
-    "rank": { "title": "榜单" },
-    "search": { "totalCount": "共 {n} 条资源" },
-    "quark": {
-      "folder": "文件夹",
-      "saveTo": "保存到我的夸克网盘",
-      "recent": "最近使用",
-      "rootDir": "根目录",
-      "pickRes": "选择要保存的资源",
-      "summary": "已选 {n} 项 → 「{dir}」",
-      "save": "保存"
-    },
-    "version": {
-      "allVersions": "全部版本",
-      "tip": "点击选中查看资源详情与文件树",
-      "offline": "已下架"
-    }
+    "blog": {
+      "loadFail": "加载失败，请稍后重试",
+      "retry": "重试",
+      "notFound": "文章不存在或未发布",
+      "backToList": "返回文章列表",
+      "reads": "{n} 次阅读",
+      "readMinutes": "约 {n} 分钟",
+      "edit": "编辑",
+      "like": "点赞",
+      "favorite": "收藏",
+      "copyLink": "复制链接",
+      "officialEditor": "攒点工具 · 官方编辑",
+      "authorArticles": "他的文章 →",
+      "related": "相关文章",
+      "toc": "目录"
     }
   }
 }

@@ -12,6 +12,7 @@
  * 全部保留在本文件。
  */
 import { computed, defineAsyncComponent, defineComponent, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty } from "@pkg/ui";
 import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
@@ -55,6 +56,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: "ShareWork",
   setup() {
+    const { t } = useI18n();
     const route = useRoute();
     const router = useRouter();
     // item 化规范化后 :key 四轨——影片键（e:/t: 3 段，首页卡主形态）/ 条目 id（32hex）/
@@ -113,17 +115,16 @@ export default defineComponent({
     // tmdbTitle 仅影片键口径（WorkVersions）携带，title 为 item 化口径（ItemVersions 系）字段
     useSeoMeta(() => {
       const val = work.value
-      if (!val) return { title: '作品详情', description: '攒点工具网盘资源作品详情' }
-      const title = ("tmdbTitle" in val ? val.tmdbTitle : val.title) || '作品详情'
+      if (!val) return { title: t('seo.sharePublicTitle'), description: t('seo.sharePublicDescription') }
+      const title = ("tmdbTitle" in val ? val.tmdbTitle : val.title) || t('seo.sharePublicTitle')
       const desc = String(val.overview || '').slice(0, 160)
       return {
-        title: `${title} - 攒点工具网盘资源`,
-        description: desc || `${title}的网盘资源聚合，共 ${val.versions?.length ?? 0} 个可用版本`,
+        title: t('seo.shareWorkTitle', { title }),
+        description: desc || t('seo.shareWorkDescription', { title }),
         image: val.posterPath ? tmdbImageUrl(val.posterPath) : undefined,
         url: `/share/work/${route.params.key as string}`,
         type: 'website',
-        siteName: '攒点工具',
-        locale: 'zh_CN'
+        siteName: t('seo.siteName')
       }
     })
 

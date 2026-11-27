@@ -21,5 +21,22 @@
   },
   "lang": {
     "switch": "言語切替"
+  },
+  "seo": {
+    "siteName": "攒点工具",
+    "landingTitle": "攒点工具 | リソース共有コミュニティ",
+    "landingDescription": "阿里云盤・夸克・百度網盤・115・123盤・蓝奏雲など主要クラウドドライブの優良リソースを探して共有。攒点工具は少しずつ育つ実用ツール集です。",
+    "landingKeywords": "攒点工具,ツール集,リソース共有,クラウドドライブ,阿里云盤,夸克,百度網盤,115,123盤,蓝奏雲,コミュニティ",
+    "welcomeTitle": "攒点工具 | ようこそ",
+    "welcomeDescription": "攒点工具へようこそ——少しずつ育つ実用ツール集です。",
+    "welcomeKeywords": "攒点工具,ツール集,ようこそ,リソース共有,クラウドドライブ",
+    "sharePublicTitle": "共有リソース | 攒点工具",
+    "sharePublicDescription": "クラウドドライブのリソース詳細、抽出コード、リンク状態を確認して、ワンクリックで開けます。",
+    "shareDetailTitle": "{title} | 攒点工具",
+    "shareDetailDescription": "{title}——クラウドドライブのリソース詳細、抽出コード、リンク状態。",
+    "shareWorkTitle": "{title} | 攒点工具",
+    "shareWorkDescription": "{title}——関連リソースと作品詳細。",
+    "blogDetailTitle": "{title} | 攒点工具",
+    "blogDetailDescription": "{title}——攒点工具コミュニティの記事。"
   }
 }

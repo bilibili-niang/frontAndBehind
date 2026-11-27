@@ -1,4 +1,5 @@
 import { defineComponent, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import { useSeoMeta } from '@/composables/useSeoMeta'
 import './index.scss'
@@ -12,15 +13,15 @@ import FooterSection from '@/components/landing/FooterSection'
 export default defineComponent({
   name: 'Landing',
   setup() {
+    const { t } = useI18n()
+    // SEO head 随语言切换重算（useSeoMeta 内部 watchEffect 追踪 t / i18n locale）
     useSeoMeta({
-      title: '攒点工具 | 资源分享社区',
-      description:
-        '发现并分享全网优质网盘资源，覆盖阿里云盘、夸克、百度网盘、115、123 盘、蓝奏云等主流平台。攒点工具——慢慢攒起来的实用工具集合。',
-      keywords: ['攒点工具', '工具集合', '资源分享', '网盘', '阿里云盘', '夸克', '百度网盘', '115', '123盘', '蓝奏云', '影视', '社区'],
+      title: t('seo.landingTitle'),
+      description: t('seo.landingDescription'),
+      keywords: t('seo.landingKeywords').split(','),
       url: '/landing',
       type: 'website',
-      siteName: '攒点工具',
-      locale: 'zh_CN'
+      siteName: t('seo.siteName')
     })
 
     onMounted(() => {
