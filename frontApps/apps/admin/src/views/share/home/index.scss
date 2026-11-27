@@ -176,7 +176,7 @@
 .share-home__count {
   padding: var(--ice-spacing-xs) 0;
   color: var(--color-text-secondary);
-  font-size: var(--text-sm, 14px);
+  font-size: var(--text-sm);
 }
 
 // 分页器（0924 用户需求：加载更多 → 标准分页器，@pkg/ui 二次封装主题色联动）

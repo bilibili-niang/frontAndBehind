@@ -5,7 +5,7 @@
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--color-text-tertiary);
-    font-size: var(--text-sm, 0.8125rem);
+    font-size: var(--text-xs);
     cursor: pointer;
 
     &:hover {
@@ -32,7 +32,7 @@
     display: inline-flex;
     align-items: center;
     gap: calc(var(--spacing) * 1);
-    font-size: var(--text-sm, 0.8125rem);
+    font-size: var(--text-xs);
     color: var(--color-text-secondary);
   }
 
@@ -58,13 +58,13 @@
     dt {
       flex-shrink: 0;
       font-weight: 600;
-      font-size: var(--text-sm, 0.8125rem);
+      font-size: var(--text-xs);
     }
 
     dd {
       margin: 0;
       color: var(--color-text-tertiary);
-      font-size: var(--text-sm, 0.8125rem);
+      font-size: var(--text-xs);
     }
   }
 }

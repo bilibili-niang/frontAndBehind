@@ -61,14 +61,14 @@
     align-items: center;
     gap: calc(var(--spacing) * 1);
     color: var(--color-text-secondary);
-    font-size: var(--text-sm, 0.8125rem);
+    font-size: var(--text-xs);
     cursor: pointer;
   }
 
   &__table {
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--text-sm, 0.8125rem);
+    font-size: var(--text-xs);
     display: block; // D2 大清单滚动承载（50 行/页 + 表格区滚动，防整页卡）
     overflow-y: auto;
     max-height: calc(100% - 120px);

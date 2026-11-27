@@ -90,7 +90,7 @@
   &__muted {
     margin: calc(var(--spacing) * 1) 0;
     color: var(--color-text-tertiary);
-    font-size: var(--text-sm, 0.8125rem);
+    font-size: var(--text-xs);
     word-break: break-all;
 
     &--ok {

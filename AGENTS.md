@@ -577,7 +577,7 @@ modal = useModal({
 - 公司环境 shell 代理不通外网，外部 HTTP 请求让**后端 Node 代发**（如爬取/搜刮接口）
 - Git Bash curl 直接传中文会变 U+FFFD：中文请求体先 `Write` 写文件再 `curl -d @file`
 - **项目没有 Tailwind**（全仓无依赖、postcss 仅 autoprefixer，`apps/admin/src/styles/tailwindcss.css` 是无人引用的孤儿文件）；**transition/animation 内禁用 `var(--ease-out)`、`var(--default-transition-duration)`、`var(--font-weight-*)`、`var(--blur-*)`**——这批变量全仓无定义，var() 解析失败会让**整条声明静默失效**（transition 退化为 all 0s 动画瞬变僵硬，2026-09-14 抽屉动效实测中招）。曲线写字面量 `cubic-bezier(...)`，排查动效/字号/模糊"不生效"先查这条
-  - **2026-11-27 更新**：`--text-xs/sm/base`（12/14/16px，根字号 14px 故用 px）与 `--interaction-easing`（`cubic-bezier(0.32, 0.72, 0, 1)`）已在 `packages/ui/src/styles/settings.scss` 的 `:root` 补齐（@pkg/ui/lib.ts 全局引入），可按 css-variable-reference 语义正常引用；曲线替代名用配套的 `--interaction-easing`，**不是**幽灵变量 `--default-transition-timing-function`。全仓存量 `var(--ease-out)` 等仍未定义，勿混用
+  - **2026-11-27 更新**：字号阶梯 `--text-xs/sm/base/lg/xl`（12/14/16/18/20px，根字号 14px 故用 px）与 `--interaction-easing`（`cubic-bezier(0.32, 0.72, 0, 1)`）、`--interaction-transition`（220ms）已在 `packages/ui/src/styles/settings.scss` 的 `:root` 补齐（@pkg/ui/lib.ts 全局引入），可按 css-variable-reference 语义正常引用；曲线替代名用配套的 `--interaction-easing`，**不是**幽灵变量 `--default-transition-timing-function`。同日已把全仓 46 处 `var(--text-*, 兜底值)` 按兜底值反推语义档位统一为裸 `var(--text-*)`（10~12.25px→xs、14px→sm、16px→base、18px→lg、20px→xl），**新代码不要再写兜底值**。全仓存量 `var(--ease-out)` / `var(--default-transition-duration)` / `var(--font-weight-*)` 仍未定义，勿混用
 - `.env.development` 后端端口是 **3279**（非 30033），键名是 `USER_NAME`（非 ADMIN_USER_NAME）
 - `.temp` 临时脚本用 `createRequire` 引 app 依赖（脚本在 app 目录外解析不到 pnpm 依赖）
 - pan-crawl 等部分路由挂在 `/api` 前缀下，前端请求路径写 `/api/pan-crawl/...`

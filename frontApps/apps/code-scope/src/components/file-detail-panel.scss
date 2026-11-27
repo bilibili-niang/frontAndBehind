@@ -44,7 +44,7 @@
   &__reason {
     margin: 0 0 calc(var(--spacing) * 2);
     color: var(--color-text-secondary);
-    font-size: var(--text-sm, 0.8125rem);
+    font-size: var(--text-xs);
   }
 
   &__code {
@@ -128,7 +128,7 @@
     li {
       padding: calc(var(--spacing) * 1) 0;
       border-bottom: 1px dashed var(--color-border-base);
-      font-size: var(--text-sm, 0.8125rem);
+      font-size: var(--text-xs);
     }
   }
 

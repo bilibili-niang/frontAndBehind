@@ -105,6 +105,8 @@ $prefix: 'ice';
   --text-xs: 12px;
   --text-sm: 14px;
   --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
 
   /* 交互缓动曲线：与既有 --interaction-transition 配套命名，语义化且规则化 */
   --interaction-easing: cubic-bezier(0.32, 0.72, 0, 1);

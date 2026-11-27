@@ -28,7 +28,7 @@
 }
 
 .share-work__skeleton-bar {
-  height: var(--text-sm, 0.875rem);
+  height: var(--text-xs);
   border-radius: var(--radius-sm);
   background-color: var(--share-work-paper);
   animation: share-work-pulse 1.2s ease-in-out infinite;
@@ -132,7 +132,7 @@
   align-items: center;
   justify-content: center;
   color: var(--color-text-tertiary);
-  font-size: var(--text-sm, 0.875rem);
+  font-size: var(--text-xs);
 }
 
 .share-work__head-info {
@@ -159,7 +159,7 @@
   gap: var(--ice-spacing-sm);
   margin-top: var(--ice-spacing-md);
   color: var(--color-text-secondary);
-  font-size: var(--text-sm, 0.875rem);
+  font-size: var(--text-xs);
 }
 
 // 作品类型徽章（0926）：游戏/影视/书籍一目了然；画报风虚线描边 + 主题色文字
@@ -170,7 +170,7 @@
   border: 1px dashed color-mix(in srgb, var(--share-work-accent) 65%, transparent);
   border-radius: var(--radius-sm);
   color: var(--share-work-accent);
-  font-size: var(--text-xs, 0.75rem);
+  font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);
   line-height: 20px;
 }
@@ -197,7 +197,7 @@
   margin-top: var(--ice-spacing-md);
   overflow: hidden;
   color: var(--color-text-secondary);
-  font-size: var(--text-sm, 0.875rem);
+  font-size: var(--text-xs);
   line-height: 1.8;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
@@ -279,7 +279,7 @@
   background: color-mix(in srgb, var(--ice-color-primary) 88%, transparent);
   border-radius: var(--radius-sm);
   color: #fff;
-  font-size: var(--text-xs, 0.75rem);
+  font-size: var(--text-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.02em;
   pointer-events: none;
@@ -300,7 +300,7 @@
   background: color-mix(in srgb, var(--ice-color-warning) 88%, transparent);
   border-radius: var(--radius-sm);
   color: #fff;
-  font-size: var(--text-xs, 0.75rem);
+  font-size: var(--text-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.02em;
   pointer-events: none;
@@ -386,7 +386,7 @@
 .share-work__section-tip {
   color: var(--share-work-ink);
   opacity: 0.55;
-  font-size: var(--text-xs, 0.75rem);
+  font-size: var(--text-xs);
   font-weight: var(--font-weight-regular, 400);
 }
 
@@ -457,13 +457,13 @@
   dt {
     color: var(--share-work-ink);
     opacity: 0.55;
-    font-size: var(--text-xs, 0.75rem);
+    font-size: var(--text-xs);
   }
 
   dd {
     margin: 0;
     color: var(--share-work-ink);
-    font-size: var(--text-sm, 0.875rem);
+    font-size: var(--text-xs);
     font-weight: var(--font-weight-medium);
     overflow-wrap: anywhere;
   }
@@ -503,7 +503,7 @@
 .share-work__tree-empty {
   color: var(--share-work-ink);
   opacity: 0.6;
-  font-size: var(--text-sm, 0.875rem);
+  font-size: var(--text-xs);
 }
 
 // 头部评分（TMDB voteAverage，works 富化兜底）
@@ -574,7 +574,7 @@
   }
 
   .share-work__title {
-    font-size: clamp(var(--text-lg, 1.125rem), 4.8vw, var(--text-xl, 1.375rem));
+    font-size: clamp(var(--text-lg), 4.8vw, var(--text-xl));
   }
 
   .share-work__meta-row {
