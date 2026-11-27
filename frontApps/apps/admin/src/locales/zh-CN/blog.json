@@ -1,0 +1,44 @@
+{
+  "blog": {
+    "list": {
+      "tabRecommend": "推荐",
+      "tabNew": "最新",
+      "tabHot": "热门",
+      "reads": "{n} 阅读",
+      "likes": "赞 {n}",
+      "comments": "评 {n}",
+      "filterTag": "标签筛选 ✕",
+      "searchTag": "搜索：{n} ✕",
+      "loadFail": "加载失败",
+      "retry": "重试",
+      "noArticles": "暂无文章",
+      "loading": "加载中…",
+      "end": "到底了",
+      "searchPlaceholder": "搜索文章",
+      "hotArticles": "热门文章",
+      "noHot": "暂无热门",
+      "tagCloud": "标签云",
+      "noTags": "暂无标签"
+    },
+    "manage": {
+      "offlineTitle": "下架文章",
+      "offlineBody": "确定下架文章「{name}」吗？下架后 C 端立即不可见。",
+      "offlineOk": "下架",
+      "deleteTip": "删除文章",
+      "deleteBody": "确定删除文章「{name}」吗？C 端立即不可见。",
+      "filterTitle": "标题",
+      "filterStatus": "状态",
+      "draft": "草稿",
+      "published": "已发布",
+      "all": "全部",
+      "colReads": "阅读",
+      "colPublishedAt": "发布时间",
+      "colUpdatedAt": "更新时间",
+      "colActions": "操作",
+      "actionEdit": "编辑",
+      "actionPublish": "发布",
+      "actionDelete": "删除",
+      "newArticle": "新建文章"
+    }
+  }
+}

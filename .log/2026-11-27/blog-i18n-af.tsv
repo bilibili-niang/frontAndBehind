@@ -1,0 +1,36 @@
+﻿blog.list.tabRecommend	Recommended	おすすめ	推荐
+blog.list.tabNew	Latest	最新	最新
+blog.list.tabHot	Hot	人気	热门
+blog.list.reads	{n} reads	{n} 回読まれました	{n} 阅读
+blog.list.likes	{n} likes	いいね {n}	赞 {n}
+blog.list.comments	{n} comments	コメント {n}	评 {n}
+blog.list.filterTag	Tag filter ✕	タグ絞り込み ✕	标签筛选 ✕
+blog.list.searchTag	Search: {n} ✕	検索：{n} ✕	搜索：{n} ✕
+blog.list.loadFail	Failed to load	読み込みに失敗しました	加载失败
+blog.list.retry	Retry	再試行	重试
+blog.list.noArticles	No articles yet	記事がありません	暂无文章
+blog.list.loading	Loading…	読み込み中…	加载中…
+blog.list.end	You've reached the end	最後まで表示しました	到底了
+blog.list.searchPlaceholder	Search articles	記事を検索	搜索文章
+blog.list.hotArticles	Popular articles	人気記事	热门文章
+blog.list.noHot	No popular articles yet	人気記事がありません	暂无热门
+blog.list.tagCloud	Tag cloud	タグクラウド	标签云
+blog.list.noTags	No tags yet	タグがありません	暂无标签
+blog.manage.offlineTitle	Unpublish article	記事を非公開	下架文章
+blog.manage.offlineBody	Unpublish “{name}”? It will be hidden from the site immediately.	「{name}」を非公開にしますか？公開サイトからすぐに非表示になります。	确定下架文章「{name}」吗？下架后 C 端立即不可见。
+blog.manage.offlineOk	Unpublish	非公開	下架
+blog.manage.deleteTip	Delete article	記事を削除	删除文章
+blog.manage.deleteBody	Delete “{name}”? It will be hidden from the site immediately.	「{name}」を削除しますか？公開サイトからすぐに非表示になります。	确定删除文章「{name}」吗？C 端立即不可见。
+blog.manage.filterTitle	Title	タイトル	标题
+blog.manage.filterStatus	Status	状態	状态
+blog.manage.draft	Draft	下書き	草稿
+blog.manage.published	Published	公開済み	已发布
+blog.manage.all	All	すべて	全部
+blog.manage.colReads	Reads	閲覧数	阅读
+blog.manage.colPublishedAt	Published at	公開日時	发布时间
+blog.manage.colUpdatedAt	Updated at	更新日時	更新时间
+blog.manage.colActions	Actions	操作	操作
+blog.manage.actionEdit	Edit	編集	编辑
+blog.manage.actionPublish	Publish	公開	发布
+blog.manage.actionDelete	Delete	削除	删除
+blog.manage.newArticle	New article	記事を作成	新建文章
