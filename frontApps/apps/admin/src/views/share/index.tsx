@@ -29,6 +29,6 @@ export default defineComponent({
       router.replace('/share/home')
     })
 
-    return () => <div>{t("sharePublic.work.loading")}</div>
+    return () => <div>{t("sharePublic.card.work.loading")}</div>
   }
 })

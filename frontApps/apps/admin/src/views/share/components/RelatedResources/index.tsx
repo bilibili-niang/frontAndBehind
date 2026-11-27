@@ -101,9 +101,9 @@ export default defineComponent({
       return (
         <section class="related-resources" aria-label="相关资源">
           <div class="related-resources__header">
-            <h2 class="related-resources__title">{t("sharePublic.related.title")}</h2>
+            <h2 class="related-resources__title">{t("sharePublic.card.related.title")}</h2>
             {tagName.value && (
-              <span class="related-resources__tag">{t("sharePublic.related.sameTag", { name: tagName.value })}</span>
+              <span class="related-resources__tag">{t("sharePublic.card.related.sameTag", { name: tagName.value })}</span>
             )}
           </div>
 

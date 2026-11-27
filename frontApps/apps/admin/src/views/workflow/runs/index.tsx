@@ -52,8 +52,8 @@ export default defineComponent({
         width: 480,
         content: () => (
           <p class="workflow-runs__delete-tip">
-            {t("workflow.runs.delTip1", { n: ids.length })}
-            {t("workflow.runs.delTip2")}
+            {t("workflow.editor.runs.delTip1", { n: ids.length })}
+            {t("workflow.editor.runs.delTip2")}
           </p>
         ),
         confirmText: "真删除",
@@ -79,7 +79,7 @@ export default defineComponent({
         {selectedRowKeys.value.length > 0 && (
           <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
             <Button danger onClick={openBatchDeleteModal}>
-              {t("workflow.runs.batchDel")}
+              {t("workflow.editor.runs.batchDel")}
             </Button>
           </BatchSelection>
         )}
@@ -175,7 +175,7 @@ export default defineComponent({
                   })
                 }
               >
-                {t("workflow.runs.viewDetail")}
+                {t("workflow.editor.runs.viewDetail")}
               </a>
             ),
           },

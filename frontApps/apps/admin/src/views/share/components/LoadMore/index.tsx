@@ -26,7 +26,7 @@ export default defineComponent({
             loading={props.loading}
             onClick={() => emit("more")}
           >
-            {t("sharePublic.moreBtn")}
+            {t("sharePublic.card.moreBtn")}
           </Button>
         </div>
       ) : null;

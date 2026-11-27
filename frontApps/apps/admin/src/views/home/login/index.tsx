@@ -34,7 +34,7 @@ export default defineComponent({
     return () => (
       <div class="app-entry-page">
         <div class="app-entry-page__panel">
-          <h2 class="app-entry-page__title">{t("sharePublic.entry.pickApp")}</h2>
+          <h2 class="app-entry-page__title">{t("sharePublic.card.entry.pickApp")}</h2>
           <div class="app-entry-page__list">
             {APPS.map(app => (
               <Card key={app.key} class="app-entry-page__card">
@@ -42,7 +42,7 @@ export default defineComponent({
                   <div class="app-entry-page__card-name">{app.title}</div>
                   <div class="app-entry-page__card-path">/{app.baseName}/</div>
                 </div>
-                <Button type="primary" onClick={() => goApp(app.baseName)}>{t("sharePublic.entry.enter")}</Button>
+                <Button type="primary" onClick={() => goApp(app.baseName)}>{t("sharePublic.card.entry.enter")}</Button>
               </Card>
             ))}
           </div>

@@ -59,9 +59,9 @@ export default defineComponent({
                 const meta = RUN_STATUS_META[run.value!.status] || { label: run.value!.status, color: "default" };
                 return <Tag color={meta.color}>{meta.label}</Tag>;
               })()}
-              <span class="workflow-run-detail__meta">{t("workflow.run.elapsed", { v: fmtMs(run.value.totalDurationMs) })}</span>
+              <span class="workflow-run-detail__meta">{t("workflow.editor.run.elapsed", { v: fmtMs(run.value.totalDurationMs) })}</span>
               {run.value.status === "running" && (
-                <Button size="small" danger onClick={cancelRunning}>{t("workflow.run.cancelRun")}</Button>
+                <Button size="small" danger onClick={cancelRunning}>{t("workflow.editor.run.cancelRun")}</Button>
               )}
             </header>
             {run.value.error && (

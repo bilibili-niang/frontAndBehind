@@ -49,7 +49,7 @@ export default defineComponent({
                 {!props.hideMediaTypeTag && <Tag>{mediaTypeLabel.value}</Tag>}
                 {props.tmdbMeta.voteAverage !== null && (
                   <Tag color="orange">
-                    {t("sharePublic.media.score", { v: props.tmdbMeta.voteAverage.toFixed(1) })}
+                    {t("sharePublic.card.media.score", { v: props.tmdbMeta.voteAverage.toFixed(1) })}
                   </Tag>
                 )}
                 {props.tmdbMeta.genres.map((genre) => (
@@ -60,7 +60,7 @@ export default defineComponent({
             {props.tmdbMeta.overview && (
               <p class="media-meta-card__overview">{props.tmdbMeta.overview}</p>
             )}
-            <p class="media-meta-card__source">{t("sharePublic.media.sourceFrom", { source: sourceLabel.value })}</p>
+            <p class="media-meta-card__source">{t("sharePublic.card.media.sourceFrom", { source: sourceLabel.value })}</p>
           </>
         ) : (
           <div class="media-meta-card__empty-content">

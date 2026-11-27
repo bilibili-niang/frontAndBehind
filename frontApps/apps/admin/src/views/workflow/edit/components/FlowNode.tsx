@@ -53,8 +53,8 @@ export default defineComponent({
             <>
               <Handle type="source" id="true" position={Position.Bottom} class="workflow-flow-node__handle-true" />
               <Handle type="source" id="false" position={Position.Bottom} class="workflow-flow-node__handle-false" />
-              <span class="workflow-flow-node__port-label workflow-flow-node__port-label--true">{t("workflow.flowNode.portTrue")}</span>
-              <span class="workflow-flow-node__port-label workflow-flow-node__port-label--false">{t("workflow.flowNode.portFalse")}</span>
+              <span class="workflow-flow-node__port-label workflow-flow-node__port-label--true">{t("workflow.editor.flowNode.portTrue")}</span>
+              <span class="workflow-flow-node__port-label workflow-flow-node__port-label--false">{t("workflow.editor.flowNode.portFalse")}</span>
             </>
           ) : (
             !isOutput && <Handle type="source" position={Position.Bottom} />

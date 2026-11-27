@@ -61,7 +61,7 @@ export default defineComponent({
               class="share-access-card__report"
               onClick={() => props.onReport?.()}
             >
-              {t("sharePublic.access.report")}
+              {t("sharePublic.card.access.report")}
             </Button>
           )}
         </div>
@@ -86,7 +86,7 @@ export default defineComponent({
             </span>
           </button>
         ) : (
-          <div class="share-access-card__code-empty">{t("sharePublic.access.noCode")}</div>
+          <div class="share-access-card__code-empty">{t("sharePublic.card.access.noCode")}</div>
         )}
       </section>
     );

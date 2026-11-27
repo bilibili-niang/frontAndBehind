@@ -43,7 +43,7 @@ export default defineComponent({
     return () => (
       <div class="workflow-run-panel">
         {props.inputDefs.length === 0 ? (
-          <p class="workflow-run-panel__hint">{t("workflow.run.noInput")}</p>
+          <p class="workflow-run-panel__hint">{t("workflow.editor.run.noInput")}</p>
         ) : (
           props.inputDefs.map(name => (
             <label key={name} class="workflow-run-panel__field">
@@ -58,9 +58,9 @@ export default defineComponent({
           ))
         )}
         <div class="workflow-run-panel__footer">
-          <Button onClick={() => emit("close")}>{t("common.confirm.cancel")}</Button>
+          <Button onClick={() => emit("close")}>{t("core.confirm.cancel")}</Button>
           <Button type="primary" loading={running.value} disabled={props.inputDefs.length > 0 && !canSubmit.value} onClick={submit}>
-            {t("workflow.run.runBtn")}
+            {t("workflow.editor.run.runBtn")}
           </Button>
         </div>
       </div>

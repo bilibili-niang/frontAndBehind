@@ -232,6 +232,7 @@
       "mergeOk": "Confirm merge",
       "editTitle": "Edit item",
       "edgesTitle": "Member shares",
+      "edges": "View links",
       "enrichEmpty": "Nothing to enrich",
       "enrichRunning": "Enriching items",
       "enrichProgress": "Enriching {current}/{total} (matched {enriched} / not found {notFound} / skipped {skipped} / failed {failed})…",

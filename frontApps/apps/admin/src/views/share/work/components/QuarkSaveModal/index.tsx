@@ -103,7 +103,7 @@ export default defineComponent({
           >
             {node.name}
           </span>
-          {node.type === 'dir' && <Tag size="small" class="quark-save-modal__tree-tag">{t("sharePublic.quark.folder")}</Tag>}
+          {node.type === 'dir' && <Tag size="small" class="quark-save-modal__tree-tag">{t("sharePublic.card.quark.folder")}</Tag>}
         </div>
         {node.type === 'dir' && expandedKeys.value.has(key)
           ? (node.children ?? []).map((child, i) => renderNode(child, `${key}-${i}`, depth + 1))
@@ -142,10 +142,10 @@ export default defineComponent({
     return () => (
       <div class="quark-save-modal">
         <div class="quark-save-modal__dirs">
-          <div class="quark-save-modal__pane-title">{t("sharePublic.quark.saveTo")}</div>
+          <div class="quark-save-modal__pane-title">{t("sharePublic.card.quark.saveTo")}</div>
           {recentDirs.value.length > 0 && (
             <div class="quark-save-modal__recent">
-              <span class="quark-save-modal__recent-label">{t("sharePublic.quark.recent")}</span>
+              <span class="quark-save-modal__recent-label">{t("sharePublic.card.quark.recent")}</span>
               {recentDirs.value.map(dir => (
                 <Button key={dir.fid} size="small" onClick={() => useRecentDir(dir)}>
                   {dir.name}
@@ -155,7 +155,7 @@ export default defineComponent({
           )}
           <div class="quark-save-modal__breadcrumb">
             <button type="button" class="quark-save-modal__crumb" onClick={() => jumpTo(0)}>
-              {t("sharePublic.quark.rootDir")}
+              {t("sharePublic.card.quark.rootDir")}
             </button>
             {pathStack.value.map((seg, i) => (
               <>
@@ -193,7 +193,7 @@ export default defineComponent({
           </div>
         </div>
         <div class="quark-save-modal__tree">
-          <div class="quark-save-modal__pane-title">{t("sharePublic.quark.pickRes")}</div>
+          <div class="quark-save-modal__pane-title">{t("sharePublic.card.quark.pickRes")}</div>
           <div class="quark-save-modal__tree-body">
             {treeRoot.value
               ? (treeRoot.value.children ?? []).map((child, i) => renderNode(child, `node-${i}`, 0))
@@ -202,17 +202,17 @@ export default defineComponent({
         </div>
         <div class="quark-save-modal__footer">
           <span class="quark-save-modal__summary">
-            {t("sharePublic.quark.summary", { n: checkedFids.value.length, dir: currentName.value })}
+            {t("sharePublic.card.quark.summary", { n: checkedFids.value.length, dir: currentName.value })}
           </span>
           <span class="quark-save-modal__footer-actions">
-            <Button onClick={props.onClose}>{t("common.confirm.cancel")}</Button>
+            <Button onClick={props.onClose}>{t("core.confirm.cancel")}</Button>
             <Button
               type="primary"
               loading={saving.value}
               disabled={checkedFids.value.length === 0}
               onClick={handleSave}
             >
-              {t("sharePublic.quark.save")}
+              {t("sharePublic.card.quark.save")}
             </Button>
           </span>
         </div>

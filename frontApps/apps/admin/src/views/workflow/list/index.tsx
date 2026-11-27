@@ -59,7 +59,7 @@ export default defineComponent({
           tip: '删除工作流',
           successMsg: '', // 成功提示由 api 层 reqToast（工作流已删除）统一弹出，置空防双弹
           customContent: (r: { name: string }) => (
-            <>{t("workflow.list.delConfirm", { name: r.name })}</>
+            <>{t("workflow.editor.list.delConfirm", { name: r.name })}</>
           )
         },
         deleteWorkflow,
@@ -106,7 +106,7 @@ export default defineComponent({
       requestURL: "/api/workflow/list",
       toolbar: (
         <Button type="primary" onClick={() => goEdit({})}>
-          {t("workflow.list.newFlow")}
+          {t("workflow.editor.list.newFlow")}
         </Button>
       ),
       filter: {
@@ -136,7 +136,7 @@ export default defineComponent({
                 | { runId: number; status: string; totalDurationMs: number | null; error: string | null; createdAt: string }
                 | null
                 | undefined;
-              if (!last) return <span class="workflow-list__never-run">{t("workflow.list.neverRun")}</span>;
+              if (!last) return <span class="workflow-list__never-run">{t("workflow.editor.list.neverRun")}</span>;
               const meta = RUN_STATUS_META[last.status] || { label: last.status, color: "default" };
               const dur = last.totalDurationMs === null || last.totalDurationMs === undefined
                 ? ""

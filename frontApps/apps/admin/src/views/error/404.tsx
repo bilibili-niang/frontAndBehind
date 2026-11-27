@@ -17,9 +17,9 @@ export default defineComponent({
     return () => (
       <div class="not-found-page">
         <div class="not-found-page__code">404</div>
-        <p class="not-found-page__desc">{t("sharePublic.error.notFound")}</p>
+        <p class="not-found-page__desc">{t("sharePublic.card.error.notFound")}</p>
         <Button type="primary" onClick={() => router.replace('/')}>
-          {t("sharePublic.error.backHome")}
+          {t("sharePublic.card.error.backHome")}
         </Button>
       </div>
     )

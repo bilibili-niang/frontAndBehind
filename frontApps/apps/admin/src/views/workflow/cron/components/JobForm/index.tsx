@@ -507,7 +507,7 @@ export default defineComponent({
       ),
       actions: () => (
         <div class="cron-job-form__actions">
-          <Button onClick={() => modal?.close?.()}>{t("common.confirm.cancel")}</Button>
+          <Button onClick={() => modal?.close?.()}>{t("core.confirm.cancel")}</Button>
           <Button type="primary" loading={state.submitting} onClick={handleSubmit}>
             {t("workflow.form.save")}
           </Button>

@@ -232,6 +232,7 @@
       "mergeOk": "統合を確認",
       "editTitle": "アイテム編集",
       "edgesTitle": "メンバーリソース",
+      "edges": "関連を見る",
       "enrichEmpty": "スクリーニング対象がありません",
       "enrichRunning": "アイテムスクリーニング中",
       "enrichProgress": "スクリーニング {current}/{total}（成功 {enriched} / 未一致 {notFound} / スキップ {skipped} / 失敗 {failed}）…",

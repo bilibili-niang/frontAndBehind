@@ -97,7 +97,7 @@ export default defineComponent({
           tip: '删除任务',
           successMsg: '',
           customContent: (r: { name: string }) => (
-            <>{t("workflow.cronList.delConfirm", { name: r.name })}</>
+            <>{t("workflow.editor.cronList.delConfirm", { name: r.name })}</>
           )
         },
         deleteCronJob,
@@ -127,7 +127,7 @@ export default defineComponent({
             showForm.value = true
           }}
         >
-          {t("workflow.cronList.newJob")}
+          {t("workflow.editor.cronList.newJob")}
         </Button>
       ),
       filter: () => ({

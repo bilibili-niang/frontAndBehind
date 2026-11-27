@@ -119,7 +119,7 @@ export default defineComponent({
           />
           <span class="search-gates-setting__gate-title">{options.title}</span>
           {!(options.key === 'requireHasTree' ? requireHasTree.value : requireOnline.value) && (
-            <Tag color="warning">{t("setting.gates.released")}</Tag>
+            <Tag color="warning">{t("setting.provider.gates.released")}</Tag>
           )}
         </div>
         <p class="search-gates-setting__gate-desc">{options.desc}</p>
@@ -133,23 +133,23 @@ export default defineComponent({
       <div class="search-gates-setting">
         <div class="search-gates-setting__header">
           <div>
-            <p>{t("setting.gates.desc")}</p>
+            <p>{t("setting.provider.gates.desc")}</p>
           </div>
         </div>
 
         <div class="search-gates-setting__panel">
           <div class="search-gates-setting__status">
             {loading.value ? (
-              <span class="search-gates-setting__status-text">{t("setting.gates.loading")}</span>
+              <span class="search-gates-setting__status-text">{t("setting.provider.gates.loading")}</span>
             ) : configured.value ? (
               <>
-                <span class="search-gates-setting__badge search-gates-setting__badge--on">{t("setting.gates.configured")}</span>
-                {updatedAt.value && <span class="search-gates-setting__time">{t("setting.gates.updatedAt", { time: formatDate(updatedAt.value) })}</span>}
+                <span class="search-gates-setting__badge search-gates-setting__badge--on">{t("setting.provider.gates.configured")}</span>
+                {updatedAt.value && <span class="search-gates-setting__time">{t("setting.provider.gates.updatedAt", { time: formatDate(updatedAt.value) })}</span>}
               </>
             ) : (
               <>
-                <span class="search-gates-setting__badge search-gates-setting__badge--off">{t("setting.gates.defaultGate")}</span>
-                <span class="search-gates-setting__status-text">{t("setting.gates.notSaved")}</span>
+                <span class="search-gates-setting__badge search-gates-setting__badge--off">{t("setting.provider.gates.defaultGate")}</span>
+                <span class="search-gates-setting__status-text">{t("setting.provider.gates.notSaved")}</span>
               </>
             )}
           </div>
@@ -170,9 +170,9 @@ export default defineComponent({
 
           <div class="search-gates-setting__gate">
             <div class="search-gates-setting__gate-head">
-              <span class="search-gates-setting__gate-title">{t("setting.gates.whitelistTitle")}</span>
+              <span class="search-gates-setting__gate-title">{t("setting.provider.gates.whitelistTitle")}</span>
             </div>
-            <p class="search-gates-setting__gate-desc">{t("setting.gates.whitelistDesc")}</p>
+            <p class="search-gates-setting__gate-desc">{t("setting.provider.gates.whitelistDesc")}</p>
             <div class="search-gates-setting__sources">
               {SOURCE_TYPE_OPTIONS.map((opt) => (
                 <label key={opt.value} class="search-gates-setting__source-item">
@@ -190,9 +190,9 @@ export default defineComponent({
 
           <div class="search-gates-setting__actions">
             <Button type="primary" loading={saving.value} disabled={loading.value} onClick={handleSave}>
-              {t("setting.gates.saveCfg")}
+              {t("setting.provider.gates.saveCfg")}
             </Button>
-            <span class="search-gates-setting__hint-inline">{t("setting.gates.hint")}</span>
+            <span class="search-gates-setting__hint-inline">{t("setting.provider.gates.hint")}</span>
           </div>
         </div>
       </div>

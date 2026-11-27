@@ -66,7 +66,7 @@ export default defineComponent({
               />
             ) : (
               <span class="share-work__poster-empty" aria-hidden="true">
-                {t("sharePublic.list.noPoster")}
+                {t("sharePublic.card.list.noPoster")}
               </span>
             )}
           </aside>
@@ -76,12 +76,12 @@ export default defineComponent({
               {kindLabel.value && (
                 <span class="share-work__kind-chip">{kindLabel.value}</span>
               )}
-              {props.work.year ? <span>{t("sharePublic.work.yearN", { y: props.work.year })}</span> : null}
+              {props.work.year ? <span>{t("sharePublic.card.work.yearN", { y: props.work.year })}</span> : null}
               {props.work.rating != null && (
-                <span class="share-work__rating">{t("sharePublic.work.scoreN", { v: props.work.rating.toFixed(1) })}</span>
+                <span class="share-work__rating">{t("sharePublic.card.work.scoreN", { v: props.work.rating.toFixed(1) })}</span>
               )}
-              <span>{t("sharePublic.work.versionN", { n: versionCount.value })}</span>
-              <span>{t("sharePublic.work.validLinks", { n: validCount.value })}</span>
+              <span>{t("sharePublic.card.work.versionN", { n: versionCount.value })}</span>
+              <span>{t("sharePublic.card.work.validLinks", { n: validCount.value })}</span>
             </p>
             {/* 影片详情（0924）：TMDB 简介直接展示在头部 */}
             {props.work.overview && <p class="share-work__overview">{props.work.overview}</p>}

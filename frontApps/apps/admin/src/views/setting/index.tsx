@@ -9,7 +9,7 @@ export default defineComponent({
     const { t } = useI18n();
     return () => (
       <div class="setting-root">
-        {t("setting.root")}
+        {t("setting.provider.root")}
       </div>
     )
   }

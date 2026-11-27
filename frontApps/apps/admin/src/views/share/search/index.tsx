@@ -139,7 +139,7 @@ export default defineComponent({
             {store.list.length === 0
               ? <Empty description={`未找到"${keyword.value}"相关资源`} />
               : <>
-                  <div class="share-search__count">{t("sharePublic.search.totalCount", { n: store.total })}</div>
+                  <div class="share-search__count">{t("sharePublic.card.search.totalCount", { n: store.total })}</div>
                   <div class="share-search__grid">
                     {store.list.map(item => (
                       <ResourceCard

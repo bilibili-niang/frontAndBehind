@@ -61,20 +61,20 @@ export default defineComponent({
             <span class="share-report__done-icon" aria-hidden="true">
               ✓
             </span>
-            <p class="share-report__done-title">{t("sharePublic.report.doneTitle")}</p>
-            <p class="share-report__done-desc">{t("sharePublic.report.doneDesc")}</p>
+            <p class="share-report__done-title">{t("sharePublic.card.report.doneTitle")}</p>
+            <p class="share-report__done-desc">{t("sharePublic.card.report.doneDesc")}</p>
             <Button type="primary" onClick={close}>
-              {t("sharePublic.report.ok")}
+              {t("sharePublic.card.report.ok")}
             </Button>
           </div>
         ) : (
           <div class="share-report__form">
             <div class="share-report__target">
-              {t("sharePublic.report.targetLabel")}<strong>{props.shareTitle || t("sharePublic.report.targetFallback")}</strong>
+              {t("sharePublic.card.report.targetLabel")}<strong>{props.shareTitle || t("sharePublic.card.report.targetFallback")}</strong>
             </div>
             <div class="share-report__field">
               <label class="share-report__label" for="share-report-reason">
-                {t("sharePublic.report.reasonLabel")} <span class="share-report__required">*</span>
+                {t("sharePublic.card.report.reasonLabel")} <span class="share-report__required">*</span>
               </label>
               {/* @pkg/ui 的 Input 封装无 TextArea 静态子组件，多行走 type="textarea"（封装层转 AntInput.TextArea） */}
               <Input
@@ -91,12 +91,12 @@ export default defineComponent({
                   reasonLength.value < REASON_MIN && "share-report__count--lacking",
                 ]}
               >
-                {t("sharePublic.report.reasonCount", { n: reasonLength.value, max: REASON_MAX, min: REASON_MIN })}
+                {t("sharePublic.card.report.reasonCount", { n: reasonLength.value, max: REASON_MAX, min: REASON_MIN })}
               </span>
             </div>
             <div class="share-report__field">
               <label class="share-report__label" for="share-report-contact">
-                {t("sharePublic.report.contactLabel")}
+                {t("sharePublic.card.report.contactLabel")}
               </label>
               <Input
                 id="share-report-contact"
@@ -105,16 +105,16 @@ export default defineComponent({
                 placeholder="手机号 / 邮箱 / 微信号，便于我们向你反馈处理结果"
               />
             </div>
-            <p class="share-report__tip">{t("sharePublic.report.tip")}</p>
+            <p class="share-report__tip">{t("sharePublic.card.report.tip")}</p>
             <div class="share-report__actions">
-              <Button onClick={close}>{t("common.confirm.cancel")}</Button>
+              <Button onClick={close}>{t("core.confirm.cancel")}</Button>
               <Button
                 type="primary"
                 loading={submitting.value}
                 disabled={!canSubmit.value}
                 onClick={submit}
               >
-                {t("sharePublic.report.submit")}
+                {t("sharePublic.card.report.submit")}
               </Button>
             </div>
           </div>

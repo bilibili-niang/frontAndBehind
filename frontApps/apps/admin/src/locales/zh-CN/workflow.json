@@ -25,6 +25,7 @@
       "varLoop": "循环当前项", "varIdx": "下标",
       "save": "保存"
     },
+    "run": { "titleLine": "{name} · 运行 #{id}" },
     "editor": {
       "back": "← 返回", "run": "运行…", "save": "保存", "delNode": "删除节点",
       "runId": "运行 #{id} · {status}", "collapse": "收起",

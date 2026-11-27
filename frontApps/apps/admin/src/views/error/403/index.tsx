@@ -28,8 +28,8 @@ export default defineComponent({
       <div class="error-403">
         <div class="error-403__content">
           <div class="error-403__code">403</div>
-          <div class="error-403__msg">{t("sharePublic.error.noPerm")}</div>
-          <Button type="primary" onClick={handleBack}>{t("sharePublic.error.backHome")}</Button>
+          <div class="error-403__msg">{t("sharePublic.card.error.noPerm")}</div>
+          <Button type="primary" onClick={handleBack}>{t("sharePublic.card.error.backHome")}</Button>
         </div>
       </div>
     )

@@ -131,7 +131,7 @@ export default defineComponent({
         </div>
 
         <div class="pan-crawl-task-form__actions">
-          <Button onClick={() => emit('cancel')}>{t('common.confirm.cancel')}</Button>
+          <Button onClick={() => emit('cancel')}>{t('core.confirm.cancel')}</Button>
           <Button type="primary" loading={store.submitting} onClick={handleSubmit}>{t('shareAdmin.crawl.submit')}</Button>
         </div>
       </div>
