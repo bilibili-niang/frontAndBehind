@@ -5,7 +5,7 @@
  * 来源：.docs/08-26/定时任务系统需求实现文档.md §7.2
  */
 
-import { reqResolve } from '@pkg/utils'
+import { bridgeT, reqResolve } from '@pkg/utils'
 import type { ResponseChain } from '@pkg/utils'
 import request from '@/api/request'
 import type { RequestPagination, PaginationData } from '@/api/request'
@@ -136,48 +136,48 @@ export interface JobStatsParams {
 // ============ 任务管理 API ============
 
 export const listCronJobs = (params: JobListParams): Promise<ResponseChain<PaginationData<CronJob>> | null> =>
-  reqResolve(request.get('/api/cron/jobs', { params })).reqToast({ showSuccess: false, errorMsg: '获取任务列表失败' })
+  reqResolve(request.get('/api/cron/jobs', { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.cron.listFail', '获取任务列表失败') })
 
 export const getCronJob = (id: string): Promise<ResponseChain<CronJob> | null> =>
-  reqResolve(request.get(`/api/cron/jobs/${id}`)).reqToast({ showSuccess: false, errorMsg: '获取任务详情失败' })
+  reqResolve(request.get(`/api/cron/jobs/${id}`)).reqToast({ showSuccess: false, errorMsg: bridgeT('api.cron.detailFail', '获取任务详情失败') })
 
 export const createCronJob = (data: CronJobFormData): Promise<ResponseChain<CronJob> | null> =>
-  reqResolve(request.post('/api/cron/jobs', data)).reqToast({ successMsg: '创建任务成功', errorMsg: '创建任务失败' })
+  reqResolve(request.post('/api/cron/jobs', data)).reqToast({ successMsg: bridgeT('api.cron.createOk', '创建任务成功'), errorMsg: bridgeT('api.cron.createFail', '创建任务失败') })
 
 export const updateCronJob = (id: string, data: CronJobFormData): Promise<ResponseChain<CronJob> | null> =>
-  reqResolve(request.put(`/api/cron/jobs/${id}`, data)).reqToast({ successMsg: '更新任务成功', errorMsg: '更新任务失败' })
+  reqResolve(request.put(`/api/cron/jobs/${id}`, data)).reqToast({ successMsg: bridgeT('api.cron.updateOk', '更新任务成功'), errorMsg: bridgeT('api.cron.updateFail', '更新任务失败') })
 
 export const deleteCronJob = (id: string): Promise<ResponseChain<any> | null> =>
-  reqResolve(request.delete(`/api/cron/jobs/${id}`)).reqToast({ successMsg: '删除任务成功', errorMsg: '删除任务失败' })
+  reqResolve(request.delete(`/api/cron/jobs/${id}`)).reqToast({ successMsg: bridgeT('api.cron.deleteOk', '删除任务成功'), errorMsg: bridgeT('api.cron.deleteFail', '删除任务失败') })
 
 export const startCronJob = (id: string): Promise<ResponseChain<CronJob> | null> =>
-  reqResolve(request.post(`/api/cron/jobs/${id}/start`)).reqToast({ successMsg: '任务已启动', errorMsg: '启动任务失败' })
+  reqResolve(request.post(`/api/cron/jobs/${id}/start`)).reqToast({ successMsg: bridgeT('api.cron.startOk', '任务已启动'), errorMsg: bridgeT('api.cron.startFail', '启动任务失败') })
 
 export const stopCronJob = (id: string): Promise<ResponseChain<CronJob> | null> =>
-  reqResolve(request.post(`/api/cron/jobs/${id}/stop`)).reqToast({ successMsg: '任务已停止', errorMsg: '停止任务失败' })
+  reqResolve(request.post(`/api/cron/jobs/${id}/stop`)).reqToast({ successMsg: bridgeT('api.cron.stopOk', '任务已停止'), errorMsg: bridgeT('api.cron.stopFail', '停止任务失败') })
 
 export const executeCronJob = (id: string): Promise<ResponseChain<{ logId: string; status: string; jobId: string }> | null> =>
-  reqResolve(request.post(`/api/cron/jobs/${id}/execute`)).reqToast({ successMsg: '任务已触发执行，请在执行日志中查看进度', errorMsg: '触发任务执行失败' })
+  reqResolve(request.post(`/api/cron/jobs/${id}/execute`)).reqToast({ successMsg: bridgeT('api.cron.triggerOk', '任务已触发执行，请在执行日志中查看进度'), errorMsg: bridgeT('api.cron.triggerFail', '触发任务执行失败') })
 
 // ============ 日志 API ============
 
 export const getCronJobLogs = (jobId: string, params: JobLogParams): Promise<ResponseChain<PaginationData<CronLog>> | null> =>
-  reqResolve(request.get(`/api/cron/jobs/${jobId}/logs`, { params })).reqToast({ showSuccess: false, errorMsg: '获取执行日志失败' })
+  reqResolve(request.get(`/api/cron/jobs/${jobId}/logs`, { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.cron.logFail', '获取执行日志失败') })
 
 // ============ 统计 API ============
 
 export const getCronJobStats = (jobId: string, params?: JobStatsParams): Promise<ResponseChain<JobStats> | null> =>
-  reqResolve(request.get(`/api/cron/jobs/${jobId}/stats`, { params })).reqToast({ showSuccess: false, errorMsg: '获取任务统计失败' })
+  reqResolve(request.get(`/api/cron/jobs/${jobId}/stats`, { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.cron.statsFail', '获取任务统计失败') })
 
 // ============ 系统配置 API ============
 
 export const getCronConfig = (): Promise<ResponseChain<CronConfig> | null> =>
-  reqResolve(request.get('/api/cron/config')).reqToast({ showSuccess: false, errorMsg: '获取调度配置失败' })
+  reqResolve(request.get('/api/cron/config')).reqToast({ showSuccess: false, errorMsg: bridgeT('api.cron.configFail', '获取调度配置失败') })
 
 export const updateCronConfig = (data: Partial<CronConfig>): Promise<ResponseChain<CronConfig> | null> =>
-  reqResolve(request.put('/api/cron/config', data)).reqToast({ successMsg: '更新配置成功', errorMsg: '更新调度配置失败' })
+  reqResolve(request.put('/api/cron/config', data)).reqToast({ successMsg: bridgeT('api.cron.configUpdateOk', '更新配置成功'), errorMsg: bridgeT('api.cron.configUpdateFail', '更新调度配置失败') })
 
 // ============ 任务类型 API ============
 
 export const getCronJobTypes = (): Promise<ResponseChain<JobType[]> | null> =>
-  reqResolve(request.get('/api/cron/job-types')).reqToast({ showSuccess: false, errorMsg: '获取任务类型失败' })
+  reqResolve(request.get('/api/cron/job-types')).reqToast({ showSuccess: false, errorMsg: bridgeT('api.cron.jobTypesFail', '获取任务类型失败') })

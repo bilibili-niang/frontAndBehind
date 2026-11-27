@@ -3,7 +3,7 @@
  * 公开读接口 noToken+ignoreLogin；管理接口走默认鉴权（401 由请求层接管）
  */
 import request from '../request'
-import { reqResolve } from '@pkg/utils'
+import { bridgeT, reqResolve } from '@pkg/utils'
 
 export interface BlogArticleSummary {
   id: string
@@ -76,7 +76,7 @@ export const getBlogArticles = (params: {
 }) =>
   reqResolve(request.get('/api/blog/articles', { params, noToken: true, ignoreLogin: true })).reqToast({
     showSuccess: false,
-    errorMsg: '获取文章列表失败',
+    errorMsg: bridgeT('api.blog.listFail', '获取文章列表失败'),
   })
 
 /** C 端公开详情（仅已发布；后端副作用：阅读数 +1） */
@@ -87,7 +87,7 @@ export const getBlogArticleDetail = (id: string, anon?: string) =>
       noToken: true,
       ignoreLogin: true,
     }),
-  ).reqToast({ showSuccess: false, errorMsg: '获取文章详情失败' })
+  ).reqToast({ showSuccess: false, errorMsg: bridgeT('api.blog.detailFail', '获取文章详情失败') })
 
 /** 我的文章列表（全状态；editor/admin） */
 export const getBlogManageList = (params: {
@@ -98,28 +98,28 @@ export const getBlogManageList = (params: {
 }) =>
   reqResolve(request.get('/api/blog/manage/articles', { params })).reqToast({
     showSuccess: false,
-    errorMsg: '获取文章管理列表失败',
+    errorMsg: bridgeT('api.blog.manageListFail', '获取文章管理列表失败'),
   })
 
 /** 我的文章详情（编辑回显，草稿可读） */
 export const getBlogManageDetail = (id: string) =>
   reqResolve(request.get(`/api/blog/manage/articles/${id}`)).reqToast({
     showSuccess: false,
-    errorMsg: '获取文章编辑详情失败',
+    errorMsg: bridgeT('api.blog.editDetailFail', '获取文章编辑详情失败'),
   })
 
 /** 创建文章（草稿或发布） */
 export const createBlogArticle = (payload: BlogSavePayload) =>
   reqResolve(request.post('/api/blog/manage/articles', payload)).reqToast({
     showSuccess: false,
-    errorMsg: '创建文章失败',
+    errorMsg: bridgeT('api.blog.createFail', '创建文章失败'),
   })
 
 /** 更新文章（全量字段；归属校验后端强制） */
 export const updateBlogArticle = (id: string, payload: BlogSavePayload) =>
   reqResolve(request.put(`/api/blog/manage/articles/${id}`, payload)).reqToast({
     showSuccess: false,
-    errorMsg: '保存文章失败',
+    errorMsg: bridgeT('api.blog.saveFail', '保存文章失败'),
   })
 
 /**
@@ -142,8 +142,8 @@ export const toggleBlogArticleStatus = async (id: string, next: 0 | 1): Promise<
       coverUrl: detail.coverUrl ?? undefined
     })
   ).reqToast({
-    successMsg: next === 1 ? '已发布' : '已下架',
-    errorMsg: '操作失败'
+    successMsg: bridgeT(next === 1 ? 'api.blog.published' : 'api.blog.unpublished'),
+    errorMsg: bridgeT('api.blog.operationFail', '操作失败')
   })
   return !!res
 }
@@ -151,8 +151,8 @@ export const toggleBlogArticleStatus = async (id: string, next: 0 | 1): Promise<
 /** 删除文章（软删；归属校验后端强制） */
 export const deleteBlogArticle = (id: string) =>
   reqResolve(request.delete(`/api/blog/manage/articles/${id}`)).reqToast({
-    successMsg: '文章已删除',
-    errorMsg: '删除文章失败',
+    successMsg: bridgeT('api.blog.deleted', '文章已删除'),
+    errorMsg: bridgeT('api.blog.deleteFail', '删除文章失败'),
   })
 
 
@@ -162,42 +162,42 @@ export const deleteBlogArticle = (id: string) =>
 export const getBlogCategories = () =>
   reqResolve(request.get('/api/blog/categories', { noToken: true, ignoreLogin: true })).reqToast({
     showSuccess: false,
-    errorMsg: '获取分类列表失败',
+    errorMsg: bridgeT('api.blog.categoryListFail', '获取分类列表失败'),
   })
 
 /** 标签云（按文章数降序） */
 export const getBlogTagCloud = (params?: { keyword?: string; limit?: number }) =>
   reqResolve(request.get('/api/blog/tags', { params, noToken: true, ignoreLogin: true })).reqToast({
     showSuccess: false,
-    errorMsg: '获取标签云失败',
+    errorMsg: bridgeT('api.blog.tagCloudFail', '获取标签云失败'),
   })
 
 /** 热门文章榜（近 30 天加权，默认 10 条） */
 export const getBlogHotList = (limit = 10) =>
   reqResolve(request.get('/api/blog/articles/hot', { params: { limit }, noToken: true, ignoreLogin: true })).reqToast({
     showSuccess: false,
-    errorMsg: '获取热门文章失败',
+    errorMsg: bridgeT('api.blog.hotListFail', '获取热门文章失败'),
   })
 
 /** 相关文章（同标签 > 同分类 > 热门兜底） */
 export const getBlogRelated = (id: string) =>
   reqResolve(request.get(`/api/blog/articles/${id}/related`, { noToken: true, ignoreLogin: true })).reqToast({
     showSuccess: false,
-    errorMsg: '获取相关文章失败',
+    errorMsg: bridgeT('api.blog.relatedFail', '获取相关文章失败'),
   })
 
 /** 文章点赞 toggle */
 export const toggleBlogLike = (id: string) =>
   reqResolve(request.post(`/api/blog/articles/${id}/like`)).reqToast({
     showSuccess: false,
-    errorMsg: '点赞失败',
+    errorMsg: bridgeT('api.blog.likeFail', '点赞失败'),
   })
 
 /** 文章收藏 toggle */
 export const toggleBlogFavorite = (id: string) =>
   reqResolve(request.post(`/api/blog/articles/${id}/favorite`)).reqToast({
     showSuccess: false,
-    errorMsg: '收藏操作失败',
+    errorMsg: bridgeT('api.blog.favoriteFail', '收藏操作失败'),
   })
 
 export interface BlogCommentItem {
@@ -225,33 +225,33 @@ export interface BlogCommentItem {
 export const getBlogComments = (id: string, params: { current: number; size: number; sort?: 'hot' | 'new' }) =>
   reqResolve(request.get(`/api/blog/articles/${id}/comments`, { params, ignoreLogin: true })).reqToast({
     showSuccess: false,
-    errorMsg: '获取评论列表失败',
+    errorMsg: bridgeT('api.blog.commentListFail', '获取评论列表失败'),
   })
 
 /** 发评论 / 回复 */
 export const addBlogComment = (id: string, data: { content: string; parentId?: string; replyToName?: string }) =>
   reqResolve(request.post(`/api/blog/articles/${id}/comments`, data)).reqToast({
     showSuccess: false,
-    errorMsg: '发表评论失败',
+    errorMsg: bridgeT('api.blog.commentFail', '发表评论失败'),
   })
 
 /** 评论点赞 toggle */
 export const toggleBlogCommentLike = (commentId: string) =>
   reqResolve(request.post(`/api/blog/comments/${commentId}/like`)).reqToast({
     showSuccess: false,
-    errorMsg: '点赞失败',
+    errorMsg: bridgeT('api.blog.likeFail', '点赞失败'),
   })
 
 /** 全量标签（发布弹窗数据源；editor/admin） */
 export const getBlogManageTags = () =>
   reqResolve(request.get('/api/blog/manage/tags')).reqToast({
     showSuccess: false,
-    errorMsg: '获取标签列表失败',
+    errorMsg: bridgeT('api.blog.tagListFail', '获取标签列表失败'),
   })
 
 /** 新建标签（幂等） */
 export const createBlogTag = (name: string) =>
   reqResolve(request.post('/api/blog/manage/tags', { name })).reqToast({
     showSuccess: false,
-    errorMsg: '新建标签失败',
+    errorMsg: bridgeT('api.blog.tagCreateFail', '新建标签失败'),
   })

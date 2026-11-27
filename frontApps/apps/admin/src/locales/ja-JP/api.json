@@ -1,0 +1,71 @@
+{
+  "api": {
+    "blog": {
+      "listFail": "記事一覧の取得に失敗しました",
+      "detailFail": "記事詳細の取得に失敗しました",
+      "manageListFail": "管理用記事一覧の取得に失敗しました",
+      "editDetailFail": "編集用記事詳細の取得に失敗しました",
+      "createFail": "記事の作成に失敗しました",
+      "saveFail": "記事の保存に失敗しました",
+      "operationFail": "操作に失敗しました",
+      "deleted": "記事を削除しました",
+      "deleteFail": "記事の削除に失敗しました",
+      "categoryListFail": "カテゴリ一覧の取得に失敗しました",
+      "tagCloudFail": "タグクラウドの取得に失敗しました",
+      "hotListFail": "人気記事の取得に失敗しました",
+      "relatedFail": "関連記事の取得に失敗しました",
+      "likeFail": "いいねに失敗しました",
+      "favoriteFail": "お気に入り操作に失敗しました",
+      "commentListFail": "コメント一覧の取得に失敗しました",
+      "commentFail": "コメントの投稿に失敗しました",
+      "tagListFail": "タグ一覧の取得に失敗しました",
+      "tagCreateFail": "タグの作成に失敗しました",
+      "published": "公開しました",
+      "unpublished": "非公開にしました"
+    },
+    "aiQuiz": {
+      "recordListFail": "答题記録一覧の取得に失敗しました",
+      "recordDetailFail": "答题記録詳細の取得に失敗しました",
+      "sessionCreateFail": "答题セッションの作成に失敗しました",
+      "answerSubmitFail": "回答の送信に失敗しました",
+      "analysisFail": "AI 分析に失敗しました。しばらくしてからお試しください。",
+      "sessionFail": "答题セッションの取得に失敗しました"
+    },
+    "message": {
+      "listFail": "メッセージ一覧の取得に失敗しました",
+      "unreadFail": "未読件数の取得に失敗しました",
+      "readFail": "既読に失敗しました",
+      "readAllFail": "すべて既読に失敗しました",
+      "clearReadFail": "既読メッセージの削除に失敗しました",
+      "taskLogFail": "タスク実行ログの取得に失敗しました"
+    },
+    "github": {
+      "bindStatusFail": "バインド状態の取得に失敗しました",
+      "bindStartFail": "バインドの開始に失敗しました",
+      "unbound": "バインドを解除しました",
+      "unbindFail": "バインド解除に失敗しました"
+    },
+    "cron": {
+      "listFail": "タスク一覧の取得に失敗しました",
+      "detailFail": "タスク詳細の取得に失敗しました",
+      "createOk": "タスクを作成しました",
+      "createFail": "タスクの作成に失敗しました",
+      "updateOk": "タスクを更新しました",
+      "updateFail": "タスクの更新に失敗しました",
+      "deleteOk": "タスクを削除しました",
+      "deleteFail": "タスクの削除に失敗しました",
+      "startOk": "タスクを開始しました",
+      "startFail": "タスクの開始に失敗しました",
+      "stopOk": "タスクを停止しました",
+      "stopFail": "タスクの停止に失敗しました",
+      "triggerOk": "タスクを実行しました。進捗は実行ログで確認してください。",
+      "triggerFail": "タスクの実行トリガーに失敗しました",
+      "logFail": "実行ログの取得に失敗しました",
+      "statsFail": "タスク統計の取得に失敗しました",
+      "configFail": "スケジューラ設定の取得に失敗しました",
+      "configUpdateOk": "スケジューラ設定を保存しました",
+      "configUpdateFail": "スケジューラ設定の更新に失敗しました",
+      "jobTypesFail": "タスク種別の取得に失敗しました"
+    }
+  }
+}
