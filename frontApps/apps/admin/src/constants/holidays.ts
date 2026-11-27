@@ -16,6 +16,8 @@
 
 export interface Holiday {
   name: string
+  /** 节日名 i18n key（AK 批并列，缺失时回退 name；数据值 date/days/workDays/restDays 不翻） */
+  nameKey?: string
   /** 假日首日（YYYY-MM-DD） */
   date: string
   /** 法定放假天数（国务院安排公布前可缺省——缺省时消费方显示「安排待公布」） */
@@ -30,9 +32,10 @@ export interface Holiday {
 
 export const HOLIDAYS: Holiday[] = [
   // 2025年
-  { name: '元旦', date: '2025-01-01', days: 1 },
+  { name: '元旦', nameKey: 'holiday.name.newYear', date: '2025-01-01', days: 1 },
   {
     name: '春节',
+    nameKey: 'holiday.name.spring',
     date: '2025-01-29',
     days: 8,
     workDays: ['2025-01-26', '2025-02-08'],
@@ -43,6 +46,7 @@ export const HOLIDAYS: Holiday[] = [
   },
   {
     name: '清明节',
+    nameKey: 'holiday.name.qingming',
     date: '2025-04-04',
     days: 3,
     workDays: ['2025-04-06'],
@@ -50,6 +54,7 @@ export const HOLIDAYS: Holiday[] = [
   },
   {
     name: '劳动节',
+    nameKey: 'holiday.name.labor',
     date: '2025-05-01',
     days: 5,
     workDays: ['2025-04-27'],
@@ -57,6 +62,7 @@ export const HOLIDAYS: Holiday[] = [
   },
   {
     name: '端午节',
+    nameKey: 'holiday.name.dragonBoat',
     date: '2025-05-31',
     days: 3,
     workDays: ['2025-05-26'],
@@ -64,6 +70,7 @@ export const HOLIDAYS: Holiday[] = [
   },
   {
     name: '中秋节',
+    nameKey: 'holiday.name.midAutumn',
     date: '2025-10-06',
     days: 3,
     workDays: ['2025-10-12'],
@@ -71,6 +78,7 @@ export const HOLIDAYS: Holiday[] = [
   },
   {
     name: '国庆节',
+    nameKey: 'holiday.name.nationalDay',
     date: '2025-10-01',
     days: 8,
     workDays: ['2025-09-28', '2025-10-11'],
@@ -82,6 +90,7 @@ export const HOLIDAYS: Holiday[] = [
   // 2026年（国务院办公厅 2025-11-04 公布《关于2026年部分节假日安排的通知》）
   {
     name: '元旦',
+    nameKey: 'holiday.name.newYear',
     date: '2026-01-01',
     days: 3,
     workDays: ['2026-01-04'],
@@ -89,6 +98,7 @@ export const HOLIDAYS: Holiday[] = [
   },
   {
     name: '春节',
+    nameKey: 'holiday.name.spring',
     date: '2026-02-17',
     days: 9,
     workDays: ['2026-02-14', '2026-02-28'],
@@ -100,12 +110,14 @@ export const HOLIDAYS: Holiday[] = [
   },
   {
     name: '清明节',
+    nameKey: 'holiday.name.qingming',
     date: '2026-04-05',
     days: 3,
     restDays: ['2026-04-04', '2026-04-05', '2026-04-06']
   },
   {
     name: '劳动节',
+    nameKey: 'holiday.name.labor',
     date: '2026-05-01',
     days: 5,
     workDays: ['2026-05-09'],
@@ -113,18 +125,21 @@ export const HOLIDAYS: Holiday[] = [
   },
   {
     name: '端午节',
+    nameKey: 'holiday.name.dragonBoat',
     date: '2026-06-19',
     days: 3,
     restDays: ['2026-06-19', '2026-06-20', '2026-06-21']
   },
   {
     name: '中秋节',
+    nameKey: 'holiday.name.midAutumn',
     date: '2026-09-25',
     days: 3,
     restDays: ['2026-09-25', '2026-09-26', '2026-09-27']
   },
   {
     name: '国庆节',
+    nameKey: 'holiday.name.nationalDay',
     date: '2026-10-01',
     days: 7,
     workDays: ['2026-09-20', '2026-10-10'],
@@ -138,14 +153,23 @@ export const HOLIDAYS: Holiday[] = [
   // 依维护约定不做规则外推，待国务院办公厅公布（通常 2026 年 11~12 月）
   // 后补齐 days/restDays/workDays
   // ============================================================
-  { name: '元旦', date: '2027-01-01' },
-  { name: '春节', date: '2027-02-06' },
-  { name: '清明节', date: '2027-04-05' },
-  { name: '劳动节', date: '2027-05-01' },
-  { name: '端午节', date: '2027-06-09' },
-  { name: '中秋节', date: '2027-09-15' },
-  { name: '国庆节', date: '2027-10-01' }
+  { name: '元旦', nameKey: 'holiday.name.newYear', date: '2027-01-01' },
+  { name: '春节', nameKey: 'holiday.name.spring', date: '2027-02-06' },
+  { name: '清明节', nameKey: 'holiday.name.qingming', date: '2027-04-05' },
+  { name: '劳动节', nameKey: 'holiday.name.labor', date: '2027-05-01' },
+  { name: '端午节', nameKey: 'holiday.name.dragonBoat', date: '2027-06-09' },
+  { name: '中秋节', nameKey: 'holiday.name.midAutumn', date: '2027-09-15' },
+  { name: '国庆节', nameKey: 'holiday.name.nationalDay', date: '2027-10-01' }
 ]
+
+/**
+ * 节日名展示助手（AK 批）：nameKey 优先经 t 解析，缺省回退中文 name。
+ * 与 constants/share.ts 的 tagText 同范式；渲染点统一走本助手，勿直接读 h.name。
+ */
+export const holidayName = (
+  h: Holiday | undefined | null,
+  t: (key: string) => string,
+): string => (h ? (h.nameKey ? t(h.nameKey) : h.name) : '')
 
 /** 已收录年份（升序）。消费方对未收录年份须降级提示，不得硬编规则外推 */
 export const HOLIDAY_YEARS = [...new Set(HOLIDAYS.map((h) => Number(h.date.slice(0, 4))))].sort(
