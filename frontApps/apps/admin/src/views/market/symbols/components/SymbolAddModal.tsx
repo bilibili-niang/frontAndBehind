@@ -90,7 +90,7 @@ export default defineComponent({
     return () => (
       <div class="ice-market-symbol-add">
         <div class="ice-market-symbol-add__field">
-          <span class="ice-market-symbol-add__label">{t("market.add.searchLabel")}</span>
+          <span class="ice-market-symbol-add__label">{t("market.detail.events.add.searchLabel")}</span>
           <Select
             class="ice-market-symbol-add__select"
             showSearch
@@ -108,18 +108,18 @@ export default defineComponent({
           />
         </div>
         <div class="ice-market-symbol-add__field">
-          <span class="ice-market-symbol-add__label">{t("market.add.manualLabel")}</span>
+          <span class="ice-market-symbol-add__label">{t("market.detail.events.add.manualLabel")}</span>
           <Select
             class="ice-market-symbol-add__select"
             v-model:value={manualType.value}
             options={SYMBOL_TYPE_OPTIONS}
           />
         </div>
-        <div class="ice-market-symbol-add__tip">{t("market.add.tip")}</div>
+        <div class="ice-market-symbol-add__tip">{t("market.detail.events.add.tip")}</div>
         <div class="ice-market-symbol-add__actions">
           <Button onClick={props.onClose}>{t("common.confirm.cancel")}</Button>
           <Button type="primary" onClick={handleConfirm}>
-            {t("market.add.confirmAdd")}
+            {t("market.detail.events.add.confirmAdd")}
           </Button>
         </div>
       </div>

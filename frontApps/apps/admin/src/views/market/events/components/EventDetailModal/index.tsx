@@ -95,7 +95,7 @@ export default defineComponent({
     if (this.failed || !this.detail) {
       return (
         <div class="event-detail__failed">
-          <span>{bridgeT("market.events.fetchFail")}</span>
+          <span>{bridgeT("market.detail.events.fetchFail")}</span>
           <Button size="small" onClick={() => void this.load()}>
             {bridgeT("market.detail.retry")}
           </Button>
@@ -153,7 +153,7 @@ export default defineComponent({
               ))
             ) : (
               <div class="event-detail__title-item event-detail__title-item--empty">
-                {bridgeT("market.events.noTitle")}
+                {bridgeT("market.detail.events.noTitle")}
               </div>
             )}
           </div>
@@ -183,7 +183,7 @@ export default defineComponent({
 
         {/* B 判定内容 */}
         <section class="event-detail__section">
-          <h4 class="event-detail__section-title">{bridgeT("market.events.verdictTitle")}</h4>
+          <h4 class="event-detail__section-title">{bridgeT("market.detail.events.verdictTitle")}</h4>
           <p class="event-detail__analysis">
             {impact.analysis || "（无分析文本）"}
           </p>
@@ -200,14 +200,14 @@ export default defineComponent({
 
         {/* C 当日快照 */}
         <section class="event-detail__section">
-          <h4 class="event-detail__section-title">{bridgeT("market.events.snapTitle")}</h4>
+          <h4 class="event-detail__section-title">{bridgeT("market.detail.events.snapTitle")}</h4>
           {snapshot.length ? (
             <table class="event-detail__table">
               <thead>
                 <tr>
-                  <th>{bridgeT("market.events.thSymbol")}</th>
-                  <th>{bridgeT("market.events.thName")}</th>
-                  <th class="event-detail__col-num">{bridgeT("market.events.thDayChange")}</th>
+                  <th>{bridgeT("market.detail.events.thSymbol")}</th>
+                  <th>{bridgeT("market.detail.events.thName")}</th>
+                  <th class="event-detail__col-num">{bridgeT("market.detail.events.thDayChange")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -226,14 +226,14 @@ export default defineComponent({
               </tbody>
             </table>
           ) : (
-            <div class="event-detail__empty">{bridgeT("market.events.noSnap")}</div>
+            <div class="event-detail__empty">{bridgeT("market.detail.events.noSnap")}</div>
           )}
         </section>
 
         {/* D 后验追踪 */}
         <section class="event-detail__section">
           <h4 class="event-detail__section-title">
-            {bridgeT("market.events.postTrackTitle")}
+            {bridgeT("market.detail.events.postTrackTitle")}
             {impact.hitLevel && (
               <span class="event-detail__hit" data-hit={impact.hitLevel}>
                 {HIT_LEVEL_META[impact.hitLevel] ?? impact.hitLevel}
@@ -242,15 +242,15 @@ export default defineComponent({
           </h4>
           {followPending ? (
             <div class="event-detail__empty">
-              {bridgeT("market.events.postPending")}
+              {bridgeT("market.detail.events.postPending")}
             </div>
           ) : followEmpty ? (
-            <div class="event-detail__empty">{bridgeT("market.events.noHit")}</div>
+            <div class="event-detail__empty">{bridgeT("market.detail.events.noHit")}</div>
           ) : followRows.length ? (
             <table class="event-detail__table">
               <thead>
                 <tr>
-                  <th>{bridgeT("market.events.thSymbol")}</th>
+                  <th>{bridgeT("market.detail.events.thSymbol")}</th>
                   <th class="event-detail__col-num">T+1</th>
                   <th class="event-detail__col-num">T+3</th>
                   <th class="event-detail__col-num">T+5</th>
@@ -274,7 +274,7 @@ export default defineComponent({
                   </tr>
                 ))}
                 <tr class="event-detail__avg-row">
-                  <td>{bridgeT("market.events.avg")}</td>
+                  <td>{bridgeT("market.detail.events.avg")}</td>
                   {(["t1", "t3", "t5"] as const).map((f) => {
                     const avg = avgOf(f);
                     return (
@@ -291,21 +291,21 @@ export default defineComponent({
               </tbody>
             </table>
           ) : (
-            <div class="event-detail__empty">{bridgeT("market.events.noBucket")}</div>
+            <div class="event-detail__empty">{bridgeT("market.detail.events.noBucket")}</div>
           )}
           <div class="event-detail__follow-note">
             {impact.followFilledAt
               ? `回填于 ${fmtDateTime(impact.followFilledAt)}`
               : "未回填"}
             <span class="event-detail__follow-disclaimer">
-              {bridgeT("market.events.followNote")}
+              {bridgeT("market.detail.events.followNote")}
             </span>
           </div>
         </section>
 
         {/* E 关联原文 */}
         <section class="event-detail__section">
-          <h4 class="event-detail__section-title">{bridgeT("market.events.verdictSource")}</h4>
+          <h4 class="event-detail__section-title">{bridgeT("market.detail.events.verdictSource")}</h4>
           {news.length ? (
             <div class="event-detail__news">
               {news.map((n) => (
@@ -318,7 +318,7 @@ export default defineComponent({
                       </span>
                     )}
                     {n.multiSourceConfirmed && (
-                      <span class="event-detail__news-multi">{bridgeT("market.events.multiNews")}</span>
+                      <span class="event-detail__news-multi">{bridgeT("market.detail.events.multiNews")}</span>
                     )}
                   </div>
                   {n.url ? (
@@ -341,7 +341,7 @@ export default defineComponent({
             </div>
           ) : (
             <div class="event-detail__empty">
-              {bridgeT("market.events.noNews")}
+              {bridgeT("market.detail.events.noNews")}
             </div>
           )}
         </section>
@@ -349,23 +349,23 @@ export default defineComponent({
         {/* F 元信息 · 溯源 */}
         <footer class="event-detail__meta">
           <span class="event-detail__meta-item">
-            {bridgeT("market.events.runLabel")}
+            {bridgeT("market.detail.events.runLabel")}
             {impact.sourceRunId ? (
               <Button type="link" size="small" onClick={this.goRun}>
-                {bridgeT("market.events.viewRun")}
+                {bridgeT("market.detail.events.viewRun")}
               </Button>
             ) : (
-              <span class="event-detail__meta-muted">{bridgeT("market.events.noRun")}</span>
+              <span class="event-detail__meta-muted">{bridgeT("market.detail.events.noRun")}</span>
             )}
           </span>
           <span class="event-detail__meta-item">
-            {bridgeT("market.events.promptLabel")}
+            {bridgeT("market.detail.events.promptLabel")}
             <span class="event-detail__meta-muted">
               {impact.promptVersion || "—"}
             </span>
           </span>
           <span class="event-detail__meta-item">
-            {bridgeT("market.events.verdictIdLabel")}
+            {bridgeT("market.detail.events.verdictIdLabel")}
             <span class="event-detail__meta-muted">#{impact.id}</span>
           </span>
         </footer>

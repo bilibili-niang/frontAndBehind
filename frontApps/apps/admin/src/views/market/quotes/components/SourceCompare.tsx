@@ -41,7 +41,7 @@ export default defineComponent({
     return () => {
       const { rows, sources } = grouped.value
       if (rows.length === 0) {
-        return <div class="ice-source-compare__empty">{t("market.compare.empty")}</div>
+        return <div class="ice-source-compare__empty">{t("market.detail.events.compare.empty")}</div>
       }
       return (
         <Table
@@ -65,7 +65,7 @@ export default defineComponent({
               width: 170,
               customRender: ({ record }: { record: { cells: Record<string, CompareCell> } }) => {
                 const cell = record.cells[s]
-                if (!cell) return <span class="ice-source-compare__miss">{t("market.compare.miss")}</span>
+                if (!cell) return <span class="ice-source-compare__miss">{t("market.detail.events.compare.miss")}</span>
                 return (
                   <span class="ice-source-compare__cell">
                     {cell.close === null ? '-' : Number(cell.close).toFixed(4)}

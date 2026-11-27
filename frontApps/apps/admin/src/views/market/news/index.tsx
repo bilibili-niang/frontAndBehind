@@ -87,7 +87,7 @@ export default defineComponent({
             title: '多源确认',
             width: 100,
             customRender: ({ record }: { record: MarketNewsRow }) =>
-              record.multiSourceConfirmed ? <Tag color="red">{t("market.multiSource")}</Tag> : '-'
+              record.multiSourceConfirmed ? <Tag color="red">{t("market.detail.events.multiSource")}</Tag> : '-'
           }
         ]
       })

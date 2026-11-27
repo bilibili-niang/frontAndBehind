@@ -222,7 +222,7 @@ export default defineComponent({
             allowClear
           />
           <span class="ice-market-watch__hint">
-            {t("market.watch.hint")}
+            {t("market.detail.events.watch.hint")}
           </span>
         </div>
 
@@ -278,12 +278,12 @@ export default defineComponent({
                   <div class="ice-market-watch__event-analysis">{row.analysis}</div>
                   {(row.targetsSnapshot ?? []).some(s => s.symbol === eventsSymbol.value.code) && (
                     <div class="ice-market-watch__event-snap">
-                      {t("market.watch.dayChange", { v: changeText(row.targetsSnapshot!.find(s => s.symbol === eventsSymbol.value.code)!.changePct) })}
+                      {t("market.detail.events.watch.dayChange", { v: changeText(row.targetsSnapshot!.find(s => s.symbol === eventsSymbol.value.code)!.changePct) })}
                     </div>
                   )}
                 </div>
               ))}
-              <div class="ice-market-watch__events-note">{t("market.watch.note")}</div>
+              <div class="ice-market-watch__events-note">{t("market.detail.events.watch.note")}</div>
             </div>
           )}
         </Drawer>

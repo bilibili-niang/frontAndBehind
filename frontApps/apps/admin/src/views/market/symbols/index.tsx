@@ -82,7 +82,7 @@ export default defineComponent({
           tip: '移除标的',
           successMsg: '已移出标的池，保存后生效',
           customContent: (r: { name: string; id: string }) => (
-            <>{t("market.symbols.removeConfirm", { name: r.name || r.id })}</>
+            <>{t("market.detail.events.symbols.removeConfirm", { name: r.name || r.id })}</>
           )
         },
         async () => {
@@ -153,12 +153,12 @@ export default defineComponent({
               <TabPane key={d.key} tab={`${dirMeta?.label ?? d.label ?? d.key}（${dirSymbols.length}）`}>
               <div class="ice-market-symbols__bar">
                 <span class="ice-market-symbols__hint">
-                  {t("market.symbols.benchmarkHint", { name: dirMeta?.benchmarkName ?? '-', code: dirMeta?.benchmark ?? '-' })}
+                  {t("market.detail.events.symbols.benchmarkHint", { name: dirMeta?.benchmarkName ?? '-', code: dirMeta?.benchmark ?? '-' })}
                 </span>
                 <div class="ice-market-symbols__actions">
-                  <Button onClick={openAddModal}>{t("market.symbols.addSymbol")}</Button>
+                  <Button onClick={openAddModal}>{t("market.detail.events.symbols.addSymbol")}</Button>
                   <Button type="primary" disabled={!dirty.value} loading={saving.value} onClick={() => void handleSave()}>
-                    {t("market.symbols.saveCfg")}
+                    {t("market.detail.events.symbols.saveCfg")}
                   </Button>
                 </div>
               </div>
@@ -201,7 +201,7 @@ export default defineComponent({
                     width: 90,
                     customRender: ({ record }: { record: MarketSymbol }) =>
                       record.code === currentDirection.value?.benchmark ? (
-                        <Tag class="ice-market-symbols__benchmark-tag">{t("market.symbols.benchmarkTag")}</Tag>
+                        <Tag class="ice-market-symbols__benchmark-tag">{t("market.detail.events.symbols.benchmarkTag")}</Tag>
                       ) : (
                         '-'
                       )
