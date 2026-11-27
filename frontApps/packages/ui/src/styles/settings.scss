@@ -40,6 +40,9 @@ $prefix: 'ice';
   --ui-accent-shadow: 0 2px 12px color-mix(in srgb, var(--ice-color-primary-500) 32%, rgba(15, 23, 42, 0.08));
   --ui-accent-shadow-hover: 0 8px 25px color-mix(in srgb, var(--ice-color-primary-500) 40%, rgba(15, 23, 42, 0.08));
   --ui-overlay-soft: rgba(15, 23, 42, 0.12);
+  /* 图片/海报上的文字底衬：底衬不随主题反转，两主题同值 */
+  --ui-media-scrim: rgba(0, 0, 0, 0.55);
+  --ui-media-scrim-text: #ffffff;
   --ui-shadow-soft: 0 0 4px rgba(15, 23, 42, 0.2);
   --ui-shadow-soft-hover: 0 0 6px rgba(15, 23, 42, 0.25);
 }
@@ -77,6 +80,8 @@ $prefix: 'ice';
   --ui-accent-shadow: 0 2px 12px color-mix(in srgb, var(--ice-color-primary-500) 24%, rgba(0, 0, 0, 0.24));
   --ui-accent-shadow-hover: 0 8px 25px color-mix(in srgb, var(--ice-color-primary-500) 30%, rgba(0, 0, 0, 0.28));
   --ui-overlay-soft: rgba(0, 0, 0, 0.24);
+  --ui-media-scrim: rgba(0, 0, 0, 0.55);
+  --ui-media-scrim-text: #ffffff;
   --ui-shadow-soft: 0 0 4px rgba(0, 0, 0, 0.28);
   --ui-shadow-soft-hover: 0 0 6px rgba(0, 0, 0, 0.34);
 }

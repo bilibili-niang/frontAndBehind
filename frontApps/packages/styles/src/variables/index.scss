@@ -118,6 +118,7 @@ $ui-switch-bg-hover: var(--ui-switch-bg-hover);
 	--ice-modal-offset-extra: calc(var(--spacing) * 8); // 顶部偏移之外的底部留白（header/footer 已在弹窗 flex 骨架内部，不再单独预留）
 
 	/* 圆角变量 */
+	--radius-xs: 2px; // 进度条/细线端点等微圆角（全仓 35 处 2px 硬编码，2026-11-27 补档）
 	--radius-sm: 4px;
 	--radius-md: 6px;
 	--radius-lg: 8px;
