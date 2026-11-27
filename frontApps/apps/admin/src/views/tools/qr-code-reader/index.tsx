@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import jsQR from 'jsqr'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsQrCodeReader',
   setup() {
+    const { t } = useI18n()
     const result = ref('')
     const error = ref('')
     const imageUrl = ref('')
@@ -41,7 +43,7 @@ export default defineComponent({
           canvas.height = image.height
           const ctx = canvas.getContext('2d')
           if (!ctx) {
-            error.value = 'Canvas 初始化失败'
+            error.value = t('tools.ui.qrCanvasFailed')
             return
           }
           ctx.drawImage(image, 0, 0)
@@ -50,31 +52,31 @@ export default defineComponent({
           if (code?.data) {
             result.value = code.data
           } else {
-            error.value = '未在图片中识别到二维码（试试更清晰/更大的图）'
+            error.value = t('tools.ui.qrNoDetect')
           }
         }
-        image.onerror = () => (error.value = '图片加载失败')
+        image.onerror = () => (error.value = t('tools.ui.qrImageLoadFailed'))
         image.src = dataUrl
       }
-      reader.onerror = () => (error.value = '文件读取失败')
+      reader.onerror = () => (error.value = t('tools.ui.csvReadFailed'))
       reader.readAsDataURL(file)
     }
 
     return () => (
-      <ToolPageShell title="二维码解析" description="上传含二维码的图片，本地解码内容。">
+      <ToolPageShell title={t('tools.item.qr-code-reader.title')} description={t('tools.item.qr-code-reader.desc')}>
         <div class="tool-plain__panel">
           <input type="file" class="csv-pane__file" accept="image/*" onChange={handleFile} />
           <div class="tool-plain__divider" />
           {error.value ? <div class="transform-pane__error" role="alert">{error.value}</div> : null}
-          {imageUrl.value ? <img class="qr-pane__image" src={imageUrl.value} alt="上传的图片" /> : null}
+          {imageUrl.value ? <img class="qr-pane__image" src={imageUrl.value} alt={t('tools.ui.qrUploadedImageAlt')} /> : null}
           {result.value ? (
             <>
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">解析结果</span>
+              <span class="tool-plain__label">{t('tools.ui.qrReadResult')}</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={result.value} readonly autoSize={{ minRows: 2, maxRows: 8 }} />
-                <Button type="primary" onClick={() => copyText(result.value, '已复制解析结果')}>
-                  复制
+                <Button type="primary" onClick={() => copyText(result.value, t('tools.ui.copiedQrResult'))}>
+                  {t('tools.ui.copyShort')}
                 </Button>
               </div>
             </>

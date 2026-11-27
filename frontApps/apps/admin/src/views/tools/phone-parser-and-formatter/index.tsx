@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -18,6 +19,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsPhoneParserAndFormatter',
   setup() {
+    const { t } = useI18n()
     const input = ref('+86 138 1234 5678')
 
     const result = computed(() => {
@@ -26,25 +28,25 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="电话号码解析" description="解析国家、格式化为 E.164 与国内格式（本地解析）。">
+      <ToolPageShell title={t('tools.item.phone-parser-and-formatter.title')} description={t('tools.item.phone-parser-and-formatter.desc')}>
         <div class="tool-plain__panel">
           <Input
             value={input.value}
-            placeholder="如 +8613812345678 / 13812345678 / +852 1234 5678"
+            placeholder={t('tools.ui.phonePlaceholder')}
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
           {!result.value ? (
-            <p class="tool-plain__label">输入后自动解析</p>
+            <p class="tool-plain__label">{t('tools.ui.phoneHint')}</p>
           ) : (
             <>
               <div class="unit-pane__grid">
                 {[
                   { label: 'E.164', value: result.value.e164 },
-                  { label: '国家/地区', value: `${result.value.countryName}（${result.value.countryCallingCode}）` },
-                  { label: '国内号码', value: result.value.nationalNumber },
-                  { label: '国内格式', value: result.value.formattedNational },
-                  { label: '运营商', value: result.value.carrier || '—' }
+                  { label: t('tools.ui.phoneCountry'), value: `${result.value.countryName}（${result.value.countryCallingCode}）` },
+                  { label: t('tools.ui.phoneNational'), value: result.value.nationalNumber },
+                  { label: t('tools.ui.phoneNationalFormat'), value: result.value.formattedNational },
+                  { label: t('tools.ui.phoneCarrier'), value: result.value.carrier || '—' }
                 ].map((row) => (
                   <div key={row.label} class="unit-pane__row-static unit-pane__row--wide">
                     <span class="unit-pane__row-name">{row.label}</span>
@@ -63,7 +65,7 @@ export default defineComponent({
                 </>
               ) : null}
               <p class="tool-plain__label">
-                说明：简化解析（常见国家区号 + 中国号段运营商参考），非 libphonenumber 全量库；携号转网后运营商仅供参考。
+                {t('tools.ui.phoneNote')}
               </p>
             </>
           )}

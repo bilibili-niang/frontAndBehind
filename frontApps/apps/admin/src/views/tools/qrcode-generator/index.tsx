@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber } from '@pkg/ui'
 import { downloadDataUrl } from '../utils/download'
 import QRCode from 'qrcode'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsQrcodeGenerator',
   setup() {
+    const { t } = useI18n()
     const text = ref('https://zandian.fight4beauty.com/tools')
     const size = ref(280)
     const margin = ref(2)
@@ -52,9 +54,9 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="二维码生成器" description="输入文本或链接，本地生成二维码并下载。">
+      <ToolPageShell title={t('tools.item.qrcode-generator.title')} description={t('tools.item.qrcode-generator.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">内容</span>
+          <span class="tool-plain__label">{t('tools.ui.qrContent')}</span>
           <Input type="textarea"
             value={text.value}
             autoSize={{ minRows: 2, maxRows: 6 }}
@@ -63,7 +65,7 @@ export default defineComponent({
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">尺寸（px）</span>
+              <span class="tool-plain__label">{t('tools.ui.qrSize')}</span>
               <InputNumber
                 value={size.value}
                 min={64}
@@ -74,7 +76,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">边距（格）</span>
+              <span class="tool-plain__label">{t('tools.ui.qrMargin')}</span>
               <InputNumber
                 value={margin.value}
                 min={0}
@@ -89,11 +91,11 @@ export default defineComponent({
             <div class="transform-pane__error" role="alert">{error.value}</div>
           ) : dataUrl.value ? (
             <div class="qr-pane__result">
-              <img class="qr-pane__image" src={dataUrl.value} alt="二维码预览" />
-              <Button type="primary" onClick={download}>下载 PNG</Button>
+              <img class="qr-pane__image" src={dataUrl.value} alt={t('tools.ui.qrPreviewAlt')} />
+              <Button type="primary" onClick={download}>{t('tools.ui.qrDownloadPng')}</Button>
             </div>
           ) : (
-            <p class="tool-plain__label">输入内容后自动生成</p>
+            <p class="tool-plain__label">{t('tools.ui.qrHint')}</p>
           )}
         </div>
       </ToolPageShell>

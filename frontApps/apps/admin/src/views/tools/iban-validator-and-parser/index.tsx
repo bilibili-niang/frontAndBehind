@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -18,6 +19,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsIbanValidatorAndParser',
   setup() {
+    const { t } = useI18n()
     const input = ref('DE89 3704 0044 0532 0130 00')
 
     const result = computed(() => {
@@ -26,38 +28,42 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="国际银行账号校验" description="粘贴 IBAN，本地校验格式与校验位（不联网）。">
+      <ToolPageShell title={t('tools.item.iban-validator-and-parser.title')} description={t('tools.item.iban-validator-and-parser.desc')}>
         <div class="tool-plain__panel">
           <Input
             value={input.value}
-            placeholder="如 DE89 3704 0044 0532 0130 00"
+            placeholder={t('tools.ui.ibanPlaceholder')}
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
           {!result.value ? (
-            <p class="tool-plain__label">输入后自动校验</p>
+            <p class="tool-plain__label">{t('tools.ui.ibanHint')}</p>
           ) : (
             <>
               <div class="tool-plain__controls">
                 <Tag color={result.value.valid ? 'green' : 'red'}>
-                  {result.value.valid ? '校验通过' : '校验未通过'}
+                  {result.value.valid ? t('tools.ui.ibanValid') : t('tools.ui.ibanInvalid')}
                 </Tag>
                 {result.value.countryCode ? <Tag>{result.value.countryName}（{result.value.countryCode}）</Tag> : null}
-                <Tag color={result.value.mod97Ok ? 'green' : undefined}>mod-97 {result.value.mod97Ok ? '通过' : '未过'}</Tag>
-                <Tag color={result.value.lengthOk ? 'green' : undefined}>长度 {result.value.lengthOk ? '合规' : '不符'}</Tag>
+                <Tag color={result.value.mod97Ok ? 'green' : undefined}>
+                  {t('tools.ui.ibanMod97', { result: result.value.mod97Ok ? t('tools.ui.ibanPass') : t('tools.ui.ibanFail') })}
+                </Tag>
+                <Tag color={result.value.lengthOk ? 'green' : undefined}>
+                  {t('tools.ui.ibanLength', { result: result.value.lengthOk ? t('tools.ui.ibanOk') : t('tools.ui.ibanMismatch') })}
+                </Tag>
               </div>
               <div class="tool-plain__divider" />
               <div class="unit-pane__grid">
                 <div class="unit-pane__row-static unit-pane__row--wide">
-                  <span class="unit-pane__row-name">格式化</span>
+                  <span class="unit-pane__row-name">{t('tools.ui.ibanFormatted')}</span>
                   <span class="unit-pane__row-value">{result.value.formatted}</span>
                 </div>
                 <div class="unit-pane__row-static">
-                  <span class="unit-pane__row-name">国家代码</span>
+                  <span class="unit-pane__row-name">{t('tools.ui.ibanCountryCode')}</span>
                   <span class="unit-pane__row-value">{result.value.countryCode}</span>
                 </div>
                 <div class="unit-pane__row-static">
-                  <span class="unit-pane__row-name">校验位</span>
+                  <span class="unit-pane__row-name">{t('tools.ui.ibanCheckDigits')}</span>
                   <span class="unit-pane__row-value">{result.value.checkDigits}</span>
                 </div>
               </div>

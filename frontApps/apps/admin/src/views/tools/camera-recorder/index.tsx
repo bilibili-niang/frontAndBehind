@@ -1,4 +1,5 @@
 import { defineComponent, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsCameraRecorder',
   setup() {
+    const { t } = useI18n()
     const videoRef = ref<HTMLVideoElement | null>(null)
     const streamRef = ref<MediaStream | null>(null)
     const recorderRef = ref<MediaRecorder | null>(null)
@@ -46,11 +48,11 @@ export default defineComponent({
       } catch (e) {
         const err = e as DOMException
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          error.value = '摄像头权限被拒绝：请点击地址栏锁图标 → 允许摄像头后重试'
+          error.value = t('tools.ui.cameraDenied')
         } else if (err.name === 'NotFoundError') {
-          error.value = '未检测到摄像头设备'
+          error.value = t('tools.ui.cameraNoDevice')
         } else {
-          error.value = `无法启动摄像头：${err.message}`
+          error.value = t('tools.ui.cameraStartFailed', { message: err.message })
         }
       }
     }
@@ -99,7 +101,7 @@ export default defineComponent({
         recorderRef.value = recorder
         recording.value = true
       } catch (e) {
-        error.value = `录制启动失败：${(e as Error).message}`
+        error.value = t('tools.ui.cameraRecordFailed', { message: (e as Error).message })
       }
     }
 
@@ -119,39 +121,39 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="摄像头录制" description="拍照/录像全程本地处理，不上传任何画面。">
+      <ToolPageShell title={t('tools.item.camera-recorder.title')} description={t('tools.item.camera-recorder.desc')}>
         <div class="tool-plain__panel">
           {error.value ? <div class="transform-pane__error" role="alert">{error.value}</div> : null}
           {!active.value ? (
-            <Button type="primary" onClick={start}>启动摄像头</Button>
+            <Button type="primary" onClick={start}>{t('tools.ui.cameraStart')}</Button>
           ) : (
             <>
               <video ref={videoRef} class="camera-pane__video" muted playsinline />
               <div class="tool-plain__divider" />
               <div class="tool-plain__controls">
-                <Button onClick={capturePhoto}>拍照</Button>
+                <Button onClick={capturePhoto}>{t('tools.ui.cameraCapture')}</Button>
                 <Button type="primary" danger={recording.value} onClick={toggleRecord}>
-                  {recording.value ? '停止录制' : '开始录制'}
+                  {recording.value ? t('tools.ui.cameraStopRec') : t('tools.ui.cameraStartRec')}
                 </Button>
-                {recording.value ? <Tag color="red">录制中…</Tag> : null}
-                <Button onClick={stop}>关闭摄像头</Button>
+                {recording.value ? <Tag color="red">{t('tools.ui.cameraRecording')}</Tag> : null}
+                <Button onClick={stop}>{t('tools.ui.cameraClose')}</Button>
               </div>
             </>
           )}
           {photoUrl.value ? (
             <>
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">照片</span>
-              <div class="svg-pane__preview"><img src={photoUrl.value} alt="拍摄照片" /></div>
-              <Button onClick={downloadPhoto}>下载照片</Button>
+              <span class="tool-plain__label">{t('tools.ui.cameraPhoto')}</span>
+              <div class="svg-pane__preview"><img src={photoUrl.value} alt={t('tools.ui.cameraPhotoAlt')} /></div>
+              <Button onClick={downloadPhoto}>{t('tools.ui.cameraDownloadPhoto')}</Button>
             </>
           ) : null}
           {videoUrl.value ? (
             <>
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">录像（WebM）</span>
+              <span class="tool-plain__label">{t('tools.ui.cameraVideo')}</span>
               <video class="camera-pane__video" src={videoUrl.value} controls />
-              <Button onClick={downloadVideo}>下载录像</Button>
+              <Button onClick={downloadVideo}>{t('tools.ui.cameraDownloadVideo')}</Button>
             </>
           ) : null}
         </div>

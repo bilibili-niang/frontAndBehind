@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import ContentMemoShell from '../components/ContentMemoShell/index'
@@ -17,9 +18,10 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsGitMemo',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="Git 备忘录" description="常用命令速查，点击条目一键复制。">
-        <ContentMemoShell sections={GIT_MEMO} note="点击任意命令条目即可复制；--force-with-lease 优先于 --force。" />
+      <ToolPageShell title={t('tools.item.git-memo.title')} description={t('tools.item.git-memo.desc')}>
+        <ContentMemoShell sections={GIT_MEMO} note={t('tools.ui.memoGitNote')} />
       </ToolPageShell>
     )
   }
