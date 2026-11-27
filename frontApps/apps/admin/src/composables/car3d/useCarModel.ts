@@ -51,7 +51,7 @@ export function useCarModel(options: UseCarModelOptions) {
 
     isLoading.value = true
     loadingProgress.value = 0
-    sceneStore.updateLoadingProgress(0, bridgeT('car3d.ui.loading.modeling', '加载模型中...'))
+    sceneStore.updateLoadingProgress(0, 'car3d.ui.loading.modeling')
 
     try {
       // 移除旧模型
@@ -68,7 +68,7 @@ export function useCarModel(options: UseCarModelOptions) {
           (progress) => {
             const percent = (progress.loaded / progress.total) * 100
             loadingProgress.value = percent
-            sceneStore.updateLoadingProgress(percent, bridgeT('car3d.ui.loading.modeling', '加载模型中...'))
+            sceneStore.updateLoadingProgress(percent, 'car3d.ui.loading.modeling')
           },
           (error) => reject(error)
         )
@@ -101,10 +101,10 @@ export function useCarModel(options: UseCarModelOptions) {
         applyColor(selectedColor.value)
       }
 
-      sceneStore.updateLoadingProgress(100, bridgeT('car3d.ui.loading.done', '模型加载完成'))
+      sceneStore.updateLoadingProgress(100, 'car3d.ui.loading.done')
     } catch (error) {
       console.error(bridgeT('car3d.ui.loading.failLog', '模型加载失败:'), error)
-      sceneStore.updateLoadingProgress(0, bridgeT('car3d.ui.loading.failed', '模型加载失败'))
+      sceneStore.updateLoadingProgress(0, 'car3d.ui.loading.failed')
       message.warning(
         bridgeT('car3d.ui.loading.failTip', '模型加载失败：Draco 解码器（gstatic CDN）或模型文件下载失败，已临时展示占位模型')
       )

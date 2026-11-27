@@ -8,7 +8,8 @@
         "done": "模型加载完成",
         "failed": "模型加载失败",
         "failLog": "模型加载失败:",
-        "failTip": "模型加载失败：Draco 解码器（gstatic CDN）或模型文件下载失败，已临时展示占位模型"
+        "failTip": "模型加载失败：Draco 解码器（gstatic CDN）或模型文件下载失败，已临时展示占位模型",
+        "initializing": "初始化中..."
       },
       "nav": {
         "back": "返回"

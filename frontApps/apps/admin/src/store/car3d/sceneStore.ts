@@ -25,8 +25,8 @@ export const useSceneStore = defineStore('car3d-scene', () => {
   // 加载状态
   const isLoading = ref(true)
   
-  // 加载阶段描述
-  const loadingStage = ref('初始化中...')
+  // 加载阶段 key（AO/AP 批）：存 i18n key 而非中文，渲染点统一 t() 解析，切语言即时响应
+  const loadingStage = ref('car3d.ui.loading.initializing')
 
   // 设置环境
   const setEnvironment = (env: EnvironmentType) => {
@@ -60,14 +60,14 @@ export const useSceneStore = defineStore('car3d-scene', () => {
   const finishLoading = () => {
     loadingProgress.value = 100
     isLoading.value = false
-    loadingStage.value = '加载完成'
+    loadingStage.value = 'car3d.ui.loading.done'
   }
 
   // 重置加载状态
   const resetLoading = () => {
     loadingProgress.value = 0
     isLoading.value = true
-    loadingStage.value = '初始化中...'
+    loadingStage.value = 'car3d.ui.loading.initializing'
   }
 
   return {

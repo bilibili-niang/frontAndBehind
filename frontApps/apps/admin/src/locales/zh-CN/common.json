@@ -46,6 +46,28 @@
       "success": "已完成",
       "failed": "失败",
       "canceled": "已中断"
+    },
+    "gotIt": "知道了",
+    "userDefault": "用户",
+    "msg": {
+      "start": "启动",
+      "finish": "完成",
+      "resource": "资源 {id}",
+      "itemNo": "第 {no} 条",
+      "treeBuilt": "✓ 已建树",
+      "treeUnchanged": "无树/未变",
+      "fileCount": "{n} 个文件",
+      "noSteps": "该运行没有步骤记录",
+      "noLogDetail": "没有可回查的执行明细（日志超出保留期或任务较旧）",
+      "collapseDetail": "收起明细 ▴",
+      "expandDetail": "展开明细 ▾",
+      "title": "消息通知",
+      "unread": "{n} 条未读",
+      "markAllRead": "全部已读",
+      "clearRead": "清空已读",
+      "empty": "暂无消息，任务开始与完成的通知会出现在这里",
+      "loadMore": "加载更多",
+      "noMore": "没有更多了"
     }
   },
   "lang": {

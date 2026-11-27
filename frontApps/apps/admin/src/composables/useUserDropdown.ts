@@ -3,6 +3,7 @@ import { useAuthStore } from '@/store/auth'
 import { useLoginGuard } from '@pkg/core'
 import { emitter } from '@pkg/core'
 import { jumpLanding, jumpMyResume, jumpPlayHistory, jumpSettingAccount, jumpWelcome } from '@/router/jump'
+import { bridgeT } from '@pkg/utils'
 
 /**
  * 用户下拉菜单公共逻辑
@@ -13,7 +14,7 @@ export function useUserDropdown() {
   const { requireLogin } = useLoginGuard()
 
 
-  const userName = computed(() => auth.userInfo?.userName || '用户')
+  const userName = computed(() => auth.userInfo?.userName || bridgeT('common.userDefault'))
 
   // UserDropdown 的 avatar prop 契约是 string | undefined（undefined 与 null 同为无头像语义）
   const avatar = computed(() => auth.userInfo?.avatar || undefined)
@@ -36,14 +37,14 @@ export function useUserDropdown() {
   const menuItems = computed(() =>
     auth.isLogin
       ? [
-          { label: '我的简历', onClick: () => requireLogin(() => jumpMyResume()) },
-          { label: '播放历史', onClick: () => requireLogin(() => jumpPlayHistory()) },
-          { label: '账号设置', onClick: () => requireLogin(() => jumpSettingAccount()) },
-          { label: '进入管理后台', onClick: () => requireLogin(() => jumpWelcome()) },
-          { label: '退出登录', onClick: onLogout, danger: true },
+          { label: bridgeT('menu.myResume'), onClick: () => requireLogin(() => jumpMyResume()) },
+          { label: bridgeT('menu.playHistory'), onClick: () => requireLogin(() => jumpPlayHistory()) },
+          { label: bridgeT('menu.accountSetting'), onClick: () => requireLogin(() => jumpSettingAccount()) },
+          { label: bridgeT('menu.enterAdmin'), onClick: () => requireLogin(() => jumpWelcome()) },
+          { label: bridgeT('menu.logout'), onClick: onLogout, danger: true },
         ]
       : [
-          { label: '登录', onClick: () => emitter.emit('login-required', {}) },
+          { label: bridgeT('auth.login.submit'), onClick: () => emitter.emit('login-required', {}) },
         ],
   )
 

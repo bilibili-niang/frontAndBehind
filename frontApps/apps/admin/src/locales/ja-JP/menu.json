@@ -68,6 +68,11 @@
       "edit": "記事を書く",
       "detail": "記事詳細"
     },
-    "tools": "ツールボックス"
+    "tools": "ツールボックス",
+    "myResume": "マイ履歴書",
+    "playHistory": "再生履歴",
+    "accountSetting": "アカウント設定",
+    "enterAdmin": "管理画面へ",
+    "logout": "ログアウト"
   }
 }

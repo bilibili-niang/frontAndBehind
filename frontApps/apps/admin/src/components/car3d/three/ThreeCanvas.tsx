@@ -3,6 +3,7 @@
  */
 
 import { defineComponent, ref, onMounted, onBeforeUnmount, provide } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useThreeScene } from '@/composables/car3d'
 import { useSceneStore } from '@/store/car3d'
 import './ThreeCanvas.scss'
@@ -12,6 +13,7 @@ export default defineComponent({
   setup(props, { slots }) {
     const containerRef = ref<HTMLElement | null>(null)
     const sceneStore = useSceneStore()
+    const { t } = useI18n()
 
     // 初始化Three.js场景
     const {
@@ -64,7 +66,7 @@ export default defineComponent({
             <div class="three-canvas__loading-content">
               <div class="three-canvas__loading-spinner" />
               <div class="three-canvas__loading-text">
-                {sceneStore.loadingStage}
+                {t(sceneStore.loadingStage)}
               </div>
               <div class="three-canvas__loading-progress">
                 <div
