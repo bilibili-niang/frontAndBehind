@@ -420,8 +420,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  /* --text-base 不存在，写回退值（同文件 414 行既有模式） */
-  font-size: var(--text-base, 1rem);
+  font-size: var(--text-base);
   color: var(--color-text-base);
   text-align: left;
   transition: background var(--default-transition-duration, 0.2s) var(--ease-out, ease);
@@ -433,7 +432,7 @@
 
 .landing-header__mobile-menu-group-title {
   padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4) calc(var(--spacing) * 1);
-  font-size: var(--text-xs, 12px);
+  font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 
