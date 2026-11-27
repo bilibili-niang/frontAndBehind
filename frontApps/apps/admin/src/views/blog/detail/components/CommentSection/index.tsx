@@ -4,6 +4,7 @@
  * 未登录点互动 → openLoginModal()，登录后不自动补发动作（掘金同款）
  */
 import { defineComponent, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { Avatar, Button, Empty, Input } from "@pkg/ui";
 import { formatDate } from "@pkg/core";
 import { useAuthStore } from "@/store/auth";
@@ -27,6 +28,7 @@ export default defineComponent({
   },
   emits: ["countChange"],
   setup(props, { emit }) {
+    const { t } = useI18n()
     const authStore = useAuthStore();
     const isLogin = () => !!authStore.userInfo?.id;
     const myAvatar = () => authStore.userInfo?.avatar || "";
@@ -170,21 +172,21 @@ export default defineComponent({
     return () => (
       <div class="blog-comments">
         <div class="blog-comments__head">
-          <span class="blog-comments__title">评论（{props.commentCount}）</span>
+          <span class="blog-comments__title">{t('blog.comment.title', { n: props.commentCount })}</span>
           <div class="blog-comments__sort">
             <button
               type="button"
               class={sort.value === "hot" && "blog-comments__sort-item--active"}
               onClick={() => switchSort("hot")}
             >
-              热门
+              {t('blog.comment.hot')}
             </button>
             <button
               type="button"
               class={sort.value === "new" && "blog-comments__sort-item--active"}
               onClick={() => switchSort("new")}
             >
-              最新
+              {t('blog.comment.new')}
             </button>
           </div>
         </div>
@@ -200,7 +202,7 @@ export default defineComponent({
           )}
           <Input
             type="textarea"
-            placeholder={isLogin() ? "写下你的评论…" : "登录后发表评论"}
+            placeholder={isLogin() ? t('blog.comment.composerPlaceholder') : t('blog.comment.loginPlaceholder')}
             value={draft.value}
             maxlength={1000}
             autoSize={{ minRows: 3, maxRows: 8 }}
@@ -216,14 +218,14 @@ export default defineComponent({
               loading={sending.value}
               onClick={sendTop}
             >
-              发表
+              {t('blog.comment.submit')}
             </Button>
           </div>
         </div>
 
         {/* 顶层评论 */}
         {inited.value && list.value.length === 0 ? (
-          <Empty description="还没有评论，来抢沙发" />
+          <Empty description={t('blog.comment.empty')} />
         ) : null}
         {list.value.map((row) => (
           <div key={row.id} class="blog-comments__item">
@@ -243,17 +245,17 @@ export default defineComponent({
                     class={row.liked && "blog-comments__liked"}
                     onClick={() => likeComment(row)}
                   >
-                    👍 {row.likeCount > 0 ? row.likeCount : "赞"}
+                    👍 {row.likeCount > 0 ? row.likeCount : t('blog.comment.like')}
                   </button>
                   <button type="button" onClick={() => startReplyTop(row)}>
-                    回复
+                    {t('blog.comment.reply')}
                   </button>
                 </div>
                 {/* 回复内联输入框 */}
                 {replyTarget.value?.parentId === row.id && (
                   <div class="blog-comments__reply-box">
                     <Input
-                      placeholder={`回复 @${replyTarget.value.name}…`}
+                      placeholder={t('blog.comment.replyPlaceholder', { name: replyTarget.value.name })}
                       value={replyDraft.value}
                       maxlength={1000}
                       onInput={(e: { target: { value: string } }) => (replyDraft.value = e.target.value)}
@@ -265,7 +267,7 @@ export default defineComponent({
                       loading={replySending.value}
                       onClick={() => sendReply(row)}
                     >
-                      回复
+                      {t('blog.comment.reply')}
                     </Button>
                   </div>
                 )}
@@ -292,10 +294,10 @@ export default defineComponent({
                           class={r.liked && "blog-comments__liked"}
                           onClick={() => likeComment(r)}
                         >
-                          👍 {r.likeCount > 0 ? r.likeCount : "赞"}
+                          👍 {r.likeCount > 0 ? r.likeCount : t('blog.comment.like')}
                         </button>
                         <button type="button" onClick={() => startReplyReply(row, r)}>
-                          回复
+                          {t('blog.comment.reply')}
                         </button>
                       </div>
                     </div>
@@ -309,7 +311,7 @@ export default defineComponent({
         {list.value.length < total.value && (
           <div class="blog-comments__more">
             <Button size="small" loading={loading.value} onClick={() => load(false)}>
-              加载更多评论
+              {t('blog.comment.loadMore')}
             </Button>
           </div>
         )}

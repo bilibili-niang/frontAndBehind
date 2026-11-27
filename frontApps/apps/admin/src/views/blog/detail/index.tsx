@@ -161,11 +161,11 @@ export default defineComponent({
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "blog-code-wrap__copy";
-        btn.textContent = "复制";
+        btn.textContent = t('blog.detail.copy');
         btn.addEventListener("click", async () => {
           const ok = await writeClipboard(pre.textContent ?? "");
-          btn.textContent = ok ? "已复制" : "复制失败";
-          setTimeout(() => (btn.textContent = "复制"), 1500);
+          btn.textContent = ok ? t('blog.detail.copied') : t('blog.detail.copyFail');
+          setTimeout(() => (btn.textContent = t('blog.detail.copy')), 1500);
         });
         wrap.appendChild(btn);
       }
@@ -247,7 +247,7 @@ export default defineComponent({
     };
 
     const copyLink = async () => {
-      await copyText(window.location.href, "链接已复制");
+      await copyText(window.location.href, t('blog.detail.linkCopied'));
     };
 
     const fetchDetail = async () => {

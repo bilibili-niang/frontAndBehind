@@ -4,6 +4,7 @@
  * 创建：/blog/edit；编辑：/blog/edit?id=xxx；离开未保存有确认拦截
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
@@ -36,6 +37,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'BlogEdit',
   setup() {
+    const { t } = useI18n()
     const route = useRoute()
     const router = useRouter()
 
@@ -57,7 +59,7 @@ export default defineComponent({
     const uploadImageFiles = (files: File[]) => {
       files.forEach((file) => {
         const loadingKey = `blog-img-${Date.now()}-${Math.random()}`
-        message.loading({ key: loadingKey, content: '图片上传中…', duration: 0 })
+        message.loading({ key: loadingKey, content: t('blog.edit.imgUploading'), duration: 0 })
         requestUploadFile(file)
           .then((res: { data: { url: string } }) => {
             const url = res.data.url
@@ -67,24 +69,24 @@ export default defineComponent({
               .setImage({ src: url })
               .run()
             dirty.value = true
-            message.success({ key: loadingKey, content: '图片已插入' })
+            message.success({ key: loadingKey, content: t('blog.edit.imgInserted') })
           })
           .catch(() => {
-            message.error({ key: loadingKey, content: '图片上传失败，请重试' })
+            message.error({ key: loadingKey, content: t('blog.edit.imgUploadFail') })
           })
       })
     }
 
     const uploadCover = (file: File) => {
       const loadingKey = `blog-cover-${Date.now()}`
-      message.loading({ key: loadingKey, content: '封面上传中…', duration: 0 })
+      message.loading({ key: loadingKey, content: t('blog.edit.coverUploading'), duration: 0 })
       requestUploadFile(file)
         .then((res: { data: { url: string } }) => {
           coverUrl.value = res.data.url
-          message.success({ key: loadingKey, content: '封面已设置' })
+          message.success({ key: loadingKey, content: t('blog.edit.coverSet') })
         })
         .catch(() => {
-          message.error({ key: loadingKey, content: '封面上传失败，请重试' })
+          message.error({ key: loadingKey, content: t('blog.edit.coverUploadFail') })
         })
     }
 
@@ -118,7 +120,7 @@ export default defineComponent({
         }),
         Image,
         Placeholder.configure({
-          placeholder: '写点什么吧…输入 "# " 空格快速出标题，"- " 出列表，"> " 出引用'
+          placeholder: t('blog.edit.editorPlaceholder')
         }),
         Markdown.configure({
           html: false,
@@ -150,7 +152,7 @@ export default defineComponent({
       const apply = () => {
         const href = linkUrl.value.trim()
         if (!href) {
-          message.warning('请输入链接地址')
+          message.warning(t('blog.edit.linkRequired'))
           return
         }
         editor.value?.chain().focus().extendMarkRange('link').setLink({ href }).run()
@@ -158,7 +160,7 @@ export default defineComponent({
         modal?.close?.()
       }
       modal = useModal({
-        title: '插入链接',
+        title: t('blog.edit.insertLink'),
         width: 460,
         content: () => (
           <div class="blog-editor__link-modal">
@@ -173,9 +175,9 @@ export default defineComponent({
         actions: () => (
           <>
             <Button type="primary" onClick={() => apply()}>
-              确定
+              {t('blog.edit.ok')}
             </Button>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
+            <Button onClick={() => modal?.close?.()}>{t('common.cancel')}</Button>
           </>
         )
       })
@@ -209,7 +211,7 @@ export default defineComponent({
       saving.value = false
       // 失败 toast 已由 api 层 reqToast 统一提示（api 返回 null），这里只流程退出
       if (!res?.isSuccess()) return
-      message.success(nextStatus === 1 ? '已发布' : '草稿已保存')
+      message.success(nextStatus === 1 ? t('blog.edit.publishedToast') : t('blog.edit.draftSaved'))
       dirty.value = false
       status.value = nextStatus
       if (!articleId.value) {
@@ -233,21 +235,21 @@ export default defineComponent({
 
       const confirmPublish = async () => {
         if (!modalCategory.value) {
-          message.warning('请选择分类')
+          message.warning(t('blog.edit.categoryRequired'))
           return
         }
         if (modalTags.value.length > 3) {
-          message.warning('标签最多 3 个')
+          message.warning(t('blog.edit.tagsMax'))
           return
         }
         // 输入的新标签先幂等创建，换取真实 tagId
         const finalIds: string[] = []
-        for (const t of modalTags.value) {
-          const known = tagOptions.value.find((o) => o.id === t || o.name === t)
+        for (const tag of modalTags.value) {
+          const known = tagOptions.value.find((o) => o.id === tag || o.name === tag)
           if (known) {
             finalIds.push(known.id)
           } else {
-            const res = await createBlogTag(t)
+            const res = await createBlogTag(tag)
             // 失败 toast 已由 api 层统一提示，这里只流程退出（弹窗留存可重试）
             if (!res?.isSuccess()) return
             const created = res.getData()
@@ -264,48 +266,48 @@ export default defineComponent({
       }
 
       modal = useModal({
-        title: '发布文章',
+        title: t('blog.edit.publishTitle'),
         width: 560,
         content: () => (
           <div class="blog-editor__publish">
             <div class="blog-editor__publish-row">
-              <span class="blog-editor__publish-label">分类</span>
+              <span class="blog-editor__publish-label">{t('blog.edit.fieldCategory')}</span>
               <Select
                 value={modalCategory.value}
                 onUpdate:value={(v: string) => (modalCategory.value = v)}
                 options={BLOG_CATEGORIES.map((c) => ({ value: c.key, label: c.name }))}
-                placeholder="选择分类（必选）"
+                placeholder={t('blog.edit.categoryPlaceholder')}
                 class="blog-editor__publish-control"
               />
             </div>
             <div class="blog-editor__publish-row">
-              <span class="blog-editor__publish-label">标签</span>
+              <span class="blog-editor__publish-label">{t('blog.edit.fieldTags')}</span>
               <Select
                 v-model={modalTags.value}
                 mode="tags"
                 maxCount={3}
                 options={tagOptions.value.map((o) => ({ value: o.id, label: o.name }))}
-                placeholder="选择或输入新标签（最多 3 个）"
+                placeholder={t('blog.edit.tagsPlaceholder')}
                 class="blog-editor__publish-control"
               />
             </div>
             <div class="blog-editor__publish-row">
-              <span class="blog-editor__publish-label">摘要</span>
+              <span class="blog-editor__publish-label">{t('blog.edit.fieldSummary')}</span>
               <Input
                 type="textarea"
                 value={modalSummary.value}
                 onUpdate:value={(v: string) => (modalSummary.value = v)}
-                placeholder="留空则自动截取正文前 120 字"
+                placeholder={t('blog.edit.summaryPlaceholder')}
                 maxlength={500}
                 autoSize={{ minRows: 2, maxRows: 5 }}
               />
             </div>
             <div class="blog-editor__publish-row">
-              <span class="blog-editor__publish-label">封面</span>
+              <span class="blog-editor__publish-label">{t('blog.edit.fieldCover')}</span>
               <div class="blog-editor__publish-cover">
                 {coverUrl.value ? (
                   <>
-                    <img class="blog-editor__publish-cover-img" src={coverUrl.value} alt="封面" />
+                    <img class="blog-editor__publish-cover-img" src={coverUrl.value} alt={t('blog.edit.fieldCover')} />
                     <Button
                       size="small"
                       danger
@@ -314,12 +316,12 @@ export default defineComponent({
                         dirty.value = true
                       }}
                     >
-                      移除
+                      {t('blog.edit.remove')}
                     </Button>
                   </>
                 ) : (
                   <Button size="small" onClick={pickCover}>
-                    <PictureOutlined /> 上传封面
+                    <PictureOutlined /> {t('blog.edit.uploadCover')}
                   </Button>
                 )}
               </div>
@@ -328,9 +330,9 @@ export default defineComponent({
         ),
         actions: () => (
           <>
-            <Button onClick={() => modal?.close?.()}>取消</Button>
+            <Button onClick={() => modal?.close?.()}>{t('common.cancel')}</Button>
             <Button type="primary" loading={saving.value} onClick={confirmPublish}>
-              确认发布
+              {t('blog.edit.confirmPublish')}
             </Button>
           </>
         ),
@@ -383,11 +385,11 @@ export default defineComponent({
         return
       }
       Modal.confirm({
-        title: '离开编辑器',
-        content: '当前有未保存的改动，离开后将丢失。确定离开吗？',
-        okText: '离开',
+        title: t('blog.edit.leaveTitle'),
+        content: t('blog.edit.leaveContent'),
+        okText: t('blog.edit.leaveOk'),
         okType: 'danger',
-        cancelText: '继续编辑',
+        cancelText: t('blog.edit.leaveCancel'),
         onOk: () => next(),
         onCancel: () => next(false)
       })
@@ -395,11 +397,11 @@ export default defineComponent({
 
     // ========== 选区浮动工具条 ==========
     const bubbleButtons = [
-      { key: 'bold', label: 'B', title: '加粗', class: 'blog-editor__bubble-btn--bold', run: () => editor.value?.chain().focus().toggleBold().run(), active: () => editor.value?.isActive('bold') },
-      { key: 'italic', label: 'I', title: '斜体', class: 'blog-editor__bubble-btn--italic', run: () => editor.value?.chain().focus().toggleItalic().run(), active: () => editor.value?.isActive('italic') },
-      { key: 'strike', label: 'S', title: '删除线', class: 'blog-editor__bubble-btn--strike', run: () => editor.value?.chain().focus().toggleStrike().run(), active: () => editor.value?.isActive('strike') },
-      { key: 'code', label: '<>', title: '行内代码', class: 'blog-editor__bubble-btn--code', run: () => editor.value?.chain().focus().toggleCode().run(), active: () => editor.value?.isActive('code') },
-      { key: 'link', label: '链接', title: '插入链接', class: '', run: () => openLinkModal(), active: () => editor.value?.isActive('link') }
+      { key: 'bold', label: 'B', title: t('blog.edit.bubbleBold'), class: 'blog-editor__bubble-btn--bold', run: () => editor.value?.chain().focus().toggleBold().run(), active: () => editor.value?.isActive('bold') },
+      { key: 'italic', label: 'I', title: t('blog.edit.bubbleItalic'), class: 'blog-editor__bubble-btn--italic', run: () => editor.value?.chain().focus().toggleItalic().run(), active: () => editor.value?.isActive('italic') },
+      { key: 'strike', label: 'S', title: t('blog.edit.bubbleStrike'), class: 'blog-editor__bubble-btn--strike', run: () => editor.value?.chain().focus().toggleStrike().run(), active: () => editor.value?.isActive('strike') },
+      { key: 'code', label: '<>', title: t('blog.edit.bubbleCode'), class: 'blog-editor__bubble-btn--code', run: () => editor.value?.chain().focus().toggleCode().run(), active: () => editor.value?.isActive('code') },
+      { key: 'link', label: t('blog.edit.bubbleLink'), title: t('blog.edit.insertLink'), class: '', run: () => openLinkModal(), active: () => editor.value?.isActive('link') }
     ]
 
     return () => {
@@ -408,9 +410,9 @@ export default defineComponent({
         <div class="blog-editor">
           <header class="blog-editor__bar">
             <div class="blog-editor__bar-side">
-              <Button onClick={backToManage}>返回</Button>
-              <Tag color={status.value === 1 ? 'primary' : 'default'}>{status.value === 1 ? '已发布' : '草稿'}</Tag>
-              {dirty.value ? <span class="blog-editor__dirty">未保存</span> : null}
+              <Button onClick={backToManage}>{t('blog.edit.back')}</Button>
+              <Tag color={status.value === 1 ? 'primary' : 'default'}>{status.value === 1 ? t('blog.manage.published') : t('blog.manage.draft')}</Tag>
+              {dirty.value ? <span class="blog-editor__dirty">{t('blog.edit.unsaved')}</span> : null}
             </div>
             <Input
               class="blog-editor__title-input"
@@ -419,21 +421,21 @@ export default defineComponent({
                 title.value = v
                 dirty.value = true
               }}
-              placeholder="输入文章标题…"
+              placeholder={t('blog.edit.titlePlaceholder')}
               maxLength={200}
             />
             <div class="blog-editor__bar-side blog-editor__bar-actions">
               <Button onClick={openFilePicker}>
                 <PictureOutlined />
               </Button>
-              <Button onClick={pickCover} title="设置封面">
-                封面
+              <Button onClick={pickCover} title={t('blog.edit.setCover')}>
+                {t('blog.edit.fieldCover')}
               </Button>
               <Button disabled={saving.value || !title.value.trim()} onClick={saveDraft}>
-                存草稿
+                {t('blog.edit.saveDraft')}
               </Button>
               <Button type="primary" disabled={saving.value || !title.value.trim()} onClick={publish}>
-                发布
+                {t('blog.edit.publish')}
               </Button>
             </div>
           </header>
