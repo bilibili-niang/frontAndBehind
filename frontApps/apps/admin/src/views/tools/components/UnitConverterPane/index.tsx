@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Select } from '@pkg/ui'
 import { UNIT_GROUPS, convertUnit, type UnitGroup } from '../../utils/unitConvert'
 import { copyText } from '@pkg/utils'
@@ -13,6 +14,7 @@ export default defineComponent({
     groupKey: { type: String as () => UnitGroup['key'], required: true }
   },
   setup(props) {
+    const { t } = useI18n()
     const group = computed<UnitGroup>(() => UNIT_GROUPS[props.groupKey])
     const valueText = ref('1')
     const fromKey = ref(group.value.units[Math.floor(group.value.units.length / 2)].key)
@@ -48,15 +50,15 @@ export default defineComponent({
       <div class="tool-plain__panel">
         <div class="tool-plain__controls">
           <div class="tool-plain__field">
-            <span class="tool-plain__label">数值</span>
+            <span class="tool-plain__label">{t('tools.ui.valueLabel')}</span>
             <Input
               value={valueText.value}
-              placeholder="输入数值"
+              placeholder={t('tools.ui.valuePlaceholder')}
               onChange={(e: { target: { value: string } }) => (valueText.value = e.target.value)}
             />
           </div>
           <div class="tool-plain__field">
-            <span class="tool-plain__label">源单位</span>
+            <span class="tool-plain__label">{t('tools.ui.fromUnit')}</span>
             <Select
               value={fromKey.value}
               options={options.value}
@@ -66,7 +68,7 @@ export default defineComponent({
             />
           </div>
           <div class="tool-plain__field">
-            <span class="tool-plain__label">目标单位</span>
+            <span class="tool-plain__label">{t('tools.ui.toUnit')}</span>
             <Select
               value={toKey.value}
               options={options.value}
@@ -79,7 +81,11 @@ export default defineComponent({
         <div class="tool-plain__divider" />
         <div class="tool-plain__result">
           <span class="tool-plain__label">
-            换算结果（1 {fromName.value} ≈ {formatValue(convertUnit(1, group.value, fromKey.value, toKey.value))} {toName.value}）
+            {t('tools.ui.conversionResult', {
+              from: fromName.value,
+              rate: formatValue(convertUnit(1, group.value, fromKey.value, toKey.value)),
+              to: toName.value,
+            })}
           </span>
           <div class="tool-plain__result-row">
             <span class="tool-plain__big-number">{isValid.value ? formatValue(result.value) : '—'}</span>
@@ -87,15 +93,17 @@ export default defineComponent({
             <Button
               type="primary"
               disabled={!isValid.value}
-              onClick={() => copyText(resultText.value, '已复制换算结果')}
+              onClick={() => copyText(resultText.value, t('tools.ui.copiedConverted'))}
             >
-              复制结果
+              {t('tools.ui.copyResult')}
             </Button>
           </div>
         </div>
         <div class="tool-plain__divider" />
         <div class="tool-plain__result">
-          <span class="tool-plain__label">全部单位对照（{group.value.title}，基准：{group.value.baseLabel}）</span>
+          <span class="tool-plain__label">
+            {t('tools.ui.allUnits', { title: group.value.title, base: group.value.baseLabel })}
+          </span>
           <div class="unit-pane__grid">
             {group.value.units.map((u) => (
               <button
@@ -105,7 +113,7 @@ export default defineComponent({
                 onClick={() =>
                   copyText(
                     `${formatValue(convertUnit(numericValue.value, group.value, fromKey.value, u.key))} ${u.name}`,
-                    `已复制 ${u.name}`
+                    t('tools.ui.copiedUnit', { name: u.name })
                   )
                 }
               >

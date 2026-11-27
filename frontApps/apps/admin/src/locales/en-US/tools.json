@@ -461,7 +461,24 @@
       "backHome": "Home",
       "megaTrigger": "Tools",
       "megaAll": "View all {total} tools →",
-      "megaClassic": "Classic"
+      "megaClassic": "Classic",
+      "copied": "Copied",
+      "copyFailed": "Copy failed — please select and copy manually",
+      "copiedResult": "Result copied",
+      "copiedConverted": "Conversion result copied",
+      "copiedUnit": "Copied {name}",
+      "inputLabel": "Input",
+      "outputLabel": "Output",
+      "inputPlaceholder": "Paste content here…",
+      "emptyHint": "Converted result will appear here",
+      "parseFailed": "Parse failed: {message}",
+      "copyResult": "Copy result",
+      "valueLabel": "Value",
+      "valuePlaceholder": "Enter a number",
+      "fromUnit": "From unit",
+      "toUnit": "To unit",
+      "conversionResult": "Conversion result (1 {from} ≈ {rate} {to})",
+      "allUnits": "All units ({title}, base: {base})"
     }
   }
 }

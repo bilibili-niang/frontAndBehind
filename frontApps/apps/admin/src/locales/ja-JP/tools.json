@@ -461,7 +461,24 @@
       "backHome": "ホーム",
       "megaTrigger": "ツール",
       "megaAll": "すべての {total} ツールを見る →",
-      "megaClassic": "定番"
+      "megaClassic": "定番",
+      "copied": "コピーしました",
+      "copyFailed": "コピー失敗 — 手動で選択してコピーしてください",
+      "copiedResult": "結果をコピーしました",
+      "copiedConverted": "換算結果をコピーしました",
+      "copiedUnit": "{name} をコピーしました",
+      "inputLabel": "入力",
+      "outputLabel": "出力",
+      "inputPlaceholder": "ここに内容を貼り付け…",
+      "emptyHint": "変換結果はここに表示されます",
+      "parseFailed": "解析失敗：{message}",
+      "copyResult": "結果をコピー",
+      "valueLabel": "数値",
+      "valuePlaceholder": "数値を入力",
+      "fromUnit": "変換元単位",
+      "toUnit": "変換先単位",
+      "conversionResult": "換算結果（1 {from} ≈ {rate} {to}）",
+      "allUnits": "全単位（{title}、基準：{base}）"
     }
   }
 }

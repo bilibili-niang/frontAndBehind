@@ -1,0 +1,17 @@
+﻿__UI__copied	Copied	コピーしました	已复制
+__UI__copyFailed	Copy failed — please select and copy manually	コピー失敗 — 手動で選択してコピーしてください	复制失败，请手动选择复制
+__UI__copiedResult	Result copied	結果をコピーしました	已复制结果
+__UI__copiedConverted	Conversion result copied	換算結果をコピーしました	已复制换算结果
+__UI__copiedUnit	Copied {name}	{name} をコピーしました	已复制 {name}
+__UI__inputLabel	Input	入力	输入
+__UI__outputLabel	Output	出力	输出
+__UI__inputPlaceholder	Paste content here…	ここに内容を貼り付け…	在此粘贴内容…
+__UI__emptyHint	Converted result will appear here	変換結果はここに表示されます	转换结果将显示在这里
+__UI__parseFailed	Parse failed: {message}	解析失敗：{message}	解析失败：{message}
+__UI__copyResult	Copy result	結果をコピー	复制结果
+__UI__valueLabel	Value	数値	数值
+__UI__valuePlaceholder	Enter a number	数値を入力	输入数值
+__UI__fromUnit	From unit	変換元単位	源单位
+__UI__toUnit	To unit	変換先単位	目标单位
+__UI__conversionResult	Conversion result (1 {from} ≈ {rate} {to})	換算結果（1 {from} ≈ {rate} {to}）	换算结果（1 {from} ≈ {rate} {to}）
+__UI__allUnits	All units ({title}, base: {base})	全単位（{title}、基準：{base}）	全部单位对照（{title}，基准：{base}）

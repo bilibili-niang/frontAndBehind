@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Empty } from '@pkg/ui'
 import { copyText } from '@pkg/utils'
 
@@ -9,18 +10,21 @@ import { copyText } from '@pkg/utils'
 export default defineComponent({
   name: 'ToolsTransformPane',
   props: {
-    /** 输入占位文案 */
-    placeholder: { type: String, default: '在此粘贴内容…' },
+    /** 输入占位文案（不传则走 tools.ui.inputPlaceholder，随语言切换） */
+    placeholder: { type: String, default: '' },
     /** 纯转换函数；抛错则输出区显示错误（FR-D7） */
     transform: {
       type: Function as PropType<(input: string) => string>,
       required: true
     },
-    /** 结果为空时输出区占位 */
-    emptyHint: { type: String, default: '转换结果将显示在这里' }
+    /** 结果为空时输出区占位（不传则走 tools.ui.emptyHint，随语言切换） */
+    emptyHint: { type: String, default: '' }
   },
   setup(props) {
+    const { t } = useI18n()
     const input = ref('')
+    const placeholderText = computed(() => props.placeholder || t('tools.ui.inputPlaceholder'))
+    const emptyHintText = computed(() => props.emptyHint || t('tools.ui.emptyHint'))
 
     const output = computed(() => {
       const raw = input.value
@@ -36,27 +40,27 @@ export default defineComponent({
       <div class="tool-plain__panel">
         <div class="transform-pane">
           <div class="transform-pane__col">
-            <span class="tool-plain__label">输入</span>
+            <span class="tool-plain__label">{t('tools.ui.inputLabel')}</span>
             <Input type="textarea"
               value={input.value}
-              placeholder={props.placeholder}
+              placeholder={placeholderText.value}
               autoSize={{ minRows: 10, maxRows: 22 }}
               onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
             />
           </div>
           <div class="transform-pane__col">
-            <span class="tool-plain__label">输出</span>
+            <span class="tool-plain__label">{t('tools.ui.outputLabel')}</span>
             {output.value.ok ? (
               output.value.text ? (
                 <Input type="textarea" value={output.value.text} readonly autoSize={{ minRows: 10, maxRows: 22 }} />
               ) : (
                 <div class="transform-pane__placeholder">
-                  <Empty description={props.emptyHint} />
+                  <Empty description={emptyHintText.value} />
                 </div>
               )
             ) : (
               <div class="transform-pane__error" role="alert">
-                解析失败：{output.value.text}
+                {t('tools.ui.parseFailed', { message: output.value.text })}
               </div>
             )}
           </div>
@@ -65,9 +69,9 @@ export default defineComponent({
           <Button
             type="primary"
             disabled={!output.value.ok || !output.value.text}
-            onClick={() => copyText(output.value.ok ? output.value.text : '', '已复制结果')}
+            onClick={() => copyText(output.value.ok ? output.value.text : '', t('tools.ui.copiedResult'))}
           >
-            复制结果
+            {t('tools.ui.copyResult')}
           </Button>
         </div>
       </div>
