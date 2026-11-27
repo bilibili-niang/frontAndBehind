@@ -82,21 +82,21 @@ export default defineComponent({
       <div class="ice-market-settings">
         {llmUsage.value && (
           <div class="ice-market-settings__section ice-market-settings__usage">
-            <div class="ice-market-settings__title">{t("market.settings.llmTitle", { date: llmUsage.value.date })}</div>
+            <div class="ice-market-settings__title">{t("market.detail.events.settings.llmTitle", { date: llmUsage.value.date })}</div>
             <div class="ice-market-settings__usage-row">
-              <span>{t("market.settings.callVerb")} <b>{llmUsage.value.calls}</b> {t("market.settings.callUnit")}</span>
+              <span>{t("market.detail.events.settings.callVerb")} <b>{llmUsage.value.calls}</b> {t("market.detail.events.settings.callUnit")}</span>
               <span>tokens <b>{llmUsage.value.totalTokens.toLocaleString('zh-CN')}</b></span>
-              <span>{t("market.settings.costPrefix")} <b>{t("market.settings.costApprox", { v: llmUsage.value.costEstimate })}</b></span>
+              <span>{t("market.detail.events.settings.costPrefix")} <b>{t("market.detail.events.settings.costApprox", { v: llmUsage.value.costEstimate })}</b></span>
               {Object.entries(llmUsage.value.byProvider).map(([k, v]) => (
-                <span key={k}>{t("market.settings.perModel", { k, calls: v.calls, tokens: v.totalTokens.toLocaleString('en-US') })}</span>
+                <span key={k}>{t("market.detail.events.settings.perModel", { k, calls: v.calls, tokens: v.totalTokens.toLocaleString('en-US') })}</span>
               ))}
             </div>
           </div>
         )}
         <div class="ice-market-settings__section">
-          <div class="ice-market-settings__title">{t("market.settings.amountPush")}</div>
+          <div class="ice-market-settings__title">{t("market.detail.events.settings.amountPush")}</div>
           <div class="ice-market-settings__row">
-            <span class="ice-market-settings__label">{t("market.settings.amountLimit")}</span>
+            <span class="ice-market-settings__label">{t("market.detail.events.settings.amountLimit")}</span>
             <InputNumber
               min={0}
               max={MAX_AMOUNT}
@@ -105,11 +105,11 @@ export default defineComponent({
               onUpdate:value={(v: number) => (form.maxAmount = v)}
             />
             <span class="ice-market-settings__hint">
-              {t("market.settings.amountHint", { ladder: AMOUNT_LADDER.join(' / '), max: MAX_AMOUNT })}
+              {t("market.detail.events.settings.amountHint", { ladder: AMOUNT_LADDER.join(' / '), max: MAX_AMOUNT })}
             </span>
           </div>
           <div class="ice-market-settings__row">
-            <span class="ice-market-settings__label">{t("market.settings.mailTo")}</span>
+            <span class="ice-market-settings__label">{t("market.detail.events.settings.mailTo")}</span>
             <Select
               class="ice-market-settings__mail"
               mode="tags"
@@ -123,18 +123,18 @@ export default defineComponent({
         </div>
 
         <div class="ice-market-settings__section">
-          <div class="ice-market-settings__title">{t("market.settings.sourceSwitches")}</div>
+          <div class="ice-market-settings__title">{t("market.detail.events.settings.sourceSwitches")}</div>
           <div class="ice-market-settings__sources">
             {Object.keys(SOURCE_NAME_META).map(k => (
               <div class="ice-market-settings__source" key={k}>
                 <Switch size="small" checked={form.sources.includes(k)} onChange={(checked: any) => toggleSource(k, !!checked)} />
                 <span class="ice-market-settings__source-name">{SOURCE_NAME_META[k]}</span>
-                {form.primarySource === k && <Tag color="red">{t("market.settings.primary")}</Tag>}
+                {form.primarySource === k && <Tag color="red">{t("market.detail.events.settings.primary")}</Tag>}
               </div>
             ))}
           </div>
           <div class="ice-market-settings__row">
-            <span class="ice-market-settings__label">{t("market.settings.primary")}</span>
+            <span class="ice-market-settings__label">{t("market.detail.events.settings.primary")}</span>
             <Select
               class="ice-market-settings__primary"
               value={form.primarySource}
@@ -145,13 +145,13 @@ export default defineComponent({
         </div>
 
         <div class="ice-market-settings__section">
-          <div class="ice-market-settings__title">{t("market.settings.dirSwitch")}</div>
+          <div class="ice-market-settings__title">{t("market.detail.events.settings.dirSwitch")}</div>
           {form.directions.map(d => (
             <div class="ice-market-settings__row" key={d.key}>
               <Switch size="small" checked={d.enabled} onChange={(checked: any) => { d.enabled = !!checked }} />
               <span class="ice-market-settings__source-name">{d.label ?? d.key}</span>
               <span class="ice-market-settings__hint">
-                {t("market.settings.symbolStats", { n: d.symbols.length, watched: d.symbols.filter(s => s.watched).length, quotes: d.quoteSources.length, news: (d.newsSources ?? []).length })}
+                {t("market.detail.events.settings.symbolStats", { n: d.symbols.length, watched: d.symbols.filter(s => s.watched).length, quotes: d.quoteSources.length, news: (d.newsSources ?? []).length })}
               </span>
             </div>
           ))}
@@ -159,7 +159,7 @@ export default defineComponent({
 
         <div class="ice-market-settings__footer">
           <Button type="primary" loading={saving.value} onClick={() => void handleSave()}>
-            {t("market.settings.saveCfg")}
+            {t("market.detail.events.settings.saveCfg")}
           </Button>
         </div>
       </div>

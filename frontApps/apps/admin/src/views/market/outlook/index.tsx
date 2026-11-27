@@ -105,16 +105,16 @@ export default defineComponent({
             <Tag>{SLOT_META[row.slot]?.label ?? row.slot}</Tag>
             <Tag color={hit.color}>{hit.label}</Tag>
             {row.actualChangePct !== null && (
-              <span class={actualClass(row.actualChangePct)}>{t("market.outlook.actual", { v: changeText(row.actualChangePct) })}</span>
+              <span class={actualClass(row.actualChangePct)}>{t("market.detail.events.outlook.actual", { v: changeText(row.actualChangePct) })}</span>
             )}
           </div>
           <div class="ice-market-outlook__card-body">
             <Tag class="ice-market-outlook__action" color={action.color}>
               {action.label}
             </Tag>
-            {row.amountSuggestion !== null && <span class="ice-market-outlook__amount">{t("market.outlook.yuan", { v: row.amountSuggestion })}</span>}
+            {row.amountSuggestion !== null && <span class="ice-market-outlook__amount">{t("market.detail.events.outlook.yuan", { v: row.amountSuggestion })}</span>}
             <span class="ice-market-outlook__conviction" data-conviction={row.conviction}>
-              {t("market.outlook.conviction", { v: conviction.label })}
+              {t("market.detail.events.outlook.conviction", { v: conviction.label })}
             </span>
           </div>
           {(row.watchedFocus?.length ?? 0) > 0 && (
@@ -137,7 +137,7 @@ export default defineComponent({
               {open && <div class="ice-market-outlook__reasons-text">{row.reasons}</div>}
             </div>
           )}
-          {row.riskNotes && <div class="ice-market-outlook__risk">{t("market.outlook.risk", { v: row.riskNotes })}</div>}
+          {row.riskNotes && <div class="ice-market-outlook__risk">{t("market.detail.events.outlook.risk", { v: row.riskNotes })}</div>}
         </div>
       )
     }
@@ -153,35 +153,35 @@ export default defineComponent({
           <div class="ice-market-outlook__stats">
             <div class="ice-market-outlook__stat ice-market-outlook__stat--rate">
               <span class="ice-market-outlook__stat-num">{summary.value.hitRate === null ? '--' : `${summary.value.hitRate}%`}</span>
-              <span class="ice-market-outlook__stat-label">{t("market.outlook.hitRate")}</span>
+              <span class="ice-market-outlook__stat-label">{t("market.detail.events.outlook.hitRate")}</span>
             </div>
             <div class="ice-market-outlook__stat">
               <span class="ice-market-outlook__stat-num">{summary.value.hitCount}</span>
-              <span class="ice-market-outlook__stat-label">{t("market.outlook.hit")}</span>
+              <span class="ice-market-outlook__stat-label">{t("market.detail.events.outlook.hit")}</span>
             </div>
             <div class="ice-market-outlook__stat">
               <span class="ice-market-outlook__stat-num">{summary.value.missCount}</span>
-              <span class="ice-market-outlook__stat-label">{t("market.outlook.miss")}</span>
+              <span class="ice-market-outlook__stat-label">{t("market.detail.events.outlook.miss")}</span>
             </div>
             <div class="ice-market-outlook__stat">
               <span class="ice-market-outlook__stat-num">{summary.value.pendingCount}</span>
-              <span class="ice-market-outlook__stat-label">{t("market.outlook.pendingFill")}</span>
+              <span class="ice-market-outlook__stat-label">{t("market.detail.events.outlook.pendingFill")}</span>
             </div>
             <div class="ice-market-outlook__stat">
               <span class="ice-market-outlook__stat-num">{summary.value.holdCount}</span>
-              <span class="ice-market-outlook__stat-label">{t("market.outlook.watch")}</span>
+              <span class="ice-market-outlook__stat-label">{t("market.detail.events.outlook.watch")}</span>
             </div>
           </div>
         )}
         {timeline.value.length > 0 && (
           <div class="ice-market-outlook__curve">
-            <div class="ice-market-outlook__curve-title">{t("market.outlook.curveTitle")}</div>
+            <div class="ice-market-outlook__curve-title">{t("market.detail.events.outlook.curveTitle")}</div>
             <HitCurve timeline={timeline.value} />
           </div>
         )}
         {buckets.value && (
           <div class="ice-market-outlook__buckets">
-            <div class="ice-market-outlook__curve-title">{t("market.outlook.bucketTitle", { baseline: buckets.value.baselineRandom })}</div>
+            <div class="ice-market-outlook__curve-title">{t("market.detail.events.outlook.bucketTitle", { baseline: buckets.value.baselineRandom })}</div>
             {(['byAction', 'byConviction', 'byDirection'] as const).map(group => (
               <div key={group} class="ice-market-outlook__bucket-group">
                 <span class="ice-market-outlook__bucket-label">
@@ -189,13 +189,13 @@ export default defineComponent({
                 </span>
                 {Object.entries(buckets.value![group]).map(([key, b]) => (
                   <span key={key} class="ice-market-outlook__bucket-item">
-                    {t("market.outlook.rounds", { key, n: b.total })}{' '}
+                    {t("market.detail.events.outlook.rounds", { key, n: b.total })}{' '}
                     <b class="ice-market-outlook__bucket-rate" data-rate={b.hitRate === null ? 'na' : b.hitRate >= buckets.value!.baselineRandom ? 'good' : 'bad'}>
                       {b.hitRate === null ? '--' : b.hitRate + '%'}
                     </b>
                   </span>
                 ))}
-                {Object.keys(buckets.value![group]).length === 0 && <span class="ice-market-outlook__bucket-item">{t("market.outlook.noData")}</span>}
+                {Object.keys(buckets.value![group]).length === 0 && <span class="ice-market-outlook__bucket-item">{t("market.detail.events.outlook.noData")}</span>}
               </div>
             ))}
           </div>
@@ -203,19 +203,19 @@ export default defineComponent({
         <div class="ice-market-outlook__timeline">
           {records.value.map(renderCard)}
           {records.value.length === 0 && !loading.value && (
-            <div class="ice-market-outlook__empty">{t("market.outlook.empty")}</div>
+            <div class="ice-market-outlook__empty">{t("market.detail.events.outlook.empty")}</div>
           )}
         </div>
         {total.value > size.value && (
           <div class="ice-market-outlook__pager">
             <Button size="small" disabled={current.value <= 1} onClick={() => handlePageChange(current.value - 1)}>
-              {t("market.outlook.prevPage")}
+              {t("market.detail.events.outlook.prevPage")}
             </Button>
             <span class="ice-market-outlook__pager-text">
               {current.value} / {Math.ceil(total.value / size.value)}
             </span>
             <Button size="small" disabled={current.value >= Math.ceil(total.value / size.value)} onClick={() => handlePageChange(current.value + 1)}>
-              {t("market.outlook.nextPage")}
+              {t("market.detail.events.outlook.nextPage")}
             </Button>
           </div>
         )}

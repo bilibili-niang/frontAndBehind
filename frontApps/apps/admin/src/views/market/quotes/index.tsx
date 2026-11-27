@@ -200,20 +200,20 @@ export default defineComponent({
         {activeKey.value === 'pan_market' ? (
           /* #8：全景池 500 标的单页是横截面、不成线——分线/热力图不适用，诚实说明替代 */
           <div class="ice-market-quotes__chart-note">
-            {t("market.quotes.chartNote")}
-            {t("market.quotes.chartNote2")}
+            {t("market.detail.events.quotes.chartNote")}
+            {t("market.detail.events.quotes.chartNote2")}
           </div>
         ) : (
           dataRef.value.length > 0 && (
             <div class="ice-market-quotes__charts">
               <div class="ice-market-quotes__chart-block">
-                <div class="ice-market-quotes__chart-title">{t("market.quotes.closeTrend")}</div>
-                <div class="ice-market-quotes__chart-subtitle">{t("market.quotes.closeTrendSub")}</div>
+                <div class="ice-market-quotes__chart-title">{t("market.detail.events.quotes.closeTrend")}</div>
+                <div class="ice-market-quotes__chart-subtitle">{t("market.detail.events.quotes.closeTrendSub")}</div>
                 <QuoteChart records={dataRef.value} />
               </div>
               <div class="ice-market-quotes__chart-block">
-                <div class="ice-market-quotes__chart-title">{t("market.quotes.calendarHeat")}</div>
-                <div class="ice-market-quotes__chart-subtitle">{t("market.quotes.calendarHeatSub")}</div>
+                <div class="ice-market-quotes__chart-title">{t("market.detail.events.quotes.calendarHeat")}</div>
+                <div class="ice-market-quotes__chart-subtitle">{t("market.detail.events.quotes.calendarHeatSub")}</div>
                 <CalendarHeatmap records={dataRef.value} />
               </div>
             </div>
@@ -224,8 +224,8 @@ export default defineComponent({
 
         {!sourceFilter.value && (
           <div class="ice-market-quotes__compare">
-            <div class="ice-market-quotes__compare-title">{t("market.quotes.crossSource")}</div>
-            <div class="ice-market-quotes__compare-subtitle">{t("market.quotes.crossSourceSub")}</div>
+            <div class="ice-market-quotes__compare-title">{t("market.detail.events.quotes.crossSource")}</div>
+            <div class="ice-market-quotes__compare-subtitle">{t("market.detail.events.quotes.crossSourceSub")}</div>
             <SourceCompare records={dataRef.value} />
           </div>
         )}
