@@ -128,16 +128,24 @@
     }
   }
 
+  /* 整卡可点（封面/标题/空白区统一走卡片 onClick），故卡片自身承担 hover 与焦点语义 */
   &__card {
+    position: relative;
     display: flex;
     gap: 14px;
     background: var(--ice-color-bg-300);
     border: 1px solid var(--color-border-split);
     border-radius: 12px;
     padding: 12px;
+    cursor: pointer;
 
     &:hover {
       box-shadow: 0 2px 12px color-mix(in srgb, var(--ice-color-primary) 10%, rgba(0, 0, 0, 0.08));
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ice-color-primary);
+      outline-offset: calc(var(--spacing) / 2);
     }
   }
 
@@ -197,17 +205,33 @@
     }
   }
 
-  /* 新开页角标：随标题 hover 显现，暗示点击行为（触屏常显，见移动端块） */
-  &__open-new {
-    display: inline-block;
-    margin-left: calc(var(--spacing) * 1.5);
+  /* 新开页角标：独立于标题固定在卡片右上角，鼠标移入卡片即显现（触屏常显，见移动端块） */
+  &__card-open {
+    position: absolute;
+    top: calc(var(--spacing) * 2);
+    right: calc(var(--spacing) * 2);
     color: var(--ice-color-primary);
     font-size: var(--text-sm);
+    line-height: 1;
     opacity: 0;
     transition: opacity 0.2s var(--default-transition-timing-function);
   }
 
-  &__video-title:hover &__open-new {
+  &__card:hover &__card-open,
+  &__card:focus-visible &__card-open {
+    opacity: 1;
+  }
+
+  /* 删除为危险操作：默认藏、hover/focus-within 显现。focus-within 保证键盘 Tab 到删除钮时可见，
+     不用 visibility:hidden（会让按钮退出 Tab 序列） */
+  &__remove {
+    display: inline-flex;
+    opacity: 0;
+    transition: opacity 0.2s var(--default-transition-timing-function);
+  }
+
+  &__card:hover &__remove,
+  &__card:focus-within &__remove {
     opacity: 1;
   }
 
@@ -422,8 +446,9 @@
     gap: calc(var(--spacing) * 1.5);
   }
 
-  /* 触屏无 hover：新开页角标常显 */
-  .play-history__open-new {
+  /* 触屏无 hover：新开页角标与删除按钮常显（与续播徽章同口径） */
+  .play-history__card-open,
+  .play-history__remove {
     opacity: 1;
   }
 }
@@ -432,7 +457,8 @@
 @media (prefers-reduced-motion: reduce) {
   .play-history__skeleton-poster,
   .play-history__skeleton-line,
-  .play-history__open-new,
+  .play-history__card-open,
+  .play-history__remove,
   .play-history__progress-bar,
   .play-history__group-chevron,
   .play-history__resume-badge {
