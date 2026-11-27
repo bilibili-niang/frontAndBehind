@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ColorPicker, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -22,6 +23,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsColorConverter',
   setup() {
+    const { t } = useI18n()
     const text = ref('#4f6ef7')
     const error = ref('')
 
@@ -60,7 +62,7 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="颜色转换器" description="取色或输入任意格式，HEX / RGB / HSL 实时互转。">
+      <ToolPageShell title={t('tools.item.color-converter.title')} description={t('tools.item.color-converter.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <ColorPicker
@@ -70,10 +72,10 @@ export default defineComponent({
               }}
             />
             <div class="tool-plain__field">
-              <span class="tool-plain__label">颜色文本（HEX / rgb() / hsl()）</span>
+              <span class="tool-plain__label">{t('tools.ui.colorTextLabel')}</span>
               <Input
                 value={text.value}
-                placeholder="如 #4f6ef7 / rgb(79, 110, 247) / hsl(225, 92%, 64%)"
+                placeholder={t('tools.ui.colorPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (text.value = e.target.value)}
               />
             </div>
@@ -87,7 +89,7 @@ export default defineComponent({
                 <button
                   key={row.label}
                   class="unit-pane__row"
-                  onClick={() => copyText(row.value, `已复制 ${row.label}`)}
+                  onClick={() => copyText(row.value, t('tools.ui.copiedUnit', { name: row.label }))}
                 >
                   <span class="unit-pane__row-name">{row.label}</span>
                   <span class="unit-pane__row-value">{row.value}</span>

@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Select } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsCaseConverter',
   setup() {
+    const { t } = useI18n()
     const input = ref('hello world example')
     const mode = ref<CaseMode>('camel')
 
@@ -39,18 +41,18 @@ export default defineComponent({
     )
 
     return () => (
-      <ToolPageShell title="大小写转换器" description="输入任意文本，8 种命名风格一次全出。">
+      <ToolPageShell title={t('tools.item.case-converter.title')} description={t('tools.item.case-converter.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">输入</span>
+          <span class="tool-plain__label">{t('tools.ui.inputLabel')}</span>
           <Input
             value={input.value}
-            placeholder="如 hello world / helloWorld / hello_world"
+            placeholder={t('tools.ui.caseInputPlaceholder')}
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">单选模式</span>
+              <span class="tool-plain__label">{t('tools.ui.caseSingleMode')}</span>
               <Select
                 value={mode.value}
                 options={CASE_MODES}
@@ -58,19 +60,19 @@ export default defineComponent({
                 onChange={(v: CaseMode) => (mode.value = v)}
               />
             </div>
-            <Button type="primary" disabled={!single.value} onClick={() => copyText(single.value, '已复制结果')}>
-              复制所选结果
+            <Button type="primary" disabled={!single.value} onClick={() => copyText(single.value, t('tools.ui.copiedResult'))}>
+              {t('tools.ui.caseCopySelected')}
             </Button>
           </div>
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">全部格式（点击复制）</span>
+          <span class="tool-plain__label">{t('tools.ui.caseAllFormats')}</span>
           <div class="unit-pane__grid">
             {all.value.map((row) => (
               <button
                 key={row.label}
                 class="unit-pane__row"
                 disabled={!row.value}
-                onClick={() => copyText(row.value, `已复制 ${row.label}`)}
+                onClick={() => copyText(row.value, t('tools.ui.copiedUnit', { name: row.label }))}
               >
                 <span class="unit-pane__row-name">{row.label}</span>
                 <span class="unit-pane__row-value">{row.value || '—'}</span>

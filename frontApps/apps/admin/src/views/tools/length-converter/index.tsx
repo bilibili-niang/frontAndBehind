@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import UnitConverterPane from '../components/UnitConverterPane/index'
@@ -17,8 +18,9 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsLengthConverter',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="长度转换器" description="公制、英制与市制长度单位在线互换，输入即算。">
+      <ToolPageShell title={t('tools.item.length-converter.title')} description={t('tools.item.length-converter.desc')}>
         <UnitConverterPane groupKey="length" />
       </ToolPageShell>
     )

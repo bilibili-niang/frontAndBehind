@@ -1,0 +1,33 @@
+﻿__UI__currencyNetworkNote	Network required — rates fetched via our server (browser never connects externally).	ネットワーク必要 — レートはサーバー経由で取得（ブラウザは外部に直接接続しません）。	此工具需联网获取数据（经站内服务器代理，浏览器不直连外部）。
+__UI__currencyAmount	Amount	金額	金额
+__UI__currencyFrom	From	変換元	从
+__UI__currencyTo	To	変換先	到
+__UI__currencyLoading	Fetching rates…	レート取得中…	获取牌价中…
+__UI__currencyRateDate	Rate date {date}	レート日付 {date}	牌价日 {date}
+__UI__currencyNoRate	No rate for {code}	{code} のレートがありません	暂无 {code} 牌价
+__UI__currencyFetchFailed	Failed to fetch rates	レート取得に失敗しました	获取汇率失败
+__UI__b64FileTooLarge	File exceeds 5MB — the resulting Base64 will be large; consider splitting it	ファイルが5MBを超えています — Base64が大きくなります、分割を推奨	文件超过 5MB，转出的 Base64 会非常大，建议拆分
+__UI__b64FileReadFailed	File read failed	ファイル読み取り失敗	文件读取失败
+__UI__b64FileDecodeFailed	Decode failed: {message}	デコード失敗：{message}	解码失败：{message}
+__UI__b64FileToFile	File → Base64	ファイル → Base64	文件 → Base64
+__UI__b64FileFromBase64	Base64 → File	Base64 → ファイル	Base64 → 文件
+__UI__b64FileChars	chars	文字	字符
+__UI__b64FileCopiedB64	Base64 copied	Base64 をコピーしました	已复制 Base64
+__UI__b64FileGenDataUrl	Generate Data URL	Data URL を生成	生成 Data URL
+__UI__b64FileCopiedUrl	Data URL copied	Data URL をコピーしました	已复制 Data URL
+__UI__b64FileCopyUrl	Copy URL	URL をコピー	复制 URL
+__UI__b64FilePaste	Paste a Base64 string…	Base64 文字列を貼り付け…	粘贴 Base64 字符串…
+__UI__b64FileRestore	Restore	復元	还原
+__UI__b64FileDownload	Download restored file	復元ファイルをダウンロード	点此下载还原文件
+__UI__b64FileAsText	(treated as text)	（テキストとして扱う）	（按文本处理）
+__UI__colorTextLabel	Color text (HEX / rgb() / hsl())	色テキスト（HEX / rgb() / hsl()）	颜色文本（HEX / rgb() / hsl()）
+__UI__colorPlaceholder	e.g. #4f6ef7 / rgb(79, 110, 247) / hsl(225, 92%, 64%)	例：#4f6ef7 / rgb(79, 110, 247) / hsl(225, 92%, 64%)	如 #4f6ef7 / rgb(79, 110, 247) / hsl(225, 92%, 64%)
+__UI__caseInputPlaceholder	e.g. hello world / helloWorld / hello_world	例：hello world / helloWorld / hello_world	如 hello world / helloWorld / hello_world
+__UI__caseSingleMode	Single mode	単一モード	单选模式
+__UI__caseCopySelected	Copy selected result	選択結果をコピー	复制所选结果
+__UI__caseAllFormats	All formats (click to copy)	全形式（クリックでコピー）	全部格式（点击复制）
+__UI__amountLabel	Amount (CNY, commas supported)	金額（元、カンマ区切り対応）	金额（元，支持逗号分隔）
+__UI__amountPlaceholder	e.g. 12345.67	例：12345.67	如 12345.67
+__UI__amountUpper	Uppercase amount	大写的金額	大写金额
+__UI__amountCopied	Uppercase amount copied	大写金額をコピーしました	已复制大写金额
+__UI__amountRule	Rule: per PRC payment settlement rules — zero omission, "整" when no cents after jiao, down to cents.	ルール：中国の決済規定に基づく — ゼロの省略、角の後フィンがない場合「整」、分まで表記。	规则：按《支付结算办法》——零的补省、角后无分补「整」、金额到分。

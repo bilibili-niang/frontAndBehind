@@ -1,0 +1,24 @@
+﻿__UI__listTrim	Trim whitespace	前後の空白を除去	去首尾空白
+__UI__listRemoveEmpty	Remove empty lines	空行を除去	去空行
+__UI__listDedupe	Remove duplicates	重複を除去	去重
+__UI__listSort	Sort	並べ替え	排序
+__UI__listSortNone	No sorting	並べ替えなし	不排序
+__UI__listSortAsc	Lexicographic ↑	辞書順 ↑	字典升序
+__UI__listSortDesc	Lexicographic ↓	辞書順 ↓	字典降序
+__UI__listSortLengthAsc	Length ↑	長さ ↑	长度升序
+__UI__listSortLengthDesc	Length ↓	長さ ↓	长度降序
+__UI__listCase	Case	大文字小文字	大小写
+__UI__listCaseNone	Keep as-is	そのまま	保持原样
+__UI__listCaseLower	Lowercase	小文字	转小写
+__UI__listCaseUpper	Uppercase	大文字	转大写
+__UI__listSeparator	Separator	区切り文字	分隔符
+__UI__listSepNewline	Newline	改行	换行
+__UI__listSepComma	Comma	カンマ	逗号
+__UI__listSepSpace	Space	空白	空格
+__UI__listSepPipe	Pipe |	縦線 |	竖线 |
+__UI__listPrefix	Prefix	接頭辞	前缀
+__UI__listSuffix	Suffix	接尾辞	后缀
+__UI__listPrefixPlaceholder	e.g. '	例：'	如 '
+__UI__listSuffixPlaceholder	e.g. ',	例：,	如 ',
+__UI__listInputLabel	Input (one item per line)	入力（1行1項目）	输入（每行一项）
+__UI__listOutputLabel	Output	出力	输出

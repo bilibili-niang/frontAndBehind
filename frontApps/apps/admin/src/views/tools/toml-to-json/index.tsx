@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -17,12 +18,12 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsTomlToJson',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="TOML 转 JSON" description="把 TOML 粘贴转换为 JSON。">
+      <ToolPageShell title={t('tools.item.toml-to-json.title')} description={t('tools.item.toml-to-json.desc')}>
         <TransformPane
-          placeholder="在此粘贴您的 TOML…"
+          placeholder={t('tools.ui.pasteFormatHint', { format: 'TOML' })}
           transform={FORMAT_ADAPTERS['toml-to-json']}
-          emptyHint="粘贴内容后自动转换"
         />
       </ToolPageShell>
     )

@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -21,28 +22,28 @@ type Direction = 'toRoman' | 'toNumber'
 export default defineComponent({
   name: 'ToolsRomanNumeralConverter',
   setup() {
+    const { t } = useI18n()
     const direction = ref<Direction>('toRoman')
 
     return () => (
-      <ToolPageShell title="罗马数字转换器" description="阿拉伯数字与罗马数字双向转换（支持 1~3999）。">
+      <ToolPageShell title={t('tools.item.roman-numeral-converter.title')} description={t('tools.item.roman-numeral-converter.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
               value={direction.value}
               onChange={(e: { target: { value: Direction } }) => (direction.value = e.target.value)}
             >
-              <Radio.Button value="toRoman">数字 → 罗马</Radio.Button>
-              <Radio.Button value="toNumber">罗马 → 数字</Radio.Button>
+              <Radio.Button value="toRoman">{t('tools.ui.romanToRoman')}</Radio.Button>
+              <Radio.Button value="toNumber">{t('tools.ui.romanToNumber')}</Radio.Button>
             </Radio.Group>
           </div>
           <div class="tool-plain__divider" />
           <TransformPane
             placeholder={
-              direction.value === 'toRoman' ? '输入 1~3999 的整数，如 2026…' : '输入罗马数字，如 MMXXVI…'
+              direction.value === 'toRoman' ? t('tools.ui.romanHintToRoman') : t('tools.ui.romanHintToNumber')
             }
             transform={direction.value === 'toRoman' ? numberToRoman : romanToNumber}
-            emptyHint="输入内容后自动转换"
-          />
+                      />
         </div>
       </ToolPageShell>
     )

@@ -1,4 +1,5 @@
 import { defineComponent, computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber, Select, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -25,12 +26,6 @@ const COMMON_CURRENCIES = [
   'CNY', 'USD', 'EUR', 'JPY', 'GBP', 'HKD', 'KRW', 'SGD', 'AUD', 'CHF', 'THB', 'CAD', 'NZD', 'SEK', 'NOK', 'DKK'
 ]
 
-const CURRENCY_NAMES: Record<string, string> = {
-  CNY: '人民币', USD: '美元', EUR: '欧元', JPY: '日元', GBP: '英镑', HKD: '港币', KRW: '韩元',
-  SGD: '新加坡元', AUD: '澳元', CHF: '瑞士法郎', THB: '泰铢', CAD: '加元', NZD: '新西兰元',
-  SEK: '瑞典克朗', NOK: '挪威克朗', DKK: '丹麦克朗'
-}
-
 /**
  * 汇率转换器（W5 C 类）：消费站内后端代理接口（/tool/exchange-rates），
  * 禁前端直连外网（AGENTS.md §17.14）；后端内存缓存 1h。
@@ -38,6 +33,7 @@ const CURRENCY_NAMES: Record<string, string> = {
 export default defineComponent({
   name: 'ToolsCurrencyConverter',
   setup() {
+    const { t, locale } = useI18n()
     const amount = ref(100)
     const from = ref('CNY')
     const to = ref('USD')
@@ -51,7 +47,7 @@ export default defineComponent({
       try {
         const res = await fetch(`/api/tool/exchange-rates?base=${from.value}`)
         const json = (await res.json()) as { success: boolean; msg: string; data: RatesPayload }
-        if (!json.success || !json.data) throw new Error(json.msg || '获取汇率失败')
+        if (!json.success || !json.data) throw new Error(json.msg || t('tools.ui.currencyFetchFailed'))
         payload.value = json.data
       } catch (e) {
         error.value = (e as Error).message
@@ -73,19 +69,22 @@ export default defineComponent({
       return Number((amount.value * rate.value).toFixed(2))
     })
 
-    const currencyOptions = (exclude: string) =>
-      COMMON_CURRENCIES.filter((c) => c !== exclude).map((c) => ({
-        label: `${c} ${CURRENCY_NAMES[c] ?? ''}`.trim(),
+    // 货币名为国际标准术语：用 Intl.DisplayNames 按当前 locale 生成，避免 16 币种×3 语翻译表
+    const currencyOptions = (exclude: string) => {
+      const names = new Intl.DisplayNames([locale.value], { type: 'currency' })
+      return COMMON_CURRENCIES.filter((c) => c !== exclude).map((c) => ({
+        label: `${c} ${names.of(c) ?? ''}`.trim(),
         value: c
       }))
+    }
 
     return () => (
-      <ToolPageShell title="汇率转换器" description="站内后端代理 ECB 日更牌价（需联网），输入金额实时换算。">
+      <ToolPageShell title={t('tools.item.currency-converter.title')} description={t('tools.item.currency-converter.desc')}>
         <div class="tool-plain__panel">
-          <p class="tool-plain__label">⚠️ 此工具需联网获取数据（经站内服务器代理，浏览器不直连外部）。</p>
+          <p class="tool-plain__label">{t('tools.ui.currencyNetworkNote')}</p>
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">金额</span>
+              <span class="tool-plain__label">{t('tools.ui.currencyAmount')}</span>
               <InputNumber
                 value={amount.value}
                 min={0}
@@ -93,7 +92,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">从</span>
+              <span class="tool-plain__label">{t('tools.ui.currencyFrom')}</span>
               <Select value={from.value} options={currencyOptions(to.value)} class="unit-pane__select"
                 onChange={(v: string) => {
                   from.value = v
@@ -107,7 +106,7 @@ export default defineComponent({
               void fetchRates()
             }}>⇄</Button>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">到</span>
+              <span class="tool-plain__label">{t('tools.ui.currencyTo')}</span>
               <Select value={to.value} options={currencyOptions(from.value)} class="unit-pane__select"
                 onChange={(v: string) => (to.value = v)} />
             </div>
@@ -116,25 +115,25 @@ export default defineComponent({
           {error.value ? (
             <div class="transform-pane__error" role="alert">{error.value}</div>
           ) : loading.value ? (
-            <p class="tool-plain__label">获取牌价中…</p>
+            <p class="tool-plain__label">{t('tools.ui.currencyLoading')}</p>
           ) : converted.value !== null && rate.value ? (
             <>
-              <span class="tool-plain__label">结果</span>
+              <span class="tool-plain__label">{t('tools.ui.result')}</span>
               <div class="tool-plain__result-row">
                 <span class="tool-plain__big-number">{converted.value.toLocaleString('zh-CN')}</span>
                 <span class="unit-pane__unit">{to.value}</span>
-                <Button onClick={() => copyText(`${amount.value} ${from.value} = ${converted.value} ${to.value}`, '已复制换算结果')}>
-                  复制
+                <Button onClick={() => copyText(`${amount.value} ${from.value} = ${converted.value} ${to.value}`, t('tools.ui.copiedConverted'))}>
+                  {t('tools.ui.copyShort')}
                 </Button>
               </div>
               <div class="tool-plain__divider" />
               <div class="tool-plain__controls">
                 <Tag color="blue">1 {from.value} = {rate.value} {to.value}</Tag>
-                {payload.value ? <Tag>牌价日 {payload.value.date}</Tag> : null}
+                {payload.value ? <Tag>{t('tools.ui.currencyRateDate', { date: payload.value.date })}</Tag> : null}
               </div>
             </>
           ) : (
-            <p class="tool-plain__label">暂无 {to.value} 牌价</p>
+            <p class="tool-plain__label">{t('tools.ui.currencyNoRate', { code: to.value })}</p>
           )}
         </div>
       </ToolPageShell>

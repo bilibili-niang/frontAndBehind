@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -17,12 +18,12 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsXmlToJson',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="XML 转 JSON" description="把 XML 粘贴转换为 JSON。">
+      <ToolPageShell title={t('tools.item.xml-to-json.title')} description={t('tools.item.xml-to-json.desc')}>
         <TransformPane
-          placeholder="在此粘贴您的 XML 内容…"
+          placeholder={t('tools.ui.pasteFormatHint', { format: 'XML' })}
           transform={FORMAT_ADAPTERS['xml-to-json']}
-          emptyHint="粘贴内容后自动转换"
         />
       </ToolPageShell>
     )

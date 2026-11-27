@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -17,12 +18,12 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsJsonToYaml',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="JSON 转 YAML" description="把 JSON 粘贴转换为 YAML。">
+      <ToolPageShell title={t('tools.item.json-to-yaml-converter.title')} description={t('tools.item.json-to-yaml-converter.desc')}>
         <TransformPane
-          placeholder="在此粘贴您的 JSON…"
+          placeholder={t('tools.ui.pasteFormatHint', { format: 'JSON' })}
           transform={FORMAT_ADAPTERS['json-to-yaml-converter']}
-          emptyHint="粘贴内容后自动转换"
         />
       </ToolPageShell>
     )

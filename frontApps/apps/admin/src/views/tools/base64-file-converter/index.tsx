@@ -1,4 +1,5 @@
 import { defineComponent, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -26,6 +27,7 @@ interface LoadedFile {
 export default defineComponent({
   name: 'ToolsBase64FileConverter',
   setup() {
+    const { t } = useI18n()
     const loaded = ref<LoadedFile | null>(null)
     const error = ref('')
     const decodeInput = ref('')
@@ -38,7 +40,7 @@ export default defineComponent({
       if (!file) return
       error.value = ''
       if (file.size > 5 * 1024 * 1024) {
-        error.value = '文件超过 5MB，转出的 Base64 会非常大，建议拆分'
+        error.value = t('tools.ui.b64FileTooLarge')
         return
       }
       const reader = new FileReader()
@@ -50,7 +52,7 @@ export default defineComponent({
           base64: result.slice(result.indexOf(',') + 1)
         }
       }
-      reader.onerror = () => (error.value = '文件读取失败')
+      reader.onerror = () => (error.value = t('tools.ui.b64FileReadFailed'))
       reader.readAsDataURL(file)
     }
 
@@ -75,7 +77,7 @@ export default defineComponent({
           url: URL.createObjectURL(blob)
         }
       } catch (e) {
-        error.value = `解码失败：${(e as Error).message}`
+        error.value = t('tools.ui.b64FileDecodeFailed', { message: (e as Error).message })
       }
     }
 
@@ -84,47 +86,47 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="Base64 文件编码" description="文件 → Base64 / Data URL；Base64 → 还原下载。全程本地。">
+      <ToolPageShell title={t('tools.item.base64-file-converter.title')} description={t('tools.item.base64-file-converter.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">文件 → Base64</span>
+          <span class="tool-plain__label">{t('tools.ui.b64FileToFile')}</span>
           <input type="file" class="csv-pane__file" onChange={handleFile} />
           {error.value ? <div class="transform-pane__error" role="alert">{error.value}</div> : null}
           {loaded.value ? (
             <>
               <div class="tool-plain__divider" />
               <p class="tool-plain__label">
-                {loaded.value.name}（{formatFileSize(loaded.value.size)}）→ Base64 {loaded.value.base64.length.toLocaleString('zh-CN')} 字符
+                {loaded.value.name}（{formatFileSize(loaded.value.size)}）→ Base64 {loaded.value.base64.length.toLocaleString('zh-CN')} {t('tools.ui.b64FileChars')}
               </p>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={loaded.value.base64} readonly autoSize={{ minRows: 4, maxRows: 10 }} />
                 <div class="tool-plain__actions">
-                  <Button type="primary" onClick={() => copyText(loaded.value?.base64 ?? '', '已复制 Base64')}>
-                    复制
+                  <Button type="primary" onClick={() => copyText(loaded.value?.base64 ?? '', t('tools.ui.b64FileCopiedB64'))}>
+                    {t('tools.ui.copyShort')}
                   </Button>
-                  <Button onClick={buildDataUrl}>生成 Data URL</Button>
+                  <Button onClick={buildDataUrl}>{t('tools.ui.b64FileGenDataUrl')}</Button>
                 </div>
               </div>
               {dataUrl.value ? (
                 <div class="tool-plain__result-row">
                   <Input value={dataUrl.value} readonly onChange={() => {}} />
-                  <Button onClick={() => copyText(dataUrl.value, '已复制 Data URL')}>复制 URL</Button>
+                  <Button onClick={() => copyText(dataUrl.value, t('tools.ui.b64FileCopiedUrl'))}>{t('tools.ui.b64FileCopyUrl')}</Button>
                 </div>
               ) : null}
             </>
           ) : null}
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">Base64 → 文件</span>
+          <span class="tool-plain__label">{t('tools.ui.b64FileFromBase64')}</span>
           <div class="tool-plain__result-row">
             <Input
               value={decodeInput.value}
-              placeholder="粘贴 Base64 字符串…"
+              placeholder={t('tools.ui.b64FilePaste')}
               onChange={(e: { target: { value: string } }) => (decodeInput.value = e.target.value)}
             />
-            <Button onClick={tryDecode}>还原</Button>
+            <Button onClick={tryDecode}>{t('tools.ui.b64FileRestore')}</Button>
           </div>
           {decodedInfo.value ? (
             <p class="tool-plain__label">
-              <a href={decodedInfo.value.url} download={decodedInfo.value.name}>点此下载还原文件</a>（按文本处理）
+              <a href={decodedInfo.value.url} download={decodedInfo.value.name}>{t('tools.ui.b64FileDownload')}</a>{t('tools.ui.b64FileAsText')}
             </p>
           ) : null}
         </div>
