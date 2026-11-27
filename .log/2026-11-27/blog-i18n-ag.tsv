@@ -1,0 +1,55 @@
+﻿blog.edit.imgUploading	Uploading image…	画像をアップロード中…	图片上传中…
+blog.edit.imgInserted	Image inserted	画像を挿入しました	图片已插入
+blog.edit.imgUploadFail	Image upload failed. Please retry.	画像のアップロードに失敗しました。再試行してください。	图片上传失败，请重试
+blog.edit.coverUploading	Uploading cover…	カバーをアップロード中…	封面上传中…
+blog.edit.coverSet	Cover set	カバーを設定しました	封面已设置
+blog.edit.coverUploadFail	Cover upload failed. Please retry.	カバーのアップロードに失敗しました。再試行してください。	封面上传失败，请重试
+blog.edit.editorPlaceholder	Start writing… "# " for heading, "- " for list, "> " for quote	入力開始…「# 」で見出し、「- 」でリスト、「> 」で引用	写点什么吧…输入 "# " 空格快速出标题，"- " 出列表，"> " 出引用
+blog.edit.linkRequired	Enter a link address	リンク先を入力してください	请输入链接地址
+blog.edit.insertLink	Insert link	リンクを挿入	插入链接
+blog.edit.ok	OK	OK	确定
+blog.edit.publishedToast	Published	公開しました	已发布
+blog.edit.draftSaved	Draft saved	下書きを保存しました	草稿已保存
+blog.edit.categoryRequired	Select a category	カテゴリを選択してください	请选择分类
+blog.edit.tagsMax	Up to 3 tags	タグは最大 3 個までです	标签最多 3 个
+blog.edit.publishTitle	Publish article	記事を公開	发布文章
+blog.edit.fieldCategory	Category	カテゴリ	分类
+blog.edit.categoryPlaceholder	Select a category (required)	カテゴリを選択（必須）	选择分类（必选）
+blog.edit.fieldTags	Tags	タグ	标签
+blog.edit.tagsPlaceholder	Select or enter new tags (max 3)	タグを選択または新規入力（最大 3）	选择或输入新标签（最多 3 个）
+blog.edit.fieldSummary	Summary	概要	摘要
+blog.edit.summaryPlaceholder	Leave empty to auto-excerpt the first 120 characters	空欄なら本文先頭 120 文字を自動抜粋	留空则自动截取正文前 120 字
+blog.edit.fieldCover	Cover	カバー	封面
+blog.edit.remove	Remove	削除	移除
+blog.edit.uploadCover	Upload cover	カバーをアップロード	上传封面
+blog.edit.confirmPublish	Confirm publish	公開を確定	确认发布
+blog.edit.leaveTitle	Leave editor	エディターを閉じる	离开编辑器
+blog.edit.leaveContent	You have unsaved changes that will be lost. Leave anyway?	未保存の変更があります。閉じると失われます。閉じますか？	当前有未保存的改动，离开后将丢失。确定离开吗？
+blog.edit.leaveOk	Leave	閉じる	离开
+blog.edit.leaveCancel	Keep editing	編集を続ける	继续编辑
+blog.edit.bubbleBold	Bold	太字	加粗
+blog.edit.bubbleItalic	Italic	斜体	斜体
+blog.edit.bubbleStrike	Strikethrough	打ち消し線	删除线
+blog.edit.bubbleCode	Inline code	インラインコード	行内代码
+blog.edit.bubbleLink	Link	リンク	链接
+blog.edit.back	Back	戻る	返回
+blog.edit.unsaved	Unsaved	未保存	未保存
+blog.edit.titlePlaceholder	Enter article title…	記事タイトルを入力…	输入文章标题…
+blog.edit.setCover	Set cover	カバーを設定	设置封面
+blog.edit.saveDraft	Save draft	下書きを保存	存草稿
+blog.edit.publish	Publish	公開	发布
+blog.comment.title	Comments ({n})	コメント（{n}）	评论（{n}）
+blog.comment.hot	Hot	人気	热门
+blog.comment.new	Latest	最新	最新
+blog.comment.composerPlaceholder	Write your comment…	コメントを入力…	写下你的评论…
+blog.comment.loginPlaceholder	Log in to comment	コメントするにはログインしてください	登录后发表评论
+blog.comment.submit	Post	投稿	发表
+blog.comment.empty	No comments yet — be the first!	まだコメントがありません	还没有评论，来抢沙发
+blog.comment.like	Like	いいね	赞
+blog.comment.reply	Reply	返信	回复
+blog.comment.replyPlaceholder	Reply to @{name}…	@{name} に返信…	回复 @{name}…
+blog.comment.loadMore	Load more comments	コメントをさらに読み込む	加载更多评论
+blog.detail.copy	Copy	コピー	复制
+blog.detail.copied	Copied	コピーしました	已复制
+blog.detail.copyFail	Copy failed	コピーに失敗しました	复制失败
+blog.detail.linkCopied	Link copied	リンクをコピーしました	链接已复制
