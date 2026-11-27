@@ -680,7 +680,7 @@ const SearchTable = defineComponent({
                 </h2>
 
                 <div
-                  class="st-toolbar-actions">{slots.toolbar?.() ?? props.toolbar}</div>
+                  class="st-toolbar-actions">{slots.toolbar?.() ?? renderAnyNode(props.toolbar)}</div>
               </div>
               {/* 声明了筛选字段（list 非空）才渲染筛选条：空 filter 只会产出孤零零的搜索/重置按钮 */}
               {!!(filterRef.value?.list?.length) && (
