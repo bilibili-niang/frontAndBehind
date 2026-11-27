@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import ContentMemoShell from '../components/ContentMemoShell/index'
@@ -20,9 +21,10 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsLocalMacAddress',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="本地 MAC 地址" description="浏览器读不到 MAC——按系统查：点击命令复制后去本机执行。">
-        <ContentMemoShell sections={MAC_GUIDE} note="网页标准出于防追踪考虑不提供 MAC 读取 API，任何声称能读 MAC 的网页都值得怀疑。" />
+      <ToolPageShell title={t('tools.item.local-mac-address.title')} description={t('tools.item.local-mac-address.desc')}>
+        <ContentMemoShell sections={MAC_GUIDE} note={t('tools.ui.macGuideNote')} />
       </ToolPageShell>
     )
   }

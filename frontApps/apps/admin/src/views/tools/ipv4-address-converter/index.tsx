@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsIpv4AddressConverter',
   setup() {
+    const { t } = useI18n()
     const input = ref('192.168.1.1')
 
     const result = computed(() => {
@@ -33,21 +35,21 @@ export default defineComponent({
       if (!result.value.ok) return []
       const f = result.value.data
       return [
-        { label: '点分十进制', value: input.value.trim() },
-        { label: '十进制整数', value: f.decimal },
-        { label: '十六进制', value: f.hexadecimal },
-        { label: '二进制', value: f.binary },
-        { label: 'IPv6 映射（完整）', value: f.ipv6Mapped },
-        { label: 'IPv6 映射（十六进制短格式）', value: f.ipv6Short }
+        { label: t('tools.ui.ipFormatDotted'), value: input.value.trim() },
+        { label: t('tools.ui.ipFormatDecimal'), value: f.decimal },
+        { label: t('tools.ui.ipFormatHex'), value: f.hexadecimal },
+        { label: t('tools.ui.ipFormatBinary'), value: f.binary },
+        { label: t('tools.ui.ipFormatIpv6Full'), value: f.ipv6Mapped },
+        { label: t('tools.ui.ipFormatIpv6Short'), value: f.ipv6Short }
       ]
     })
 
     return () => (
-      <ToolPageShell title="IP 地址格式转换" description="输入 IPv4 地址，实时输出十进制/十六进制/二进制/IPv6 映射格式。">
+      <ToolPageShell title={t('tools.item.ipv4-address-converter.title')} description={t('tools.item.ipv4-address-converter.desc')}>
         <div class="tool-plain__panel">
           <Input
             value={input.value}
-            placeholder="如 192.168.1.1"
+            placeholder={t('tools.ui.ipv4Placeholder')}
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
@@ -59,7 +61,7 @@ export default defineComponent({
                 <button
                   key={row.label}
                   class="unit-pane__row"
-                  onClick={() => copyText(row.value, `已复制${row.label}`)}
+                  onClick={() => copyText(row.value, t('tools.ui.copiedLabel', { label: row.label }))}
                 >
                   <span class="unit-pane__row-name">{row.label}</span>
                   <span class="unit-pane__row-value">{row.value}</span>

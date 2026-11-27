@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsIpv6UlaGenerator',
   setup() {
+    const { t } = useI18n()
     const mac = ref('00:11:22:33:44:55')
 
     const result = computed(() => {
@@ -33,18 +35,18 @@ export default defineComponent({
       if (!result.value.ok) return []
       const d = result.value.data
       return [
-        { label: 'ULA 地址', value: d.ula },
-        { label: 'EUI-64 接口标识', value: d.interfaceId },
-        { label: '可路由块', value: d.routeBlock }
+        { label: t('tools.ui.ulaAddress'), value: d.ula },
+        { label: t('tools.ui.ulaInterfaceId'), value: d.interfaceId },
+        { label: t('tools.ui.ulaRouteBlock'), value: d.routeBlock }
       ]
     })
 
     return () => (
-      <ToolPageShell title="IPv6 私有地址生成器" description="输入 MAC 地址生成 IPv6 ULA（Unique Local Address）。">
+      <ToolPageShell title={t('tools.item.ipv6-ula-generator.title')} description={t('tools.item.ipv6-ula-generator.desc')}>
         <div class="tool-plain__panel">
           <Input
             value={mac.value}
-            placeholder="如 00:11:22:33:44:55"
+            placeholder={t('tools.ui.macLookupPlaceholder')}
             onChange={(e: { target: { value: string } }) => (mac.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
@@ -56,7 +58,7 @@ export default defineComponent({
                 <button
                   key={row.label}
                   class="unit-pane__row"
-                  onClick={() => copyText(row.value, `已复制${row.label}`)}
+                  onClick={() => copyText(row.value, t('tools.ui.copiedLabel', { label: row.label }))}
                 >
                   <span class="unit-pane__row-name">{row.label}</span>
                   <span class="unit-pane__row-value">{row.value}</span>

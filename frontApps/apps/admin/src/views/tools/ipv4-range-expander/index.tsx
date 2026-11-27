@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsIpv4RangeExpander',
   setup() {
+    const { t } = useI18n()
     const start = ref('192.168.0.0')
     const end = ref('192.168.0.255')
 
@@ -33,22 +35,22 @@ export default defineComponent({
     const joined = computed(() => (result.value.ok ? result.value.cidrs.join('\n') : ''))
 
     return () => (
-      <ToolPageShell title="IP 地址范围展开" description="起止地址 → 最简 CIDR 块列表与地址总数。">
+      <ToolPageShell title={t('tools.item.ipv4-range-expander.title')} description={t('tools.item.ipv4-range-expander.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">起始地址</span>
+              <span class="tool-plain__label">{t('tools.ui.ipStartAddr')}</span>
               <Input
                 value={start.value}
-                placeholder="如 192.168.0.0"
+                placeholder={t('tools.ui.ipStartPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (start.value = e.target.value)}
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">结束地址</span>
+              <span class="tool-plain__label">{t('tools.ui.ipEndAddr')}</span>
               <Input
                 value={end.value}
-                placeholder="如 192.168.0.255"
+                placeholder={t('tools.ui.ipEndPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (end.value = e.target.value)}
               />
             </div>
@@ -59,12 +61,12 @@ export default defineComponent({
           ) : result.value.ok ? (
             <div class="tool-plain__result">
               <span class="tool-plain__label">
-                共 {result.value.cidrs.length} 个 CIDR 块 · {result.value.total.toLocaleString('zh-CN')} 个地址
+                {t('tools.ui.ipRangeSummary', { count: result.value.cidrs.length, total: result.value.total.toLocaleString('zh-CN') })}
               </span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={joined.value} readonly autoSize={{ minRows: 3, maxRows: 14 }} />
-                <Button type="primary" onClick={() => copyText(joined.value, '已复制全部网段')}>
-                  复制全部
+                <Button type="primary" onClick={() => copyText(joined.value, t('tools.ui.copiedAllNetworks'))}>
+                  {t('tools.ui.copyAll')}
                 </Button>
               </div>
             </div>
