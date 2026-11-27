@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -30,6 +31,7 @@ interface CheckResult {
 export default defineComponent({
   name: 'ToolsPdfSignatureChecker',
   setup() {
+    const { t } = useI18n()
     const result = ref<CheckResult | null>(null)
     const error = ref('')
     const busy = ref(false)
@@ -40,7 +42,7 @@ export default defineComponent({
       input.value = ''
       if (!file) return
       if (!/\.pdf$/i.test(file.name)) {
-        error.value = '请选择 PDF 文件'
+        error.value = t('tools.ui.pdfSelectFile')
         result.value = null
         return
       }
@@ -57,7 +59,7 @@ export default defineComponent({
           signatureCount: (text.match(/\/ByteRange\b/g) ?? []).length
         }
       } catch (e) {
-        error.value = `解析失败：${(e as Error).message}`
+        error.value = t('tools.ui.pdfParseFailed', { message: (e as Error).message })
       } finally {
         busy.value = false
       }
@@ -66,13 +68,13 @@ export default defineComponent({
     const verdict = () => {
       if (!result.value) return null
       const { hasSignatureFlag, hasByteRange } = result.value
-      if (hasSignatureFlag && hasByteRange) return { color: 'green', text: '含数字签名结构（acrobat 签名域）' }
-      if (hasByteRange) return { color: 'orange', text: '含 ByteRange 签名数据，但缺 /SigFlags 标记' }
-      return { color: 'red', text: '未检出数字签名结构' }
+      if (hasSignatureFlag && hasByteRange) return { color: 'green', text: t('tools.ui.pdfSignedAcrobat') }
+      if (hasByteRange) return { color: 'orange', text: t('tools.ui.pdfByteRangeOnly') }
+      return { color: 'red', text: t('tools.ui.pdfNoSignature') }
     }
 
     return () => (
-      <ToolPageShell title="PDF 电子签名检查" description="上传 PDF 检查是否含数字签名（本地解析，文件不上传）。">
+      <ToolPageShell title={t('tools.item.pdf-signature-checker.title')} description={t('tools.item.pdf-signature-checker.desc')}>
         <div class="tool-plain__panel">
           <input type="file" class="csv-pane__file" accept=".pdf" onChange={handleFile} disabled={busy.value} />
           <div class="tool-plain__divider" />
@@ -82,15 +84,15 @@ export default defineComponent({
             <>
               <div class="tool-plain__controls">
                 <Tag color={verdict()?.color}>{verdict()?.text}</Tag>
-                <Tag>签名数据 {result.value.signatureCount} 处</Tag>
+                <Tag>{t('tools.ui.pdfSignatureData', { count: result.value.signatureCount })}</Tag>
               </div>
               <div class="tool-plain__divider" />
               <div class="unit-pane__grid">
                 {[
-                  { label: '/SigFlags（签名标志）', value: result.value.hasSignatureFlag ? '存在' : '不存在' },
-                  { label: '/ByteRange（签名覆盖范围）', value: result.value.hasByteRange ? '存在' : '不存在' },
-                  { label: '证书/外观对象', value: result.value.hasCertificate ? '存在' : '不存在' },
-                  { label: '文件大小', value: formatFileSize(result.value.size) }
+                  { label: t('tools.ui.pdfSigFlags'), value: result.value.hasSignatureFlag ? t('tools.ui.pdfPresent') : t('tools.ui.pdfAbsent') },
+                  { label: t('tools.ui.pdfByteRange'), value: result.value.hasByteRange ? t('tools.ui.pdfPresent') : t('tools.ui.pdfAbsent') },
+                  { label: t('tools.ui.pdfCertificate'), value: result.value.hasCertificate ? t('tools.ui.pdfPresent') : t('tools.ui.pdfAbsent') },
+                  { label: t('tools.ui.pdfFileSize'), value: formatFileSize(result.value.size) }
                 ].map((row) => (
                   <div key={row.label} class="unit-pane__row-static unit-pane__row--wide">
                     <span class="unit-pane__row-name">{row.label}</span>
@@ -99,11 +101,11 @@ export default defineComponent({
                 ))}
               </div>
               <p class="tool-plain__label">
-                说明：本工具只检查签名结构存在性；证书链有效性、文档签署后是否被改动请用 Adobe Acrobat 等完整验证。
+                {t('tools.ui.pdfNote')}
               </p>
             </>
           ) : (
-            <p class="tool-plain__label">选择 PDF 后自动检查</p>
+            <p class="tool-plain__label">{t('tools.ui.pdfHint')}</p>
           )}
         </div>
       </ToolPageShell>

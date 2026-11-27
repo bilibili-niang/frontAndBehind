@@ -1,4 +1,5 @@
 import { defineComponent, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Select } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -26,6 +27,7 @@ const ALGORITHM_OPTIONS: { label: string; value: HmacAlgorithm }[] = [
 export default defineComponent({
   name: 'ToolsHmacGenerator',
   setup() {
+    const { t } = useI18n()
     const message = ref('')
     const secret = ref('')
     const algorithm = ref<HmacAlgorithm>('SHA-256')
@@ -55,27 +57,27 @@ export default defineComponent({
     watch([message, secret, algorithm], recompute, { immediate: true })
 
     return () => (
-      <ToolPageShell title="HMAC 校验码生成器" description="消息 + 密钥 → HMAC 签名（hex），本地计算不联网。">
+      <ToolPageShell title={t('tools.item.hmac-generator.title')} description={t('tools.item.hmac-generator.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">消息</span>
+          <span class="tool-plain__label">{t('tools.ui.hmacMessage')}</span>
           <Input type="textarea"
             value={message.value}
-            placeholder="输入消息内容…"
+            placeholder={t('tools.ui.hmacMessagePlaceholder')}
             autoSize={{ minRows: 4, maxRows: 8 }}
             onChange={(e: { target: { value: string } }) => (message.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">密钥</span>
+              <span class="tool-plain__label">{t('tools.ui.secretKey')}</span>
               <Input
                 value={secret.value}
-                placeholder="输入密钥…"
+                placeholder={t('tools.ui.hmacKeyPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (secret.value = e.target.value)}
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">哈希算法</span>
+              <span class="tool-plain__label">{t('tools.ui.hmacAlgorithm')}</span>
               <Select
                 value={algorithm.value}
                 options={ALGORITHM_OPTIONS}
@@ -89,15 +91,15 @@ export default defineComponent({
             <div class="transform-pane__error" role="alert">{error.value}</div>
           ) : (
             <div class="tool-plain__result">
-              <span class="tool-plain__label">HMAC 结果（hex）</span>
+              <span class="tool-plain__label">{t('tools.ui.hmacResult')}</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={result.value} readonly autoSize={{ minRows: 2, maxRows: 4 }} />
                 <Button
                   type="primary"
                   disabled={!result.value}
-                  onClick={() => copyText(result.value, '已复制 HMAC')}
+                  onClick={() => copyText(result.value, t('tools.ui.copiedHmac'))}
                 >
-                  复制
+                  {t('tools.ui.copyShort')}
                 </Button>
               </div>
             </div>

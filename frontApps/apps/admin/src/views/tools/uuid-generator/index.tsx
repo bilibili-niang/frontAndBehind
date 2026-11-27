@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -36,6 +37,7 @@ type UuidVersion = 'v4' | 'nil'
 export default defineComponent({
   name: 'ToolsUuidGenerator',
   setup() {
+    const { t } = useI18n()
     const version = ref<UuidVersion>('v4')
     const count = ref(5)
     /** 刷新种子：自增强制 computed 重算（v4 每次随机） */
@@ -50,8 +52,8 @@ export default defineComponent({
 
     return () => (
       <ToolPageShell
-        title="唯一标识生成器"
-        description="本地 crypto 生成 UUID v4，支持批量；全程不联网。"
+        title={t('tools.item.uuid-generator.title')}
+        description={t('tools.item.uuid-generator.desc')}
       >
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
@@ -73,20 +75,20 @@ export default defineComponent({
               }
             />
             <Button disabled={version.value === 'nil'} onClick={() => (seed.value += 1)}>
-              刷新
+              {t('tools.ui.refresh')}
             </Button>
           </div>
           <div class="tool-plain__divider" />
           <div class="tool-plain__result">
-            <span class="tool-plain__label">生成结果（{items.value.length} 条）</span>
+            <span class="tool-plain__label">{t('tools.ui.tokenResults', { count: items.value.length })}</span>
             <div class="tool-plain__result-row">
               <Input type="textarea"
                 value={joined.value}
                 readonly
                 autoSize={{ minRows: Math.min(8, items.value.length) }}
               />
-              <Button type="primary" onClick={() => copyText(joined.value, '已复制全部标识')}>
-                复制全部
+              <Button type="primary" onClick={() => copyText(joined.value, t('tools.ui.copiedAllIds'))}>
+                {t('tools.ui.copyAll')}
               </Button>
             </div>
           </div>

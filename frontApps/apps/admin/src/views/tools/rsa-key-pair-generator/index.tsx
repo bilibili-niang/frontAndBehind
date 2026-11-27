@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsRsaKeyPairGenerator',
   setup() {
+    const { t } = useI18n()
     const bits = ref<2048 | 3072 | 4096>(2048)
     const keyPair = ref<RsaKeyPair | null>(null)
     const busy = ref(false)
@@ -37,18 +39,18 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="RSA 加密密钥生成" description="浏览器本地生成（WebCrypto，RSA-OAEP-256），私钥不出浏览器。">
+      <ToolPageShell title={t('tools.item.rsa-key-pair-generator.title')} description={t('tools.item.rsa-key-pair-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
               value={bits.value}
               onChange={(e: { target: { value: 2048 | 3072 | 4096 } }) => (bits.value = Number(e.target.value) as 2048 | 3072 | 4096)}
             >
-              <Radio.Button value={2048}>2048 位</Radio.Button>
-              <Radio.Button value={3072}>3072 位</Radio.Button>
-              <Radio.Button value={4096}>4096 位</Radio.Button>
+              <Radio.Button value={2048}>{t('tools.ui.rsaBits', { bits: 2048 })}</Radio.Button>
+              <Radio.Button value={3072}>{t('tools.ui.rsaBits', { bits: 3072 })}</Radio.Button>
+              <Radio.Button value={4096}>{t('tools.ui.rsaBits', { bits: 4096 })}</Radio.Button>
             </Radio.Group>
-            <Button type="primary" loading={busy.value} onClick={generate}>生成密钥对</Button>
+            <Button type="primary" loading={busy.value} onClick={generate}>{t('tools.ui.rsaGenerate')}</Button>
           </div>
           {error.value ? (
             <>
@@ -58,16 +60,16 @@ export default defineComponent({
           ) : keyPair.value ? (
             <>
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">公钥（PEM，{keyPair.value.bits} 位）</span>
+              <span class="tool-plain__label">{t('tools.ui.rsaPublicKey', { bits: keyPair.value.bits })}</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={keyPair.value.publicKeyPem} readonly autoSize={{ minRows: 4, maxRows: 8 }} />
-                <Button onClick={() => copyText(keyPair.value?.publicKeyPem ?? '', '已复制公钥')}>复制</Button>
+                <Button onClick={() => copyText(keyPair.value?.publicKeyPem ?? '', t('tools.ui.copiedPublicKey'))}>{t('tools.ui.copyShort')}</Button>
               </div>
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">私钥（PEM，请妥善保管）</span>
+              <span class="tool-plain__label">{t('tools.ui.rsaPrivateKey')}</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={keyPair.value.privateKeyPem} readonly autoSize={{ minRows: 6, maxRows: 12 }} />
-                <Button onClick={() => copyText(keyPair.value?.privateKeyPem ?? '', '已复制私钥')}>复制</Button>
+                <Button onClick={() => copyText(keyPair.value?.privateKeyPem ?? '', t('tools.ui.copiedPrivateKey'))}>{t('tools.ui.copyShort')}</Button>
               </div>
             </>
           ) : null}

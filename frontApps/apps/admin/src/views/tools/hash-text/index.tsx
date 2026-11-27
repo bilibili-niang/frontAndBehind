@@ -1,4 +1,5 @@
 import { defineComponent, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input, Spin } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -36,6 +37,7 @@ const EMPTY_ROWS: HashRow[] = [
 export default defineComponent({
   name: 'ToolsHashText',
   setup() {
+    const { t } = useI18n()
     const input = ref('')
     const rows = ref<HashRow[]>([...EMPTY_ROWS])
     const loading = ref(false)
@@ -70,12 +72,12 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="文本哈希计算" description="输入文本实时输出六种摘要，点击行复制。">
+      <ToolPageShell title={t('tools.item.hash-text.title')} description={t('tools.item.hash-text.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">输入文本</span>
+          <span class="tool-plain__label">{t('tools.ui.hashInputPlaceholder')}</span>
           <Input type="textarea"
             value={input.value}
-            placeholder="输入或粘贴文本…"
+            placeholder={t('tools.ui.hashInputPlaceholder')}
             autoSize={{ minRows: 4, maxRows: 10 }}
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
@@ -87,7 +89,7 @@ export default defineComponent({
                   key={row.label}
                   class="unit-pane__row unit-pane__row--wide"
                   disabled={!row.value}
-                  onClick={() => copyText(row.value, `已复制 ${row.label}`)}
+                  onClick={() => copyText(row.value, t('tools.ui.copiedUnit', { name: row.label }))}
                 >
                   <span class="unit-pane__row-name">{row.label}</span>
                   <span class="unit-pane__row-value">{row.value || '—'}</span>

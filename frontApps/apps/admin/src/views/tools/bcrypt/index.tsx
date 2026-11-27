@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber, TabPane, Tabs } from '@pkg/ui'
 import bcrypt from 'bcryptjs'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsBcrypt',
   setup() {
+    const { t } = useI18n()
     const activeTab = ref('hash')
     const password = ref('')
     const rounds = ref(10)
@@ -54,21 +56,21 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="bcrypt 加密" description="生成加盐哈希 / 校验字符串，浏览器本地计算。">
+      <ToolPageShell title={t('tools.item.bcrypt.title')} description={t('tools.item.bcrypt.desc')}>
         <Tabs v-model:activeKey={activeTab.value}>
-          <TabPane key="hash" tab="生成哈希">
+          <TabPane key="hash" tab={t('tools.ui.bcryptGenerateHash')}>
             <div class="tool-plain__panel">
               <div class="tool-plain__controls">
                 <div class="tool-plain__field">
-                  <span class="tool-plain__label">明文</span>
+                  <span class="tool-plain__label">{t('tools.ui.bcryptPlaintext')}</span>
                   <Input
                     value={password.value}
-                    placeholder="要哈希的文本"
+                    placeholder={t('tools.ui.bcryptPlaintextPlaceholder')}
                     onChange={(e: { target: { value: string } }) => (password.value = e.target.value)}
                   />
                 </div>
                 <div class="tool-plain__field">
-                  <span class="tool-plain__label">成本轮数（4~12）</span>
+                  <span class="tool-plain__label">{t('tools.ui.bcryptRounds')}</span>
                   <InputNumber
                     value={rounds.value}
                     min={4}
@@ -78,7 +80,7 @@ export default defineComponent({
                   />
                 </div>
                 <Button type="primary" loading={busy.value} disabled={!password.value} onClick={hash}>
-                  生成
+                  {t('tools.ui.bcryptGenerate')}
                 </Button>
               </div>
               {hashOutput.value ? (
@@ -86,22 +88,22 @@ export default defineComponent({
                   <div class="tool-plain__divider" />
                   <div class="tool-plain__result-row">
                     <Input type="textarea" value={hashOutput.value} readonly autoSize={{ minRows: 2, maxRows: 4 }} />
-                    <Button onClick={() => copyText(hashOutput.value, '已复制哈希')}>复制</Button>
+                    <Button onClick={() => copyText(hashOutput.value, t('tools.ui.copiedHash'))}>{t('tools.ui.copyShort')}</Button>
                   </div>
                 </>
               ) : null}
-              <p class="tool-plain__label">轮数每 +1 耗时翻倍；存储场景建议 10 以上。</p>
+              <p class="tool-plain__label">{t('tools.ui.bcryptRoundsNote')}</p>
             </div>
           </TabPane>
-          <TabPane key="verify" tab="比对校验">
+          <TabPane key="verify" tab={t('tools.ui.bcryptVerify')}>
             <div class="tool-plain__panel">
-              <span class="tool-plain__label">待校验明文</span>
+              <span class="tool-plain__label">{t('tools.ui.bcryptVerifyPlaintext')}</span>
               <Input
                 value={verifyInput.value}
                 onChange={(e: { target: { value: string } }) => (verifyInput.value = e.target.value)}
               />
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">bcrypt 哈希（$2a$10$…）</span>
+              <span class="tool-plain__label">{t('tools.ui.bcryptHashPlaceholder')}</span>
               <Input type="textarea"
                 value={verifyHash.value}
                 autoSize={{ minRows: 2, maxRows: 4 }}
@@ -109,13 +111,13 @@ export default defineComponent({
               />
               <div class="tool-plain__divider" />
               <Button type="primary" loading={verifyBusy.value} disabled={!verifyInput.value || !verifyHash.value} onClick={verify}>
-                校验
+                {t('tools.ui.bcryptCheck')}
               </Button>
               {verifyResult.value !== null ? (
                 <>
                   <div class="tool-plain__divider" />
                   <p class={`pwd-pane__label ${verifyResult.value ? '' : 'pwd-pane__fail'}`}>
-                    {verifyResult.value ? '匹配' : '不匹配'}
+                    {verifyResult.value ? t('tools.ui.bcryptMatch') : t('tools.ui.bcryptNoMatch')}
                   </p>
                 </>
               ) : null}

@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Checkbox, Input, InputNumber } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsTokenGenerator',
   setup() {
+    const { t } = useI18n()
     const length = ref(32)
     const count = ref(5)
     const charset = ref<TokenCharset>({ digits: true, lowercase: true, uppercase: true, symbols: false })
@@ -42,11 +44,11 @@ export default defineComponent({
     const joined = computed(() => tokens.value.join('\n'))
 
     return () => (
-      <ToolPageShell title="令牌生成器" description="本地 crypto 生成随机令牌，长度、字符集、数量可调。">
+      <ToolPageShell title={t('tools.item.token-generator.title')} description={t('tools.item.token-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">长度</span>
+              <span class="tool-plain__label">{t('tools.ui.tokenLength')}</span>
               <InputNumber
                 value={length.value}
                 min={4}
@@ -58,7 +60,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">数量</span>
+              <span class="tool-plain__label">{t('tools.ui.tokenCount')}</span>
               <InputNumber
                 value={count.value}
                 min={1}
@@ -69,16 +71,16 @@ export default defineComponent({
                 }
               />
             </div>
-            <Button onClick={() => (seed.value += 1)}>刷新</Button>
+            <Button onClick={() => (seed.value += 1)}>{t('tools.ui.refresh')}</Button>
           </div>
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">字符集</span>
+          <span class="tool-plain__label">{t('tools.ui.tokenCharset')}</span>
           <div class="tool-plain__controls">
             {([
-              ['digits', '数字'],
-              ['lowercase', '小写字母'],
-              ['uppercase', '大写字母'],
-              ['symbols', '符号']
+              ['digits', t('tools.ui.tokenDigits')],
+              ['lowercase', t('tools.ui.tokenLower')],
+              ['uppercase', t('tools.ui.tokenUpper')],
+              ['symbols', t('tools.ui.tokenSymbols')]
             ] as [keyof TokenCharset, string][]).map(([key, label]) => (
               <Checkbox
                 key={key}
@@ -94,15 +96,15 @@ export default defineComponent({
             <div class="transform-pane__error" role="alert">{error.value}</div>
           ) : (
             <div class="tool-plain__result">
-              <span class="tool-plain__label">生成结果（{tokens.value.length} 条）</span>
+              <span class="tool-plain__label">{t('tools.ui.tokenResults', { count: tokens.value.length })}</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea"
                   value={joined.value}
                   readonly
                   autoSize={{ minRows: Math.min(8, tokens.value.length) }}
                 />
-                <Button type="primary" onClick={() => copyText(joined.value, '已复制全部令牌')}>
-                  复制全部
+                <Button type="primary" onClick={() => copyText(joined.value, t('tools.ui.copiedAllTokens'))}>
+                  {t('tools.ui.copyAll')}
                 </Button>
               </div>
             </div>

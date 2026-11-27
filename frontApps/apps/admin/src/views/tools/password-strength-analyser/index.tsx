@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsPasswordStrengthAnalyser',
   setup() {
+    const { t } = useI18n()
     const password = ref('')
 
     const analysis = computed(() => analyzePasswordStrength(password.value))
@@ -28,12 +30,12 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="密码强度分析仪" description="输入密码即时评估（不联网、不存储），或一键生成强密码。">
+      <ToolPageShell title={t('tools.item.password-strength-analyser.title')} description={t('tools.item.password-strength-analyser.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">密码</span>
+          <span class="tool-plain__label">{t('tools.ui.pwdPassword')}</span>
           <Input
             value={password.value}
-            placeholder="输入要分析的密码…"
+            placeholder={t('tools.ui.pwdPlaceholder')}
             onChange={(e: { target: { value: string } }) => (password.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
@@ -48,12 +50,12 @@ export default defineComponent({
                 ))}
               </div>
               <span class="pwd-pane__label">
-                强度：{analysis.value.label}（{analysis.value.score}/4）· 熵约 {analysis.value.entropyBits} bits
+                {t('tools.ui.pwdStrength', { label: analysis.value.label, score: analysis.value.score, bits: analysis.value.entropyBits })}
               </span>
               {analysis.value.issues.length ? (
                 <>
                   <div class="tool-plain__divider" />
-                  <span class="tool-plain__label">发现的问题</span>
+                  <span class="tool-plain__label">{t('tools.ui.pwdIssues')}</span>
                   <ul class="pwd-pane__issues">
                     {analysis.value.issues.map((issue) => (
                       <li key={issue}>{issue}</li>
@@ -63,12 +65,12 @@ export default defineComponent({
               ) : null}
             </>
           ) : (
-            <p class="tool-plain__label">输入密码后即时分析</p>
+            <p class="tool-plain__label">{t('tools.ui.pwdHint')}</p>
           )}
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
-            <Button type="primary" onClick={generate}>生成 16 位强密码</Button>
-            <Button disabled={!password.value} onClick={() => copyText(password.value, '已复制密码')}>复制当前</Button>
+            <Button type="primary" onClick={generate}>{t('tools.ui.pwdGenerate')}</Button>
+            <Button disabled={!password.value} onClick={() => copyText(password.value, t('tools.ui.copiedPassword'))}>{t('tools.ui.pwdCopyCurrent')}</Button>
           </div>
         </div>
       </ToolPageShell>

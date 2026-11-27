@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -21,6 +22,7 @@ type OutputFormat = 'raw' | 'json'
 export default defineComponent({
   name: 'ToolsUlidGenerator',
   setup() {
+    const { t } = useI18n()
     const format = ref<OutputFormat>('raw')
     const seed = ref(0)
 
@@ -35,25 +37,25 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="排序唯一标识生成器" description="ULID 按时间排序、26 字符 Crockford base32，本地生成。">
+      <ToolPageShell title={t('tools.item.ulid-generator.title')} description={t('tools.item.ulid-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
               value={format.value}
               onChange={(e: { target: { value: OutputFormat } }) => (format.value = e.target.value)}
             >
-              <Radio.Button value="raw">原始格式</Radio.Button>
-              <Radio.Button value="json">JSON 数组</Radio.Button>
+              <Radio.Button value="raw">{t('tools.ui.ulidRaw')}</Radio.Button>
+              <Radio.Button value="json">{t('tools.ui.ulidJson')}</Radio.Button>
             </Radio.Group>
-            <Button onClick={() => (seed.value += 1)}>刷新</Button>
+            <Button onClick={() => (seed.value += 1)}>{t('tools.ui.refresh')}</Button>
           </div>
           <div class="tool-plain__divider" />
           <div class="tool-plain__result">
-            <span class="tool-plain__label">生成结果（{ulids.value.length} 条）</span>
+            <span class="tool-plain__label">{t('tools.ui.tokenResults', { count: ulids.value.length })}</span>
             <div class="tool-plain__result-row">
               <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 5, maxRows: 12 }} />
-              <Button type="primary" onClick={() => copyText(output.value, '已复制全部 ULID')}>
-                复制全部
+              <Button type="primary" onClick={() => copyText(output.value, t('tools.ui.copiedAllUlid'))}>
+                {t('tools.ui.copyAll')}
               </Button>
             </div>
           </div>
