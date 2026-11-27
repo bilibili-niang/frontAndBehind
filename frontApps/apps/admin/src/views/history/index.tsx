@@ -1,7 +1,7 @@
 /**
  * 播放历史页（/history，2026-10-15 建，2026-11-27 交互增强）
  * 时间线分组（今天/昨天/更早，组头可折叠）+ 条目点击新标签打开作品详情（保留本页上下文）；
- * 进度改"还剩 X%"驱动力视角；骨架屏加载态；单条删除 / 清空。
+ * 进度改"还剩 X%"驱动力视角；骨架屏加载态；整卡可点（删除钮阻止冒泡）；单条删除 / 清空。
  * 竞品对标：B 站/YouTube 日期分组、爱奇艺剩余时长文案、腾讯视频未完成区分。
  * 路由 meta 走默认登录守卫（未登录自动弹登录框）。
  */
@@ -271,16 +271,29 @@ export default defineComponent({
                       const pct = row.duration ? Math.min(100, Math.round((row.position / row.duration) * 100)) : 0;
                       const finished = row.duration ? row.position / row.duration >= 0.9 : false;
                       return (
-                        <div key={row.id} class="play-history__card">
-                          <div class="play-history__poster-wrap" onClick={() => goDetail(row)}>
+                        <div
+                          key={row.id}
+                          class="play-history__card"
+                          role="link"
+                          tabindex={0}
+                          onClick={() => goDetail(row)}
+                          onKeydown={(e) => {
+                            // 子元素（删除按钮）上的键盘事件不触发新开页，避免误触
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              goDetail(row);
+                            }
+                          }}
+                        >
+                          <div class="play-history__poster-wrap">
                             {/* lazyLoad 非标准属性无任何懒加载效果，改用 HTML 标准 loading="lazy" 使意图真正生效 */}
                             <img class="play-history__poster" src={tmdbImageUrl(row.posterPath, "w300") || ""} loading="lazy" />
                             <div class="play-history__resume-badge">{t("sharePublic.history.resume")}</div>
                           </div>
                           <div class="play-history__body">
-                            <div class="play-history__video-title" title={row.videoTitle} onClick={() => goDetail(row)}>
+                            <div class="play-history__video-title" title={row.videoTitle}>
                               {row.videoTitle || row.fileName}
-                              <span class="play-history__open-new" aria-hidden="true">↗</span>
                             </div>
                             <div class="play-history__file">
                               <span class="play-history__file-name" title={row.fileName}>{row.fileName || "-"}</span>
@@ -303,11 +316,16 @@ export default defineComponent({
                             </div>
                             <div class="play-history__foot">
                               <span class="play-history__time">{fmtItemTime(row.updatedAt)}</span>
-                              <Button type="text" danger size="small" onClick={() => handleRemove(row)}>
-                                {t("sharePublic.history.remove")}
-                              </Button>
+                              {/* 卡片整体可点：删除按钮需阻止冒泡，否则点删除会顺带新开详情页 */}
+                              <span class="play-history__remove" onClick={(e) => e.stopPropagation()}>
+                                <Button type="text" danger size="small" onClick={() => handleRemove(row)}>
+                                  {t("sharePublic.history.remove")}
+                                </Button>
+                              </span>
                             </div>
                           </div>
+                          {/* 新开页角标独立于标题，卡片任意位置 hover 都能看到（触屏常显） */}
+                          <span class="play-history__card-open" aria-hidden="true">↗</span>
                         </div>
                       );
                     })}
