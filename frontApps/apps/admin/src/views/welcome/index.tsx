@@ -11,14 +11,16 @@ export default defineComponent({
   emits: [''],
   setup(props, { emit }) {
     const { t } = useI18n()
-    useSeoMeta({
+    // 传 getter 而非对象字面量：t() 需在 watchEffect 内每次重新求值，否则切语言时
+    // title/description 固化为 setup 时的中文（页签标题不随语言变）。
+    useSeoMeta(() => ({
       title: t('seo.welcomeTitle'),
       description: t('seo.welcomeDescription'),
       keywords: t('seo.welcomeKeywords').split(','),
       url: '/welcome',
       type: 'website',
       siteName: t('seo.siteName')
-    })
+    }))
 
     onMounted(() => {
       // 触发预渲染就绪事件（prerender 插件会等待这个事件再捕获 HTML）
