@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input, InputNumber, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -18,6 +19,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsLifeCalculator',
   setup() {
+    const { t } = useI18n()
     const birth = ref('1998-06-15')
     const expectancy = ref(78)
     const gender = ref<'male' | 'female'>('male')
@@ -34,20 +36,20 @@ export default defineComponent({
       if (!result.value.ok) return []
       const d = result.value.data
       return [
-        { label: '已活天数', value: `${d.livedDays.toLocaleString('zh-CN')} 天（${d.livedWeeks.toLocaleString('zh-CN')} 周）` },
-        { label: '人生进度', value: `${d.progressPercent}%（${d.remainDays.toLocaleString('zh-CN')} 天剩余）` },
-        { label: '下一个整千天', value: d.nextRoundDay ? `第 ${d.nextRoundDay.days.toLocaleString('zh-CN')} 天 · ${d.nextRoundDay.date}（还有 ${d.nextRoundDay.inDays} 天）` : '—' },
-        { label: '下一个生日', value: `${d.nextBirthday.date}（还有 ${d.nextBirthday.inDays} 天，满 ${d.nextBirthday.turningAge} 岁）` },
-        { label: '退休日（渐进式默认）', value: `${d.retireDate}（${d.retireInDays > 0 ? `还有 ${d.retireInDays.toLocaleString('zh-CN')} 天` : '已退休'}）` }
+        { label: t('tools.ui.lifeLivedDays'), value: t('tools.ui.lifeDaysWeeks', { days: d.livedDays.toLocaleString('zh-CN'), weeks: d.livedWeeks.toLocaleString('zh-CN') }) },
+        { label: t('tools.ui.lifeProgress'), value: t('tools.ui.lifeProgressValue', { percent: d.progressPercent, remain: d.remainDays.toLocaleString('zh-CN') }) },
+        { label: t('tools.ui.lifeNextThousand'), value: d.nextRoundDay ? t('tools.ui.lifeThousandValue', { days: d.nextRoundDay.days.toLocaleString('zh-CN'), date: d.nextRoundDay.date, inDays: d.nextRoundDay.inDays }) : '—' },
+        { label: t('tools.ui.lifeNextBirthday'), value: t('tools.ui.lifeBirthdayValue', { date: d.nextBirthday.date, inDays: d.nextBirthday.inDays, age: d.nextBirthday.turningAge }) },
+        { label: t('tools.ui.lifeRetire'), value: d.retireInDays > 0 ? t('tools.ui.lifeRetireIn', { date: d.retireDate, days: d.retireInDays.toLocaleString('zh-CN') }) : `${d.retireDate}（${t('tools.ui.lifeRetired')}）` }
       ]
     })
 
     return () => (
-      <ToolPageShell title="人生计算器" description="算一算人生进度与关键节点，数据不出浏览器。">
+      <ToolPageShell title={t('tools.item.life-calculator.title')} description={t('tools.item.life-calculator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">出生日期</span>
+              <span class="tool-plain__label">{t('tools.ui.lifeBirthDate')}</span>
               <Input
                 type="date"
                 value={birth.value}
@@ -55,7 +57,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">预期寿命（岁）</span>
+              <span class="tool-plain__label">{t('tools.ui.lifeExpectancy')}</span>
               <InputNumber
                 value={expectancy.value}
                 min={1}
@@ -65,13 +67,13 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">性别（关联退休年龄）</span>
+              <span class="tool-plain__label">{t('tools.ui.lifeGender')}</span>
               <Radio.Group
                 value={gender.value}
                 onChange={(e: { target: { value: 'male' | 'female' } }) => (gender.value = e.target.value)}
               >
-                <Radio.Button value="male">男（63 退休）</Radio.Button>
-                <Radio.Button value="female">女（58 退休）</Radio.Button>
+                <Radio.Button value="male">{t('tools.ui.lifeMale')}</Radio.Button>
+                <Radio.Button value="female">{t('tools.ui.lifeFemale')}</Radio.Button>
               </Radio.Group>
             </div>
           </div>

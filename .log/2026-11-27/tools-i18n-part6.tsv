@@ -1,0 +1,59 @@
+﻿__UI__etaPerTask	Average time per task	タスク単位の平均時間	单任务平均耗时
+__UI__etaMinutes	{minutes} minutes	{minutes} 分	{minutes} 分钟
+__UI__etaTotal	Total time for all tasks	全タスクの総時間	全部任务总耗时
+__UI__etaRemain	Estimated remaining time	残り推定時間	剩余预计耗时
+__UI__etaFinish	Estimated completion time	完了予定時刻	预计完成时刻
+__UI__etaDoneCount	Tasks completed	完了タスク数	已完成任务数
+__UI__etaSpentHours	Time spent (hours)	経過時間（時間）	已用时间（小时）
+__UI__etaTotalCount	Total tasks	全タスク数	总任务数
+__UI__pctModeOf	Percentage of X	X の Y%	求百分比
+__UI__pctModeWhat	What percent	割合	求占比
+__UI__pctModeChange	Increase / decrease	増減率	求增降幅
+__UI__pctHintOf	What is Y% of X?	X の Y% はいくつ？	X 的 Y% 是多少
+__UI__pctHintWhat	X is what percent of Y?	X は Y の何%？	X 是 Y 的百分之多少
+__UI__pctHintChange	Percent change from X to Y	X から Y への増減率	从 X 到 Y 增/降了百分之几
+__UI__pctFirstValue	Value X	数値 X	数值 X
+__UI__pctFirstOriginal	Original value	元の値	原值
+__UI__pctSecondValue	Percentage Y (%)	パーセント Y（%）	百分比 Y（%）
+__UI__pctSecondTotal	Total Y	合計 Y	总值 Y
+__UI__pctSecondNew	New value	新しい値	新值
+__UI__pctZeroTotal	Total is zero — cannot calculate	合計が 0 のため計算できません	总值为 0，无法计算
+__UI__pctZeroOriginal	Original value is zero — cannot calculate	元の値が 0 のため計算できません	原值为 0，无法计算
+__UI__pctIncrease	Increase	増	增
+__UI__pctDecrease	Decrease	減	降
+__UI__pctFlat	Unchanged	変化なし	持平
+__UI__pctTrend	{pct}% ({trend})	{pct}%（{trend}）	{pct}%（{trend}）
+__UI__timeStart	Start time	開始時間	开始时间
+__UI__timeEnd	End time	終了時間	结束时间
+__UI__timePickStart	Select start time	開始時間を選択	选择开始时间
+__UI__timePickEnd	Select end time	終了時間を選択	选择结束时间
+__UI__timeEmpty	Select times to calculate	時間を選択すると自動計算します	选择时间后自动计算
+__UI__timeSwapped	End time was earlier than start time — swapped to {start} → {end} and recalculated	終了時間が開始時間より前のため、{start} → {end} に入れ替えて再計算しました	结束时间早于开始时间，已自动交换为「{start} → {end}」继续计算
+__UI__timeInterval	Time interval	時間間隔	时间间隔
+__UI__timeBreakdown	{d} days {h} hours {m} minutes {s} seconds	{d} 日 {h} 時間 {m} 分 {s} 秒	{d} 天 {h} 小时 {m} 分钟 {s} 秒
+__UI__timeTotalHours	Total {hours} hours ({minutes} minutes / {seconds} seconds)	合計 {hours} 時間（{minutes} 分 / {seconds} 秒）	共 {hours} 小时（{minutes} 分钟 / {seconds} 秒）
+__UI__timeRangeStats	Date range statistics	期間の日付統計	日期区间统计
+__UI__timeModeTiaoxiu	Adjusted working days	調休口径	调休口径
+__UI__timeModeWeekday	Weekdays only	曜日のみ	纯星期
+__UI__timeTotalDays	Total days	総日数	总天数
+__UI__timeWorkdays	Workdays ({mode})	工作日（{mode}）	工作日{mode}
+__UI__timeModeTiaoxiuShort	adjusted	調休口径	（调休口径）
+__UI__timeModeWeekdayShort	Mon–Fri	月〜金	（周一至五）
+__UI__timeWeekend	Weekends	週末	周末
+__UI__timeWeeks	Calendar weeks	暦週	自然周数
+__UI__timeHolidays	Chinese public holidays in range	期間内の中国法定祝日	区间内的中国法定节假日
+__UI__timeSpanTooLong	Span exceeds 100 years — daily statistics skipped	期間が100年を超えるため日ごとの集計をスキップしました	区间跨度超过 100 年，已跳过逐日统计
+__UI__timeNoHolidays	No public holidays in this range	この期間に法定祝日はありません	该区间内没有法定节假日
+__UI__timeMissingYears	Holiday data for {years} not yet included — weekday-only statistics apply	{years} 年の祝日データは未収録のため、曜日のみの集計を使用します	{years} 年节假日数据暂未收录，相关统计以纯星期口径为准
+__UI__timeHolidayNoteAdjusted	Note: holidays counted by official adjusted schedules ({years}); refer to official announcements.	注：祝日は公式の調休スケジュール（{years}）に基づきます。公式発表を参照してください。	注：节假日按调休真实连休口径统计（已收录 {years} 年）；具体安排以国务院官方公布为准。
+__UI__timeHolidayNoteDefault	Note: refer to official announcements for adjusted schedules.	注：調休の詳細は公式発表を参照してください。	注：具体调休安排以国务院官方公布为准。
+__UI__timeUnitSecond	Second	秒	秒
+__UI__timeUnitMinute	Minute	分	分钟
+__UI__timeUnitHour	Hour	時間	小时
+__UI__timeUnitDay	Day	日	天
+__UI__timeUnitWeek	Week	週	周
+__UI__timeOffsetStart	Starting time	開始時間	起始时间
+__UI__timePickOffsetStart	Select starting time	開始時間を選択	选择起始时间
+__UI__timeAdd	Add	加算	加
+__UI__timeSubtract	Subtract	減算	减
+__UI__timeCopiedOffset	Result time copied	結果時刻をコピーしました	已复制结果时间

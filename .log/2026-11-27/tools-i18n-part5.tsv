@@ -1,0 +1,39 @@
+﻿__UI__timeTabDiff	Time Difference	時間差	两个时间之差
+__UI__timeTabOffset	Add / Subtract Time	時間の加減算	时间加减
+__UI__result	Result	結果	结果
+__UI__expression	Expression	式	表达式
+__UI__expressionPlaceholder	e.g. (1+2)*3, sin(30), sqrt(2)^2, log(1000)	例：(1+2)*3、sin(30)、sqrt(2)^2、log(1000)	如 (1+2)*3、sin(30)、sqrt(2)^2、log(1000)
+__UI__mathSupported	Operators: + - * / % ^ (power) and parentheses; functions: sin/cos/tan/asin/acos/atan (degrees), sqrt/cbrt, ln/log/log2, exp/abs/round/floor/ceil, min/max(a, b); constants: pi, e	演算子：+ - * / % ^（累乗）と括弧；関数：sin/cos/tan/asin/acos/atan（角度）、sqrt/cbrt、ln/log/log2、exp/abs/round/floor/ceil、min/max(a, b)；定数：pi、e	支持运算：+ - * / % ^（幂）与括号；函数：sin/cos/tan/asin/acos/atan（角度制）、sqrt/cbrt、ln/log/log2、exp/abs/round/floor/ceil、min/max(a, b)；常量：pi、e
+__UI__mortgagePayment	Monthly payment ({mode})	月額返済（{mode}）	月供（{mode}）
+__UI__mortgageModeEqual	Equal payment	等額元利	等额本息
+__UI__mortgageModePrincipal	Equal principal	等額元金	等额本金
+__UI__mortgageModePrincipalFirst	Equal principal (first month)	等額元金（初月）	等额本金，首月
+__UI__mortgageLastMonth	→ last month {amount} (decreasing monthly)	→ 最終月 {amount}（毎月递减）	→ 末月 {amount}（逐月递减）
+__UI__mortgageMonths	Repayment periods	返済回数	还款月数
+__UI__mortgagePeriods	{months} periods ({years} years)	{months} 期（{years} 年）	{months} 期（{years} 年）
+__UI__mortgageTotalInterest	Total interest	総利息	支付总利息
+__UI__mortgageCurrency	{yuan} yuan	{yuan} 元	{yuan} 元
+__UI__mortgageTotalPayment	Total payment	元利合計	本息合计
+__UI__mortgageCommercialAmount	Commercial loan (10k CNY)	住宅ローン金額（万元）	商贷金额（万元）
+__UI__mortgageFundAmount	Housing fund loan (10k CNY)	公积金ローン金額（万元）	公积金金额（万元）
+__UI__mortgageYears	Loan term (years)	返済期間（年）	贷款年限（年）
+__UI__mortgageCommercialRate	Commercial rate (% · LPR {rate})	商業金利（% · LPR {rate}）	商贷年利率（%·LPR {rate}）
+__UI__mortgageFundRate	Fund rate (% · first home {rate})	公积金金利（% · 初回 {rate}）	公积金年利率（%·首套 {rate}）
+__UI__mortgageEnterAmount	Enter a loan amount	ローン金額を入力してください	请输入贷款金额
+__UI__mortgageNote	Note: default rates are the LPR published on {date} (commercial {commercial}% / first-home fund {fund}%), editable; results are for reference only.	注：デフォルト金利は {date} 発表のLPR（商業 {commercial}% / 公积金初回 {fund}%）、変更可能；結果は参考値です。	注：默认利率为 {date} 公布的 LPR（商贷 {commercial}% / 公积金首套 {fund}%），可手动修改；结果仅供参考。
+__UI__lifeLivedDays	Days lived	生きた日数	已活天数
+__UI__lifeDaysWeeks	{days} days ({weeks} weeks)	{days} 日（{weeks} 週）	{days} 天（{weeks} 周）
+__UI__lifeProgress	Life progress	人生の進捗	人生进度
+__UI__lifeProgressValue	{percent}% ({remain} days left)	{percent}%（残り {remain} 日）	{percent}%（{remain} 天剩余）
+__UI__lifeNextThousand	Next 1,000-day mark	次の1000日	下一个整千天
+__UI__lifeThousandValue	Day {days} · {date} ({inDays} days to go)	{days} 日目 · {date}（あと {inDays} 日）	第 {days} 天 · {date}（还有 {inDays} 天）
+__UI__lifeNextBirthday	Next birthday	次の誕生日	下一个生日
+__UI__lifeBirthdayValue	{date} ({inDays} days to go, turning {age})	{date}（あと {inDays} 日、{age} 歳）	{date}（还有 {inDays} 天，满 {age} 岁）
+__UI__lifeRetire	Retirement (progressive default)	定年（段階的デフォルト）	退休日（渐进式默认）
+__UI__lifeRetireIn	{date} ({days} days to go)	{date}（あと {days} 日）	{date}（还有 {days} 天）
+__UI__lifeRetired	Retired	定年済み	已退休
+__UI__lifeBirthDate	Birth date	生年月日	出生日期
+__UI__lifeExpectancy	Life expectancy (years)	平均寿命（歳）	预期寿命（岁）
+__UI__lifeGender	Gender (affects retirement age)	性別（定年に関連）	性别（关联退休年龄）
+__UI__lifeMale	Male (retire at 63)	男性（63 歳定年）	男（63 退休）
+__UI__lifeFemale	Female (retire at 58)	女性（58 歳定年）	女（58 退休）

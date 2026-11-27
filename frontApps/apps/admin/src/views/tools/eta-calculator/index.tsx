@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { InputNumber } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -18,6 +19,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsEtaCalculator',
   setup() {
+    const { t } = useI18n()
     const doneCount = ref(3)
     const spentHours = ref(1.5)
     const totalCount = ref(10)
@@ -37,19 +39,19 @@ export default defineComponent({
       if (!result.value.ok) return []
       const d = result.value.data
       return [
-        { label: '单任务平均耗时', value: `${d.perTaskMinutes} 分钟` },
-        { label: '全部任务总耗时', value: `${d.totalMinutes} 分钟` },
-        { label: '剩余预计耗时', value: d.remainHuman },
-        { label: '预计完成时刻', value: d.etaTime }
+        { label: t('tools.ui.etaPerTask'), value: t('tools.ui.etaMinutes', { minutes: d.perTaskMinutes }) },
+        { label: t('tools.ui.etaTotal'), value: t('tools.ui.etaMinutes', { minutes: d.totalMinutes }) },
+        { label: t('tools.ui.etaRemain'), value: d.remainHuman },
+        { label: t('tools.ui.etaFinish'), value: d.etaTime }
       ]
     })
 
     return () => (
-      <ToolPageShell title="预计到达时间计算器" description="输入完成进度，估算剩余耗时与完成时刻。">
+      <ToolPageShell title={t('tools.item.eta-calculator.title')} description={t('tools.item.eta-calculator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">已完成任务数</span>
+              <span class="tool-plain__label">{t('tools.ui.etaDoneCount')}</span>
               <InputNumber
                 value={doneCount.value}
                 min={1}
@@ -58,7 +60,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">已用时间（小时）</span>
+              <span class="tool-plain__label">{t('tools.ui.etaSpentHours')}</span>
               <InputNumber
                 value={spentHours.value}
                 min={0}
@@ -67,7 +69,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">总任务数</span>
+              <span class="tool-plain__label">{t('tools.ui.etaTotalCount')}</span>
               <InputNumber
                 value={totalCount.value}
                 min={1}

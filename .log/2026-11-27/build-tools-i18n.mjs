@@ -27,7 +27,7 @@ if (catZh.some((c) => !catKey[c])) throw new Error('分类 key 映射不全: ' +
 
 // 2) 读翻译表
 const rows = {}
-for (const part of ['part1', 'part2', 'part3', 'part4']) {
+for (const part of ['part1', 'part2', 'part3', 'part4', 'part5', 'part6', 'part7']) {
     const text = fs.readFileSync(`${logdir}tools-i18n-${part}.tsv`, 'utf8').replace(/^\uFEFF/, '')
     for (const line of text.split('\n')) {
     if (!line.trim()) continue
