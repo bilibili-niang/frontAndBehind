@@ -1,6 +1,7 @@
 /**
  * 播放历史页（/history，2026-10-15 建，2026-11-27 交互增强）
- * 时间线分组（今天/昨天/更早，组头可折叠）+ 条目点击新标签打开作品详情（保留本页上下文）；
+ * 时间线分组（今天/昨天/更早，组头可折叠，组内同作品多集聚合）+
+ * 条目点击新标签打开作品详情（保留本页上下文）；
  * 进度改"还剩 X%"驱动力视角；骨架屏加载态；整卡可点（删除钮阻止冒泡）；单条删除 / 清空。
  * 竞品对标：B 站/YouTube 日期分组、爱奇艺剩余时长文案、腾讯视频未完成区分。
  * 路由 meta 走默认登录守卫（未登录自动弹登录框）。
@@ -51,6 +52,34 @@ interface HistoryGroup {
   date: string;
   rows: PlayHistoryRow[];
 }
+
+/** 组内聚合单元：同一 shareId 的多集记录（保持原始 updatedAt 倒序） */
+export interface HistoryEntry {
+  shareId: string;
+  rows: PlayHistoryRow[];
+  /** 最近观看的一集，代表作品卡主体（海报/标题/进度） */
+  latest: PlayHistoryRow;
+}
+
+/** 组内同作品聚合成一条作品卡：按首次出现顺序（后端已按 updatedAt 倒序）保持排列。
+ *  只在日期分组内聚合，跨天不合并——时间线语义与分页 total/records 均不受影响，
+ *  翻页追加后由 computed 重新派生。 */
+export const aggregateGroupRows = (rows: PlayHistoryRow[]): HistoryEntry[] => {
+  const entries: HistoryEntry[] = [];
+  const byShare = new Map<string, HistoryEntry>();
+  for (const row of rows) {
+    const key = row.shareId || row.id;
+    const hit = byShare.get(key);
+    if (hit) {
+      hit.rows.push(row);
+    } else {
+      const entry: HistoryEntry = { shareId: key, rows: [row], latest: row };
+      entries.push(entry);
+      byShare.set(key, entry);
+    }
+  }
+  return entries;
+};
 
 /** 纯函数：ISO 时间 → 时间线分组键（today / yesterday / earlier）。
  *  后端已按 updatedAt 倒序，相邻同组聚合即可，跨分页追加也天然有序。 */
@@ -121,6 +150,14 @@ export default defineComponent({
         : group.key === "yesterday"
           ? t("sharePublic.history.groupYesterday")
           : group.date;
+    /** 集数短标签：S01E02 → E2；第03集 → 走 i18n；其余取文件名主干（纯展示，不改跳转参数） */
+    const episodeLabel = (fileName: string) => {
+      const en = fileName.match(/[Ee](\d{1,4})/);
+      if (en) return `E${Number(en[1])}`;
+      const zh = fileName.match(/第\s*(\d{1,4})\s*集/);
+      if (zh) return t("sharePublic.history.episodeNumber", { n: Number(zh[1]) });
+      return fileName.replace(/\.[^.]+$/, "").slice(0, 14);
+    };
 
     const load = async (reset: boolean) => {
       if (loading.value) return;
@@ -267,7 +304,8 @@ export default defineComponent({
                     <span class="play-history__group-count">{t("sharePublic.history.groupCount", { n: group.rows.length })}</span>
                   </button>
                   <div class="play-history__list" id={groupDomId(group)} hidden={isGroupCollapsed(group)}>
-                    {group.rows.map((row) => {
+                    {aggregateGroupRows(group.rows).map((entry) => {
+                      const row = entry.latest;
                       const pct = row.duration ? Math.min(100, Math.round((row.position / row.duration) * 100)) : 0;
                       const finished = row.duration ? row.position / row.duration >= 0.9 : false;
                       return (
@@ -314,6 +352,42 @@ export default defineComponent({
                                     : t("sharePublic.history.remainingUnknown")}
                               </span>
                             </div>
+                            {/* 同作品多集：集数条只在本日期组内聚合，跨天仍分属不同时间线节点 */}
+                            {entry.rows.length > 1 && (
+                              <div class="play-history__episodes">
+                                <span class="play-history__episodes-count">
+                                  {t("sharePublic.history.episodesCount", { n: entry.rows.length })}
+                                </span>
+                                <div class="play-history__episode-list">
+                                  {entry.rows.map((ep) => (
+                                    <div key={ep.id} class="play-history__episode">
+                                      <button
+                                        type="button"
+                                        class="play-history__episode-open"
+                                        title={ep.fileName}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          goDetail(ep);
+                                        }}
+                                      >
+                                        {episodeLabel(ep.fileName)}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="play-history__episode-remove"
+                                        aria-label={t("sharePublic.history.removeEpisode", { name: ep.fileName })}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleRemove(ep);
+                                        }}
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                             <div class="play-history__foot">
                               <span class="play-history__time">{fmtItemTime(row.updatedAt)}</span>
                               {/* 卡片整体可点：删除按钮需阻止冒泡，否则点删除会顺带新开详情页 */}
