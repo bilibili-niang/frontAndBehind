@@ -1,3 +1,130 @@
 {
-  "car3d": {}
+  "car3d": {
+    "ui": {
+      "brand": "3D カーショーケース",
+      "loading": {
+        "tip": "ドラッグで回転、スクロールでズーム",
+        "modeling": "モデルを読み込み中...",
+        "done": "モデルの読み込みが完了しました",
+        "failed": "モデルの読み込みに失敗しました",
+        "failLog": "モデルの読み込みに失敗しました:",
+        "failTip": "モデルの読み込みに失敗しました：Draco デコーダー（gstatic CDN）またはモデルファイルのダウンロードに失敗したため、暫定的にプレースホルダーを表示しています"
+      },
+      "nav": {
+        "back": "戻る"
+      },
+      "shortcut": {
+        "autoRotate": "自動回転 (R)",
+        "fullscreen": "全画面 (F)"
+      },
+      "car": {
+        "priceFrom": "{price}万元から"
+      },
+      "color": {
+        "title": "ボディカラー",
+        "selected": "現在の選択",
+        "type": {
+          "metallic": "メタリック",
+          "matte": "マット",
+          "pearl": "パール",
+          "carbon": "カーボンファイバー"
+        }
+      },
+      "control": {
+        "tab": {
+          "door": "ドア",
+          "light": "ライト",
+          "engine": "エンジン",
+          "airflow": "エアフロー",
+          "color": "カラー"
+        },
+        "door": {
+          "title": "ドア制御",
+          "state": {
+            "closed": "閉じる",
+            "open": "開く",
+            "opening": "アニメーション中",
+            "closing": "アニメーション中"
+          },
+          "openAll": "すべて開く",
+          "closeAll": "すべて閉じる"
+        },
+        "light": {
+          "title": "ライト制御"
+        },
+        "engine": {
+          "title": "エンジン制御",
+          "status": "ステータス",
+          "state": {
+            "off": "オフ",
+            "starting": "始動中...",
+            "running": "運転中",
+            "stopping": "停止中..."
+          },
+          "rpm": "回転数",
+          "start": "エンジン始動",
+          "stop": "エンジン停止"
+        },
+        "airflow": {
+          "title": "エアフローシミュレーション",
+          "speed": "風速",
+          "density": "パーティクル密度",
+          "densityLow": "低",
+          "densityMedium": "中",
+          "densityHigh": "高"
+        },
+        "color": {
+          "title": "カラーカスタマイズ",
+          "hint": "右側のパネルでカラーを選択してください"
+        }
+      },
+      "environment": {
+        "showroom": "ショールーム",
+        "cityDay": "街（昼）",
+        "cityDusk": "街（夕暮れ）",
+        "night": "夜景",
+        "track": "サーキット",
+        "rain": "雨",
+        "snow": "雪"
+      },
+      "view": {
+        "default": "標準",
+        "driver": "運転席",
+        "engine": "エンジンルーム",
+        "undercarriage": "シャシ",
+        "exploded": "分解図",
+        "driving": "走行"
+      },
+      "spec": {
+        "title": "諸元",
+        "dimensions": "寸法",
+        "lengthWidthHeight": "全長 × 全幅 × 全高",
+        "wheelbase": "ホイールベース",
+        "curbWeight": "車両重量",
+        "performance": "性能",
+        "engine": "パワートレイン",
+        "power": "最高出力",
+        "torque": "最大トルク",
+        "topSpeed": "最高速度",
+        "dragCoefficient": "空気抵抗係数",
+        "battery": "バッテリー",
+        "batteryCapacity": "容量",
+        "range": "航続距離",
+        "chargeTime": "急速充電",
+        "interior": "インテリア",
+        "seats": "シート",
+        "audio": "オーディオ",
+        "screen": "ディスプレイ",
+        "assistant": "スマートアシスタント"
+      },
+      "hotspot": {
+        "category": {
+          "exterior": "エクステリア",
+          "power": "パワー",
+          "safety": "セーフティ",
+          "tech": "スマート技術"
+        }
+      }
+    }
+  }
 }

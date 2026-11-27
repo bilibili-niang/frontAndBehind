@@ -3,6 +3,7 @@
  */
 
 import { defineComponent, type VNode } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSceneStore } from '@/store/car3d'
 import type { CameraViewType } from '@/types/car3d'
 import './ViewSelector.scss'
@@ -68,14 +69,15 @@ export default defineComponent({
   name: 'ViewSelector',
   setup() {
     const sceneStore = useSceneStore()
+    const { t } = useI18n()
 
-    const views: { type: CameraViewType; label: string }[] = [
-      { type: 'default', label: '默认' },
-      { type: 'driver', label: '驾驶位' },
-      { type: 'engine', label: '引擎舱' },
-      { type: 'undercarriage', label: '底盘' },
-      { type: 'exploded', label: '爆炸图' },
-      { type: 'driving', label: '行驶' }
+    const views: { type: CameraViewType; labelKey: string }[] = [
+      { type: 'default', labelKey: 'car3d.ui.view.default' },
+      { type: 'driver', labelKey: 'car3d.ui.view.driver' },
+      { type: 'engine', labelKey: 'car3d.ui.view.engine' },
+      { type: 'undercarriage', labelKey: 'car3d.ui.view.undercarriage' },
+      { type: 'exploded', labelKey: 'car3d.ui.view.exploded' },
+      { type: 'driving', labelKey: 'car3d.ui.view.driving' }
     ]
 
     const switchView = (viewType: CameraViewType) => {
@@ -95,12 +97,12 @@ export default defineComponent({
                   { 'view-selector__item--active': sceneStore.cameraView === view.type }
                 ]}
                 onClick={() => switchView(view.type)}
-                title={view.label}
+                title={t(view.labelKey)}
               >
                 <span class="view-selector__item-icon">
                   <IconComponent />
                 </span>
-                <span class="view-selector__item-label">{view.label}</span>
+                <span class="view-selector__item-label">{t(view.labelKey)}</span>
               </button>
             )
           })}

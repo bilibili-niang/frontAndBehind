@@ -3,7 +3,9 @@
  */
 
 import { defineComponent, type VNode } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useCarStore, useInteractionStore } from '@/store/car3d'
+import { carText } from '@/components/car3d/carText'
 import './HotspotPopup.scss'
 
 // SVG 图标映射（Vue JSX 全局无 JSX namespace，返回节点类型用 Vue 本体的 VNode）
@@ -48,6 +50,7 @@ export default defineComponent({
   setup() {
     const carStore = useCarStore()
     const interactionStore = useInteractionStore()
+    const { t } = useI18n()
 
     const getActiveHotspot = () => {
       if (!interactionStore.hotspotState.activeHotspotId || !carStore.currentCar) return null
@@ -61,13 +64,9 @@ export default defineComponent({
     }
 
     const getCategoryLabel = (category: string) => {
-      const labels: Record<string, string> = {
-        exterior: '外观',
-        power: '动力',
-        safety: '安全',
-        tech: '智能科技'
-      }
-      return labels[category] || category
+      const key = 'car3d.ui.hotspot.category.' + category
+      const translated = t(key)
+      return translated === key ? category : translated
     }
 
     const getCategoryColor = (category: string) => {
@@ -107,8 +106,8 @@ export default defineComponent({
               <IconComponent />
             </div>
             <div class="hotspot-popup__info">
-              <div class="hotspot-popup__title">{hotspot.title}</div>
-              <div class="hotspot-popup__description">{hotspot.description}</div>
+              <div class="hotspot-popup__title">{carText(hotspot as unknown as Record<string, unknown>, 'title', t)}</div>
+              <div class="hotspot-popup__description">{carText(hotspot as unknown as Record<string, unknown>, 'description', t)}</div>
             </div>
           </div>
         </div>

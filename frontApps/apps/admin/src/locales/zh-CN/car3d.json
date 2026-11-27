@@ -1,3 +1,130 @@
 {
-  "car3d": {}
+  "car3d": {
+    "ui": {
+      "brand": "3D 汽车展示",
+      "loading": {
+        "tip": "拖拽旋转模型，滚轮缩放",
+        "modeling": "加载模型中...",
+        "done": "模型加载完成",
+        "failed": "模型加载失败",
+        "failLog": "模型加载失败:",
+        "failTip": "模型加载失败：Draco 解码器（gstatic CDN）或模型文件下载失败，已临时展示占位模型"
+      },
+      "nav": {
+        "back": "返回"
+      },
+      "shortcut": {
+        "autoRotate": "自动旋转 (R)",
+        "fullscreen": "全屏 (F)"
+      },
+      "car": {
+        "priceFrom": "¥{price}万起"
+      },
+      "color": {
+        "title": "车身配色",
+        "selected": "当前选择",
+        "type": {
+          "metallic": "金属漆",
+          "matte": "哑光",
+          "pearl": "珠光",
+          "carbon": "碳纤维"
+        }
+      },
+      "control": {
+        "tab": {
+          "door": "车门",
+          "light": "灯光",
+          "engine": "引擎",
+          "airflow": "气流",
+          "color": "配色"
+        },
+        "door": {
+          "title": "车门控制",
+          "state": {
+            "closed": "已关闭",
+            "open": "已打开",
+            "opening": "动画中",
+            "closing": "动画中"
+          },
+          "openAll": "全部打开",
+          "closeAll": "全部关闭"
+        },
+        "light": {
+          "title": "灯光控制"
+        },
+        "engine": {
+          "title": "引擎控制",
+          "status": "状态",
+          "state": {
+            "off": "已关闭",
+            "starting": "启动中...",
+            "running": "运行中",
+            "stopping": "关闭中..."
+          },
+          "rpm": "转速",
+          "start": "启动引擎",
+          "stop": "关闭引擎"
+        },
+        "airflow": {
+          "title": "气流模拟",
+          "speed": "风速",
+          "density": "粒子密度",
+          "densityLow": "低",
+          "densityMedium": "中",
+          "densityHigh": "高"
+        },
+        "color": {
+          "title": "配色定制",
+          "hint": "请使用右侧面板选择颜色"
+        }
+      },
+      "environment": {
+        "showroom": "展厅",
+        "cityDay": "城市白天",
+        "cityDusk": "城市黄昏",
+        "night": "夜景",
+        "track": "赛道",
+        "rain": "雨天",
+        "snow": "雪地"
+      },
+      "view": {
+        "default": "默认",
+        "driver": "驾驶位",
+        "engine": "引擎舱",
+        "undercarriage": "底盘",
+        "exploded": "爆炸图",
+        "driving": "行驶"
+      },
+      "spec": {
+        "title": "技术参数",
+        "dimensions": "尺寸参数",
+        "lengthWidthHeight": "长×宽×高",
+        "wheelbase": "轴距",
+        "curbWeight": "整备质量",
+        "performance": "性能参数",
+        "engine": "动力系统",
+        "power": "最大功率",
+        "torque": "最大扭矩",
+        "topSpeed": "最高时速",
+        "dragCoefficient": "风阻系数",
+        "battery": "电池参数",
+        "batteryCapacity": "电池容量",
+        "range": "续航里程",
+        "chargeTime": "快充时间",
+        "interior": "内饰配置",
+        "seats": "座椅",
+        "audio": "音响",
+        "screen": "屏幕",
+        "assistant": "智能助手"
+      },
+      "hotspot": {
+        "category": {
+          "exterior": "外观",
+          "power": "动力",
+          "safety": "安全",
+          "tech": "智能科技"
+        }
+      }
+    }
+  }
 }

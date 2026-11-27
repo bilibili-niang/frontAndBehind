@@ -3,6 +3,7 @@
  */
 
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSceneStore } from '@/store/car3d'
 import './LoadingScreen.scss'
 
@@ -10,6 +11,7 @@ export default defineComponent({
   name: 'LoadingScreen',
   setup() {
     const sceneStore = useSceneStore()
+    const { t } = useI18n()
 
     return () => (
       <div class="loading-screen">
@@ -20,7 +22,7 @@ export default defineComponent({
               <circle cx="7.5" cy="14.5" r="1.5" />
               <circle cx="16.5" cy="14.5" r="1.5" />
             </svg>
-            <div class="loading-screen__logo-text">3D 汽车展示</div>
+            <div class="loading-screen__logo-text">{t('car3d.ui.brand')}</div>
           </div>
 
           <div class="loading-screen__progress">
@@ -38,7 +40,7 @@ export default defineComponent({
           <div class="loading-screen__stage">{sceneStore.loadingStage}</div>
 
           <div class="loading-screen__tips">
-            <div class="loading-screen__tip">拖拽旋转模型，滚轮缩放</div>
+            <div class="loading-screen__tip">{t('car3d.ui.loading.tip')}</div>
           </div>
         </div>
 
