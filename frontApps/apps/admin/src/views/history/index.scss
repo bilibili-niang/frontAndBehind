@@ -1,5 +1,5 @@
-/* 幽灵变量禁用（AGENTS.md §17.14）：--text-* / --default-transition-* 全仓无定义，
-   引用会让整条声明静默失效。字号用 px 字面量、曲线用 cubic-bezier 字面量。 */
+/* 字号 / 曲线走 @pkg/ui settings.scss :root 定义的 --text-* / --interaction-easing
+   （2026-11-27 补齐，此前 css-variable-reference 有记载但源码缺定义）。 */
 .play-history-page {
   min-height: 100vh;
   background: var(--ice-color-bg-300);
@@ -38,13 +38,13 @@
 
   &__continue-title {
     color: var(--ice-color-primary);
-    font-size: 16px;
+    font-size: var(--text-base);
     font-weight: 700;
   }
 
   &__continue-count {
     color: var(--color-text-tertiary);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   &__continue-list {
@@ -66,7 +66,7 @@
     background: var(--ice-color-bg-300);
     text-align: left;
     cursor: pointer;
-    transition: box-shadow 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: box-shadow 0.2s var(--interaction-easing);
 
     &:hover {
       box-shadow: 0 2px 12px color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
@@ -95,13 +95,13 @@
 
   &__continue-name {
     color: var(--color-text-base);
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 600;
   }
 
   &__continue-progress {
     color: var(--ice-color-primary);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   /* 时间线容器：左侧竖线贯穿所有分组，组头圆点压在线上 */
@@ -178,9 +178,9 @@
     align-items: center;
     justify-content: center;
     color: var(--color-text-tertiary);
-    font-size: 14px;
+    font-size: var(--text-sm);
     line-height: 1;
-    transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: transform 0.2s var(--interaction-easing);
   }
 
   &__group.is-collapsed &__group-chevron {
@@ -189,13 +189,13 @@
 
   &__group-label {
     color: var(--color-text-base);
-    font-size: 16px;
+    font-size: var(--text-base);
     font-weight: 700;
   }
 
   &__group-count {
     color: var(--color-text-tertiary);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   &__list {
@@ -254,7 +254,7 @@
     inset: auto 0 0 0;
     background: rgba(0, 0, 0, 0.55);
     color: #fff;
-    font-size: 12px;
+    font-size: var(--text-xs);
     text-align: center;
     padding: 3px 0;
     opacity: 0;
@@ -293,10 +293,10 @@
     top: calc(var(--spacing) * 2);
     right: calc(var(--spacing) * 2);
     color: var(--ice-color-primary);
-    font-size: 14px;
+    font-size: var(--text-sm);
     line-height: 1;
     opacity: 0;
-    transition: opacity 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: opacity 0.2s var(--interaction-easing);
   }
 
   &__card:hover &__card-open,
@@ -309,7 +309,7 @@
   &__remove {
     display: inline-flex;
     opacity: 0;
-    transition: opacity 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: opacity 0.2s var(--interaction-easing);
   }
 
   &__card:hover &__remove,
@@ -326,7 +326,7 @@
 
   &__file-name {
     color: var(--color-text-secondary);
-    font-size: 12px;
+    font-size: var(--text-xs);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -335,7 +335,7 @@
   &__platform {
     flex-shrink: 0;
     color: var(--color-text-secondary);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   &__progress-wrap {
@@ -358,7 +358,7 @@
     width: var(--progress-width, 0%);
     background: var(--ice-color-primary);
     border-radius: 2px;
-    transition: width 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: width 0.25s var(--interaction-easing);
 
     // 已看完：进度条降为中性色，与"还剩 X%"的强调形成层级差（语义色不做装饰）
     &.is-finished {
@@ -369,7 +369,7 @@
   &__progress-text {
     flex-shrink: 0;
     color: var(--color-text-secondary);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   /* 同作品多集：紧凑 chips（整卡仍可点，chip 内按钮已 stopPropagation） */
@@ -385,7 +385,7 @@
   &__episodes-count {
     flex-shrink: 0;
     color: var(--color-text-tertiary);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   &__episode-list {
@@ -407,7 +407,7 @@
     background: transparent;
     color: var(--color-text-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--text-xs);
     cursor: pointer;
 
     &:focus-visible {
@@ -442,7 +442,7 @@
 
   &__time {
     color: var(--color-text-secondary);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   &__more {
@@ -504,7 +504,7 @@
   }
 
   .play-history__video-title {
-    font-size: 14px;
+    font-size: var(--text-sm);
   }
 
   /* 触屏：集数 chips 加大点击区 */

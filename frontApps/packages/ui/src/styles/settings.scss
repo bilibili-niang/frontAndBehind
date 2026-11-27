@@ -100,6 +100,15 @@ $prefix: 'ice';
   --page-header-offset: clamp(64px, 6vw, 80px);
   --interaction-transition: 220ms;
 
+  /* 字号阶梯（css-variable-reference 已记载语义与取值，但源码此前缺定义；
+     根字号为 14px，用 px 固定值避免 rem 换算偏差：0.75rem 会算成 10.5px） */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+
+  /* 交互缓动曲线：与既有 --interaction-transition 配套命名，语义化且规则化 */
+  --interaction-easing: cubic-bezier(0.32, 0.72, 0, 1);
+
   /* 标准组件高度（输入框/选择器/按钮等） */
   --ui-component-height: 36px;
 
