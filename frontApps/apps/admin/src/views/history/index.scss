@@ -1,5 +1,6 @@
-/* 字号 / 曲线走 @pkg/ui settings.scss :root 定义的 --text-* / --interaction-easing
-   （2026-11-27 补齐，此前 css-variable-reference 有记载但源码缺定义）。 */
+/* 设计值全部走固定 token（2026-11-27）：字号/曲线 --text-* / --interaction-easing、
+   圆角 --radius-xs/sm/lg/xl、图片底衬 --ui-media-scrim(-text) 均在 @pkg/ui settings.scss
+   或 @pkg/styles variables/index.scss 定义。布局尺寸（海报宽高、点击区）保留字面量。 */
 .play-history-page {
   min-height: 100vh;
   background: var(--ice-color-bg-300);
@@ -20,7 +21,7 @@
 
   &__title {
     color: var(--color-text-base);
-    font-size: 20px;
+    font-size: var(--text-xl);
     font-weight: 700;
   }
 
@@ -217,7 +218,7 @@
     gap: 14px;
     background: var(--ice-color-bg-300);
     border: 1px solid var(--color-border-split);
-    border-radius: 12px;
+    border-radius: var(--radius-xl);
     padding: 12px;
     cursor: pointer;
 
@@ -236,7 +237,7 @@
     width: 150px;
     height: 100px;
     flex-shrink: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
     background: var(--ice-color-bg-200);
     cursor: pointer;
@@ -252,8 +253,8 @@
   &__resume-badge {
     position: absolute;
     inset: auto 0 0 0;
-    background: rgba(0, 0, 0, 0.55);
-    color: #fff;
+    background: var(--ui-media-scrim);
+    color: var(--ui-media-scrim-text);
     font-size: var(--text-xs);
     text-align: center;
     padding: 3px 0;
@@ -275,7 +276,7 @@
 
   &__video-title {
     color: var(--color-text-base);
-    font-size: 15px;
+    font-size: var(--text-sm);
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -347,7 +348,7 @@
   &__progress {
     flex: 1;
     height: 4px;
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     background: var(--ice-color-bg-200);
     overflow: hidden;
   }
@@ -357,7 +358,7 @@
     // 动态进度由 TSX 注入 --progress-width（行内样式零容忍的动态值口径：变量注入 + scss 规则本体）
     width: var(--progress-width, 0%);
     background: var(--ice-color-primary);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     transition: width 0.25s var(--interaction-easing);
 
     // 已看完：进度条降为中性色，与"还剩 X%"的强调形成层级差（语义色不做装饰）
@@ -461,7 +462,7 @@
   &__error-text {
     margin: 0;
     color: var(--color-text-secondary);
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
 }
 
@@ -476,7 +477,7 @@
   }
 
   .play-history__title {
-    font-size: 17px;
+    font-size: var(--text-base);
   }
 
   .play-history__continue-card {
