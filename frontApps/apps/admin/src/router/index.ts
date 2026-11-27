@@ -1,4 +1,5 @@
 import { watch } from 'vue'
+import type { RouteRecordRaw } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout'
 import { i18n, type AppLocale } from '@/locales'
 import { OG_LOCALE, localeAlternates, localeFromPath, stripLocalePrefix, withLocalePrefix } from '@/locales/localeUrl'
@@ -21,12 +22,35 @@ setLoginRequiredHandler(() => openLoginModal())
 // 将 admin 的根路由注册到 @pkg/core 的 router 实例上
 // P5 SEO（D4）：可选语言段让 /、/en/、/ja/ 命中同一棵路由树，
 // 避免复制 109 个工具页 + 后台页；redirect 必须回写前缀，否则 /en/ 会跳回 /landing
+//
+// children 必须转成相对路径（去前导 /）：auto.ts 为菜单/meta 映射生成的是绝对路径
+// （如 /landing），而 vue-router 规定绝对路径 child 必须原样携带父级 :localePrefix
+// 参数，否则 /ja/landing、/en/landing 一律落到 404（实测 vue-router warn：
+// "Absolute path /landing must have the exact same param named localePrefix as its parent"）。
+// 相对化后 /:localePrefix(en|ja)?/landing 同时命中无前缀与 en/ja 前缀。
+const localeChildren: RouteRecordRaw[] = generatedChildrenRoutes.map((child) => {
+  const relative = {
+    ...child,
+    path: child.path.startsWith('/') ? child.path.slice(1) : child.path
+  }
+  // 父级目录路由的字符串 redirect（如 /setting/profile、首个子路由）同样是绝对路径，
+  // 多语前缀下会跳掉语言段（/ja/setting → /setting/profile）。转成函数式回写前缀。
+  if (typeof child.redirect === 'string') {
+    const raw = child.redirect.startsWith('/') ? child.redirect : `/${child.redirect}`
+    relative.redirect = (to) => {
+      const prefix = to.params.localePrefix
+      const locale = (prefix === 'en' ? 'en-US' : prefix === 'ja' ? 'ja-JP' : 'zh-CN') as AppLocale
+      return withLocalePrefix(raw, locale)
+    }
+  }
+  return relative
+})
 router.addRoute({
   path: '/:localePrefix(en|ja)?',
   name: 'root',
   component: MainLayout,
   redirect: (to) => withLocalePrefix(defaultRoutePath, (to.params.localePrefix === 'en' ? 'en-US' : to.params.localePrefix === 'ja' ? 'ja-JP' : 'zh-CN') as AppLocale),
-  children: generatedChildrenRoutes
+  children: localeChildren
 })
 
 // 注册 403 错误页面（不通过 auto.ts 自动生成，避免被权限守卫拦截）
