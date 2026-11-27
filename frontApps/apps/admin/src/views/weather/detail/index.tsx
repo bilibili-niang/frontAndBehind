@@ -72,18 +72,18 @@ export default defineComponent({
 
     const getTemperatureLevel = (temperature: number) => {
       if (temperature <= 5) {
-        return { label: '寒冷', className: 'weather-temp-level--cold' }
+        return { labelKey: 'weather.temp.cold', className: 'weather-temp-level--cold' }
       }
       if (temperature <= 15) {
-        return { label: '偏凉', className: 'weather-temp-level--cool' }
+        return { labelKey: 'weather.temp.cool', className: 'weather-temp-level--cool' }
       }
       if (temperature <= 26) {
-        return { label: '舒适', className: 'weather-temp-level--mild' }
+        return { labelKey: 'weather.temp.mild', className: 'weather-temp-level--mild' }
       }
       if (temperature <= 32) {
-        return { label: '偏热', className: 'weather-temp-level--warm' }
+        return { labelKey: 'weather.temp.warm', className: 'weather-temp-level--warm' }
       }
-      return { label: '炎热', className: 'weather-temp-level--hot' }
+      return { labelKey: 'weather.temp.hot', className: 'weather-temp-level--hot' }
     }
 
     const goBack = () => {
@@ -213,7 +213,7 @@ export default defineComponent({
                           <span>{weatherCodeText(hour.weatherCode, t)}</span>
                         </div>
                         <div class={['weather-detail-timeline__metric', level.className]}>
-                          {hour.temperature}° · {level.label}
+                          {hour.temperature}° · {t(level.labelKey)}
                         </div>
                         <div class="weather-detail-timeline__metric">{t("weather.precip", { p: hour.precipitationProbability })}</div>
                         <div class="weather-detail-timeline__metric">{t("weather.wind", { v: hour.windSpeed })}</div>

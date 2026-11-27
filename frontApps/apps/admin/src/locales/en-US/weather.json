@@ -80,6 +80,13 @@
     "date": {
       "today": "Today {date}",
       "tomorrow": "Tomorrow {date}"
+    },
+    "temp": {
+      "cold": "Cold",
+      "cool": "Cool",
+      "mild": "Comfortable",
+      "warm": "Warm",
+      "hot": "Hot"
     }
   }
 }

@@ -46,6 +46,28 @@
       "success": "Completed",
       "failed": "Failed",
       "canceled": "Canceled"
+    },
+    "gotIt": "Got it",
+    "userDefault": "User",
+    "msg": {
+      "start": "Start",
+      "finish": "Finish",
+      "resource": "Resource {id}",
+      "itemNo": "#{no}",
+      "treeBuilt": "✓ Tree built",
+      "treeUnchanged": "No tree / unchanged",
+      "fileCount": "{n} files",
+      "noSteps": "This run has no step records",
+      "noLogDetail": "No execution details available (logs expired or task is too old)",
+      "collapseDetail": "Hide details ▴",
+      "expandDetail": "Show details ▾",
+      "title": "Notifications",
+      "unread": "{n} unread",
+      "markAllRead": "Mark all as read",
+      "clearRead": "Clear read",
+      "empty": "No messages yet. Task start and finish notifications will appear here.",
+      "loadMore": "Load more",
+      "noMore": "No more"
     }
   },
   "lang": {

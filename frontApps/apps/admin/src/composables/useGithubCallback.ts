@@ -5,6 +5,7 @@ import { GITHUB_OAUTH_BASE } from '@/api/github'
 import { useAuthStore } from '@/store/auth'
 import type { UserInfo } from '@/store/auth'
 import { notifyLoginSuccess } from '@/composables/authFlow'
+import { bridgeT } from '@pkg/utils'
 
 /**
  * GitHub OAuth 回调落地（2026-10-28，B14 自 App.tsx 抽出）：
@@ -44,30 +45,30 @@ const handleGithubTicket = (ticket: string) => {
       if (data?.token) {
         useAuthStore().setAuth(data.token, data.userInfo)
         notifyLoginSuccess() // 关闭跳转前遗留的登录弹窗并唤醒等待者
-        message.success('GitHub 登录成功')
+        message.success(bridgeT('auth.github.loginSuccess'))
       } else {
-        message.error('GitHub 登录失败，请重试')
+        message.error(bridgeT('auth.github.loginFail'))
       }
     })
-    .catch(() => message.error('GitHub 登录失败，请重试'))
+    .catch(() => message.error(bridgeT('auth.github.loginFail')))
 }
 
 /** GitHub 绑定回调（github_bind） */
 const handleGithubBind = (bindState: string) => {
-  if (bindState === 'ok') message.success('GitHub 绑定成功')
+  if (bindState === 'ok') message.success(bridgeT('auth.github.bindSuccess'))
   clearUrlParam('github_bind')
 }
 
 /** github_error 错误码 → 用户提示（后端 AuthGithubController.callback 302 回跳携带） */
 const GITHUB_ERROR_MSG: Record<string, string> = {
-  not_configured: 'GitHub 登录未开放',
-  state: 'GitHub 登录状态校验失败，请重试',
-  token: 'GitHub 授权码换取失败，请重试',
-  user: '获取 GitHub 用户信息失败，请重试',
-  server: 'GitHub 登录服务异常，请重试',
-  bind_user_gone: '当前账号已不存在',
-  bind_conflict: '当前账号已绑定其他 GitHub 身份',
-  bind_taken: '该 GitHub 账号已被其他用户绑定',
+  not_configured: bridgeT('auth.github.err.notConfigured'),
+  state: bridgeT('auth.github.err.state'),
+  token: bridgeT('auth.github.err.token'),
+  user: bridgeT('auth.github.err.user'),
+  server: bridgeT('auth.github.err.server'),
+  bind_user_gone: bridgeT('auth.github.err.bindUserGone'),
+  bind_conflict: bridgeT('auth.github.err.bindConflict'),
+  bind_taken: bridgeT('auth.github.err.bindTaken'),
 }
 
 /** 根组件 setup 顶层调用：按 URL 参数分流登录/绑定/错误三条回调路径 */
@@ -83,9 +84,9 @@ export function useGithubCallback() {
     // 弹窗而非 3 秒 toast：绑定失败（bind_*）曾因「toast 一闪而过 + 落点离开发起页」
     // 被用户感知为「点了没反应」（2026-11-13 实测）——Modal 点确定才关，必看到
     Modal.confirm({
-      title: githubError.startsWith('bind_') ? '绑定 GitHub 失败' : 'GitHub 登录失败',
-      content: GITHUB_ERROR_MSG[githubError] || '请重试',
-      okText: '知道了',
+      title: githubError.startsWith('bind_') ? bridgeT('auth.github.bindFail') : bridgeT('auth.github.loginFailTitle'),
+      content: GITHUB_ERROR_MSG[githubError] || bridgeT('auth.github.err.retry'),
+      okText: bridgeT('common.gotIt'),
     })
     clearUrlParam('github_error')
   }

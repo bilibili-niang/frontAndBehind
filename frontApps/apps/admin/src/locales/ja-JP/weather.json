@@ -80,6 +80,13 @@
     "date": {
       "today": "今日 {date}",
       "tomorrow": "明日 {date}"
+    },
+    "temp": {
+      "cold": "寒い",
+      "cool": "やや涼しい",
+      "mild": "快適",
+      "warm": "やや暑い",
+      "hot": "暑い"
     }
   }
 }

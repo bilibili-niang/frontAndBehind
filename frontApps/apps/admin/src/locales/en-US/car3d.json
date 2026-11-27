@@ -8,7 +8,8 @@
         "done": "Model loaded",
         "failed": "Failed to load model",
         "failLog": "Failed to load model:",
-        "failTip": "Model failed to load: Draco decoder (gstatic CDN) or model file download failed; a placeholder is shown temporarily"
+        "failTip": "Model failed to load: Draco decoder (gstatic CDN) or model file download failed; a placeholder is shown temporarily",
+        "initializing": "Initializing..."
       },
       "nav": {
         "back": "Back"

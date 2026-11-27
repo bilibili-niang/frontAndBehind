@@ -68,6 +68,11 @@
       "edit": "Write Article",
       "detail": "Article"
     },
-    "tools": "Tools"
+    "tools": "Tools",
+    "myResume": "My Resume",
+    "playHistory": "Play History",
+    "accountSetting": "Account Settings",
+    "enterAdmin": "Admin Console",
+    "logout": "Log Out"
   }
 }

@@ -37,7 +37,7 @@ export default defineComponent({
             </div>
           </div>
 
-          <div class="loading-screen__stage">{sceneStore.loadingStage}</div>
+          <div class="loading-screen__stage">{t(sceneStore.loadingStage)}</div>
 
           <div class="loading-screen__tips">
             <div class="loading-screen__tip">{t('car3d.ui.loading.tip')}</div>

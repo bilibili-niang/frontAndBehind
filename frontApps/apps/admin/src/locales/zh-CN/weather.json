@@ -80,6 +80,13 @@
     "date": {
       "today": "今天 {date}",
       "tomorrow": "明天 {date}"
+    },
+    "temp": {
+      "cold": "寒冷",
+      "cool": "偏凉",
+      "mild": "舒适",
+      "warm": "偏热",
+      "hot": "炎热"
     }
   }
 }

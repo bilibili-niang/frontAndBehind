@@ -9,6 +9,7 @@
  * onMounted 调 store.init()（WS 常驻订阅 + 未读数，已订阅则幂等跳过）。
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { formatDate } from "@pkg/core";
 import { CollapseCard, Spin } from "@pkg/ui";
 import { useMessageStore } from "@/store/message";
@@ -38,6 +39,7 @@ const formatMessageTime = (value: string | null): string => {
 export default defineComponent({
   name: "MessageBell",
   setup() {
+    const { t } = useI18n();
     const store = useMessageStore();
     const open = ref(false);
     const rootRef = ref<HTMLElement | null>(null);
@@ -116,7 +118,7 @@ export default defineComponent({
             <div class="message-bell__log-main">
               <div class="message-bell__log-head">
                 <span class={`message-bell__log-step ${parsed.kind === "finish" ? "message-bell__log-step--finish" : ""}`}>
-                  {parsed.kind === "start" ? "启动" : "完成"}
+                  {t(parsed.kind === "start" ? "common.msg.start" : "common.msg.finish")}
                 </span>
                 <span class="message-bell__log-text">{parsed.text}</span>
               </div>
@@ -126,14 +128,14 @@ export default defineComponent({
       }
       if (parsed.kind === "item") {
         const meta = parsed.id ? titles[parsed.id] : undefined;
-        const mainText = meta?.title || (parsed.id ? `资源 ${parsed.id.slice(0, 8)}` : "");
+        const mainText = meta?.title || (parsed.id ? t("common.msg.resource", { id: parsed.id.slice(0, 8) }) : "");
         const platformLabel = parsed.platform ? PLATFORM_LABELS[parsed.platform] ?? parsed.platform : "";
         return (
           <div key={line.id} class="message-bell__log-line message-bell__log-line--item">
             {time}
             <div class="message-bell__log-main">
               <div class="message-bell__log-head">
-                <span class="message-bell__log-no">第 {parsed.no} 条</span>
+                <span class="message-bell__log-no">{t("common.msg.itemNo", { no: parsed.no })}</span>
                 {mainText && <span class="message-bell__log-title" title={mainText}>{mainText}</span>}
               </div>
               {(platformLabel || parsed.updated !== undefined || (parsed.fileCount && parsed.fileCount !== "-" && parsed.fileCount !== "null")) && (
@@ -141,11 +143,11 @@ export default defineComponent({
                   {platformLabel && <span class="message-bell__log-chip">{platformLabel}</span>}
                   {parsed.updated !== undefined && (
                     <span class={parsed.updated ? "message-bell__log-chip message-bell__log-chip--ok" : "message-bell__log-chip"}>
-                      {parsed.updated ? "✓ 已建树" : "无树/未变"}
+                      {t(parsed.updated ? "common.msg.treeBuilt" : "common.msg.treeUnchanged")}
                     </span>
                   )}
                   {parsed.fileCount && parsed.fileCount !== "-" && parsed.fileCount !== "null" && (
-                    <span class="message-bell__log-chip">{parsed.fileCount} 个文件</span>
+                    <span class="message-bell__log-chip">{t("common.msg.fileCount", { n: parsed.fileCount })}</span>
                   )}
                 </div>
               )}
@@ -185,7 +187,7 @@ export default defineComponent({
         if (!steps.length) {
           return (
             <div class="message-bell__log">
-              <div class="message-bell__log-empty">该运行没有步骤记录</div>
+              <div class="message-bell__log-empty">{t("common.msg.noSteps")}</div>
             </div>
           );
         }
@@ -227,7 +229,7 @@ export default defineComponent({
       if (entry.kind === "empty") {
         return (
           <div class="message-bell__log">
-            <div class="message-bell__log-empty">没有可回查的执行明细（日志超出保留期或任务较旧）</div>
+            <div class="message-bell__log-empty">{t("common.msg.noLogDetail")}</div>
           </div>
         );
       }
@@ -270,7 +272,7 @@ export default defineComponent({
                   <span class="message-bell__item-type">{MESSAGE_TYPE_LABELS[record.type] ?? record.type}</span>
                   <span class="message-bell__item-time">{formatMessageTime(record.createdAt)}</span>
                   {record.jobId && (
-                    <span class="message-bell__item-toggle">{expandedId.value === record.id ? "收起明细 ▴" : "展开明细 ▾"}</span>
+                    <span class="message-bell__item-toggle">{expandedId.value === record.id ? t("common.msg.collapseDetail") : t("common.msg.expandDetail")}</span>
                   )}
                 </span>
               </span>
@@ -282,21 +284,21 @@ export default defineComponent({
     );
 
     const renderPanel = () => (
-      <div class="message-bell__panel" role="dialog" aria-label="消息通知">
+      <div class="message-bell__panel" role="dialog" aria-label={t("common.msg.title")}>
         <div class="message-bell__panel-header">
           <span class="message-bell__panel-title">
-            消息通知
-            {store.unread > 0 && <span class="message-bell__panel-count">{store.unread} 条未读</span>}
+            {t("common.msg.title")}
+            {store.unread > 0 && <span class="message-bell__panel-count">{t("common.msg.unread", { n: store.unread })}</span>}
           </span>
           <span class="message-bell__panel-actions">
             {store.unread > 0 && (
               <button type="button" class="message-bell__action" onClick={() => void store.markAllRead()}>
-                全部已读
+                {t("common.msg.markAllRead")}
               </button>
             )}
             {anyRead.value && (
               <button type="button" class="message-bell__action" onClick={() => void store.clearRead()}>
-                清空已读
+                {t("common.msg.clearRead")}
               </button>
             )}
           </span>
@@ -307,7 +309,7 @@ export default defineComponent({
               <Spin />
             </div>
           ) : store.records.length === 0 ? (
-            <div class="message-bell__panel-empty">暂无消息，任务开始与完成的通知会出现在这里</div>
+            <div class="message-bell__panel-empty">{t("common.msg.empty")}</div>
           ) : (
             store.records.map(renderItem)
           )}
@@ -316,10 +318,10 @@ export default defineComponent({
           <div class="message-bell__panel-footer">
             {hasMore.value ? (
               <button type="button" class="message-bell__action" disabled={store.loading} onClick={() => void store.loadMore()}>
-                {store.loading ? "加载中…" : "加载更多"}
+                {store.loading ? t("common.loading") : t("common.msg.loadMore")}
               </button>
             ) : (
-              <span class="message-bell__panel-end">没有更多了</span>
+              <span class="message-bell__panel-end">{t("common.msg.noMore")}</span>
             )}
           </div>
         )}
@@ -331,8 +333,8 @@ export default defineComponent({
         <button
           type="button"
           class="message-bell__trigger"
-          aria-label="消息通知"
-          title="消息通知"
+          aria-label={t("common.msg.title")}
+          title={t("common.msg.title")}
           onClick={toggle}
         >
           <svg class="message-bell__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
