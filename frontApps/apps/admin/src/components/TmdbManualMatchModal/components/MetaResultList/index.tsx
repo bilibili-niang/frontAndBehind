@@ -7,6 +7,7 @@
  * 序号 1 即主匹配（写资源主身份），其余按序挂附加作品边。
  */
 import { defineComponent, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Tag } from '@pkg/ui'
 import { tmdbImageUrl } from '@pkg/utils'
 import { KIND_TAG_LABEL } from '@/constants/share'
@@ -27,17 +28,18 @@ export default defineComponent({
   },
   emits: ['toggle'],
   setup(props, { emit }) {
+    const { t } = useI18n()
     const orderOf = (item: TmdbSearchItem) =>
       props.selected.findIndex(s => metaResultKeyOf(s) === metaResultKeyOf(item)) + 1
 
     return () => (
       <div class="meta-result-list">
-        {props.loading && <div class="meta-result-list__hint">搜索中…</div>}
+        {props.loading && <div class="meta-result-list__hint">{t('shareAdmin.matchModal.searching')}</div>}
         {!props.loading && props.error && (
           <div class="meta-result-list__hint meta-result-list__hint--error">{props.error}</div>
         )}
         {!props.loading && !props.error && props.results.length === 0 && (
-          <div class="meta-result-list__hint">该来源未找到匹配结果</div>
+          <div class="meta-result-list__hint">{t('shareAdmin.matchModal.sourceEmpty')}</div>
         )}
         {props.results.map(item => {
           const order = orderOf(item)
@@ -54,7 +56,7 @@ export default defineComponent({
                 {item.posterPath ? (
                   <img src={tmdbImageUrl(item.posterPath, 'w200') || undefined} alt={item.title} />
                 ) : (
-                  <div class="result-item__poster-empty">暂无海报</div>
+                  <div class="result-item__poster-empty">{t('shareAdmin.matchModal.noPoster')}</div>
                 )}
                 {order > 0 && (
                   <span
@@ -62,9 +64,9 @@ export default defineComponent({
                       'result-item__order': true,
                       'result-item__order--primary': order === 1
                     }}
-                    title={order === 1 ? '主匹配：写入资源主身份' : `附加作品边（第 ${order} 项）`}
+                    title={order === 1 ? t('shareAdmin.matchModal.primaryTooltip') : t('shareAdmin.matchModal.extraTooltip', { n: order })}
                   >
-                    {order === 1 ? '主' : order}
+                    {order === 1 ? t('shareAdmin.matchModal.primaryShort') : order}
                   </span>
                 )}
               </div>
@@ -100,7 +102,7 @@ export default defineComponent({
                     emit('toggle', item)
                   }}
                 >
-                  {order > 0 ? `已选第 ${order} 项` : '选择此项'}
+                  {order > 0 ? t('shareAdmin.matchModal.selectedNth', { n: order }) : t('shareAdmin.matchModal.selectThis')}
                 </Button>
               </div>
             </div>
