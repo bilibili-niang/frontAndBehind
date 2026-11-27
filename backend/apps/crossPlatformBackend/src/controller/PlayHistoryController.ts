@@ -27,6 +27,20 @@ const ReportReq = z.object({
   position: z.number().int().min(0)
 })
 
+/** 播放历史条目（继续观看置顶区块复用 list 字段口径，依然是冗余字段零 join） */
+const HistoryRowSchema = z.object({
+  id: z.string(),
+  shareId: z.string(),
+  fid: z.string(),
+  videoTitle: z.string(),
+  fileName: z.string(),
+  posterPath: z.string().nullable(),
+  platform: z.string(),
+  duration: z.number().nullable(),
+  position: z.number(),
+  updatedAt: z.string()
+})
+
 class PlayHistoryController {
   @routeConfig({
     method: 'post',
@@ -63,6 +77,24 @@ class PlayHistoryController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取播放历史成功', data })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '获取播放历史失败', data: null })
+    }
+  }
+
+  @routeConfig({
+    method: 'get',
+    path: '/play-history/unfinished',
+    summary: '全局未完成播放记录（继续观看置顶；updatedAt 倒序，与历史页分页解耦）',
+    tags: ['播放记录']
+  })
+  @middlewares([jwtMust])
+  @responses(commonResponse({ data: z.array(HistoryRowSchema) }))
+  async unfinished(ctx: Context) {
+    try {
+      const userId = (ctx as KoaContextWithUser).decode!.id
+      const data = await playHistoryService.unfinished(userId)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取未完成记录成功', data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || '获取未完成记录失败', data: null })
     }
   }
 

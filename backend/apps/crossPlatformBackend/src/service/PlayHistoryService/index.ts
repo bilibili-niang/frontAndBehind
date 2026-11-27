@@ -70,6 +70,13 @@ export class PlayHistoryService {
     return { records, total, current, size }
   }
 
+  /** 全局未完成列表（继续观看置顶）：与前端 finished 口径一致，时长未知也算未完成；
+   *  独立接口，不改 list 分页排序，历史页时间线语义保持不变。 */
+  async unfinished(userId: string, limit = 50) {
+    const size = Math.min(normalizePositiveInt(limit, 50), 100)
+    return new UserPlayHistoryRepository().findUnfinishedByUser(userId, size)
+  }
+
   /** 单条删除（硬删） */
   async remove(userId: string, id: string): Promise<void> {
     await UserPlayHistory.destroy({ where: { userId, id } })

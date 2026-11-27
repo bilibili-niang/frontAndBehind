@@ -1,7 +1,7 @@
 /**
  * 播放历史页（/history，2026-10-15 建，2026-11-27 交互增强）
  * 时间线分组（今天/昨天/更早，组头可折叠，组内同作品多集聚合、未完成优先）+
- * 条目点击新标签打开作品详情（保留本页上下文）；
+ * 独立接口的全局未完成置顶「继续观看」区块 + 条目新标签打开详情（保留本页上下文）；
  * 进度改"还剩 X%"驱动力视角；骨架屏加载态；整卡可点（删除钮阻止冒泡）；单条删除 / 清空。
  * 竞品对标：B 站/YouTube 日期分组、爱奇艺剩余时长文案、腾讯视频未完成区分。
  * 路由 meta 走默认登录守卫（未登录自动弹登录框）。
@@ -15,6 +15,7 @@ import LandingHeader from "@/components/landing/LandingHeader";
 import {
   clearPlayHistory,
   listPlayHistory,
+  listUnfinishedPlayHistory,
   removePlayHistory,
   type PlayHistoryRow,
 } from "@/api/playHistory";
@@ -198,7 +199,16 @@ export default defineComponent({
         loading.value = false;
       }
     };
-    onMounted(() => load(true));
+    /** 全局未完成置顶（独立接口与历史页分页解耦）：与后端 90% 口径一致，时长未知也算未完成 */
+    const unfinished = ref<PlayHistoryRow[]>([]);
+    const loadUnfinished = async () => {
+      const res = await listUnfinishedPlayHistory();
+      if (res?.isSuccess()) unfinished.value = res.getData() || [];
+    };
+    onMounted(() => {
+      load(true);
+      loadUnfinished();
+    });
 
     /** 新标签打开作品详情：文件树高亮当前集（fid）+ 顶部「继续播放」横幅（进度随 query 带过去）。
      *  用 router.resolve 取 href 而非手写路径——base 部署下手写会丢 base 前缀（useGithubCallback 同类踩坑）。
@@ -226,6 +236,7 @@ export default defineComponent({
           const res = await removePlayHistory(row.id);
           if (res?.isSuccess()) {
             list.value = list.value.filter((r) => r.id !== row.id);
+            unfinished.value = unfinished.value.filter((r) => r.id !== row.id);
             total.value = Math.max(0, total.value - 1);
           }
         },
@@ -247,6 +258,7 @@ export default defineComponent({
             const res = await clearPlayHistory();
             if (res?.isSuccess()) {
               list.value = [];
+              unfinished.value = [];
               total.value = 0;
             }
           } finally {
@@ -268,6 +280,45 @@ export default defineComponent({
               </Button>
             )}
           </div>
+
+          {/* 全局未完成置顶：独立接口，与时间线分页解耦；文案复用既有 resume/remaining 键，三语零新增 */}
+          {unfinished.value.length > 0 && (
+            <section class="play-history__continue">
+              <div class="play-history__continue-head">
+                <span class="play-history__continue-title">{t("sharePublic.history.resume")}</span>
+                <span class="play-history__continue-count">
+                  {t("sharePublic.history.groupCount", { n: unfinished.value.length })}
+                </span>
+              </div>
+              <div class="play-history__continue-list">
+                {unfinished.value.map((row) => {
+                  const pct = row.duration ? Math.min(100, Math.round((row.position / row.duration) * 100)) : 0;
+                  return (
+                    <button
+                      key={row.id}
+                      type="button"
+                      class="play-history__continue-card"
+                      title={row.videoTitle}
+                      onClick={() => goDetail(row)}
+                    >
+                      <img
+                        class="play-history__continue-poster"
+                        src={tmdbImageUrl(row.posterPath, "w300") || ""}
+                        loading="lazy"
+                        alt=""
+                      />
+                      <span class="play-history__continue-name">{row.videoTitle || row.fileName}</span>
+                      <span class="play-history__continue-progress">
+                        {row.duration
+                          ? t("sharePublic.history.remaining", { pct, time: fmtTime(row.duration - row.position) })
+                          : t("sharePublic.history.remainingUnknown")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {loadError.value && !loading.value ? (
             <div class="play-history__error">
