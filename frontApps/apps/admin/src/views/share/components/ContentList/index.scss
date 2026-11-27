@@ -47,7 +47,7 @@
   gap: var(--ice-spacing-sm);
   color: var(--share-detail-ink, var(--color-text-base));
   font-size: var(--text-base);
-  font-weight: var(--font-weight-bold, 600);
+  font-weight: var(--font-weight-semibold);
 }
 
 .share-detail__tree-summary {
@@ -171,7 +171,7 @@
   background-color: color-mix(in srgb, var(--share-detail-accent, var(--ice-color-primary)) 14%, transparent);
   color: var(--share-detail-accent, var(--ice-color-primary));
   font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium, 500);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -267,7 +267,7 @@
 .share-detail__content-work-title {
   color: var(--share-detail-ink, var(--color-text-base));
   font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium, 500);
+  font-weight: var(--font-weight-medium);
 }
 
 .share-detail__content-work-meta {

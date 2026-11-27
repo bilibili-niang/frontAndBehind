@@ -4,9 +4,9 @@
   border-radius: var(--radius-md);
   background-color: var(--ui-bg);
   color: var(--color-text-base);
-  transition: border-color var(--default-transition-duration, 150ms) var(--ease-out, ease),
-    background-color var(--default-transition-duration, 150ms) var(--ease-out, ease),
-    box-shadow var(--default-transition-duration, 150ms) var(--ease-out, ease);
+  transition: border-color var(--interaction-transition-fast) var(--interaction-easing),
+    background-color var(--interaction-transition-fast) var(--interaction-easing),
+    box-shadow var(--interaction-transition-fast) var(--interaction-easing);
 
   &:hover:not(.#{$prefix}-picker-disabled) {
     border-color: var(--ice-color-primary-300);

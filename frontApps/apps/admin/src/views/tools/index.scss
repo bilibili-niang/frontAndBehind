@@ -19,7 +19,7 @@
   gap: 8px;
   margin: 0 0 14px;
   font-size: 17px;
-  font-weight: var(--font-weight-semibold, 600);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-base);
 }
 
@@ -34,7 +34,7 @@
   background-color: var(--ice-color-primary-02);
   color: var(--ice-color-primary);
   font-size: 12px;
-  font-weight: var(--font-weight-semibold, 600);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -103,7 +103,7 @@
 
 .tools-portal__card-title {
   font-size: 14px;
-  font-weight: var(--font-weight-semibold, 600);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-base);
 }
 

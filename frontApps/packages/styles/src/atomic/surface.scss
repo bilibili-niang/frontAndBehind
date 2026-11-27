@@ -18,8 +18,8 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--ui-glass-shadow);
   transition:
-    box-shadow var(--default-transition-duration) var(--ease-out),
-    background var(--default-transition-duration) var(--ease-out);
+    box-shadow var(--interaction-transition) var(--interaction-easing),
+    background var(--interaction-transition) var(--interaction-easing);
 }
 
 /* 无阴影变体：仅去掉 box-shadow，保留边框/圆角；

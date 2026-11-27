@@ -84,7 +84,7 @@
 .time-calc__section-title {
   margin: 0 0 12px;
   font-size: 15px;
-  font-weight: var(--font-weight-semibold, 600);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-base);
 }
 
@@ -95,7 +95,7 @@
 .time-calc__result-main {
   margin: 0 0 6px;
   font-size: 32px;
-  font-weight: var(--font-weight-semibold, 600);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-base);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.5px;
@@ -147,7 +147,7 @@
 
 .time-calc__stat-num {
   font-size: 28px;
-  font-weight: var(--font-weight-semibold, 600);
+  font-weight: var(--font-weight-semibold);
   color: var(--ice-color-primary);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
