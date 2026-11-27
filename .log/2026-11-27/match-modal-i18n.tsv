@@ -1,0 +1,84 @@
+﻿__MM__enterKeyword	Enter a search keyword	検索キーワードを入力してください	请输入搜索关键词
+__MM__noResultsAll	No matches found on any platform	全プラットフォームで一致結果が見つかりませんでした	全部平台均未找到匹配结果
+__MM__selectOne	Select at least one result	少なくとも 1 件の結果を選択してください	请先选择至少一个结果
+__MM__modeSearch	Search & match	検索して一致	搜索匹配
+__MM__modeCustom	Custom info	カスタム情報	自定义信息
+__MM__searchPlaceholder	Enter a title; searches all platforms	作品名を入力すると全プラットフォームを検索	输入影视名称，全平台同时搜索
+__MM__search	Search	検索	搜索
+__MM__sourceFailed	Source search failed	検索元の検索に失敗しました	该来源搜索失败
+__MM__failedSuffix	(failed)	（失敗）	（失败）
+__MM__fileTree	Resource file tree	リソースファイルツリー	资源文件树
+__MM__expand	Expand	展開	展开
+__MM__collapse	Collapse	折りたたむ	收起
+__MM__treeEmpty	No file tree yet. Run “Update file tree” first.	ファイルツリーがありません。先に「ファイルツリーを更新」してください。	暂无文件树，可先执行「更新文件树」再匹配
+__MM__treeTruncated	Tree truncated — only part of the content is shown	ツリーは切り詰められ、一部のみ表示されています	树已截断，仅含部分内容
+__MM__purgeLabel	Remove other works’ recognition links	他の作品の認識関連を削除	移除其它作品的识别关联
+__MM__purgeOn	Keep only the {n} selected links; all others will be removed	選択した {n} 件の関連のみ保持し、他はすべて削除します	绑定后仅保留选中的 {n} 项关联，其余全部移除
+__MM__purgeOff	Enable for mis-matches; disable for collections with multiple works	誤一致の場合にオンにします。複数作品を含むコレクションはオフにしてください	判定为误配时开启；合集资源请关闭以保留多作品挂接
+__MM__close	Close	閉じる	关闭
+__MM__bindCount	Bind {n} items	{n} 件をバインド	绑定 {n} 项
+__MM__confirmBind	Confirm binding	バインドを確定	确认绑定
+__MM__saveAndBind	Save & bind	保存してバインド	保存并绑定
+__MM__seasonSuffix	 Season {n}	 シーズン {n}	 第{n}季
+__MM__unbindTitle	Unbind primary entry	主バインドを解除	解除主绑定
+__MM__unbindBody	This clears the TMDB primary binding and manual match record, and removes the mirrored primary edge. Continue?	TMDB の主バインドと手動一致記録を消去し、主バインドのミラー辺も削除します。解除しますか？	将清除该资源的 TMDB 主绑定与手动匹配记录，并移除主绑定镜像边，确定解除吗？
+__MM__unbindOk	Unbind	解除	解除绑定
+__MM__edgeRemoved	Work link removed	作品関連を削除しました	已移除该作品关联
+__MM__removeEdgeTitle	Remove work link	作品関連を削除	移除作品关联
+__MM__removeEdgeBody	Remove the link to “{title}”? The item will also be deleted if it has no other links.	「{title}」への関連を削除しますか？他の関連がなくなる場合、項目も削除されます。	确定移除作品「{title}」的关联吗？条目因此无边时后端将连带删除条目。
+__MM__removeEdgeOk	Remove	削除	移除
+__MM__bulkRemoved	Removed {n} work links	{n} 件の作品関連を削除しました	已移除 {n} 项作品关联
+__MM__bulkRemoveTitle	Remove selected work links	選択した作品関連を削除	批量移除作品关联
+__MM__bulkRemoveBody	Remove the {n} selected links? Items with no other links will also be deleted.	選択した {n} 件の関連を削除しますか？他の関連がなくなる場合、項目も削除されます。	确定移除勾选的 {n} 项作品关联吗？条目因此无边时后端将连带删除条目。
+__MM__bulkRemoveOk	Remove selected	選択分を削除	批量移除
+__MM__currentLoadFail	Failed to load current matches	現在の一致結果を読み込めませんでした	当前匹配加载失败
+__MM__retry	Retry	再試行	重试
+__MM__noCurrent	No work is linked to this resource	このリソースには作品が関連付けられていません	该资源尚未匹配任何作品
+__MM__manualMatch	Manual match	手動一致	手动匹配
+__MM__autoMatch	Auto match	自動一致	自动匹配
+__MM__evidence	{n} evidence	{n} 件の証拠	证据 {n} 处
+__MM__noPoster	No poster	ポスターなし	暂无海报
+__MM__primary	Primary	主バインド	主绑定
+__MM__manualAdded	Manually added	手動追加	手动添加
+__MM__evidenceMore	 and {n} more	 他 {n} 件	 等 {n} 处
+__MM__setPrimaryHint	Set as primary: the resource identity and title follow this work	主バインドに設定：リソースの身分とタイトルがこの作品に従います	设为主绑定：资源主身份与标题将跟随该作品
+__MM__setPrimary	Set as primary	主バインドに設定	设为主绑定
+__MM__selectAll	Select all	すべて選択	全选
+__MM__removeSelected	Remove selected ({n})	選択分を削除 ({n})	移除所选 ({n})
+__MM__itemCount	{n} items	{n} 件	{n} 项
+__MM__titleRequired	Enter the title	タイトルを入力してください	请填写影片标题
+__MM__posterUrlInvalid	Poster URL must be a full http(s) URL	ポスター URL は http(s) で始まる完全な URL にしてください	海报地址必须为 http(s) 开头的完整 URL
+__MM__yearInteger	Year must be an integer	年は整数で入力してください	年份必须为整数
+__MM__ratingRange	Rating must be between 0 and 10	評価は 0〜10 の範囲で入力してください	评分范围为 0-10
+__MM__fieldTitle	Title *	タイトル *	影片标题 *
+__MM__fieldType	Type	タイプ	类型
+__MM__fieldOriginal	Original title	原題	原名
+__MM__fieldYear	Year	年	年份
+__MM__fieldRating	Rating (0-10)	評価（0-10）	评分（0-10）
+__MM__fieldPoster	Poster URL	ポスター URL	海报地址
+__MM__fieldTags	Tags	タグ	类型标签
+__MM__fieldOverview	Overview	概要	简介
+__MM__phTitle	Required; display name for users	必須。ユーザーに表示する名称	必填，展示给用户的中文名称
+__MM__phOriginal	Optional; original foreign/Japanese title	任意。原語/日本語のタイトル	选填，外文原名/日文名
+__MM__phYear	e.g. 2024	例：2024	如 2024
+__MM__phRating	e.g. 8.5	例：8.5	如 8.5
+__MM__phPoster	Optional; full http(s) image URL	任意。http(s) の完全な画像 URL	选填，http(s) 完整图片 URL
+__MM__phTags	Optional; comma-separated, e.g. sci-fi, adventure	任意。カンマ区切り（例：SF, 冒険）	选填，逗号分隔，如：科幻, 冒险
+__MM__phOverview	Optional; plot summary	任意。あらすじ	选填，剧情简介
+__MM__kindMovie	Movie	映画	电影
+__MM__kindTv	TV series	ドラマ	剧集
+__MM__kindGame	Game	ゲーム	游戏
+__MM__kindBook	Book	本	书籍
+__MM__kindComic	Comic	漫画	漫画
+__MM__kindSoftware	Software	ソフトウェア	软件
+__MM__kindCourse	Course	コース	课程
+__MM__kindMusic	Music	音楽	音乐
+__MM__kindOther	Other	その他	其他
+__MM__searching	Searching…	検索中…	搜索中…
+__MM__sourceEmpty	No matches from this source	この検索元では一致結果がありません	该来源未找到匹配结果
+__MM__primaryTooltip	Primary: sets the resource identity	主バインド：リソースの身分を設定	主匹配：写入资源主身份
+__MM__extraTooltip	Additional work link (#{n})	追加作品関連（{n} 番目）	附加作品边（第 {n} 项）
+__MM__primaryShort	Primary	主	主
+__MM__selectedNth	Selected as #{n}	{n} 番目に選択済み	已选第 {n} 项
+__MM__selectThis	Select this item	この項目を選択	选择此项
+__MM__currentTitle	Current matches	現在の一致結果	当前匹配

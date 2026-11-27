@@ -23,6 +23,7 @@
  */
 
 import { defineComponent, ref, computed, onMounted, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Badge, Button, Input, message, Segmented, Spin, Switch, Tag } from '@pkg/ui'
 import { FileTree } from '@pkg/core'
 import {
@@ -53,6 +54,7 @@ export default defineComponent({
   },
   emits: ['success', 'close'],
   setup(props, { emit }) {
+    const { t } = useI18n()
     const mode = ref<MatchMode>('search')
 
     // ---- 管理端详情（当前匹配 + 右栏文件树共用同一份数据），打开时拉取 ----
@@ -113,7 +115,7 @@ export default defineComponent({
 
     const handleSearch = async () => {
       if (!searchQuery.value.trim()) {
-        message.warning('请输入搜索关键词')
+        message.warning(t('shareAdmin.matchModal.enterKeyword'))
         return
       }
       searching.value = true
@@ -125,7 +127,7 @@ export default defineComponent({
           const firstHit = SOURCE_OPTIONS.find(opt => hasResultOf(opt.value))
           activeSource.value = firstHit?.value ?? 'tmdb'
           if (allResult.value && !firstHit) {
-            message.info('全部平台均未找到匹配结果')
+            message.info(t('shareAdmin.matchModal.noResultsAll'))
           }
         }
       } finally {
@@ -151,7 +153,7 @@ export default defineComponent({
     // 确认绑定选中集合（首位=主匹配，其余=附加作品边）
     const handleBind = async () => {
       if (!selectedResults.value.length) {
-        message.warning('请先选择至少一个结果')
+        message.warning(t('shareAdmin.matchModal.selectOne'))
         return
       }
       binding.value = true
@@ -203,8 +205,8 @@ export default defineComponent({
                   if (val === 'search' || val === 'custom') mode.value = val
                 }}
                 options={[
-                  { label: '搜索匹配', value: 'search' },
-                  { label: '自定义信息', value: 'custom' }
+                  { label: t('shareAdmin.matchModal.modeSearch'), value: 'search' },
+                  { label: t('shareAdmin.matchModal.modeCustom'), value: 'custom' }
                 ]}
               />
             </div>
@@ -216,11 +218,11 @@ export default defineComponent({
                   <Input
                     value={searchQuery.value}
                     onUpdate:value={(val: string) => (searchQuery.value = val)}
-                    placeholder="输入影视名称，全平台同时搜索"
+                    placeholder={t('shareAdmin.matchModal.searchPlaceholder')}
                     onPressEnter={handleSearch}
                   />
                   <Button type="primary" loading={searching.value} onClick={handleSearch}>
-                    搜索
+                    {t('shareAdmin.matchModal.search')}
                   </Button>
                 </div>
 
@@ -240,11 +242,11 @@ export default defineComponent({
                           <Tag
                             color={activeSource.value === opt.value ? 'primary' : undefined}
                             class="tmdb-manual-match-modal__source-tag--clickable"
-                            title={failed ? outcome!.error || '该来源搜索失败' : undefined}
+                            title={failed ? outcome!.error || t('shareAdmin.matchModal.sourceFailed') : undefined}
                             onClick={() => handleSourceTagClick(opt.value)}
                           >
                             {opt.label}
-                            {failed ? '（失败）' : ''}
+                            {failed ? t('shareAdmin.matchModal.failedSuffix') : ''}
                           </Tag>
                         </Badge>
                       )
@@ -276,14 +278,14 @@ export default defineComponent({
           {/* 右栏：资源文件树（匹配依据；数据复用 adminDetail 的 fileTree） */}
           <aside class="tmdb-manual-match-modal__tree">
             <div class="tmdb-manual-match-modal__tree-head">
-              <span class="tmdb-manual-match-modal__tree-title">资源文件树</span>
+              <span class="tmdb-manual-match-modal__tree-title">{t('shareAdmin.matchModal.fileTree')}</span>
               {treeData.value && (
                 <div class="tmdb-manual-match-modal__tree-actions">
                   <Button size="small" type="text" onClick={() => treeRef.value?.expandAll?.()}>
-                    展开
+                    {t('shareAdmin.matchModal.expand')}
                   </Button>
                   <Button size="small" type="text" onClick={() => treeRef.value?.collapseAll?.()}>
-                    收起
+                    {t('shareAdmin.matchModal.collapse')}
                   </Button>
                 </div>
               )}
@@ -297,10 +299,10 @@ export default defineComponent({
                 <FileTree ref={treeRef} node={treeData.value} />
               </div>
             ) : (
-              <div class="tmdb-manual-match-modal__tree-empty">暂无文件树，可先执行「更新文件树」再匹配</div>
+              <div class="tmdb-manual-match-modal__tree-empty">{t('shareAdmin.matchModal.treeEmpty')}</div>
             )}
             {treeTruncated.value && (
-              <div class="tmdb-manual-match-modal__tree-truncated">树已截断，仅含部分内容</div>
+              <div class="tmdb-manual-match-modal__tree-truncated">{t('shareAdmin.matchModal.treeTruncated')}</div>
             )}
           </aside>
         </div>
@@ -308,11 +310,11 @@ export default defineComponent({
         {/* 绑定后清理误配关联（0926）：默认开启；多选时语义=保留选中集合、移除其它 */}
         <div class="tmdb-manual-match-modal__purge">
           <div class="tmdb-manual-match-modal__purge-text">
-            <span class="tmdb-manual-match-modal__purge-label">移除其它作品的识别关联</span>
+            <span class="tmdb-manual-match-modal__purge-label">{t('shareAdmin.matchModal.purgeLabel')}</span>
             <span class="tmdb-manual-match-modal__purge-hint">
               {mode.value === 'search' && selectedResults.value.length > 1
-                ? `绑定后仅保留选中的 ${selectedResults.value.length} 项关联，其余全部移除`
-                : '判定为误配时开启；合集资源请关闭以保留多作品挂接'}
+                ? t('shareAdmin.matchModal.purgeOn', { n: selectedResults.value.length })
+                : t('shareAdmin.matchModal.purgeOff')}
             </span>
           </div>
           <Switch
@@ -323,7 +325,7 @@ export default defineComponent({
 
         {/* 底部按钮 */}
         <div class="tmdb-manual-match-modal__footer">
-          <Button onClick={() => emit('close')}>关闭</Button>
+          <Button onClick={() => emit('close')}>{t('shareAdmin.matchModal.close')}</Button>
           {mode.value === 'search' ? (
             <Button
               type="primary"
@@ -332,8 +334,8 @@ export default defineComponent({
               onClick={handleBind}
             >
               {selectedResults.value.length > 1
-                ? `绑定 ${selectedResults.value.length} 项`
-                : '确认绑定'}
+                ? t('shareAdmin.matchModal.bindCount', { n: selectedResults.value.length })
+                : t('shareAdmin.matchModal.confirmBind')}
             </Button>
           ) : (
             <Button
@@ -342,7 +344,7 @@ export default defineComponent({
               loading={customFormRef.value?.customBinding === true}
               onClick={() => customFormRef.value?.handleCustomBind()}
             >
-              保存并绑定
+              {t('shareAdmin.matchModal.saveAndBind')}
             </Button>
           )}
         </div>

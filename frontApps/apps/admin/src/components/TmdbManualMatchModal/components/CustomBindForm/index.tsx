@@ -11,6 +11,7 @@
  * 样式沿用父级已加载 index.scss 的 __custom-form BEM 完整类名，本组件不建 scss。
  */
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input, InputNumber, Segmented, message } from '@pkg/ui'
 import { adminTmdbCustomBind } from '@/api/share'
 
@@ -32,6 +33,7 @@ export default defineComponent({
   },
   emits: ['changed'],
   setup(props, { emit, expose }) {
+    const { t } = useI18n()
     const customForm = ref({
       title: '',
       mediaType: 'movie' as 'movie' | 'tv' | 'game' | 'book' | 'comic' | 'software' | 'course' | 'music' | 'other',
@@ -45,19 +47,19 @@ export default defineComponent({
     const customBinding = ref(false)
 
     const validateCustom = (): string | null => {
-      if (!customForm.value.title.trim()) return '请填写影片标题'
+      if (!customForm.value.title.trim()) return t('shareAdmin.matchModal.titleRequired')
       if (
         customForm.value.posterUrl.trim() &&
         !/^https?:\/\//i.test(customForm.value.posterUrl.trim())
       ) {
-        return '海报地址必须为 http(s) 开头的完整 URL'
+        return t('shareAdmin.matchModal.posterUrlInvalid')
       }
       if (customForm.value.year != null && !Number.isInteger(Number(customForm.value.year))) {
-        return '年份必须为整数'
+        return t('shareAdmin.matchModal.yearInteger')
       }
       if (customForm.value.voteAverage != null) {
         const v = Number(customForm.value.voteAverage)
-        if (Number.isNaN(v) || v < 0 || v > 10) return '评分范围为 0-10'
+        if (Number.isNaN(v) || v < 0 || v > 10) return t('shareAdmin.matchModal.ratingRange')
       }
       return null
     }
@@ -102,15 +104,15 @@ export default defineComponent({
     return () => (props.visible ? (
       <div class="tmdb-manual-match-modal__custom-form">
         <div class="form-row">
-          <label class="form-row__label">影片标题 *</label>
+          <label class="form-row__label">{t('shareAdmin.matchModal.fieldTitle')}</label>
           <Input
             value={customForm.value.title}
             onUpdate:value={(val: string) => (customForm.value.title = val)}
-            placeholder="必填，展示给用户的中文名称"
+            placeholder={t('shareAdmin.matchModal.phTitle')}
           />
         </div>
         <div class="form-row">
-          <label class="form-row__label">类型</label>
+          <label class="form-row__label">{t('shareAdmin.matchModal.fieldType')}</label>
           <Segmented
             value={customForm.value.mediaType}
             onUpdate:value={(val) => {
@@ -118,75 +120,75 @@ export default defineComponent({
               if (isCustomMediaType(val)) customForm.value.mediaType = val
             }}
             options={[
-              { label: '电影', value: 'movie' },
-              { label: '剧集', value: 'tv' },
-              { label: '游戏', value: 'game' },
-              { label: '书籍', value: 'book' },
-              { label: '漫画', value: 'comic' },
-              { label: '软件', value: 'software' },
-              { label: '课程', value: 'course' },
-              { label: '音乐', value: 'music' },
-              { label: '其他', value: 'other' }
+              { label: t('shareAdmin.matchModal.kindMovie'), value: 'movie' },
+              { label: t('shareAdmin.matchModal.kindTv'), value: 'tv' },
+              { label: t('shareAdmin.matchModal.kindGame'), value: 'game' },
+              { label: t('shareAdmin.matchModal.kindBook'), value: 'book' },
+              { label: t('shareAdmin.matchModal.kindComic'), value: 'comic' },
+              { label: t('shareAdmin.matchModal.kindSoftware'), value: 'software' },
+              { label: t('shareAdmin.matchModal.kindCourse'), value: 'course' },
+              { label: t('shareAdmin.matchModal.kindMusic'), value: 'music' },
+              { label: t('shareAdmin.matchModal.kindOther'), value: 'other' }
             ]}
           />
         </div>
         <div class="form-row">
-          <label class="form-row__label">原名</label>
+          <label class="form-row__label">{t('shareAdmin.matchModal.fieldOriginal')}</label>
           <Input
             value={customForm.value.originalTitle}
             onUpdate:value={(val: string) => (customForm.value.originalTitle = val)}
-            placeholder="选填，外文原名/日文名"
+            placeholder={t('shareAdmin.matchModal.phOriginal')}
           />
         </div>
         <div class="form-row form-row--inline">
           <div class="form-field">
-            <label class="form-row__label">年份</label>
+            <label class="form-row__label">{t('shareAdmin.matchModal.fieldYear')}</label>
             <InputNumber
               value={customForm.value.year}
               onUpdate:value={(val: number | null) => (customForm.value.year = val)}
               min={1900}
               max={2999}
               precision={0}
-              placeholder="如 2024"
+              placeholder={t('shareAdmin.matchModal.phYear')}
               class="tmdb-manual-match-modal__full-width"
             />
           </div>
           <div class="form-field">
-            <label class="form-row__label">评分（0-10）</label>
+            <label class="form-row__label">{t('shareAdmin.matchModal.fieldRating')}</label>
             <InputNumber
               value={customForm.value.voteAverage}
               onUpdate:value={(val: number | null) => (customForm.value.voteAverage = val)}
               min={0}
               max={10}
               step={0.1}
-              placeholder="如 8.5"
+              placeholder={t('shareAdmin.matchModal.phRating')}
               class="tmdb-manual-match-modal__full-width"
             />
           </div>
         </div>
         <div class="form-row">
-          <label class="form-row__label">海报地址</label>
+          <label class="form-row__label">{t('shareAdmin.matchModal.fieldPoster')}</label>
           <Input
             value={customForm.value.posterUrl}
             onUpdate:value={(val: string) => (customForm.value.posterUrl = val)}
-            placeholder="选填，http(s) 完整图片 URL"
+            placeholder={t('shareAdmin.matchModal.phPoster')}
           />
         </div>
         <div class="form-row">
-          <label class="form-row__label">类型标签</label>
+          <label class="form-row__label">{t('shareAdmin.matchModal.fieldTags')}</label>
           <Input
             value={customForm.value.genres}
             onUpdate:value={(val: string) => (customForm.value.genres = val)}
-            placeholder="选填，逗号分隔，如：科幻, 冒险"
+            placeholder={t('shareAdmin.matchModal.phTags')}
           />
         </div>
         <div class="form-row">
-          <label class="form-row__label">简介</label>
+          <label class="form-row__label">{t('shareAdmin.matchModal.fieldOverview')}</label>
           <Input
             type="textarea"
             value={customForm.value.overview}
             onUpdate:value={(val: string) => (customForm.value.overview = val)}
-            placeholder="选填，剧情简介"
+            placeholder={t('shareAdmin.matchModal.phOverview')}
             rows={3}
           />
         </div>

@@ -9,6 +9,7 @@
  * 样式沿用父级已加载 index.scss 的 __current/__edge BEM 完整类名，本组件不建 scss。
  */
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Checkbox, Spin, message } from '@pkg/ui'
 import {
   adminTmdbUnbind,
@@ -37,6 +38,7 @@ export default defineComponent({
   },
   emits: ['changed', 'reload'],
   setup(props, { emit }) {
+    const { t } = useI18n()
     const isManualMatch = computed(() => props.detail?.manualMatch === true)
     /** 当前挂载的全部作品边，主绑定条目排最前 */
     const currentEdges = computed<ShareItemEdge[]>(() => {
@@ -46,7 +48,7 @@ export default defineComponent({
 
     const kindLabelOf = (edge: ShareItemEdge) => KIND_TAG_LABEL[edge.kind]?.label ?? edge.kind
     const seasonLabelOf = (edge: ShareItemEdge) =>
-      edge.seasonNumber > 0 ? ` 第${edge.seasonNumber}季` : ''
+      edge.seasonNumber > 0 ? t('shareAdmin.matchModal.seasonSuffix', { n: edge.seasonNumber }) : ''
     const sourceLabelOf = (edge: ShareItemEdge) =>
       ITEM_EXTERNAL_SOURCE_TAG_LABEL[edge.externalSource]?.label ?? edge.externalSource
     /** 边分型：isPrimary=主绑定条目（tmdbMeta 指向，可能带识别证据）；manual=手动断言边；其余=AI 识别证据边 */
@@ -70,9 +72,9 @@ export default defineComponent({
     }
     const handleUnbind = () => {
       useConfirmAction({
-        title: '解除主绑定',
-        content: () => '将清除该资源的 TMDB 主绑定与手动匹配记录，并移除主绑定镜像边，确定解除吗？',
-        confirmText: '解除绑定',
+        title: t('shareAdmin.matchModal.unbindTitle'),
+        content: () => t('shareAdmin.matchModal.unbindBody'),
+        confirmText: t('shareAdmin.matchModal.unbindOk'),
         danger: true,
         onConfirm: doUnbind
       })
@@ -86,7 +88,7 @@ export default defineComponent({
         // api 层成功静默（批量场景由汇总提示防刷屏），单条删除在此补回成功提示
         const res = await adminDeleteShareItemEdge(edge.id, props.shareId)
         if (res) {
-          message.success('已移除该作品关联')
+          message.success(t('shareAdmin.matchModal.edgeRemoved'))
           selectedEdgeIds.value = selectedEdgeIds.value.filter(id => id !== edge.id)
           emit('changed')
         }
@@ -96,9 +98,9 @@ export default defineComponent({
     }
     const handleRemoveEdge = (edge: ShareItemEdge) => {
       useConfirmAction({
-        title: '移除作品关联',
-        content: () => `确定移除作品「${edge.title}」的关联吗？条目因此无边时后端将连带删除条目。`,
-        confirmText: '移除',
+        title: t('shareAdmin.matchModal.removeEdgeTitle'),
+        content: () => t('shareAdmin.matchModal.removeEdgeBody', { title: edge.title }),
+        confirmText: t('shareAdmin.matchModal.removeEdgeOk'),
         danger: true,
         onConfirm: () => doRemoveEdge(edge)
       })
@@ -135,7 +137,7 @@ export default defineComponent({
           const res = await adminDeleteShareItemEdge(id, props.shareId)
           if (res) removed++
         }
-        if (removed > 0) message.success(`已移除 ${removed} 项作品关联`)
+        if (removed > 0) message.success(t('shareAdmin.matchModal.bulkRemoved', { n: removed }))
         selectedEdgeIds.value = []
         emit('changed')
       } finally {
@@ -145,9 +147,9 @@ export default defineComponent({
     const handleBatchRemove = () => {
       const count = selectedEdgeIds.value.length
       useConfirmAction({
-        title: '批量移除作品关联',
-        content: () => `确定移除勾选的 ${count} 项作品关联吗？条目因此无边时后端将连带删除条目。`,
-        confirmText: '批量移除',
+        title: t('shareAdmin.matchModal.bulkRemoveTitle'),
+        content: () => t('shareAdmin.matchModal.bulkRemoveBody', { n: count }),
+        confirmText: t('shareAdmin.matchModal.bulkRemoveOk'),
         danger: true,
         onConfirm: doBatchRemove
       })
@@ -181,10 +183,10 @@ export default defineComponent({
     return () => (
       <div class="tmdb-manual-match-modal__current">
         <div class="tmdb-manual-match-modal__current-head">
-          <span class="tmdb-manual-match-modal__current-title">当前匹配</span>
+          <span class="tmdb-manual-match-modal__current-title">{t('shareAdmin.matchModal.currentTitle')}</span>
           {!props.detailLoading && !props.detailError && (
             <span class="tmdb-manual-match-modal__current-count">
-              {currentEdges.value.length} 项
+              {t('shareAdmin.matchModal.itemCount', { n: currentEdges.value.length })}
             </span>
           )}
           {selectableEdges.value.length > 0 && (
@@ -194,11 +196,11 @@ export default defineComponent({
                 indeterminate={!allSelected.value && someSelected.value}
                 onChange={(e: { target: { checked: boolean } }) => toggleSelectAll(e.target.checked)}
               >
-                全选
+                {t('shareAdmin.matchModal.selectAll')}
               </Checkbox>
               {selectedEdgeIds.value.length > 0 && (
                 <Button size="small" danger loading={batchRemoving.value} onClick={handleBatchRemove}>
-                  移除所选 ({selectedEdgeIds.value.length})
+                  {t('shareAdmin.matchModal.removeSelected', { n: selectedEdgeIds.value.length })}
                 </Button>
               )}
             </div>
@@ -210,13 +212,13 @@ export default defineComponent({
           </div>
         ) : props.detailError ? (
           <div class="tmdb-manual-match-modal__current-state">
-            <span>当前匹配加载失败</span>
+            <span>{t('shareAdmin.matchModal.currentLoadFail')}</span>
             <Button size="small" onClick={() => emit('reload')}>
-              重试
+              {t('shareAdmin.matchModal.retry')}
             </Button>
           </div>
         ) : currentEdges.value.length === 0 ? (
-          <div class="tmdb-manual-match-modal__current-state">该资源尚未匹配任何作品</div>
+          <div class="tmdb-manual-match-modal__current-state">{t('shareAdmin.matchModal.noCurrent')}</div>
         ) : (
           <div class="tmdb-manual-match-modal__edge-list">
             {currentEdges.value.map(edge => {
@@ -225,8 +227,8 @@ export default defineComponent({
               const metaParts = [
                 `${kindLabelOf(edge)}${seasonLabelOf(edge)}`,
                 sourceLabelOf(edge),
-                ...(edgeType === 'primary' ? [isManualMatch.value ? '手动匹配' : '自动匹配'] : []),
-                ...(evidencePaths.length > 0 ? [`证据 ${evidencePaths.length} 处`] : [])
+                ...(edgeType === 'primary' ? [isManualMatch.value ? t('shareAdmin.matchModal.manualMatch') : t('shareAdmin.matchModal.autoMatch')] : []),
+                ...(evidencePaths.length > 0 ? [t('shareAdmin.matchModal.evidence', { n: evidencePaths.length })] : [])
               ]
               return (
                 <div
@@ -249,7 +251,7 @@ export default defineComponent({
                     {edge.posterPath ? (
                       <img src={tmdbImageUrl(edge.posterPath, 'w200') || undefined} alt={edge.title} />
                     ) : (
-                      <span class="tmdb-manual-match-modal__edge-poster-empty">暂无海报</span>
+                      <span class="tmdb-manual-match-modal__edge-poster-empty">{t('shareAdmin.matchModal.noPoster')}</span>
                     )}
                   </div>
                   <div class="tmdb-manual-match-modal__edge-info">
@@ -259,10 +261,10 @@ export default defineComponent({
                         {edge.year ? ` (${edge.year})` : ''}
                       </span>
                       {edgeType === 'primary' && (
-                        <span class="tmdb-manual-match-modal__badge tmdb-manual-match-modal__badge--primary">主绑定</span>
+                        <span class="tmdb-manual-match-modal__badge tmdb-manual-match-modal__badge--primary">{t('shareAdmin.matchModal.primary')}</span>
                       )}
                       {edgeType === 'manual' && (
-                        <span class="tmdb-manual-match-modal__badge">手动添加</span>
+                        <span class="tmdb-manual-match-modal__badge">{t('shareAdmin.matchModal.manualAdded')}</span>
                       )}
                       {edge.matchStatus === 'notFound' && (
                         <span class="tmdb-manual-match-modal__badge tmdb-manual-match-modal__badge--invalid">
@@ -279,7 +281,7 @@ export default defineComponent({
                         title={evidencePaths.join('\n')}
                       >
                         {evidencePaths[0]}
-                        {evidencePaths.length > 1 ? ` 等 ${evidencePaths.length} 处` : ''}
+                        {evidencePaths.length > 1 ? t('shareAdmin.matchModal.evidenceMore', { n: evidencePaths.length }) : ''}
                       </div>
                     )}
                   </div>
@@ -292,7 +294,7 @@ export default defineComponent({
                         loading={unbinding.value}
                         onClick={() => void handleUnbind()}
                       >
-                        解除绑定
+                        {t('shareAdmin.matchModal.unbindOk')}
                       </Button>
                     )}
                     {edgeType !== 'primary' && canSetPrimary(edge) && (
@@ -300,10 +302,10 @@ export default defineComponent({
                         size="small"
                         type="text"
                         loading={settingPrimaryId.value === edge.id}
-                        title="设为主绑定：资源主身份与标题将跟随该作品"
+                        title={t('shareAdmin.matchModal.setPrimaryHint')}
                         onClick={() => void handleSetPrimary(edge)}
                       >
-                        设为主绑定
+                        {t('shareAdmin.matchModal.setPrimary')}
                       </Button>
                     )}
                     {edgeType !== 'primary' && (
@@ -314,7 +316,7 @@ export default defineComponent({
                         loading={removingEdgeId.value === edge.id}
                         onClick={() => void handleRemoveEdge(edge)}
                       >
-                        移除
+                        {t('shareAdmin.matchModal.removeEdgeOk')}
                       </Button>
                     )}
                   </div>
