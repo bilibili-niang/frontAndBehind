@@ -6,7 +6,7 @@
  *   GET /api/admin/share-health/snapshots 趋势分页（records/total/current/size/pages）
  * 来源：.docs/09-10/攒点工具需求开发文档.md §3.2
  */
-import { reqResolve } from '@pkg/utils'
+import { bridgeT, reqResolve } from '@pkg/utils'
 import type { ResponseChain } from '@pkg/utils'
 import request from '@/api/request'
 import type { RequestPagination, PaginationData } from '@/api/request'
@@ -62,7 +62,7 @@ export interface SnapshotListParams extends Partial<RequestPagination> {}
 export const getLatestShareHealth = (): Promise<ResponseChain<LatestSnapshot> | null> =>
   reqResolve(request.get('/api/admin/share-health/latest')).reqToast({
     showSuccess: false,
-    errorMsg: '获取最新健康度快照失败'
+    errorMsg: bridgeT('api.shareHealth.latestFail', '获取最新健康度快照失败')
   })
 
 export const listShareHealthSnapshots = (
@@ -70,7 +70,7 @@ export const listShareHealthSnapshots = (
 ): Promise<ResponseChain<PaginationData<ShareHealthSnapshot>> | null> =>
   reqResolve(request.get('/api/admin/share-health/snapshots', { params })).reqToast({
     showSuccess: false,
-    errorMsg: '获取健康度快照列表失败'
+    errorMsg: bridgeT('api.shareHealth.snapshotsFail', '获取健康度快照列表失败')
   })
 
 // ============ 异常资源下钻（2026-09-12，实时口径与快照指标一致） ============
@@ -114,5 +114,5 @@ export const getAbnormalShareResources = (
 ): Promise<ResponseChain<PaginationData<AbnormalResourceItem>> | null> =>
   reqResolve(request.get('/api/admin/share-health/abnormal-resources', { params })).reqToast({
     showSuccess: false,
-    errorMsg: '获取异常资源列表失败'
+    errorMsg: bridgeT('api.shareHealth.abnormalFail', '获取异常资源列表失败')
   })

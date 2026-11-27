@@ -1,0 +1,75 @@
+﻿api.market.dailySnapshotFail	Failed to load daily snapshot	日次スナップショットの取得に失敗しました	日线快照获取失败
+api.market.outlookListFail	Failed to load outlook list	見通し一覧の取得に失敗しました	获取研判列表失败
+api.market.hitStatsFail	Failed to load hit stats	命中統計の取得に失敗しました	获取命中统计失败
+api.market.bucketStatsFail	Failed to load bucket stats	バケット統計の取得に失敗しました	获取分桶统计失败
+api.market.subscriptionGetFail	Failed to load subscription config	購読設定の取得に失敗しました	读取订阅配置失败
+api.market.subscriptionSaved	Subscription config saved	購読設定を保存しました	订阅配置已保存
+api.market.subscriptionSaveFail	Failed to save subscription config	購読設定の保存に失敗しました	保存订阅配置失败
+api.market.suggestFail	Suggestion lookup failed	候補検索に失敗しました	联想搜索失败
+api.market.quoteFail	Failed to load real-time quote	リアルタイム相場の取得に失敗しました	实时报价获取失败
+api.market.positionFail	Failed to load position breakdown	ポジション内訳の取得に失敗しました	持仓穿透获取失败
+api.market.rangeStatsFail	Failed to load range stats	期間統計の取得に失敗しました	区间统计获取失败
+api.market.eventQueryFail	Event query failed	イベント検索に失敗しました	事件查询失败
+api.market.eventAggFail	Event aggregation failed	イベント集計に失敗しました	事件聚合查询失败
+api.market.eventDetailFail	Failed to load event detail	イベント詳細の取得に失敗しました	事件详情获取失败
+api.market.collectTriggered	Collection triggered	収集を開始しました	已触发采集
+api.market.triggerFail	Trigger failed	トリガーに失敗しました	触发失败
+api.market.goldSnapshotFail	Failed to load gold snapshot	金相場スナップショットの取得に失敗しました	获取黄金快照失败
+api.market.goldSourcesFail	Failed to load gold symbols	金銭種別の取得に失敗しました	获取黄金品种失败
+api.market.goldBarsFail	Failed to load gold time series	金の詳細時系列の取得に失敗しました	获取黄金细粒度序列失败
+api.market.goldAlertsFail	Failed to load gold alerts	金価格アラートの取得に失敗しました	获取黄金告警失败
+api.market.goldFetched	Gold quotes fetched	金相場を取得しました	黄金行情抓取完成
+api.market.goldFetchFail	Fetch failed	取得に失敗しました	抓取失败
+api.market.llmUsageFail	Failed to load LLM usage	LLM 使用量の取得に失敗しました	获取 LLM 用量失败
+api.market.goldNewsFail	Failed to load gold news	金関連ニュースの取得に失敗しました	获取黄金消息失败
+api.workflow.nodeTypesFail	Failed to load node types	ノード種別の取得に失敗しました	获取节点类型失败
+api.workflow.listFail	Failed to load workflows	ワークフロー一覧の取得に失敗しました	获取工作流列表失败
+api.workflow.created	Workflow created	ワークフローを作成しました	工作流已创建
+api.workflow.createFail	Failed to create workflow	ワークフローの作成に失敗しました	创建工作流失败
+api.workflow.saved	Workflow saved	ワークフローを保存しました	工作流已保存
+api.workflow.saveFail	Failed to save workflow	ワークフローの保存に失敗しました	保存工作流失败
+api.workflow.deleted	Workflow deleted	ワークフローを削除しました	工作流已删除
+api.workflow.deleteFail	Failed to delete workflow	ワークフローの削除に失敗しました	删除工作流失败
+api.workflow.detailFail	Failed to load workflow detail	ワークフロー詳細の取得に失敗しました	获取工作流详情失败
+api.workflow.runTriggered	Run triggered	実行を開始しました	已触发运行
+api.workflow.runTriggerFail	Failed to trigger run	実行の開始に失敗しました	触发运行失败
+api.workflow.runsFail	Failed to load runs	実行一覧の取得に失敗しました	获取运行列表失败
+api.workflow.runDetailFail	Failed to load run detail	実行詳細の取得に失敗しました	获取运行详情失败
+api.workflow.runCancelled	Run cancelled	実行をキャンセルしました	已取消运行
+api.workflow.runCancelFail	Failed to cancel run	実行のキャンセルに失敗しました	取消运行失败
+api.workflow.runDeleteFail	Failed to delete run record	実行記録の削除に失敗しました	删除运行记录失败
+api.workflow.templateListFail	Failed to load email templates	メールテンプレート一覧の取得に失敗しました	获取邮件模板列表失败
+api.workflow.templateDeleted	Template deleted	テンプレートを削除しました	模板已删除
+api.workflow.templateDeleteFail	Failed to delete template	テンプレートの削除に失敗しました	删除邮件模板失败
+api.aiProvider.listFail	Failed to load AI providers	AI プロバイダ一覧の取得に失敗しました	获取 AI 供应商列表失败
+api.aiProvider.defaultFail	Failed to load default AI provider	既定の AI プロバイダの取得に失敗しました	获取默认 AI 供应商失败
+api.aiProvider.setDefaultOk	Default AI provider set	既定の AI プロバイダを設定しました	设置默认 AI 供应商成功
+api.aiProvider.setDefaultFail	Failed to set default AI provider	既定の AI プロバイダの設定に失敗しました	设置默认 AI 供应商失败
+api.aiProvider.enabledOk	Enabled	有効にしました	启用成功
+api.aiProvider.disabledOk	Disabled	無効にしました	禁用成功
+api.aiProvider.toggleFail	Failed to toggle enabled state	有効状態の切り替えに失敗しました	切换启用状态失败
+api.aiProvider.testFail	Failed to start connectivity test	接続テストの開始に失敗しました	发起连通性测试失败
+api.panCrawl.listFail	Failed to load crawl jobs	クロールタスク一覧の取得に失敗しました	获取爬取任务列表失败
+api.panCrawl.created	Crawl job created	クロールタスクを作成しました	爬取任务已创建
+api.panCrawl.createFail	Failed to create crawl job	クロールタスクの作成に失敗しました	创建爬取任务失败
+api.panCrawl.detailFail	Failed to load crawl job detail	クロールタスク詳細の取得に失敗しました	获取爬取任务详情失败
+api.panCrawl.progressFail	Failed to load job progress	タスク進捗の取得に失敗しました	获取任务进度失败
+api.panCrawl.resourcesFail	Failed to load crawled resources	クロール済みリソースの取得に失敗しました	获取爬取资源列表失败
+api.panCrawl.providerListFail	Failed to load search providers	検索プロバイダ一覧の取得に失敗しました	获取搜索提供者列表失败
+api.panCrawl.providerDetailFail	Failed to load search provider detail	検索プロバイダ詳細の取得に失敗しました	获取搜索提供者详情失败
+api.panCrawl.providerAdded	Search provider added	検索プロバイダを追加しました	添加搜索提供者成功
+api.panCrawl.providerAddFail	Failed to add search provider	検索プロバイダの追加に失敗しました	添加搜索提供者失败
+api.panCrawl.providerUpdated	Search provider updated	検索プロバイダを更新しました	更新搜索提供者成功
+api.panCrawl.providerUpdateFail	Failed to update search provider	検索プロバイダの更新に失敗しました	更新搜索提供者失败
+api.panCrawl.providerDeleted	Search provider deleted	検索プロバイダを削除しました	删除搜索提供者成功
+api.panCrawl.providerDeleteFail	Failed to delete search provider	検索プロバイダの削除に失敗しました	删除搜索提供者失败
+api.panCrawl.providerDefaultOk	Default search provider set	既定の検索プロバイダを設定しました	设置默认搜索提供者成功
+api.panCrawl.providerDefaultFail	Failed to set default search provider	既定の検索プロバイダの設定に失敗しました	设置默认搜索提供者失败
+api.panCrawl.enabledOk	Enabled	有効にしました	启用成功
+api.panCrawl.disabledOk	Disabled	無効にしました	禁用成功
+api.panCrawl.toggleFail	Failed to toggle enabled state	有効状態の切り替えに失敗しました	切换启用状态失败
+api.panCrawl.testFail	Failed to start connectivity test	接続テストの開始に失敗しました	发起连通性测试失败
+api.panCrawl.defaultProviderFail	Failed to load default search provider	既定の検索プロバイダの取得に失敗しました	获取默认搜索提供者失败
+api.shareHealth.latestFail	Failed to load latest health snapshot	最新ヘルススナップショットの取得に失敗しました	获取最新健康度快照失败
+api.shareHealth.snapshotsFail	Failed to load health snapshots	ヘルススナップショット一覧の取得に失敗しました	获取健康度快照列表失败
+api.shareHealth.abnormalFail	Failed to load abnormal resources	異常リソース一覧の取得に失敗しました	获取异常资源列表失败
