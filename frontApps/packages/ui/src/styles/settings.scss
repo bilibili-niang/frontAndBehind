@@ -110,6 +110,14 @@ $prefix: 'ice';
 
   /* 交互缓动曲线：与既有 --interaction-transition 配套命名，语义化且规则化 */
   --interaction-easing: cubic-bezier(0.32, 0.72, 0, 1);
+  /* 快速反馈时长（输入控件 hover/focus 等即时响应），与标准 220ms 分档 */
+  --interaction-transition-fast: 150ms;
+
+  /* 字重阶梯：替代全仓无定义的 --font-weight-* 幽灵变量 */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
 
   /* 标准组件高度（输入框/选择器/按钮等） */
   --ui-component-height: 36px;

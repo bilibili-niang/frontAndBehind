@@ -74,8 +74,8 @@
     cursor: pointer;
     font-size: var(--text-base);
     color: var(--board-text);
-    transition: border-color var(--default-transition-duration, 0.2s) var(--ease-out, ease),
-                color var(--default-transition-duration, 0.2s) var(--ease-out, ease);
+    transition: border-color var(--interaction-transition) var(--interaction-easing),
+                color var(--interaction-transition) var(--interaction-easing);
 
     &:hover {
       border-color: var(--board-accent);

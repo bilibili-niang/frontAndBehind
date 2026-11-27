@@ -59,8 +59,8 @@
   cursor: pointer;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  transition: background var(--default-transition-duration, 0.2s) var(--ease-out, ease),
-              color var(--default-transition-duration, 0.2s) var(--ease-out, ease);
+  transition: background var(--interaction-transition) var(--interaction-easing),
+              color var(--interaction-transition) var(--interaction-easing);
 
   &:hover {
     background: var(--ui-bg-hover);
@@ -85,7 +85,7 @@
   margin-left: var(--spacing);
   font-size: 10px;
   transform-origin: center;
-  transition: transform var(--default-transition-duration, 0.2s) var(--ease-out, ease);
+  transition: transform var(--interaction-transition) var(--interaction-easing);
 }
 
 .landing-header__dropdown:hover .landing-header__dropdown-caret {
@@ -105,9 +105,9 @@
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, 6px);
-  transition: opacity var(--default-transition-duration, 0.2s) var(--ease-out, ease),
-              transform var(--default-transition-duration, 0.2s) var(--ease-out, ease),
-              visibility var(--default-transition-duration, 0.2s) var(--ease-out, ease);
+  transition: opacity var(--interaction-transition) var(--interaction-easing),
+              transform var(--interaction-transition) var(--interaction-easing),
+              visibility var(--interaction-transition) var(--interaction-easing);
   z-index: 10;
 }
 
@@ -129,8 +129,8 @@
   color: var(--color-text-base);
   text-align: left;
   white-space: nowrap;
-  transition: background var(--default-transition-duration, 0.2s) var(--ease-out, ease),
-              color var(--default-transition-duration, 0.2s) var(--ease-out, ease);
+  transition: background var(--interaction-transition) var(--interaction-easing),
+              color var(--interaction-transition) var(--interaction-easing);
 
   &:hover {
     background: var(--ui-bg-hover);
@@ -274,7 +274,7 @@
   font-size: var(--text-sm);
   color: var(--color-text-base);
   text-align: left;
-  transition: background var(--default-transition-duration, 0.2s) var(--ease-out, ease);
+  transition: background var(--interaction-transition) var(--interaction-easing);
 
   &:hover {
     background: var(--ui-bg-hover);
@@ -355,7 +355,7 @@
   height: 2px;
   background: var(--color-text-base);
   border-radius: 2px;
-  /* 字面量曲线：var(--default-transition-duration)/var(--ease-out) 不存在，会让整条 transition 失效 */
+  /* 字面量曲线：var(--interaction-transition)/var(--interaction-easing) 不存在，会让整条 transition 失效 */
   transition: transform 0.2s ease-out, opacity 0.2s ease-out;
 }
 
@@ -423,7 +423,7 @@
   font-size: var(--text-base);
   color: var(--color-text-base);
   text-align: left;
-  transition: background var(--default-transition-duration, 0.2s) var(--ease-out, ease);
+  transition: background var(--interaction-transition) var(--interaction-easing);
 
   &:hover {
     background: var(--ui-bg-hover);

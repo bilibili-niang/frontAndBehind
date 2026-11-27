@@ -390,7 +390,7 @@
   cursor: pointer;
   font-size: $font-size-sm;
   font-weight: 700;
-  transition: transform $duration-fast var(--ease-out, ease), background-color $duration-fast var(--ease-out, ease);
+  transition: transform $duration-fast var(--interaction-easing), background-color $duration-fast var(--interaction-easing);
 }
 
 .holiday-page__schedule-toggle,
@@ -560,8 +560,8 @@
   background-color: var(--board-paper);
   border: 2px solid var(--board-line);
   overflow: hidden;
-  transition: transform $duration-normal var(--ease-out, ease),
-    box-shadow $duration-normal var(--ease-out, ease);
+  transition: transform $duration-normal var(--interaction-easing),
+    box-shadow $duration-normal var(--interaction-easing);
 
   // 参照 demo1 .aug-tog-char::before —— accent 渐变叠加层（hover 显现）
   &::before {
@@ -575,8 +575,8 @@
     background-size: 250%;
     opacity: 0;
     mix-blend-mode: multiply;
-    transition: opacity $duration-normal var(--ease-out, ease),
-      background-size $duration-normal var(--ease-out, ease);
+    transition: opacity $duration-normal var(--interaction-easing),
+      background-size $duration-normal var(--interaction-easing);
     z-index: 0;
   }
 
