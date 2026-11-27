@@ -1,4 +1,5 @@
 import { defineComponent, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import '@/components/ToolPageShell/toolPlain.scss'
@@ -19,6 +20,7 @@ interface InfoRow { label: string; value: string }
 export default defineComponent({
   name: 'ToolsDeviceInformation',
   setup() {
+    const { t } = useI18n()
     const rows = computed<InfoRow[]>(() => {
       const nav = navigator
       const screenInfo = window.screen
@@ -27,29 +29,29 @@ export default defineComponent({
       const memory = (nav as Navigator & { deviceMemory?: number }).deviceMemory
       return [
         { label: 'User Agent', value: nav.userAgent },
-        { label: '平台', value: nav.platform || '—' },
-        { label: '语言', value: nav.language + (nav.languages?.length ? `（${nav.languages.join(', ')}）` : '') },
-        { label: '屏幕分辨率', value: `${screenInfo.width} × ${screenInfo.height}` },
-        { label: '可用屏幕', value: `${screenInfo.availWidth} × ${screenInfo.availHeight}` },
-        { label: '色深', value: `${screenInfo.colorDepth} 位` },
-        { label: '设备像素比', value: String(window.devicePixelRatio) },
-        { label: '视口', value: `${window.innerWidth} × ${window.innerHeight}` },
-        { label: 'CPU 逻辑核心', value: cores ? String(cores) : '—' },
-        { label: '内存（近似）', value: memory ? `${memory} GB` : '—' },
-        { label: '时区', value: `${timezone}（UTC${-new Date().getTimezoneOffset() / 60 >= 0 ? '+' : ''}${-new Date().getTimezoneOffset() / 60}）` },
-        { label: '触控', value: 'ontouchstart' in window ? '支持' : '不支持' },
-        { label: 'Cookie 启用', value: nav.cookieEnabled ? '是' : '否' },
-        { label: '在线状态', value: nav.onLine ? '在线' : '离线' },
-        { label: 'Do Not Track', value: nav.doNotTrack === '1' ? '开启' : '关闭/未设置' }
+        { label: t('tools.ui.devPlatform'), value: nav.platform || '—' },
+        { label: t('tools.ui.devLanguage'), value: nav.language + (nav.languages?.length ? `（${nav.languages.join(', ')}）` : '') },
+        { label: t('tools.ui.devScreenResolution'), value: `${screenInfo.width} × ${screenInfo.height}` },
+        { label: t('tools.ui.devAvailableScreen'), value: `${screenInfo.availWidth} × ${screenInfo.availHeight}` },
+        { label: t('tools.ui.devColorDepth'), value: `${screenInfo.colorDepth} 位` },
+        { label: t('tools.ui.devPixelRatio'), value: String(window.devicePixelRatio) },
+        { label: t('tools.ui.devViewport'), value: `${window.innerWidth} × ${window.innerHeight}` },
+        { label: t('tools.ui.devCpuCores'), value: cores ? String(cores) : '—' },
+        { label: t('tools.ui.devMemory'), value: memory ? `${memory} GB` : '—' },
+        { label: t('tools.ui.devTimezone'), value: `${timezone}（UTC${-new Date().getTimezoneOffset() / 60 >= 0 ? '+' : ''}${-new Date().getTimezoneOffset() / 60}）` },
+        { label: t('tools.ui.devTouch'), value: 'ontouchstart' in window ? t('tools.ui.devTouchYes') : t('tools.ui.devTouchNo') },
+        { label: t('tools.ui.devCookie'), value: nav.cookieEnabled ? t('tools.ui.devYes') : t('tools.ui.devNo') },
+        { label: t('tools.ui.devOnline'), value: nav.onLine ? t('tools.ui.devOnlineYes') : t('tools.ui.devOnlineNo') },
+        { label: t('tools.ui.devDnt'), value: nav.doNotTrack === '1' ? t('tools.ui.devDntOn') : t('tools.ui.devDntOff') }
       ]
     })
 
     const copyAll = () => {
-      copyText(rows.value.map((r) => `${r.label}: ${r.value}`).join('\n'), '已复制全部设备信息')
+      copyText(rows.value.map((r) => `${r.label}: ${r.value}`).join('\n'), t('tools.ui.copiedDeviceInfo'))
     }
 
     return () => (
-      <ToolPageShell title="设备信息" description="当前浏览器与系统环境自动检测。">
+      <ToolPageShell title={t('tools.item.device-information.title')} description={t('tools.item.device-information.desc')}>
         <div class="tool-plain__panel">
           <div class="unit-pane__grid">
             {rows.value.map((row) => (
@@ -64,7 +66,7 @@ export default defineComponent({
             ))}
           </div>
           <div class="tool-plain__divider" />
-          <button class="jwt-pane__copy" onClick={copyAll}>复制全部</button>
+          <button class="jwt-pane__copy" onClick={copyAll}>{t('tools.ui.copyAll')}</button>
         </div>
       </ToolPageShell>
     )

@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsBasicAuthGenerator',
   setup() {
+    const { t } = useI18n()
     const username = ref('')
     const password = ref('')
 
@@ -28,11 +30,11 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="登录认证信息生成" description="输入用户名密码，生成 Basic Authorization 请求头。">
+      <ToolPageShell title={t('tools.item.basic-auth-generator.title')} description={t('tools.item.basic-auth-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">用户名</span>
+              <span class="tool-plain__label">{t('tools.ui.basicUsername')}</span>
               <Input
                 value={username.value}
                 placeholder="username"
@@ -40,7 +42,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">密码</span>
+              <span class="tool-plain__label">{t('tools.ui.basicPassword')}</span>
               <Input
                 value={password.value}
                 placeholder="password"
@@ -50,11 +52,11 @@ export default defineComponent({
           </div>
           <div class="tool-plain__divider" />
           <div class="tool-plain__result">
-            <span class="tool-plain__label">Authorization 头</span>
+            <span class="tool-plain__label">{t('tools.ui.basicAuthHeader')}</span>
             <div class="tool-plain__result-row">
               <Input type="textarea" value={header.value} readonly autoSize={{ minRows: 2, maxRows: 4 }} />
-              <Button type="primary" disabled={!header.value} onClick={() => copyText(header.value, '已复制请求头')}>
-                复制请求头
+              <Button type="primary" disabled={!header.value} onClick={() => copyText(header.value, t('tools.ui.copiedHeader'))}>
+                {t('tools.ui.basicCopyHeader')}
               </Button>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -21,26 +22,26 @@ type Direction = 'escape' | 'unescape'
 export default defineComponent({
   name: 'ToolsHtmlEntities',
   setup() {
+    const { t } = useI18n()
     const direction = ref<Direction>('escape')
 
     return () => (
-      <ToolPageShell title="HTML 特殊字符转换" description="实体转义/反转义双向转换，支持命名与数字实体。">
+      <ToolPageShell title={t('tools.item.html-entities.title')} description={t('tools.item.html-entities.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
               value={direction.value}
               onChange={(e: { target: { value: Direction } }) => (direction.value = e.target.value)}
             >
-              <Radio.Button value="escape">转义</Radio.Button>
-              <Radio.Button value="unescape">反转义</Radio.Button>
+              <Radio.Button value="escape">{t('tools.ui.htmlEscape')}</Radio.Button>
+              <Radio.Button value="unescape">{t('tools.ui.htmlUnescape')}</Radio.Button>
             </Radio.Group>
           </div>
           <div class="tool-plain__divider" />
           <TransformPane
-            placeholder={direction.value === 'escape' ? '<div class="a">文本</div>…' : '&lt;div&gt;&amp;nbsp;…'}
+            placeholder={direction.value === 'escape' ? t('tools.ui.htmlHintEscape') : t('tools.ui.htmlHintUnescape')}
             transform={direction.value === 'escape' ? escapeHtmlEntities : unescapeHtmlEntities}
-            emptyHint="输入内容后自动转换"
-          />
+                      />
         </div>
       </ToolPageShell>
     )

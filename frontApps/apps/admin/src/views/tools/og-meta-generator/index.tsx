@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Checkbox, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -20,6 +21,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsOgMetaGenerator',
   setup() {
+    const { t } = useI18n()
     const title = ref('攒点工具箱')
     const description = ref('109 个在线小工具：转换、计算、加密、文本一站搞定')
     const url = ref('https://zandian.fight4beauty.com/tools')
@@ -41,20 +43,20 @@ export default defineComponent({
     )
 
     return () => (
-      <ToolPageShell title="网页分享卡片生成器" description="生成 OG / Twitter Card meta 标签 + 卡片预览。">
+      <ToolPageShell title={t('tools.item.og-meta-generator.title')} description={t('tools.item.og-meta-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">标题</span>
+              <span class="tool-plain__label">{t('tools.ui.ogTitle')}</span>
               <Input value={title.value} onChange={(e: { target: { value: string } }) => (title.value = e.target.value)} />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">站点名</span>
+              <span class="tool-plain__label">{t('tools.ui.ogSiteName')}</span>
               <Input value={siteName.value} onChange={(e: { target: { value: string } }) => (siteName.value = e.target.value)} />
             </div>
           </div>
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">描述</span>
+          <span class="tool-plain__label">{t('tools.ui.ogDescription')}</span>
           <Input type="textarea"
             value={description.value}
             autoSize={{ minRows: 2, maxRows: 4 }}
@@ -63,36 +65,36 @@ export default defineComponent({
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field og-pane__url">
-              <span class="tool-plain__label">页面 URL</span>
+              <span class="tool-plain__label">{t('tools.ui.ogPageUrl')}</span>
               <Input value={url.value} onChange={(e: { target: { value: string } }) => (url.value = e.target.value)} />
             </div>
             <div class="tool-plain__field og-pane__url">
-              <span class="tool-plain__label">分享图 URL（1200×630 推荐）</span>
+              <span class="tool-plain__label">{t('tools.ui.ogImageUrl')}</span>
               <Input value={image.value} onChange={(e: { target: { value: string } }) => (image.value = e.target.value)} />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">类型</span>
+              <span class="tool-plain__label">{t('tools.ui.ogType')}</span>
               <Input value={type.value} onChange={(e: { target: { value: string } }) => (type.value = e.target.value)} />
             </div>
             <Checkbox checked={twitterCard.value} onChange={(e: { target: { checked: boolean } }) => (twitterCard.value = e.target.checked)}>
-              同时生成 Twitter Card
+              {t('tools.ui.ogTwitterCard')}
             </Checkbox>
           </div>
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">卡片预览</span>
+          <span class="tool-plain__label">{t('tools.ui.ogPreview')}</span>
           <div class="og-pane__preview">
-            {image.value ? <img class="og-pane__image" src={image.value} alt="分享图预览" /> : null}
+            {image.value ? <img class="og-pane__image" src={image.value} alt={t('tools.ui.ogImageAlt')} /> : null}
             <div class="og-pane__text">
               <span class="og-pane__site">{siteName.value || url.value}</span>
-              <strong class="og-pane__title">{title.value || '（无标题）'}</strong>
-              <span class="og-pane__desc">{description.value || '（无描述）'}</span>
+              <strong class="og-pane__title">{title.value || t('tools.ui.ogNoTitle')}</strong>
+              <span class="og-pane__desc">{description.value || t('tools.ui.ogNoDescription')}</span>
               <span class="og-pane__url">{url.value}</span>
             </div>
           </div>
           <div class="tool-plain__divider" />
           <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 6, maxRows: 14 }} />
           <div class="transform-pane__actions">
-            <Button type="primary" onClick={() => copyText(output.value, '已复制 meta 标签')}>复制</Button>
+            <Button type="primary" onClick={() => copyText(output.value, t('tools.ui.copiedMeta'))}>{t('tools.ui.copyShort')}</Button>
           </div>
         </div>
       </ToolPageShell>

@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input, JsonView } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsJwtParser',
   setup() {
+    const { t } = useI18n()
     const token = ref('')
 
     const parsed = computed(() => {
@@ -34,7 +36,7 @@ export default defineComponent({
       // 渲染函数体内提取常量：ref.value 跨嵌套闭包（onClick 回调）不保持判别收窄，const 引用可收窄
       const result = parsed.value
       return (
-      <ToolPageShell title="登录令牌解析" description="粘贴 JWT（三段点分），解码 Header / Payload 展示。">
+      <ToolPageShell title={t('tools.item.jwt-parser.title')} description={t('tools.item.jwt-parser.desc')}>
         <div class="tool-plain__panel">
           <Input type="textarea"
             value={token.value}
@@ -50,9 +52,9 @@ export default defineComponent({
                   <span class="tool-plain__label">Header</span>
                   <button
                     class="jwt-pane__copy"
-                    onClick={() => copyText(JSON.stringify(result.ok ? result.data.header : null), '已复制 Header')}
+                    onClick={() => copyText(JSON.stringify(result.ok ? result.data.header : null), t('tools.ui.copiedHeader'))}
                   >
-                    复制
+                    {t('tools.ui.copyShort')}
                   </button>
                 </div>
                 <JsonView data={result.data.header} />
@@ -62,15 +64,15 @@ export default defineComponent({
                   <span class="tool-plain__label">Payload</span>
                   <button
                     class="jwt-pane__copy"
-                    onClick={() => copyText(JSON.stringify(result.ok ? result.data.payload : null), '已复制 Payload')}
+                    onClick={() => copyText(JSON.stringify(result.ok ? result.data.payload : null), t('tools.ui.copiedPayload'))}
                   >
-                    复制
+                    {t('tools.ui.copyShort')}
                   </button>
                 </div>
                 <JsonView data={result.data.payload} />
               </div>
               <div class="jwt-pane__section">
-                <span class="tool-plain__label">Signature（未校验）</span>
+                <span class="tool-plain__label">{t('tools.ui.jwtSignature')}</span>
                 <p class="jwt-pane__signature">{result.data.signature}</p>
               </div>
             </div>

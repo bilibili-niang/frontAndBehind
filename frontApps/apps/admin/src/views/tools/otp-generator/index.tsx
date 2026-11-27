@@ -1,4 +1,5 @@
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Radio, Select } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -17,20 +18,21 @@ export const routeMeta: RouteMeta = {
 }
 
 const DIGIT_OPTIONS = [
-  { label: '6 位', value: '6' },
-  { label: '8 位', value: '8' }
+  { labelKey: 'tools.ui.otpDigits6', value: '6' },
+  { labelKey: 'tools.ui.otpDigits8', value: '8' }
 ]
 
 const ALGORITHM_OPTIONS = [
-  { label: 'SHA-1（最常见）', value: 'SHA-1' },
-  { label: 'SHA-256', value: 'SHA-256' },
-  { label: 'SHA-512', value: 'SHA-512' }
+  { labelKey: 'tools.ui.otpSha1', value: 'SHA-1' },
+  { labelKey: 'tools.ui.otpSha256', value: 'SHA-256' },
+  { labelKey: 'tools.ui.otpSha512', value: 'SHA-512' }
 ]
 
 /** TOTP 生成器（W5），内核见 utils/cryptoTools.ts（RFC 6238） */
 export default defineComponent({
   name: 'ToolsOtpGenerator',
   setup() {
+    const { t } = useI18n()
     const secret = ref('JBSWY3DPEHPK3PXP')
     const digits = ref<'6' | '8'>('6')
     const algorithm = ref<'SHA-1' | 'SHA-256' | 'SHA-512'>('SHA-1')
@@ -67,25 +69,28 @@ export default defineComponent({
     })
     onBeforeUnmount(() => window.clearInterval(timer))
 
+    const withLabels = (opts: Array<{ labelKey: string; value: string }>) =>
+      opts.map((o) => ({ label: t(o.labelKey), value: o.value }))
+
     return () => (
-      <ToolPageShell title="动态密码生成器" description="输入 base32 密钥，生成 30 秒滚动的 TOTP 动态码。">
+      <ToolPageShell title={t('tools.item.otp-generator.title')} description={t('tools.item.otp-generator.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">密钥（base32）</span>
+          <span class="tool-plain__label">{t('tools.ui.otpSecret')}</span>
           <Input
             value={secret.value}
-            placeholder="如 JBSWY3DPEHPK3PXP"
+            placeholder={t('tools.ui.otpSecretPlaceholder')}
             onChange={(e: { target: { value: string } }) => (secret.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">位数</span>
-              <Select value={digits.value} options={DIGIT_OPTIONS} class="unit-pane__select"
+              <span class="tool-plain__label">{t('tools.ui.otpDigits')}</span>
+              <Select value={digits.value} options={withLabels(DIGIT_OPTIONS)} class="unit-pane__select"
                 onChange={(v: string) => (digits.value = v as '6' | '8')} />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">算法</span>
-              <Select value={algorithm.value} options={ALGORITHM_OPTIONS} class="unit-pane__select"
+              <span class="tool-plain__label">{t('tools.ui.otpAlgorithm')}</span>
+              <Select value={algorithm.value} options={withLabels(ALGORITHM_OPTIONS)} class="unit-pane__select"
                 onChange={(v: 'SHA-1' | 'SHA-256' | 'SHA-512') => (algorithm.value = v)} />
             </div>
           </div>
@@ -96,15 +101,15 @@ export default defineComponent({
             <div class="otp-pane__result">
               <button
                 class="tool-plain__big-number otp-pane__code"
-                onClick={() => copyText(code.value, '已复制动态码')}
+                onClick={() => copyText(code.value, t('tools.ui.copiedOtp'))}
               >
                 {code.value}
               </button>
-              <span class="pwd-pane__label">{secondsRemaining.value}s 后刷新</span>
-              <Button onClick={() => copyText(code.value, '已复制动态码')}>复制动态码</Button>
+              <span class="pwd-pane__label">{t('tools.ui.otpRefreshIn', { seconds: secondsRemaining.value })}</span>
+              <Button onClick={() => copyText(code.value, t('tools.ui.copiedOtp'))}>{t('tools.ui.otpCopyCode')}</Button>
             </div>
           ) : (
-            <p class="tool-plain__label">输入密钥后自动生成</p>
+            <p class="tool-plain__label">{t('tools.ui.otpHint')}</p>
           )}
         </div>
       </ToolPageShell>

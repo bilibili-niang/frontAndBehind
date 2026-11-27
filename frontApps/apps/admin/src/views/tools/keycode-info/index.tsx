@@ -1,4 +1,5 @@
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -28,6 +29,7 @@ interface KeyEventSnapshot {
 export default defineComponent({
   name: 'ToolsKeycodeInfo',
   setup() {
+    const { t } = useI18n()
     const snapshot = ref<KeyEventSnapshot | null>(null)
     const history = ref<KeyEventSnapshot[]>([])
 
@@ -50,11 +52,11 @@ export default defineComponent({
     onBeforeUnmount(() => window.removeEventListener('keydown', handler))
 
     return () => (
-      <ToolPageShell title="键盘按键代码查询" description="在页面上按任意键，查看它的 key / code / keyCode。">
+      <ToolPageShell title={t('tools.item.keycode-info.title')} description={t('tools.item.keycode-info.desc')}>
         <div class="tool-plain__panel">
           {snapshot.value ? (
             <>
-              <span class="tool-plain__label">最近按下</span>
+              <span class="tool-plain__label">{t('tools.ui.keycodeLast')}</span>
               <span class="tool-plain__big-number">{snapshot.value.key === ' ' ? 'Space' : snapshot.value.key}</span>
               <div class="tool-plain__divider" />
               <div class="unit-pane__grid">
@@ -62,7 +64,7 @@ export default defineComponent({
                   { label: 'key', value: snapshot.value.key },
                   { label: 'code', value: snapshot.value.code },
                   { label: 'keyCode', value: String(snapshot.value.keyCode) },
-                  { label: '修饰键', value: [snapshot.value.shift && 'Shift', snapshot.value.ctrl && 'Ctrl', snapshot.value.alt && 'Alt', snapshot.value.meta && 'Meta'].filter(Boolean).join(' + ') || '无' }
+                  { label: t('tools.ui.keycodeModifiers'), value: [snapshot.value.shift && 'Shift', snapshot.value.ctrl && 'Ctrl', snapshot.value.alt && 'Alt', snapshot.value.meta && 'Meta'].filter(Boolean).join(' + ') || t('tools.ui.keycodeNone') }
                 ].map((row) => (
                   <button
                     key={row.label}
@@ -77,7 +79,7 @@ export default defineComponent({
               {history.value.length > 1 ? (
                 <>
                   <div class="tool-plain__divider" />
-                  <span class="tool-plain__label">按键历史</span>
+                  <span class="tool-plain__label">{t('tools.ui.keycodeHistory')}</span>
                   <div class="tool-plain__controls">
                     {history.value.slice(1).map((item, i) => (
                       <Tag key={i}>{item.key === ' ' ? 'Space' : item.key}（{item.code}）</Tag>
@@ -87,7 +89,7 @@ export default defineComponent({
               ) : null}
             </>
           ) : (
-            <p class="tool-plain__label">按下键盘任意键开始查询…</p>
+            <p class="tool-plain__label">{t('tools.ui.keycodeHint')}</p>
           )}
         </div>
       </ToolPageShell>

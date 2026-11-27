@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,14 +20,15 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsSafelinkDecoder',
   setup() {
+    const { t } = useI18n()
     const input = ref('')
 
     const output = computed(() => (input.value.trim() ? decodeSafelink(input.value) : ''))
 
     return () => (
-      <ToolPageShell title="安全链接解码器" description="粘贴跳转链接（支持空格分隔多条），提取真实 URL。">
+      <ToolPageShell title={t('tools.item.safelink-decoder.title')} description={t('tools.item.safelink-decoder.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">跳转链接</span>
+          <span class="tool-plain__label">{t('tools.ui.safeLinkInput')}</span>
           <Input type="textarea"
             value={input.value}
             placeholder="https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com…"
@@ -34,14 +36,14 @@ export default defineComponent({
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">真实 URL</span>
+          <span class="tool-plain__label">{t('tools.ui.safeLinkOutput')}</span>
           <div class="tool-plain__result-row">
             <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 3, maxRows: 8 }} />
-            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, '已复制真实链接')}>
-              复制
+            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, t('tools.ui.copiedRealUrl'))}>
+              {t('tools.ui.copyShort')}
             </Button>
           </div>
-          <p class="tool-plain__label">识别 url= 查询参数并逐层解码；非跳转链接原样返回。</p>
+          <p class="tool-plain__label">{t('tools.ui.safeLinkNote')}</p>
         </div>
       </ToolPageShell>
     )

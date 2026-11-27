@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -18,27 +19,28 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsUserAgentParser',
   setup() {
+    const { t } = useI18n()
     const ua = ref(navigator.userAgent)
 
     const info = computed(() => parseUserAgent(ua.value))
 
     const rows = computed(() => [
-      { label: '浏览器', value: `${info.value.browser} ${info.value.browserVersion}` },
-      { label: '渲染引擎', value: `${info.value.engine} ${info.value.engineVersion}`.trim() },
-      { label: '操作系统', value: `${info.value.os} ${info.value.osVersion}`.trim() },
-      { label: '设备类型', value: info.value.deviceType },
-      { label: '设备型号', value: info.value.deviceModel || '—' }
+      { label: t('tools.ui.uaBrowser'), value: `${info.value.browser} ${info.value.browserVersion}` },
+      { label: t('tools.ui.uaEngine'), value: `${info.value.engine} ${info.value.engineVersion}`.trim() },
+      { label: t('tools.ui.uaOS'), value: `${info.value.os} ${info.value.osVersion}`.trim() },
+      { label: t('tools.ui.uaDeviceType'), value: info.value.deviceType },
+      { label: t('tools.ui.uaDeviceModel'), value: info.value.deviceModel || '—' }
     ])
 
     return () => (
-      <ToolPageShell title="浏览器版本信息查询" description="粘贴 UA 字符串（默认当前浏览器）解析。">
+      <ToolPageShell title={t('tools.item.user-agent-parser.title')} description={t('tools.item.user-agent-parser.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__result-row">
             <Input
               value={ua.value}
               onChange={(e: { target: { value: string } }) => (ua.value = e.target.value)}
             />
-            <Button onClick={() => (ua.value = navigator.userAgent)}>当前浏览器</Button>
+            <Button onClick={() => (ua.value = navigator.userAgent)}>{t('tools.ui.uaCurrent')}</Button>
           </div>
           <div class="tool-plain__divider" />
           <div class="unit-pane__grid">
