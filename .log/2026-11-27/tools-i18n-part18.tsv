@@ -1,0 +1,83 @@
+﻿__UI__urlProtocol	Protocol	プロトコル	协议
+__UI__urlUsername	Username	ユーザー名	用户名
+__UI__urlPassword	Password	パスワード	密码
+__UI__urlHostname	Hostname	ホスト名	主机名
+__UI__urlPort	Port	ポート	端口
+__UI__urlDefaultPort	(protocol default)	（プロトコル既定）	(协议默认)
+__UI__urlHost	Host	ホスト	主机
+__UI__urlOrigin	Origin	オリジン	来源
+__UI__urlPath	Path	パス	路径
+__UI__urlQuery	Query string	クエリ文字列	查询串
+__UI__urlHash	Hash	ハッシュ	哈希
+__UI__urlParam	Param {key}	パラメータ {key}	参数 {key}
+__UI__urlInvalid	Not a valid URL	有効な URL ではありません	不是合法的 URL
+__UI__devPlatform	Platform	プラットフォーム	平台
+__UI__devLanguage	Language	言語	语言
+__UI__devScreenResolution	Screen resolution	画面解像度	屏幕分辨率
+__UI__devAvailableScreen	Available screen	利用可能画面	可用屏幕
+__UI__devColorDepth	Color depth	色深度	色深
+__UI__devBits	{bits} bits	{bits} ビット	{bits} 位
+__UI__devPixelRatio	Device pixel ratio	デバイスピクセル比	设备像素比
+__UI__devViewport	Viewport	ビューポート	视口
+__UI__devCpuCores	CPU logical cores	CPU 論理コア	CPU 逻辑核心
+__UI__devMemory	Memory (approx.)	メモリ（概算）	内存（近似）
+__UI__devTimezone	Timezone	タイムゾーン	时区
+__UI__devTouch	Touch support	タッチ対応	触控
+__UI__devTouchYes	Supported	対応	支持
+__UI__devTouchNo	Not supported	非対応	不支持
+__UI__devCookie	Cookie enabled	Cookie 有効	Cookie 启用
+__UI__devYes	Yes	はい	是
+__UI__devNo	No	いいえ	否
+__UI__devOnline	Online status	オンライン状態	在线状态
+__UI__devOnlineYes	Online	オンライン	在线
+__UI__devOnlineNo	Offline	オフライン	离线
+__UI__devDnt	Do Not Track	Do Not Track	Do Not Track
+__UI__devDntOn	Enabled	有効	开启
+__UI__devDntOff	Off / not set	オフ / 未設定	关闭/未设置
+__UI__copiedDeviceInfo	Device info copied	デバイス情報をコピーしました	已复制全部设备信息
+__UI__ogTitle	Title	タイトル	标题
+__UI__ogSiteName	Site name	サイト名	站点名
+__UI__ogDescription	Description	説明	描述
+__UI__ogPageUrl	Page URL	ページ URL	页面 URL
+__UI__ogImageUrl	Share image URL (1200×630 recommended)	共有画像 URL（1200×630 推奨）	分享图 URL（1200×630 推荐）
+__UI__ogType	Type	タイプ	类型
+__UI__ogTwitterCard	Also generate Twitter Card	Twitter Card も生成	同时生成 Twitter Card
+__UI__ogPreview	Card preview	カードプレビュー	卡片预览
+__UI__ogImageAlt	Share image preview	共有画像プレビュー	分享图预览
+__UI__ogNoTitle	(Untitled)	（無題）	（无标题）
+__UI__ogNoDescription	(No description)	（説明なし）	（无描述）
+__UI__copiedMeta	Meta tags copied	メタタグをコピーしました	已复制 meta 标签
+__UI__otpDigits6	6 digits	6 桁	6 位
+__UI__otpDigits8	8 digits	8 桁	8 位
+__UI__otpSha1	SHA-1 (most common)	SHA-1（最も一般的）	SHA-1（最常见）
+__UI__otpSecret	Secret (base32)	シークレット（base32）	密钥（base32）
+__UI__otpSecretPlaceholder	e.g. JBSWY3DPEHPK3PXP	例：JBSWY3DPEHPK3PXP	如 JBSWY3DPEHPK3PXP
+__UI__otpDigits	Digits	桁数	位数
+__UI__otpAlgorithm	Algorithm	アルゴリズム	算法
+__UI__otpRefreshIn	Refreshes in {seconds}s	{seconds} 秒後に更新	{seconds}s 后刷新
+__UI__copiedOtp	Code copied	コードをコピーしました	已复制动态码
+__UI__otpCopyCode	Copy code	コードをコピー	复制动态码
+__UI__otpHint	Enter a secret to generate automatically	シークレットを入力すると自動生成	输入密钥后自动生成
+__UI__jwtSignature	Signature (not verified)	署名（未検証）	Signature（未校验）
+__UI__keycodeLast	Last key pressed	最後に押したキー	最近按下
+__UI__keycodeModifiers	Modifiers	修飾キー	修饰键
+__UI__keycodeNone	None	なし	无
+__UI__keycodeHistory	Key history	キー履歴	按键历史
+__UI__keycodeHint	Press any key to start…	任意のキーを押して開始…	按下键盘任意键开始查询…
+__UI__slugInput	String to convert	変換する文字列	待转换的字符串
+__UI__slugPlaceholder	e.g. Zandian Time Calculator!	例：Zandian Time Calculator!	例如：攒点工具 Time Calculator!
+__UI__slugResult	Slug result	スラッグ結果	Slug 结果
+__UI__copiedSlug	Slug copied	スラッグをコピーしました	已复制 Slug
+__UI__wysiwygParagraph	Paragraph	段落	正文
+__UI__wysiwygBulletList	Bullet list	箇条書き	• 列表
+__UI__wysiwygNumberedList	Numbered list	番号付きリスト	1. 列表
+__UI__wysiwygQuote	Quote	引用	引用
+__UI__wysiwygInsertLink	Insert link	リンクを挿入	插入链接
+__UI__wysiwygExecNote	execCommand is a native browser API (deprecated but universally supported)	execCommand はブラウザ標準 API（非推奨だが全ブラウザ対応）	execCommand 为浏览器原生 API（已进标准弃用轨道但全兼容）
+__UI__wysiwygViewHtml	View HTML source	HTML ソースを見る	查看 HTML 源码
+__UI__wysiwygViewRich	Back to rich text	リッチテキストに戻る	回到富文本
+__UI__copiedHtml	HTML copied	HTML をコピーしました	已复制 HTML
+__UI__wysiwygCopyHtml	Copy HTML	HTML をコピー	复制 HTML
+__UI__copiedPayload	Payload copied	Payload をコピーしました	已复制 Payload
+__UI__otpSha256	SHA-256	SHA-256	SHA-256
+__UI__otpSha512	SHA-512	SHA-512	SHA-512

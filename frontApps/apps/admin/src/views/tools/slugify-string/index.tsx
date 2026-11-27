@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -35,32 +36,33 @@ export function slugify(input: string): string {
 export default defineComponent({
   name: 'ToolsSlugifyString',
   setup() {
+    const { t } = useI18n()
     const text = ref('')
 
     const slug = computed(() => slugify(text.value))
 
     return () => (
       <ToolPageShell
-        title="字符串转网址格式"
-        description="把任意字符串转成 URL 友好的 slug：小写、空白转连字符、剔除特殊字符。"
+        title={t('tools.item.slugify-string.title')}
+        description={t('tools.item.slugify-string.desc')}
       >
         <div class="tool-plain__panel">
           <label class="tool-plain__field">
-            <span class="tool-plain__label">待转换的字符串</span>
+            <span class="tool-plain__label">{t('tools.ui.slugInput')}</span>
             <Input type="textarea"
               value={text.value}
-              placeholder="例如：攒点工具 Time Calculator!"
+              placeholder={t('tools.ui.slugPlaceholder')}
               autoSize={{ minRows: 3 }}
               onChange={(e: { target: { value: string } }) => (text.value = e.target.value)}
             />
           </label>
           <div class="tool-plain__divider" />
           <div class="tool-plain__result">
-            <span class="tool-plain__label">Slug 结果</span>
+            <span class="tool-plain__label">{t('tools.ui.slugResult')}</span>
             <div class="tool-plain__result-row">
               <Input value={slug.value} readonly />
-              <Button type="primary" disabled={!slug.value} onClick={() => copyText(slug.value, '已复制 Slug')}>
-                复制
+              <Button type="primary" disabled={!slug.value} onClick={() => copyText(slug.value, t('tools.ui.copiedSlug'))}>
+                {t('tools.ui.copyShort')}
               </Button>
             </div>
           </div>

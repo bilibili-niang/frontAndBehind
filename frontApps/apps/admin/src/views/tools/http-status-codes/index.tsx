@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import ContentMemoShell from '../components/ContentMemoShell/index'
@@ -17,9 +18,10 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsHttpStatusCodes',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="网页状态码查询" description="HTTP 状态码分组速查。">
-        <ContentMemoShell sections={HTTP_STATUS_MEMO} note="401 是「没登录」，403 是「登录了但没权限」——别混用。" />
+      <ToolPageShell title={t('tools.item.http-status-codes.title')} description={t('tools.item.http-status-codes.desc')}>
+        <ContentMemoShell sections={HTTP_STATUS_MEMO} note={t('tools.ui.httpNote')} />
       </ToolPageShell>
     )
   }

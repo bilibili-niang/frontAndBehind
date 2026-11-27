@@ -1,4 +1,5 @@
 import { defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -23,6 +24,7 @@ const exec = (command: string, value?: string) => {
 export default defineComponent({
   name: 'ToolsHtmlWysiwygEditor',
   setup() {
+    const { t } = useI18n()
     const editorRef = ref<HTMLDivElement | null>(null)
     const mode = ref<'rich' | 'source'>('rich')
     const html = ref('')
@@ -60,21 +62,21 @@ export default defineComponent({
     onBeforeUnmount(syncFromEditor)
 
     return () => (
-      <ToolPageShell title="网页可视化编辑器" description="原生 contenteditable 编辑，内容不出浏览器。">
+      <ToolPageShell title={t('tools.item.html-wysiwyg-editor.title')} description={t('tools.item.html-wysiwyg-editor.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Button size="small" onClick={() => { editorRef.value?.focus(); exec('bold') }}>B</Button>
             <Button size="small" onClick={() => { editorRef.value?.focus(); exec('italic') }}>I</Button>
             <Button size="small" onClick={() => { editorRef.value?.focus(); exec('underline') }}>U</Button>
             <Button size="small" onClick={() => { editorRef.value?.focus(); exec('formatBlock', '<h2>') }}>H2</Button>
-            <Button size="small" onClick={() => { editorRef.value?.focus(); exec('formatBlock', '<p>') }}>正文</Button>
-            <Button size="small" onClick={() => { editorRef.value?.focus(); exec('insertUnorderedList') }}>• 列表</Button>
-            <Button size="small" onClick={() => { editorRef.value?.focus(); exec('insertOrderedList') }}>1. 列表</Button>
-            <Button size="small" onClick={() => { editorRef.value?.focus(); exec('formatBlock', '<blockquote>') }}>引用</Button>
+            <Button size="small" onClick={() => { editorRef.value?.focus(); exec('formatBlock', '<p>') }}>{t('tools.ui.wysiwygParagraph')}</Button>
+            <Button size="small" onClick={() => { editorRef.value?.focus(); exec('insertUnorderedList') }}>{t('tools.ui.wysiwygBulletList')}</Button>
+            <Button size="small" onClick={() => { editorRef.value?.focus(); exec('insertOrderedList') }}>{t('tools.ui.wysiwygNumberedList')}</Button>
+            <Button size="small" onClick={() => { editorRef.value?.focus(); exec('formatBlock', '<blockquote>') }}>{t('tools.ui.wysiwygQuote')}</Button>
             <Input class="wysiwyg-pane__link" value={linkUrl.value}
               onChange={(e: { target: { value: string } }) => (linkUrl.value = e.target.value)} />
-            <Button size="small" onClick={applyLink}>插入链接</Button>
-            <Tag>execCommand 为浏览器原生 API（已进标准弃用轨道但全兼容）</Tag>
+            <Button size="small" onClick={applyLink}>{t('tools.ui.wysiwygInsertLink')}</Button>
+            <Tag>{t('tools.ui.wysiwygExecNote')}</Tag>
           </div>
           <div class="tool-plain__divider" />
           {mode.value === 'rich' ? (
@@ -94,10 +96,10 @@ export default defineComponent({
           )}
           <div class="transform-pane__actions">
             <Button onClick={() => switchMode(mode.value === 'rich' ? 'source' : 'rich')}>
-              {mode.value === 'rich' ? '查看 HTML 源码' : '回到富文本'}
+              {mode.value === 'rich' ? t('tools.ui.wysiwygViewHtml') : t('tools.ui.wysiwygViewRich')}
             </Button>
-            <Button type="primary" onClick={() => copyText(html.value, '已复制 HTML')}>复制 HTML</Button>
-            <Button onClick={() => { html.value = ''; if (editorRef.value) editorRef.value.innerHTML = '' }}>清空</Button>
+            <Button type="primary" onClick={() => copyText(html.value, t('tools.ui.copiedHtml'))}>{t('tools.ui.wysiwygCopyHtml')}</Button>
+            <Button onClick={() => { html.value = ''; if (editorRef.value) editorRef.value.innerHTML = '' }}>{t('tools.ui.emailClear')}</Button>
           </div>
         </div>
       </ToolPageShell>

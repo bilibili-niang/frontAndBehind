@@ -1,0 +1,32 @@
+﻿__UI__urlEncode	Encode	エンコード	编码
+__UI__urlDecode	Decode	デコード	解码
+__UI__urlHintEncode	Enter text to encode…	エンコードするテキストを入力…	在此输入要编码的文本…
+__UI__urlHintDecode	Paste an encoded URL…	エンコード済み URL を貼り付け…	在此粘贴已编码的 URL…
+__UI__htmlEscape	Escape	エスケープ	转义
+__UI__htmlUnescape	Unescape	アンエスケープ	反转义
+__UI__htmlHintEscape	<div class="a">text</div>…	<div class="a">テキスト</div>…	<div class="a">文本</div>…
+__UI__htmlHintUnescape	&lt;div&gt;&amp;nbsp;…	&lt;div&gt;&amp;nbsp;…	&lt;div&gt;&amp;nbsp;…
+__UI__basicUsername	Username	ユーザー名	用户名
+__UI__basicPassword	Password	パスワード	密码
+__UI__basicAuthHeader	Authorization header	Authorization ヘッダー	Authorization 头
+__UI__copiedHeader	Header copied	ヘッダーをコピーしました	已复制请求头
+__UI__basicCopyHeader	Copy header	ヘッダーをコピー	复制请求头
+__UI__mimeNote	Click an item to copy the MIME value; use Content-Disposition: attachment for downloads.	項目をクリックして MIME 値をコピー；ダウンロードには Content-Disposition: attachment を設定。	点击条目复制 MIME 值；下载场景配 Content-Disposition: attachment。
+__UI__httpNote	401 = "not logged in", 403 = "logged in but no permission" — don't mix them up.	401 は「未ログイン」、403 は「ログイン済みだが権限なし」— 混同しないでください。	401 是「没登录」，403 是「登录了但没权限」——别混用。
+__UI__jsonParseFailed	JSON parse failed: {message}	JSON 解析失敗：{message}	JSON 解析失败：{message}
+__UI__jsonDiffLeft	Left (baseline)	左（基準）	左（基准）
+__UI__jsonDiffRight	Right (comparison)	右（比較）	右（对比）
+__UI__jsonIdentical	The two JSON documents are identical	2つの JSON は完全に一致します	两份 JSON 完全一致
+__UI__jsonDiffAdded	Added	追加	新增
+__UI__jsonDiffRemoved	Removed	削除	删除
+__UI__jsonDiffChanged	Changed	変更	变更
+__UI__safeLinkInput	Redirect URL(s)	リダイレクト URL	跳转链接
+__UI__safeLinkOutput	Real URL	実際の URL	真实 URL
+__UI__copiedRealUrl	Real URL copied	実際の URL をコピーしました	已复制真实链接
+__UI__safeLinkNote	Detects the url= query parameter and decodes recursively; non-redirect links are returned as-is.	url= クエリ参数を検出し再帰的にデコード；リダイレクトでないリンクはそのまま返します。	识别 url= 查询参数并逐层解码；非跳转链接原样返回。
+__UI__uaCurrent	Current browser	現在のブラウザ	当前浏览器
+__UI__uaBrowser	Browser	ブラウザ	浏览器
+__UI__uaEngine	Rendering engine	レンダリングエンジン	渲染引擎
+__UI__uaOS	Operating system	オペレーティングシステム	操作系统
+__UI__uaDeviceType	Device type	デバイスタイプ	设备类型
+__UI__uaDeviceModel	Device model	デバイスモデル	设备型号
