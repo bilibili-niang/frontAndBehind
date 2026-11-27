@@ -290,6 +290,68 @@
     font-size: 12px;
   }
 
+  /* 同作品多集：紧凑 chips（整卡仍可点，chip 内按钮已 stopPropagation） */
+  &__episodes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    padding-top: calc(var(--spacing) * 2);
+    border-top: 1px dashed var(--color-border-split);
+  }
+
+  &__episodes-count {
+    flex-shrink: 0;
+    color: var(--color-text-tertiary);
+    font-size: var(--text-xs);
+  }
+
+  &__episode-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 1.5);
+  }
+
+  &__episode {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-sm);
+    background: var(--ice-color-bg-200);
+  }
+
+  &__episode-open,
+  &__episode-remove {
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--ice-color-primary);
+      outline-offset: calc(var(--spacing) / 2);
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  &__episode-open {
+    padding: calc(var(--spacing) / 2) calc(var(--spacing) * 1.5);
+
+    &:hover {
+      color: var(--ice-color-primary);
+    }
+  }
+
+  &__episode-remove {
+    padding: calc(var(--spacing) / 2) calc(var(--spacing));
+    color: var(--color-text-tertiary);
+
+    &:hover {
+      color: var(--ice-color-primary);
+    }
+  }
+
   &__foot {
     display: flex;
     align-items: center;
@@ -357,6 +419,12 @@
 
   .play-history__video-title {
     font-size: 14px;
+  }
+
+  /* 触屏：集数 chips 加大点击区 */
+  .play-history__episode-open,
+  .play-history__episode-remove {
+    padding: calc(var(--spacing)) calc(var(--spacing) * 2);
   }
 }
 
