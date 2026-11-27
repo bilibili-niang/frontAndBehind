@@ -76,7 +76,7 @@ export default defineComponent({
           <div class="tool-plain__controls">
             {CRON_PRESETS.map((preset) => (
               <Button key={preset.expr} size="small" onClick={() => applyPreset(preset.expr)}>
-                {preset.label}
+                {t(preset.labelKey)}
               </Button>
             ))}
           </div>

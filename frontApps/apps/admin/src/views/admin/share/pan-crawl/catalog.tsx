@@ -181,7 +181,7 @@ export const { registry: panCrawlRegistry } = defineRegistry(panCrawlCatalog, {
             h(
               Tag,
               { class: { 'jr-pc-task__status': true, 'is-running': props.status === 'running' }, color: status.color },
-              () => status.label,
+              () => (status.labelKey ? bridgeT(status.labelKey) : status.label),
             ),
           ]),
           h('span', { class: 'jr-pc-task__meta' }, [
@@ -217,7 +217,7 @@ export const { registry: panCrawlRegistry } = defineRegistry(panCrawlCatalog, {
             h('h3', null, props.title),
             props.createdAt ? h('p', { class: 'jr-muted' }, bridgeT('shareAdmin.crawl.createdAt', { time: props.createdAt })) : null,
           ]),
-          h(Tag, { color: status.color }, () => status.label),
+          h(Tag, { color: status.color }, () => (status.labelKey ? bridgeT(status.labelKey) : status.label)),
         ]),
         props.totalKeywords > 0
           ? h('div', { class: 'jr-pc-progress__line' }, [

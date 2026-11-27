@@ -203,7 +203,7 @@ export default defineComponent({
             width: 90,
             customRender: ({ text }: CronRenderCell) => {
               const conf = CRON_STATUS_TAG_LABEL[text] || { label: text, color: 'default' }
-              return <Tag color={conf.color}>{conf.label}</Tag>
+              return <Tag color={conf.color}>{conf.labelKey ? t(conf.labelKey) : conf.label}</Tag>
             }
           },
           {

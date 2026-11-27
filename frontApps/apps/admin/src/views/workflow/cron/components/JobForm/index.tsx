@@ -439,7 +439,7 @@ export default defineComponent({
                       class="cron-job-form__preset"
                       onClick={() => { state.schedule = p.expr; updateCronFeedback() }}
                     >
-                      {p.label}
+                      {t(p.labelKey)}
                     </Tag>
                   ))}
                 </div>
