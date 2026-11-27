@@ -1,0 +1,467 @@
+{
+  "tools": {
+    "category": {
+      "memo": "メモ",
+      "calculator": "電卓",
+      "converter": "変換ツール",
+      "text": "テキスト",
+      "image_video": "画像・動画",
+      "measure_time": "計測・時間",
+      "crypto_security": "暗号・セキュリティ",
+      "network": "ネットワーク",
+      "web": "ウェブツール",
+      "dev": "開発ツール",
+      "info": "情報検索"
+    },
+    "item": {
+      "excel-memo": {
+        "title": "Excel チートシート",
+        "desc": "Excel の関数・ショートカット早見表"
+      },
+      "word-memo": {
+        "title": "Word チートシート",
+        "desc": "Word の書式・ショートカットとTips"
+      },
+      "ppt-memo": {
+        "title": "PPT チートシート",
+        "desc": "PPT のショートカット・デザイン・放映のTips"
+      },
+      "windows-memo": {
+        "title": "Windows チートシート",
+        "desc": "Windows のコマンド・設定・ショートカット"
+      },
+      "linux-memo": {
+        "title": "Linux チートシート",
+        "desc": "Linux のコマンド・権限・パッケージ管理"
+      },
+      "git-memo": {
+        "title": "Git チートシート",
+        "desc": "Git よく使うコマンド早見表"
+      },
+      "time-calculator": {
+        "title": "時間計算ツール",
+        "desc": "時間間隔・営業日・祝日を計算し、時間の加減算も可能"
+      },
+      "mortgage-calculator": {
+        "title": "住宅ローン計算ツール",
+        "desc": "等額元利/元金返済、複合ローンとLPRに対応"
+      },
+      "life-calculator": {
+        "title": "人生計算ツール",
+        "desc": "生きた日数、人生の進捗、節目の年齢を計算"
+      },
+      "math-evaluator": {
+        "title": "数式計算ツール",
+        "desc": "三角関数・対数・累乗などの数式をリアルタイム計算"
+      },
+      "eta-calculator": {
+        "title": "到着予想時刻計算",
+        "desc": "作業速度から全タスクの所要時間を見積もる"
+      },
+      "percentage-calculator": {
+        "title": "パーセント計算",
+        "desc": "数値とパーセントを双方向に換算"
+      },
+      "date-converter": {
+        "title": "日時変換ツール",
+        "desc": "日付文字列・タイムスタンプ・MongoDB ObjectId を相互変換"
+      },
+      "length-converter": {
+        "title": "長さ変換ツール",
+        "desc": "長さの単位を双方向に変換"
+      },
+      "mass-converter": {
+        "title": "質量変換ツール",
+        "desc": "質量の単位を双方向に変換"
+      },
+      "area-converter": {
+        "title": "面積変換ツール",
+        "desc": "面積の単位を双方向に変換"
+      },
+      "energy-converter": {
+        "title": "エネルギー変換ツール",
+        "desc": "エネルギー単位を双方向に変換"
+      },
+      "currency-converter": {
+        "title": "為替换算ツール",
+        "desc": "リアルタイム為替レート換算（ネットワーク必要）"
+      },
+      "base-converter": {
+        "title": "基数変換ツール",
+        "desc": "2〜36進数の相互変換"
+      },
+      "roman-numeral-converter": {
+        "title": "ローマ数字変換",
+        "desc": "数字とローマ数字を双方向に変換"
+      },
+      "base64-string-converter": {
+        "title": "Base64 エンコード/デコード",
+        "desc": "文字列とBase64の双方向変換"
+      },
+      "base64-file-converter": {
+        "title": "Base64 ファイル変換",
+        "desc": "ファイルとBase64の双方向変換"
+      },
+      "color-converter": {
+        "title": "カラー変換ツール",
+        "desc": "HEX・RGBなどのカラー形式を相互変換"
+      },
+      "case-converter": {
+        "title": "大文字小文字変換",
+        "desc": "小文字・大文字・キャメルケースなどへ変換"
+      },
+      "amount-to-words": {
+        "title": "金額の漢字変換",
+        "desc": "人民元の金額を漢字の大文字表記に変換"
+      },
+      "text-to-nato-alphabet": {
+        "title": "NATO字母変換",
+        "desc": "テキストをNATO音声字母に変換"
+      },
+      "text-to-binary": {
+        "title": "テキスト↔バイナリ",
+        "desc": "テキストとバイナリの双方向変換"
+      },
+      "text-to-unicode": {
+        "title": "テキスト↔Unicode",
+        "desc": "テキストとUnicodeエスケープの双方向変換"
+      },
+      "yaml-to-json-converter": {
+        "title": "YAML→JSON",
+        "desc": "YAMLを貼り付けてJSONに変換"
+      },
+      "json-to-yaml-converter": {
+        "title": "JSON→YAML",
+        "desc": "JSONを貼り付けてYAMLに変換"
+      },
+      "yaml-to-toml": {
+        "title": "YAML→TOML",
+        "desc": "YAMLを貼り付けてTOMLに変換"
+      },
+      "json-to-toml": {
+        "title": "JSON→TOML",
+        "desc": "JSONを貼り付けてTOMLに変換"
+      },
+      "toml-to-json": {
+        "title": "TOML→JSON",
+        "desc": "TOMLを貼り付けてJSONに変換"
+      },
+      "toml-to-yaml": {
+        "title": "TOML→YAML",
+        "desc": "TOMLを貼り付けてYAMLに変換"
+      },
+      "xml-to-json": {
+        "title": "XML→JSON",
+        "desc": "XMLを貼り付けてJSONに変換"
+      },
+      "json-to-xml": {
+        "title": "JSON→XML",
+        "desc": "JSONを貼り付けてXMLに変換"
+      },
+      "list-converter": {
+        "title": "リスト変換ツール",
+        "desc": "リスト行の重複除去・並べ替え・囲み・区切り処理"
+      },
+      "markdown-to-html": {
+        "title": "Markdown→HTML",
+        "desc": "MarkdownをHTMLにレンダリングしPDF印刷可能"
+      },
+      "lorem-ipsum-generator": {
+        "title": "Lorem Ipsum ジェネレーター",
+        "desc": "Lorem Ipsum のダミー文章を生成"
+      },
+      "text-statistics": {
+        "title": "テキスト統計",
+        "desc": "文字数・単語数を集計しテキスト洗浄にも対応"
+      },
+      "emoji-picker": {
+        "title": "絵文字ピッカー",
+        "desc": "絵文字を検索・コピー、コードポイントとサロゲートペア対応"
+      },
+      "string-obfuscator": {
+        "title": "文字難読化ツール",
+        "desc": "ゼロ幅文字でテキストを難読化"
+      },
+      "text-diff": {
+        "title": "テキスト差分比較",
+        "desc": "2欄でテキストの差分を比較"
+      },
+      "numeronym-generator": {
+        "title": "umeronym ジェネレーター",
+        "desc": "単語をi18n風の数字略語に変換"
+      },
+      "ascii-text-drawer": {
+        "title": "ASCIIアート生成",
+        "desc": "テキストをASCIIアートに変換"
+      },
+      "martian-text-generator": {
+        "title": "火星文ジェネレーター",
+        "desc": "テキストを火星文に変換"
+      },
+      "simplified-traditional-converter": {
+        "title": "簡体字↔繁体字変換",
+        "desc": "簡体字と繁体字を相互変換、香港・台湾の用語にも対応"
+      },
+      "image-compressor": {
+        "title": "画像圧縮ツール",
+        "desc": "ローカルで画像を圧縮、データはブラウザ外に出ません"
+      },
+      "qrcode-generator": {
+        "title": "QRコード生成",
+        "desc": "テキストやリンクからQRコードを生成・ダウンロード"
+      },
+      "qr-code-reader": {
+        "title": "QRコード解析",
+        "desc": "画像からQRコードの内容を読み取る"
+      },
+      "wifi-qrcode-generator": {
+        "title": "WiFi QRコード生成",
+        "desc": "WiFi接続用のQRコードを生成"
+      },
+      "svg-placeholder-generator": {
+        "title": "SVGプレースホルダー生成",
+        "desc": "任意のサイズと文字でSVGプレースホルダーを生成"
+      },
+      "camera-recorder": {
+        "title": "カメラ録画ツール",
+        "desc": "カメラで写真撮影・動画録画（要許可）"
+      },
+      "chronometer": {
+        "title": "ストップウォッチ",
+        "desc": "ストップウォッチの計測とリセット"
+      },
+      "temperature-converter": {
+        "title": "温度変換ツール",
+        "desc": "摂氏・華氏・ケルビンなどを相互変換"
+      },
+      "benchmark-builder": {
+        "title": "ベンチマーク比較",
+        "desc": "テストグループの測定値を統計比較"
+      },
+      "token-generator": {
+        "title": "トークン生成ツール",
+        "desc": "ランダムな安全トークンを生成"
+      },
+      "hash-text": {
+        "title": "テキストハッシュ計算",
+        "desc": "MD5/SHA系6種類のダイジェストを並列計算"
+      },
+      "bcrypt": {
+        "title": "bcrypt ハッシュ",
+        "desc": "bcryptのハッシュ化と検証"
+      },
+      "uuid-generator": {
+        "title": "UUIDジェネレーター",
+        "desc": "NIL/v1/v3/v4/v5 を一括生成"
+      },
+      "ulid-generator": {
+        "title": "ULIDジェネレーター",
+        "desc": "ULIDを一括生成、生形式/JSON形式に対応"
+      },
+      "encryption": {
+        "title": "テキスト暗号化/復号",
+        "desc": "共通鍵によるテキストの暗号化と復号"
+      },
+      "bip39-generator": {
+        "title": "BIP39ニーモニック生成",
+        "desc": "エントロピーからBIP39ニーモニックフレーズを生成"
+      },
+      "hmac-generator": {
+        "title": "HMAC署名ジェネレーター",
+        "desc": "鍵付きメッセージのHMAC署名を生成"
+      },
+      "rsa-key-pair-generator": {
+        "title": "RSA鍵ペア生成",
+        "desc": "RSAの公開鍵・秘密鍵ペアを生成"
+      },
+      "password-strength-analyser": {
+        "title": "パスワード強度分析",
+        "desc": "パスワード強度を評価し強力なパスワードを生成"
+      },
+      "pdf-signature-checker": {
+        "title": "PDF署名チェッカー",
+        "desc": "PDF署名の有効性を検証"
+      },
+      "data-masker": {
+        "title": "データマスキング",
+        "desc": "電話番号・ID・メール・カード番号を一括マスク"
+      },
+      "local-ip-address": {
+        "title": "ローカルIPアドレス",
+        "desc": "ローカルのIPv4/IPv6アドレスを列挙（要許可）"
+      },
+      "local-mac-address": {
+        "title": "ローカルMACアドレス",
+        "desc": "各OSでMACアドレスを確認する方法のガイド"
+      },
+      "ipv4-subnet-calculator": {
+        "title": "IPv4サブネット計算",
+        "desc": "IPv4/CIDRサブネットの全パラメータを計算"
+      },
+      "ipv4-address-converter": {
+        "title": "IPv4アドレス変換",
+        "desc": "IPv4を10進数・16進数・IPv6に変換"
+      },
+      "ipv4-range-expander": {
+        "title": "IPv4範囲展開",
+        "desc": "開始・終了アドレスからCIDR範囲を展開"
+      },
+      "mac-address-lookup": {
+        "title": "MACアドレス検索",
+        "desc": "MACからOUIベンダーと企業情報を検索"
+      },
+      "mac-address-generator": {
+        "title": "MACアドレス生成",
+        "desc": "ランダムMACを一括生成、接頭辞と区切り文字を指定可"
+      },
+      "ipv6-ula-generator": {
+        "title": "IPv6 ULA生成",
+        "desc": "MACからIPv6 ULAプライベートアドレス帯を生成"
+      },
+      "url-encoder": {
+        "title": "URLエンコード/デコード",
+        "desc": "URLのエンコードとデコードを双方向変換"
+      },
+      "html-entities": {
+        "title": "HTMLエンティティ",
+        "desc": "HTMLエンティティのエスケープとアンエスケープ"
+      },
+      "url-parser": {
+        "title": "URLパーサー",
+        "desc": "URLをプロトコル・ホスト・ポートなどに分解"
+      },
+      "device-information": {
+        "title": "デバイス情報",
+        "desc": "ブラウザ・画面・OS情報を一覧表示"
+      },
+      "basic-auth-generator": {
+        "title": "Basic Auth生成",
+        "desc": "ユーザー名とパスワードからBasic Authヘッダーを生成"
+      },
+      "og-meta-generator": {
+        "title": "OGメタタグ生成",
+        "desc": "OGタグを生成し共有カードをプレビュー"
+      },
+      "otp-generator": {
+        "title": "TOTPジェネレーター",
+        "desc": "TOTPのワンタイムパスワードを生成"
+      },
+      "mime-types": {
+        "title": "MIMEタイプ検索",
+        "desc": "MIMEタイプの対応表を速查"
+      },
+      "jwt-parser": {
+        "title": "JWTパーサー",
+        "desc": "JWTをHeaderとPayloadにデコード"
+      },
+      "keycode-info": {
+        "title": "キーコード調査",
+        "desc": "キー入力を監視しkey/code/keyCodeを表示"
+      },
+      "slugify-string": {
+        "title": "文字列→スラッグ",
+        "desc": "文字列をURLフレンドリーなスラッグに変換"
+      },
+      "html-wysiwyg-editor": {
+        "title": "WYSIWYGエディター",
+        "desc": "リッチテキストを所見即所得で編集"
+      },
+      "user-agent-parser": {
+        "title": "ユーザーエージェント解析",
+        "desc": "UAからブラウザ・エンジン・OSを解析"
+      },
+      "http-status-codes": {
+        "title": "HTTPステータスコード",
+        "desc": "HTTPステータスコードの意味を速查"
+      },
+      "json-diff": {
+        "title": "JSON差分比較",
+        "desc": "2欄でJSONを構造的に比較"
+      },
+      "safelink-decoder": {
+        "title": "SafeLinkデコーダー",
+        "desc": "Outlook SafeLinkなどのリダイレクトURLを復元"
+      },
+      "random-port-generator": {
+        "title": "ランダムポート生成",
+        "desc": "ランダムな利用可能ポートを生成"
+      },
+      "crontab-generator": {
+        "title": "cron式ジェネレーター",
+        "desc": "cron式の生成・解析・次回実行时刻を表示"
+      },
+      "json-prettify": {
+        "title": "JSON整形",
+        "desc": "JSONをインデント付きで整形"
+      },
+      "json-minify": {
+        "title": "JSON圧縮",
+        "desc": "JSONを1行に圧縮"
+      },
+      "json-to-csv": {
+        "title": "JSON→CSV",
+        "desc": "JSONをCSV表に変換"
+      },
+      "markdown-table-to-csv": {
+        "title": "Markdown表→CSV",
+        "desc": "Markdownの表をCSVに変換"
+      },
+      "csv-tools": {
+        "title": "CSVツール",
+        "desc": "CSVのプレビュー・JSON変換・GBK変換・分割"
+      },
+      "sql-prettify": {
+        "title": "SQL整形",
+        "desc": "SQL文を整形"
+      },
+      "chmod-calculator": {
+        "title": "chmod計算ツール",
+        "desc": "rwxを選択してchmodコマンドを生成"
+      },
+      "docker-run-to-docker-compose-converter": {
+        "title": "docker run→compose",
+        "desc": "docker runをcompose.ymlに変換"
+      },
+      "xml-formatter": {
+        "title": "XML整形",
+        "desc": "XMLをインデント付きで整形"
+      },
+      "yaml-prettify": {
+        "title": "YAML整形",
+        "desc": "YAMLをインデント付きで整形"
+      },
+      "email-normalizer": {
+        "title": "メールアドレス整理",
+        "desc": "メールアドレスを一括正規化・重複除去"
+      },
+      "regex-tester": {
+        "title": "正規表現テスター",
+        "desc": "正規表現をリアルタイムマッチング、flagsもデバッグ"
+      },
+      "regex-memo": {
+        "title": "正規表現早見表",
+        "desc": "正規表現の構文早見表"
+      },
+      "phone-parser-and-formatter": {
+        "title": "電話番号解析",
+        "desc": "番号の地域・形式・E.164を解析"
+      },
+      "iban-validator-and-parser": {
+        "title": "IBAN検証・解析",
+        "desc": "IBANを検証し構造を解析"
+      }
+    },
+    "ui": {
+      "portalTitle": "攒点工具箱",
+      "portalDesc": "{total} 個のツール、利用可能 {available} 個。すべてブラウザ内で動作し、データは外部に出ません。",
+      "searchPlaceholder": "ツールを検索：時間、json、正規表現、QR…",
+      "empty": "「{keyword}」に一致するツールがありません",
+      "planned": "予定 · W{wave}",
+      "plannedBadge": "予定",
+      "backHome": "ホーム",
+      "megaTrigger": "ツール",
+      "megaAll": "すべての {total} ツールを見る →",
+      "megaClassic": "定番"
+    }
+  }
+}

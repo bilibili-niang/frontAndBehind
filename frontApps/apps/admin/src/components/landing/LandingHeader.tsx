@@ -1,4 +1,5 @@
 import { computed, defineComponent, ref, Transition } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import AppUserDropdown from '../appUserDropdown'
@@ -22,6 +23,7 @@ export default defineComponent({
     hideAuthActions: { type: Boolean, default: false }
   },
   setup(props) {
+    const { t } = useI18n()
     const router = useRouter()
     const { auth } = useUserDropdown()
     const { requireLogin } = useLoginGuard()
@@ -98,17 +100,17 @@ export default defineComponent({
       <>
         <div class="landing-header__mobile-menu-group-title">站内经典</div>
         {toolItems.map(renderMobileMenuItem)}
-        <div class="landing-header__mobile-menu-group-title">工具箱（{TOOL_REGISTRY.filter(isToolAvailable).length} 个可用）</div>
+        <div class="landing-header__mobile-menu-group-title">{t('tools.ui.megaTrigger')}（{TOOL_REGISTRY.filter(isToolAvailable).length}）</div>
         {TOOL_CATEGORIES.map((category) => {
-          const tools = TOOL_REGISTRY.filter((t) => t.category === category)
-          const opened = !!expandedCategories.value[category]
+          const tools = TOOL_REGISTRY.filter((item) => item.category === category.label)
+          const opened = !!expandedCategories.value[category.key]
           return (
-            <div key={category} class="landing-header__mobile-cat">
+            <div key={category.key} class="landing-header__mobile-cat">
               <button
                 class={['landing-header__mobile-cat-toggle', { 'is-open': opened }]}
-                onClick={() => toggleCategory(category)}
+                onClick={() => toggleCategory(category.key)}
               >
-                {category}
+                {t(`tools.category.${category.key}`)}
                 <span class="landing-header__mobile-cat-meta">{tools.filter(isToolAvailable).length}/{tools.length}</span>
                 <span class="landing-header__mobile-cat-caret">▾</span>
               </button>
@@ -121,11 +123,11 @@ export default defineComponent({
                         class="landing-header__mobile-menu-item"
                         onClick={() => goTool(tool.key)}
                       >
-                        {tool.title}
+                        {t(tool.labelKey)}
                       </button>
                     ) : (
                       <span key={tool.key} class="landing-header__mobile-cat-planned">
-                        {tool.title}（规划中）
+                        {t(tool.labelKey)}（{t('tools.ui.plannedBadge')}）
                       </span>
                     )
                   )}
