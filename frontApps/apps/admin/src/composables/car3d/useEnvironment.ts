@@ -5,6 +5,7 @@
 import { watch, type Ref } from 'vue'
 import * as THREE from 'three'
 import type { EnvironmentType, EnvironmentConfig } from '@/types/car3d'
+import { bridgeT } from '@pkg/utils'
 
 export interface UseEnvironmentOptions {
   scene: Ref<THREE.Scene | null>
@@ -24,7 +25,7 @@ export function useEnvironment(options: UseEnvironmentOptions) {
   const environmentConfigs: Record<EnvironmentType, EnvConfig> = {
     showroom: {
       type: 'showroom',
-      label: '展厅',
+      label: bridgeT('car3d.ui.environment.showroom', '展厅'),
       ambientIntensity: 0.4,
       directionalIntensity: 1.0,
       directionalColor: '#ffffff',
@@ -32,7 +33,7 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     },
     'city-day': {
       type: 'city-day',
-      label: '城市白天',
+      label: bridgeT('car3d.ui.environment.cityDay', '城市白天'),
       ambientIntensity: 0.6,
       directionalIntensity: 1.2,
       directionalColor: '#ffffff',
@@ -40,7 +41,7 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     },
     'city-dusk': {
       type: 'city-dusk',
-      label: '城市黄昏',
+      label: bridgeT('car3d.ui.environment.cityDusk', '城市黄昏'),
       ambientIntensity: 0.3,
       directionalIntensity: 0.8,
       directionalColor: '#ffaa66',
@@ -48,7 +49,7 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     },
     night: {
       type: 'night',
-      label: '夜景',
+      label: bridgeT('car3d.ui.environment.night', '夜景'),
       ambientIntensity: 0.1,
       directionalIntensity: 0.3,
       directionalColor: '#6688cc',
@@ -57,7 +58,7 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     },
     track: {
       type: 'track',
-      label: '赛道',
+      label: bridgeT('car3d.ui.environment.track', '赛道'),
       ambientIntensity: 0.5,
       directionalIntensity: 1.5,
       directionalColor: '#ffffff',
@@ -65,7 +66,7 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     },
     rain: {
       type: 'rain',
-      label: '雨天',
+      label: bridgeT('car3d.ui.environment.rain', '雨天'),
       ambientIntensity: 0.2,
       directionalIntensity: 0.5,
       directionalColor: '#8899bb',
@@ -77,7 +78,7 @@ export function useEnvironment(options: UseEnvironmentOptions) {
     },
     snow: {
       type: 'snow',
-      label: '雪地',
+      label: bridgeT('car3d.ui.environment.snow', '雪地'),
       ambientIntensity: 0.6,
       directionalIntensity: 0.8,
       directionalColor: '#aabbcc',

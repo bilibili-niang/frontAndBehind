@@ -10,6 +10,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { CarModel, CarColor } from '@/types/car3d'
 import { useSceneStore } from '@/store/car3d'
 import { message } from '@pkg/ui'
+import { bridgeT } from '@pkg/utils'
 
 /** Draco 解码器地址（gstatic 公网 CDN；公司网络不可达时模型加载降级占位方块，见 loadModel catch） */
 const DRACO_DECODER_PATH = 'https://www.gstatic.com/draco/versioned/decoders/1.5.6/'
@@ -50,7 +51,7 @@ export function useCarModel(options: UseCarModelOptions) {
 
     isLoading.value = true
     loadingProgress.value = 0
-    sceneStore.updateLoadingProgress(0, '加载模型中...')
+    sceneStore.updateLoadingProgress(0, bridgeT('car3d.ui.loading.modeling', '加载模型中...'))
 
     try {
       // 移除旧模型
@@ -67,7 +68,7 @@ export function useCarModel(options: UseCarModelOptions) {
           (progress) => {
             const percent = (progress.loaded / progress.total) * 100
             loadingProgress.value = percent
-            sceneStore.updateLoadingProgress(percent, '加载模型中...')
+            sceneStore.updateLoadingProgress(percent, bridgeT('car3d.ui.loading.modeling', '加载模型中...'))
           },
           (error) => reject(error)
         )
@@ -100,12 +101,12 @@ export function useCarModel(options: UseCarModelOptions) {
         applyColor(selectedColor.value)
       }
 
-      sceneStore.updateLoadingProgress(100, '模型加载完成')
+      sceneStore.updateLoadingProgress(100, bridgeT('car3d.ui.loading.done', '模型加载完成'))
     } catch (error) {
-      console.error('模型加载失败:', error)
-      sceneStore.updateLoadingProgress(0, '模型加载失败')
+      console.error(bridgeT('car3d.ui.loading.failLog', '模型加载失败:'), error)
+      sceneStore.updateLoadingProgress(0, bridgeT('car3d.ui.loading.failed', '模型加载失败'))
       message.warning(
-        `模型加载失败：Draco 解码器（gstatic CDN）或模型文件下载失败，已临时展示占位模型`
+        bridgeT('car3d.ui.loading.failTip', '模型加载失败：Draco 解码器（gstatic CDN）或模型文件下载失败，已临时展示占位模型')
       )
 
       // 创建占位模型

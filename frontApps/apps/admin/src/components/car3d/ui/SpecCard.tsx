@@ -3,7 +3,9 @@
  */
 
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useCarStore, useUiStore } from '@/store/car3d'
+import { carText } from '@/components/car3d/carText'
 import './SpecCard.scss'
 
 export default defineComponent({
@@ -11,6 +13,7 @@ export default defineComponent({
   setup() {
     const carStore = useCarStore()
     const uiStore = useUiStore()
+    const { t } = useI18n()
 
     // 展开状态
     const expandedSections = ref<Set<string>>(new Set(['dimensions']))
@@ -27,7 +30,7 @@ export default defineComponent({
     return () => (
       <div class="spec-card">
         <div class="spec-card__header">
-          <div class="spec-card__title">技术参数</div>
+          <div class="spec-card__title">{t('car3d.ui.spec.title')}</div>
           <button class="spec-card__close" onClick={uiStore.toggleSpecPanel}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 6L6 18M6 6l12 12" />
@@ -43,7 +46,7 @@ export default defineComponent({
                 class="spec-card__section-header"
                 onClick={() => toggleSection('dimensions')}
               >
-                <span>尺寸参数</span>
+                <span>{t('car3d.ui.spec.dimensions')}</span>
                 <span class="spec-card__expand-icon">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M6 9l6 6 6-6" />
@@ -53,7 +56,7 @@ export default defineComponent({
               {expandedSections.value.has('dimensions') && (
                 <div class="spec-card__section-content">
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">长×宽×高</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.lengthWidthHeight')}</span>
                     <span class="spec-card__item-value">
                       {carStore.currentCarSpecs.dimensions.length}×
                       {carStore.currentCarSpecs.dimensions.width}×
@@ -61,13 +64,13 @@ export default defineComponent({
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">轴距</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.wheelbase')}</span>
                     <span class="spec-card__item-value">
                       {carStore.currentCarSpecs.dimensions.wheelbase} mm
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">整备质量</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.curbWeight')}</span>
                     <span class="spec-card__item-value">
                       {carStore.currentCarSpecs.dimensions.curbWeight} kg
                     </span>
@@ -82,7 +85,7 @@ export default defineComponent({
                 class="spec-card__section-header"
                 onClick={() => toggleSection('performance')}
               >
-                <span>性能参数</span>
+                <span>{t('car3d.ui.spec.performance')}</span>
                 <span class="spec-card__expand-icon">
                   {expandedSections.value.has('performance') ? '▼' : '▶'}
                 </span>
@@ -90,37 +93,37 @@ export default defineComponent({
               {expandedSections.value.has('performance') && (
                 <div class="spec-card__section-content">
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">动力系统</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.engine')}</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.performance.engine}
+                      {carText(carStore.currentCarSpecs.performance as unknown as Record<string, unknown>, 'engine', t)}
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">最大功率</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.power')}</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.performance.power}
+                      {carText(carStore.currentCarSpecs.performance as unknown as Record<string, unknown>, 'power', t)}
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">最大扭矩</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.torque')}</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.performance.torque}
+                      {carText(carStore.currentCarSpecs.performance as unknown as Record<string, unknown>, 'torque', t)}
                     </span>
                   </div>
                   <div class="spec-card__item">
                     <span class="spec-card__item-label">0-100km/h</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.performance.acceleration}
+                      {carText(carStore.currentCarSpecs.performance as unknown as Record<string, unknown>, 'acceleration', t)}
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">最高时速</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.topSpeed')}</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.performance.topSpeed}
+                      {carText(carStore.currentCarSpecs.performance as unknown as Record<string, unknown>, 'topSpeed', t)}
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">风阻系数</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.dragCoefficient')}</span>
                     <span class="spec-card__item-value">
                       Cd {carStore.currentCarSpecs.performance.dragCoefficient}
                     </span>
@@ -136,7 +139,7 @@ export default defineComponent({
                   class="spec-card__section-header"
                   onClick={() => toggleSection('battery')}
                 >
-                  <span>电池参数</span>
+                  <span>{t('car3d.ui.spec.battery')}</span>
                   <span class="spec-card__expand-icon">
                     {expandedSections.value.has('battery') ? '▼' : '▶'}
                   </span>
@@ -144,21 +147,21 @@ export default defineComponent({
                 {expandedSections.value.has('battery') && (
                   <div class="spec-card__section-content">
                     <div class="spec-card__item">
-                      <span class="spec-card__item-label">电池容量</span>
+                      <span class="spec-card__item-label">{t('car3d.ui.spec.batteryCapacity')}</span>
                       <span class="spec-card__item-value">
-                        {carStore.currentCarSpecs.battery.capacity}
+                        {carText(carStore.currentCarSpecs.battery as unknown as Record<string, unknown>, 'capacity', t)}
                       </span>
                     </div>
                     <div class="spec-card__item">
-                      <span class="spec-card__item-label">续航里程</span>
+                      <span class="spec-card__item-label">{t('car3d.ui.spec.range')}</span>
                       <span class="spec-card__item-value">
-                        {carStore.currentCarSpecs.battery.range}
+                        {carText(carStore.currentCarSpecs.battery as unknown as Record<string, unknown>, 'range', t)}
                       </span>
                     </div>
                     <div class="spec-card__item">
-                      <span class="spec-card__item-label">快充时间</span>
+                      <span class="spec-card__item-label">{t('car3d.ui.spec.chargeTime')}</span>
                       <span class="spec-card__item-value">
-                        {carStore.currentCarSpecs.battery.chargeTime}
+                        {carText(carStore.currentCarSpecs.battery as unknown as Record<string, unknown>, 'chargeTime', t)}
                       </span>
                     </div>
                   </div>
@@ -172,7 +175,7 @@ export default defineComponent({
                 class="spec-card__section-header"
                 onClick={() => toggleSection('interior')}
               >
-                <span>内饰配置</span>
+                <span>{t('car3d.ui.spec.interior')}</span>
                 <span class="spec-card__expand-icon">
                   {expandedSections.value.has('interior') ? '▼' : '▶'}
                 </span>
@@ -180,27 +183,27 @@ export default defineComponent({
               {expandedSections.value.has('interior') && (
                 <div class="spec-card__section-content">
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">座椅</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.seats')}</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.interior.seats}
+                      {carText(carStore.currentCarSpecs.interior as unknown as Record<string, unknown>, 'seats', t)}
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">音响</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.audio')}</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.interior.audio}
+                      {carText(carStore.currentCarSpecs.interior as unknown as Record<string, unknown>, 'audio', t)}
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">屏幕</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.screen')}</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.interior.screen}
+                      {carText(carStore.currentCarSpecs.interior as unknown as Record<string, unknown>, 'screen', t)}
                     </span>
                   </div>
                   <div class="spec-card__item">
-                    <span class="spec-card__item-label">智能助手</span>
+                    <span class="spec-card__item-label">{t('car3d.ui.spec.assistant')}</span>
                     <span class="spec-card__item-value">
-                      {carStore.currentCarSpecs.interior.assistant}
+                      {carText(carStore.currentCarSpecs.interior as unknown as Record<string, unknown>, 'assistant', t)}
                     </span>
                   </div>
                 </div>

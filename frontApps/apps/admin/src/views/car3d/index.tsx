@@ -3,6 +3,7 @@
  */
 
 import { defineComponent, ref, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useCarStore, useSceneStore, useInteractionStore, useUiStore } from '@/store/car3d'
 import {
   ThreeCanvas,
@@ -30,6 +31,7 @@ export default defineComponent({
     const sceneStore = useSceneStore()
     const interactionStore = useInteractionStore()
     const uiStore = useUiStore()
+    const { t } = useI18n()
 
     // 面板自动淡出：3秒无操作后面板降低透明度
     const isIdle = ref(false)
@@ -126,7 +128,7 @@ export default defineComponent({
           <button
             class="car3d-view__shortcut"
             onClick={sceneStore.toggleAutoRotate}
-            title="自动旋转 (R)"
+            title={t('car3d.ui.shortcut.autoRotate')}
           >
             {sceneStore.isAutoRotate ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -143,7 +145,7 @@ export default defineComponent({
           <button
             class="car3d-view__shortcut"
             onClick={uiStore.toggleSpecPanel}
-            title="技术参数"
+            title={t('car3d.ui.spec.title')}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -153,7 +155,7 @@ export default defineComponent({
           <button
             class="car3d-view__shortcut"
             onClick={sceneStore.toggleFullscreen}
-            title="全屏 (F)"
+            title={t('car3d.ui.shortcut.fullscreen')}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
@@ -175,7 +177,10 @@ export default defineComponent({
               >
                 <span class="car3d-view__car-name">{car.name}</span>
                 <span class="car3d-view__car-price">
-                  ¥{(car.basePrice / 10000).toFixed(1)}万起
+                  {t('car3d.ui.car.priceFrom', {
+                    price: (car.basePrice / 10000).toFixed(1),
+                    priceK: Math.round(car.basePrice / 1000)
+                  })}
                 </span>
               </button>
             ))}

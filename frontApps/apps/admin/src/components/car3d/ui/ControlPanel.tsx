@@ -3,7 +3,9 @@
  */
 
 import { defineComponent, ref, type VNode } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useInteractionStore } from '@/store/car3d'
+import { carText } from '@/components/car3d/carText'
 import type { ControlTabType } from '@/types/car3d'
 import './ControlPanel.scss'
 
@@ -47,14 +49,16 @@ export default defineComponent({
   setup() {
     const interactionStore = useInteractionStore()
     const activeDropdown = ref<ControlTabType | null>(null)
+    const { t } = useI18n()
 
     // Vue JSX 全局无 JSX namespace，返回节点类型用 Vue 本体的 VNode
-    const tabs: { key: ControlTabType; label: string; icon: () => VNode }[] = [
-      { key: 'door', label: '车门', icon: DoorIcon },
-      { key: 'light', label: '灯光', icon: LightIcon },
-      { key: 'engine', label: '引擎', icon: EngineIcon },
-      { key: 'airflow', label: '气流', icon: AirflowIcon },
-      { key: 'color', label: '配色', icon: PaletteIcon }
+    // label 为 i18n key，渲染时经 t() 解析，保证切语言即时响应
+    const tabs: { key: ControlTabType; labelKey: string; icon: () => VNode }[] = [
+      { key: 'door', labelKey: 'car3d.ui.control.tab.door', icon: DoorIcon },
+      { key: 'light', labelKey: 'car3d.ui.control.tab.light', icon: LightIcon },
+      { key: 'engine', labelKey: 'car3d.ui.control.tab.engine', icon: EngineIcon },
+      { key: 'airflow', labelKey: 'car3d.ui.control.tab.airflow', icon: AirflowIcon },
+      { key: 'color', labelKey: 'car3d.ui.control.tab.color', icon: PaletteIcon }
     ]
 
     const toggleDropdown = (tab: ControlTabType) => {
@@ -78,7 +82,7 @@ export default defineComponent({
           <div class="control-panel__dropdown" onClick={(e) => e.stopPropagation()}>
             {activeDropdown.value === 'door' && (
               <div>
-                <div class="control-panel__section-title">车门控制</div>
+                <div class="control-panel__section-title">{t('car3d.ui.control.door.title')}</div>
                 <div class="control-panel__door-grid">
                   {interactionStore.doors.map((door) => (
                     <button
@@ -90,19 +94,19 @@ export default defineComponent({
                       ]}
                       onClick={() => interactionStore.toggleDoor(door.id)}
                     >
-                      <span class="control-panel__door-label">{door.label}</span>
+                      <span class="control-panel__door-label">{carText(door as unknown as Record<string, unknown>, 'label', t)}</span>
                       <span class="control-panel__door-state">
-                        {door.state === 'closed' ? '已关闭' : door.state === 'open' ? '已打开' : '动画中'}
+                        {t('car3d.ui.control.door.state.' + door.state)}
                       </span>
                     </button>
                   ))}
                 </div>
                 <div class="control-panel__door-actions">
                   <button class="control-panel__action-btn" onClick={interactionStore.openAllDoors}>
-                    全部打开
+                    {t('car3d.ui.control.door.openAll')}
                   </button>
                   <button class="control-panel__action-btn" onClick={interactionStore.closeAllDoors}>
-                    全部关闭
+                    {t('car3d.ui.control.door.closeAll')}
                   </button>
                 </div>
               </div>
@@ -110,11 +114,11 @@ export default defineComponent({
 
             {activeDropdown.value === 'light' && (
               <div>
-                <div class="control-panel__section-title">灯光控制</div>
+                <div class="control-panel__section-title">{t('car3d.ui.control.light.title')}</div>
                 <div class="control-panel__light-list">
                   {interactionStore.lights.map((light) => (
                     <div key={light.id} class="control-panel__light-item">
-                      <span class="control-panel__light-label">{light.label}</span>
+                      <span class="control-panel__light-label">{carText(light as unknown as Record<string, unknown>, 'label', t)}</span>
                       <button
                         class={[
                           'control-panel__light-toggle',
@@ -132,16 +136,14 @@ export default defineComponent({
 
             {activeDropdown.value === 'engine' && (
               <div>
-                <div class="control-panel__section-title">引擎控制</div>
+                <div class="control-panel__section-title">{t('car3d.ui.control.engine.title')}</div>
                 <div class="control-panel__engine">
                   <div class="control-panel__engine-status">
-                    状态: {interactionStore.engineState === 'off' ? '已关闭' :
-                           interactionStore.engineState === 'starting' ? '启动中...' :
-                           interactionStore.engineState === 'running' ? '运行中' : '关闭中...'}
+                    {t('car3d.ui.control.engine.status')}: {t('car3d.ui.control.engine.state.' + interactionStore.engineState)}
                   </div>
                   {interactionStore.engineState === 'running' && (
                     <div class="control-panel__engine-rpm">
-                      转速: {Math.round(interactionStore.rpm)} RPM
+                      {t('car3d.ui.control.engine.rpm')}: {Math.round(interactionStore.rpm)} RPM
                     </div>
                   )}
                   <button
@@ -154,7 +156,9 @@ export default defineComponent({
                       }
                     }}
                   >
-                    {interactionStore.engineState === 'off' ? '启动引擎' : '关闭引擎'}
+                    {interactionStore.engineState === 'off'
+                      ? t('car3d.ui.control.engine.start')
+                      : t('car3d.ui.control.engine.stop')}
                   </button>
                 </div>
               </div>
@@ -162,10 +166,10 @@ export default defineComponent({
 
             {activeDropdown.value === 'airflow' && (
               <div>
-                <div class="control-panel__section-title">气流模拟</div>
+                <div class="control-panel__section-title">{t('car3d.ui.control.airflow.title')}</div>
                 <div class="control-panel__airflow">
                   <div class="control-panel__airflow-toggle">
-                    <span>气流模拟</span>
+                    <span>{t('car3d.ui.control.airflow.title')}</span>
                     <button
                       class={[
                         'control-panel__light-toggle',
@@ -179,7 +183,7 @@ export default defineComponent({
                   {interactionStore.airflow.enabled && (
                     <>
                       <div class="control-panel__airflow-speed">
-                        <span>风速: {interactionStore.airflow.windSpeed} km/h</span>
+                        <span>{t('car3d.ui.control.airflow.speed')}: {interactionStore.airflow.windSpeed} km/h</span>
                         <input
                           type="range"
                           min="0"
@@ -189,7 +193,7 @@ export default defineComponent({
                         />
                       </div>
                       <div class="control-panel__airflow-density">
-                        <span>粒子密度</span>
+                        <span>{t('car3d.ui.control.airflow.density')}</span>
                         <div class="control-panel__density-options">
                           {(['low', 'medium', 'high'] as const).map((density) => (
                             <button
@@ -200,7 +204,7 @@ export default defineComponent({
                               ]}
                               onClick={() => interactionStore.setParticleDensity(density)}
                             >
-                              {density === 'low' ? '低' : density === 'medium' ? '中' : '高'}
+                              {t('car3d.ui.control.airflow.density' + density.charAt(0).toUpperCase() + density.slice(1))}
                             </button>
                           ))}
                         </div>
@@ -213,9 +217,9 @@ export default defineComponent({
 
             {activeDropdown.value === 'color' && (
               <div>
-                <div class="control-panel__section-title">配色定制</div>
+                <div class="control-panel__section-title">{t('car3d.ui.control.color.title')}</div>
                 <div class="control-panel__color">
-                  <div class="control-panel__color-label">请使用右侧面板选择颜色</div>
+                  <div class="control-panel__color-label">{t('car3d.ui.control.color.hint')}</div>
                 </div>
               </div>
             )}
@@ -241,7 +245,7 @@ export default defineComponent({
                 <span class="control-panel__tab-icon">
                   <IconComponent />
                 </span>
-                <span class="control-panel__tab-label">{tab.label}</span>
+                <span class="control-panel__tab-label">{t(tab.labelKey)}</span>
               </button>
             )
           })}

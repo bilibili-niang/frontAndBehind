@@ -1,3 +1,130 @@
 {
-  "car3d": {}
+  "car3d": {
+    "ui": {
+      "brand": "3D Car Showcase",
+      "loading": {
+        "tip": "Drag to rotate, scroll to zoom",
+        "modeling": "Loading model...",
+        "done": "Model loaded",
+        "failed": "Failed to load model",
+        "failLog": "Failed to load model:",
+        "failTip": "Model failed to load: Draco decoder (gstatic CDN) or model file download failed; a placeholder is shown temporarily"
+      },
+      "nav": {
+        "back": "Back"
+      },
+      "shortcut": {
+        "autoRotate": "Auto-rotate (R)",
+        "fullscreen": "Fullscreen (F)"
+      },
+      "car": {
+        "priceFrom": "From ¥{priceK}k"
+      },
+      "color": {
+        "title": "Body Colors",
+        "selected": "Current selection",
+        "type": {
+          "metallic": "Metallic",
+          "matte": "Matte",
+          "pearl": "Pearl",
+          "carbon": "Carbon Fiber"
+        }
+      },
+      "control": {
+        "tab": {
+          "door": "Doors",
+          "light": "Lights",
+          "engine": "Engine",
+          "airflow": "Airflow",
+          "color": "Colors"
+        },
+        "door": {
+          "title": "Door Controls",
+          "state": {
+            "closed": "Closed",
+            "open": "Open",
+            "opening": "Animating",
+            "closing": "Animating"
+          },
+          "openAll": "Open All",
+          "closeAll": "Close All"
+        },
+        "light": {
+          "title": "Light Controls"
+        },
+        "engine": {
+          "title": "Engine Controls",
+          "status": "Status",
+          "state": {
+            "off": "Off",
+            "starting": "Starting...",
+            "running": "Running",
+            "stopping": "Shutting down..."
+          },
+          "rpm": "RPM",
+          "start": "Start Engine",
+          "stop": "Stop Engine"
+        },
+        "airflow": {
+          "title": "Airflow Simulation",
+          "speed": "Wind Speed",
+          "density": "Particle Density",
+          "densityLow": "Low",
+          "densityMedium": "Medium",
+          "densityHigh": "High"
+        },
+        "color": {
+          "title": "Color Customization",
+          "hint": "Select a color in the panel on the right"
+        }
+      },
+      "environment": {
+        "showroom": "Showroom",
+        "cityDay": "City (Day)",
+        "cityDusk": "City (Dusk)",
+        "night": "Night",
+        "track": "Track",
+        "rain": "Rain",
+        "snow": "Snow"
+      },
+      "view": {
+        "default": "Default",
+        "driver": "Driver",
+        "engine": "Engine Bay",
+        "undercarriage": "Undercarriage",
+        "exploded": "Exploded View",
+        "driving": "Driving"
+      },
+      "spec": {
+        "title": "Specifications",
+        "dimensions": "Dimensions",
+        "lengthWidthHeight": "L × W × H",
+        "wheelbase": "Wheelbase",
+        "curbWeight": "Curb Weight",
+        "performance": "Performance",
+        "engine": "Powertrain",
+        "power": "Max Power",
+        "torque": "Max Torque",
+        "topSpeed": "Top Speed",
+        "dragCoefficient": "Drag Coefficient",
+        "battery": "Battery",
+        "batteryCapacity": "Capacity",
+        "range": "Range",
+        "chargeTime": "Fast Charge",
+        "interior": "Interior",
+        "seats": "Seats",
+        "audio": "Audio",
+        "screen": "Display",
+        "assistant": "Smart Assistant"
+      },
+      "hotspot": {
+        "category": {
+          "exterior": "Exterior",
+          "power": "Power",
+          "safety": "Safety",
+          "tech": "Smart Tech"
+        }
+      }
+    }
+  }
 }

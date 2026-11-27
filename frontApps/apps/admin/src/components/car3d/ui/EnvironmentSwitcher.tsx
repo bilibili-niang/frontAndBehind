@@ -3,6 +3,7 @@
  */
 
 import { defineComponent, type VNode } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSceneStore } from '@/store/car3d'
 import type { EnvironmentType } from '@/types/car3d'
 import './EnvironmentSwitcher.scss'
@@ -71,15 +72,16 @@ export default defineComponent({
   name: 'EnvironmentSwitcher',
   setup() {
     const sceneStore = useSceneStore()
+    const { t } = useI18n()
 
-    const environments: { type: EnvironmentType; label: string }[] = [
-      { type: 'showroom', label: '展厅' },
-      { type: 'city-day', label: '城市白天' },
-      { type: 'city-dusk', label: '城市黄昏' },
-      { type: 'night', label: '夜景' },
-      { type: 'track', label: '赛道' },
-      { type: 'rain', label: '雨天' },
-      { type: 'snow', label: '雪地' }
+    const environments: { type: EnvironmentType; labelKey: string }[] = [
+      { type: 'showroom', labelKey: 'car3d.ui.environment.showroom' },
+      { type: 'city-day', labelKey: 'car3d.ui.environment.cityDay' },
+      { type: 'city-dusk', labelKey: 'car3d.ui.environment.cityDusk' },
+      { type: 'night', labelKey: 'car3d.ui.environment.night' },
+      { type: 'track', labelKey: 'car3d.ui.environment.track' },
+      { type: 'rain', labelKey: 'car3d.ui.environment.rain' },
+      { type: 'snow', labelKey: 'car3d.ui.environment.snow' }
     ]
 
     const switchEnvironment = (envType: EnvironmentType) => {
@@ -99,12 +101,12 @@ export default defineComponent({
                   { 'environment-switcher__item--active': sceneStore.environment === env.type }
                 ]}
                 onClick={() => switchEnvironment(env.type)}
-                title={env.label}
+                title={t(env.labelKey)}
               >
                 <span class="environment-switcher__item-icon">
                   <IconComponent />
                 </span>
-                <span class="environment-switcher__item-label">{env.label}</span>
+                <span class="environment-switcher__item-label">{t(env.labelKey)}</span>
               </button>
             )
           })}
