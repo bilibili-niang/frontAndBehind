@@ -158,11 +158,11 @@ export default defineComponent({
                   </Button>
                   <Button size="small" onClick={() => handleEdit(provider)}>{t("setting.provider.editBtn")}</Button>
                   {!provider.isBuiltIn && (
-                    <Button size="small" danger onClick={() => handleDelete(provider)}>{t("common.action.delete")}</Button>
+                    <Button size="small" danger onClick={() => handleDelete(provider)}>{t("perm.action.delete")}</Button>
                   )}
                   {provider.isBuiltIn && (
                     <Tooltip title={t("setting.provider.builtinDelTip")}>
-                      <Button size="small" disabled>{t("common.action.delete")}</Button>
+                      <Button size="small" disabled>{t("perm.action.delete")}</Button>
                     </Tooltip>
                   )}
                 </div>

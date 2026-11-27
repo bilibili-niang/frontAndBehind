@@ -163,7 +163,7 @@ export default defineComponent({
           </label>
         </div>
         <div class="admin-share-items-edit__footer">
-          <Button onClick={() => emit('close')}>{t('common.confirm.cancel')}</Button>
+          <Button onClick={() => emit('close')}>{t('core.confirm.cancel')}</Button>
           <Button type="primary" loading={saving.value} disabled={!form.title.trim()} onClick={handleSave}>
             {t('shareAdmin.item.save')}
           </Button>

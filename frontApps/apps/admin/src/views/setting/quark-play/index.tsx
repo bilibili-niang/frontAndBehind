@@ -64,32 +64,32 @@ export default defineComponent({
       <div class="quark-play-setting">
         <div class="quark-play-setting__header">
           <div>
-            <p>{t("setting.quark.desc")}</p>
+            <p>{t("setting.provider.quark.desc")}</p>
           </div>
         </div>
 
         <div class="quark-play-setting__panel">
           <div class="quark-play-setting__status">
             {loading.value ? (
-              <span class="quark-play-setting__status-text">{t("setting.quark.loading")}</span>
+              <span class="quark-play-setting__status-text">{t("setting.provider.quark.loading")}</span>
             ) : configured.value ? (
               <>
-                <span class="quark-play-setting__badge quark-play-setting__badge--on">{t("setting.quark.configured")}</span>
+                <span class="quark-play-setting__badge quark-play-setting__badge--on">{t("setting.provider.quark.configured")}</span>
                 <span class="quark-play-setting__preview">{cookiePreview.value}</span>
                 {updatedAt.value && (
-                  <span class="quark-play-setting__time">{t("setting.quark.updatedAt", { time: formatDate(updatedAt.value) })}</span>
+                  <span class="quark-play-setting__time">{t("setting.provider.quark.updatedAt", { time: formatDate(updatedAt.value) })}</span>
                 )}
               </>
             ) : (
               <>
-                <span class="quark-play-setting__badge quark-play-setting__badge--off">{t("setting.quark.notConfigured")}</span>
-                <span class="quark-play-setting__status-text">{t("setting.quark.hintBeforePlay")}</span>
+                <span class="quark-play-setting__badge quark-play-setting__badge--off">{t("setting.provider.quark.notConfigured")}</span>
+                <span class="quark-play-setting__status-text">{t("setting.provider.quark.hintBeforePlay")}</span>
               </>
             )}
           </div>
 
           <div class="quark-play-setting__steps">
-            <span>{t("setting.quark.howto")}</span>
+            <span>{t("setting.provider.quark.howto")}</span>
           </div>
 
           <textarea
@@ -102,12 +102,12 @@ export default defineComponent({
 
           <div class="quark-play-setting__actions">
             <Button type="primary" loading={saving.value} onClick={handleSave}>
-              {t("setting.quark.saveCookie")}
+              {t("setting.provider.quark.saveCookie")}
             </Button>
           </div>
 
           <p class="quark-play-setting__hint">
-            {t("setting.quark.cookieHint")}
+            {t("setting.provider.quark.cookieHint")}
           </p>
         </div>
       </div>

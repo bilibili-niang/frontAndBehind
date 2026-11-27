@@ -72,7 +72,7 @@ export default defineComponent({
       <div class="share-rank-page">
         <LandingHeader />
         <div class="rank-body">
-          <h1 class="rank-title">{t("sharePublic.rank.title")}</h1>
+          <h1 class="rank-title">{t("sharePublic.card.rank.title")}</h1>
           <div class="rank-tabs" role="tablist">
             {TABS.map((tab) => (
               <button
@@ -116,7 +116,7 @@ export default defineComponent({
                     <span class="rank-name">{item.title}</span>
                     <span class="rank-meta">
                       {item.year ? `${item.year} 年 · ` : ""}
-                      {t("sharePublic.work.viewN", { n: item.viewCount })}
+                      {t("sharePublic.card.work.viewN", { n: item.viewCount })}
                       {item.rating ? ` · ${Number(item.rating).toFixed(1)} 分` : ""}
                     </span>
                   </span>

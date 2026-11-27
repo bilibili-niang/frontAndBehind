@@ -232,6 +232,7 @@
       "mergeOk": "确认合并",
       "editTitle": "编辑条目",
       "edgesTitle": "成员资源",
+      "edges": "查看关联",
       "enrichEmpty": "没有可刮削的条目",
       "enrichRunning": "条目刮削中",
       "enrichProgress": "条目刮削中 {current}/{total}（成功 {enriched} / 未命中 {notFound} / 跳过 {skipped} / 失败 {failed}）…",

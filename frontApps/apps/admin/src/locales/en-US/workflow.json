@@ -25,6 +25,7 @@
       "varLoop": "loop item", "varIdx": "index",
       "save": "Save"
     },
+    "run": { "titleLine": "{name} · Run #{id}" },
     "editor": {
       "back": "← Back", "run": "Run…", "save": "Save", "delNode": "Delete node",
       "runId": "Run #{id} · {status}", "collapse": "Collapse",

@@ -259,7 +259,7 @@ const ContentRow = defineComponent({
               <span class="share-detail__content-name" title={item.name}>{item.name}</span>
               {item.partLabel && <span class="share-detail__content-badge">{item.partLabel}</span>}
               <span class="share-detail__content-meta">
-                {bridgeT("sharePublic.list.fileCountN", { n: item.fileCount, size: formatBytes(item.size) })}
+                {bridgeT("sharePublic.card.list.fileCountN", { n: item.fileCount, size: formatBytes(item.size) })}
               </span>
             </button>
           ) : (
@@ -301,7 +301,7 @@ const ContentRow = defineComponent({
                 />
               ) : (
                 <span class="share-detail__content-work-poster share-detail__content-work-poster--empty" aria-hidden="true">
-                  {bridgeT("sharePublic.list.noPoster")}
+                  {bridgeT("sharePublic.card.list.noPoster")}
                 </span>
               )}
               <span class="share-detail__content-work-body">
@@ -309,7 +309,7 @@ const ContentRow = defineComponent({
                 {(work.year != null || work.voteAverage != null) && (
                   <span class="share-detail__content-work-meta">
                     {work.year != null ? <span>{work.year}</span> : null}
-                    {work.voteAverage != null ? <span>{bridgeT("sharePublic.list.scoreN", { v: Number(work.voteAverage).toFixed(1) })}</span> : null}
+                    {work.voteAverage != null ? <span>{bridgeT("sharePublic.card.list.scoreN", { v: Number(work.voteAverage).toFixed(1) })}</span> : null}
                   </span>
                 )}
                 {work.overview && <span class="share-detail__content-work-overview">{work.overview}</span>}
@@ -421,22 +421,22 @@ export default defineComponent({
     return () => (
       <section class="share-detail__content-list">
         <div class="share-detail__section-heading">
-          <span>{bridgeT("sharePublic.list.contentTitle")}</span>
+          <span>{bridgeT("sharePublic.card.list.contentTitle")}</span>
           <button type="button" class="share-detail__content-raw-toggle" onClick={() => (showRawTree.value = !showRawTree.value)}>
             {showRawTree.value ? "收起原始树视图" : "原始树视图"}
           </button>
         </div>
         {!props.tree ? (
-          <div class="share-detail__tree-empty">{bridgeT("sharePublic.list.treeEmpty")}</div>
+          <div class="share-detail__tree-empty">{bridgeT("sharePublic.card.list.treeEmpty")}</div>
         ) : (
           <>
             <div class="share-detail__tree-summary">
               <span>
-                {bridgeT("sharePublic.list.treeStats", { total: stats.value.total, files: stats.value.files })}
+                {bridgeT("sharePublic.card.list.treeStats", { total: stats.value.total, files: stats.value.files })}
               </span>
               <span>{formatBytes(stats.value.size)}</span>
             </div>
-            {props.truncated && <p class="share-detail__tree-notice">{bridgeT("sharePublic.list.treeNotice")}</p>}
+            {props.truncated && <p class="share-detail__tree-notice">{bridgeT("sharePublic.card.list.treeNotice")}</p>}
             {items.value.length > 0 ? (
               <ul class="share-detail__content-nodes">
                 {items.value.map((item) => (
@@ -444,7 +444,7 @@ export default defineComponent({
                 ))}
               </ul>
             ) : (
-              <div class="share-detail__tree-empty">{bridgeT("sharePublic.list.treeBlank")}</div>
+              <div class="share-detail__tree-empty">{bridgeT("sharePublic.card.list.treeBlank")}</div>
             )}
             {showRawTree.value && (
               <div class="share-detail__tree-scroll">

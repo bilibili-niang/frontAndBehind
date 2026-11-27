@@ -65,7 +65,7 @@ export default defineComponent({
               onPressEnter={() => submit()}
             />
             <div class="tag-prompt-actions">
-              <Button onClick={() => modal?.close?.()}>{t("common.confirm.cancel")}</Button>
+              <Button onClick={() => modal?.close?.()}>{t("core.confirm.cancel")}</Button>
               <Button type="primary" onClick={() => submit()}>
                 {t("common.confirm")}
               </Button>
@@ -159,7 +159,7 @@ export default defineComponent({
           useTableAction({
             list: [
               { title: t("shareAdmin.tag.rename"), onClick: () => handleRenameTag(record) },
-              { title: t("shareAdmin.action.delete"), type: "danger", disabled: !!record.isBuiltin, onClick: () => handleDeleteTag(record) }
+              { title: t("perm.action.delete"), type: "danger", disabled: !!record.isBuiltin, onClick: () => handleDeleteTag(record) }
             ]
           }),
       },

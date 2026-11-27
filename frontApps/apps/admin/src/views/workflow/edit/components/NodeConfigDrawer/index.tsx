@@ -95,7 +95,7 @@ export default defineComponent({
             )}
           </div>
           <footer class="node-config-drawer__footer">
-            <Button onClick={() => emit("close")}>{t("common.confirm.cancel")}</Button>
+            <Button onClick={() => emit("close")}>{t("core.confirm.cancel")}</Button>
             <Button type="primary" onClick={save}>{t("workflow.node.save")}</Button>
           </footer>
         </aside>

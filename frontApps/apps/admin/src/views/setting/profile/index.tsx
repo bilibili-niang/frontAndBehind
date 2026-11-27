@@ -203,7 +203,7 @@ export default defineComponent({
               <div class="account-profile__section">
                 {/* 头像 */}
                 <div class="account-profile__avatar-row">
-                  <div class="account-profile__avatar-label">{t("setting.profile.avatar")}</div>
+                  <div class="account-profile__avatar-label">{t("setting.provider.profile.avatar")}</div>
                   <div class="account-profile__avatar-value">
                     <img
                       class="account-profile__avatar-img"
@@ -222,13 +222,13 @@ export default defineComponent({
 
                 {/* 账号（只读） */}
                 <div class="account-profile__row">
-                  <label class="account-profile__label">{t("setting.profile.account")}</label>
+                  <label class="account-profile__label">{t("setting.provider.profile.account")}</label>
                   <span class="account-profile__value--readonly">{userStore.userInfo?.account}</span>
                 </div>
 
                 {/* 昵称（= userName） */}
                 <div class="account-profile__row">
-                  <label class="account-profile__label">{t("setting.profile.nickname")}</label>
+                  <label class="account-profile__label">{t("setting.provider.profile.nickname")}</label>
                   <Input
                     class="account-profile__input"
                     value={profileForm.userName}
@@ -239,13 +239,13 @@ export default defineComponent({
 
                 {/* 手机号（只读） */}
                 <div class="account-profile__row">
-                  <label class="account-profile__label">{t("setting.profile.phone")}</label>
+                  <label class="account-profile__label">{t("setting.provider.profile.phone")}</label>
                   <span class="account-profile__value--readonly">{userStore.userInfo?.phone || '未绑定'}</span>
                 </div>
 
                 {/* 邮箱 */}
                 <div class="account-profile__row">
-                  <label class="account-profile__label">{t("setting.profile.email")}</label>
+                  <label class="account-profile__label">{t("setting.provider.profile.email")}</label>
                   <Input
                     class="account-profile__input"
                     value={profileForm.email}
@@ -261,7 +261,7 @@ export default defineComponent({
                     loading={profileLoading.value}
                     onClick={handleSaveProfile}
                   >
-                    {t("setting.profile.saveBtn")}
+                    {t("setting.provider.profile.saveBtn")}
                   </Button>
                 </div>
               </div>
@@ -270,7 +270,7 @@ export default defineComponent({
             <TabPane key="password" tab="修改密码">
               <div class="account-profile__section">
                 <div class="account-profile__row">
-                  <label class="account-profile__label">{t("setting.profile.curPwd")}</label>
+                  <label class="account-profile__label">{t("setting.provider.profile.curPwd")}</label>
                   <Input
                     class="account-profile__input"
                     type="password"
@@ -280,7 +280,7 @@ export default defineComponent({
                   />
                 </div>
                 <div class="account-profile__row">
-                  <label class="account-profile__label">{t("setting.profile.newPwd")}</label>
+                  <label class="account-profile__label">{t("setting.provider.profile.newPwd")}</label>
                   <Input
                     class="account-profile__input"
                     type="password"
@@ -290,7 +290,7 @@ export default defineComponent({
                   />
                 </div>
                 <div class="account-profile__row">
-                  <label class="account-profile__label">{t("setting.profile.confirmPwd")}</label>
+                  <label class="account-profile__label">{t("setting.provider.profile.confirmPwd")}</label>
                   <Input
                     class="account-profile__input"
                     type="password"
@@ -305,7 +305,7 @@ export default defineComponent({
                     loading={pwdLoading.value}
                     onClick={handleChangePassword}
                   >
-                    {t("setting.profile.confirmChange")}
+                    {t("setting.provider.profile.confirmChange")}
                   </Button>
                 </div>
               </div>
@@ -322,7 +322,7 @@ export default defineComponent({
                     </div>
                     <div class="account-profile__actions">
                       <Button danger loading={unbindLoading.value} onClick={handleUnbindGithub}>
-                        {t("setting.profile.unbind")}
+                        {t("setting.provider.profile.unbind")}
                       </Button>
                     </div>
                   </>
@@ -330,21 +330,21 @@ export default defineComponent({
                   <>
                     <div class="account-profile__row">
                       <label class="account-profile__label">GitHub</label>
-                      <span class="account-profile__value--readonly">{t("setting.profile.notBound")}</span>
+                      <span class="account-profile__value--readonly">{t("setting.provider.profile.notBound")}</span>
                     </div>
                     <div class="account-profile__row">
-                      <label class="account-profile__label">{t("setting.profile.syncLabel")}</label>
+                      <label class="account-profile__label">{t("setting.provider.profile.syncLabel")}</label>
                       <div class="account-profile__bind-sync">
                         <Switch
                           checked={syncProfile.value}
                           onChange={(checked) => { syncProfile.value = checked === true }}
                         />
-                        <span class="account-profile__bind-sync-tip">{t("setting.profile.syncTip")}</span>
+                        <span class="account-profile__bind-sync-tip">{t("setting.provider.profile.syncTip")}</span>
                       </div>
                     </div>
                     <div class="account-profile__actions">
                       <Button type="primary" loading={bindLoading.value} onClick={handleBindGithub}>
-                        {t("setting.profile.bindGithub")}
+                        {t("setting.provider.profile.bindGithub")}
                       </Button>
                     </div>
                   </>

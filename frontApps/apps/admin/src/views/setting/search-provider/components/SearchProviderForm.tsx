@@ -341,7 +341,7 @@ export default defineComponent({
         </div>
 
         <div class="search-provider-modal-form__footer">
-          <Button onClick={props.onCancel}>{t("common.confirm.cancel")}</Button>
+          <Button onClick={props.onCancel}>{t("core.confirm.cancel")}</Button>
           <Button type="primary" loading={loading.value} onClick={handleSubmit}>
             {props.provider ? '保存' : '添加'}
           </Button>

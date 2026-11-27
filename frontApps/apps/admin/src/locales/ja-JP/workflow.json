@@ -25,6 +25,7 @@
       "varLoop": "ループ項目", "varIdx": "インデックス",
       "save": "保存"
     },
+    "run": { "titleLine": "{name} · 実行 #{id}" },
     "editor": {
       "back": "← 戻る", "run": "実行…", "save": "保存", "delNode": "ノード削除",
       "runId": "実行 #{id} · {status}", "collapse": "折りたたむ",

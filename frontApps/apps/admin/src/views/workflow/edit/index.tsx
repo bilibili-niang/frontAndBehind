@@ -388,7 +388,7 @@ export default defineComponent({
               <Input v-model:value={name.value} placeholder="工作流名称" size="large" class="workflow-editor__name" />
               <Input v-model:value={description.value} placeholder="描述（可选）" size="large" class="workflow-editor__desc" />
               <div class="workflow-editor__actions">
-                <Button size="large" class="workflow-editor__action" onClick={() => { showRunPanel.value = !showRunPanel.value; }}>{bridgeT("workflow.editor.run")}</Button>
+                <Button size="large" class="workflow-editor__action" onClick={() => { showRunPanel.value = !showRunPanel.value; }}>{bridgeT("workflow.editor.run.runBtn")}</Button>
                 <Button type="primary" size="large" loading={saving.value} class="workflow-editor__action" onClick={handleSave}>{bridgeT("workflow.editor.save")}</Button>
                 <Button danger type="text" onClick={deleteSelected} disabled={!selectedNodeId.value}>{bridgeT("workflow.editor.delNode")}</Button>
               </div>

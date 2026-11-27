@@ -153,7 +153,7 @@ export default defineComponent({
             />
             <p class="admin-share-items-confirm__warn">{t('shareAdmin.item.mergeWarn')}</p>
             <div class="admin-share-items-confirm__actions">
-              <Button onClick={close}>{t('common.confirm.cancel')}</Button>
+              <Button onClick={close}>{t('core.confirm.cancel')}</Button>
               <Button type="primary" danger loading={merging.value} onClick={() => submit(close)}>
                 {t('shareAdmin.item.mergeOk')}
               </Button>
@@ -406,7 +406,7 @@ export default defineComponent({
               useTableAction({
                 list: [
                   // TableAction.type 仅 'danger' 有意义（渲染判红），默认动作不传该字段
-                  { title: t('shareAdmin.action.edit'), onClick: () => handleEdit(record) },
+                  { title: t('perm.action.edit'), onClick: () => handleEdit(record) },
                   { title: t('shareAdmin.item.edges'), onClick: () => handleViewEdges(record) },
                   {
                     title: record.status === ITEM_STATUS.SHOW
@@ -415,7 +415,7 @@ export default defineComponent({
                     onClick: () => handleToggleStatus(record)
                   },
                   { title: t('shareAdmin.item.merge'), onClick: () => handleMerge(record) },
-                  { title: t('shareAdmin.action.delete'), type: 'danger', onClick: () => handleRemove(record) }
+                  { title: t('perm.action.delete'), type: 'danger', onClick: () => handleRemove(record) }
                 ]
               })
           }
