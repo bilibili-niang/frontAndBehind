@@ -59,7 +59,8 @@ jspm_packages/
 dist
 lib
 es
-/locale
+/locale/*
+!/locale/*.ts
 _site
 yarn.lock
 package-lock.json
