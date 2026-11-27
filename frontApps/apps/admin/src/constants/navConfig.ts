@@ -14,6 +14,8 @@ export interface NavItem {
   key: string
   /** 显示文字 */
   label: string
+  /** i18n 键（渲染优先，label 作兜底/数据值保留） */
+  labelKey: string
   /** main: 主功能平铺; tool: 收进「工具」下拉 */
   group: NavGroup
   /** 目标路径 */
@@ -31,11 +33,12 @@ export const navRoutePrefix = (path: string) => `/${path.split('/').filter(Boole
 
 export const NAV_CONFIG: NavItem[] = [
   // —— 主功能平铺 ——
-  { key: 'resume', label: '简历', group: 'main', path: '/resume/home', requiresLogin: true },
-  { key: 'quiz', label: 'AI 测试', group: 'main', path: '/quiz' },
+  { key: 'resume', label: '简历', labelKey: 'menu.nav.resume', group: 'main', path: '/resume/home', requiresLogin: true },
+  { key: 'quiz', label: 'AI 测试', labelKey: 'menu.nav.quiz', group: 'main', path: '/quiz' },
   {
     key: 'share',
     label: '网盘分享',
+    labelKey: 'menu.nav.share',
     group: 'main',
     path: '/share/home',
     headerSkin: 'share',
@@ -43,14 +46,15 @@ export const NAV_CONFIG: NavItem[] = [
   {
     key: 'blog',
     label: '文章',
+    labelKey: 'menu.nav.blog',
     group: 'main',
     path: '/blog',
     headerSkin: 'share',
   },
   // —— 工具下拉 ——
-  { key: 'weather', label: '天气预报', group: 'tool', path: '/weather' },
-  { key: 'holiday', label: '节假日计算', group: 'tool', path: '/holiday' },
-  { key: 'shareRank', label: '资源榜单', group: 'tool', path: '/share/rank' },
+  { key: 'weather', label: '天气预报', labelKey: 'menu.nav.weather', group: 'tool', path: '/weather' },
+  { key: 'holiday', label: '节假日计算', labelKey: 'menu.nav.holiday', group: 'tool', path: '/holiday' },
+  { key: 'shareRank', label: '资源榜单', labelKey: 'menu.nav.shareRank', group: 'tool', path: '/share/rank' },
   // 未上线工具先收录,visible: false 不渲染
-  { key: 'car3d', label: '3D汽车展示', group: 'tool', path: '/car3d', visible: false },
+  { key: 'car3d', label: '3D汽车展示', labelKey: 'menu.nav.car3d', group: 'tool', path: '/car3d', visible: false },
 ]

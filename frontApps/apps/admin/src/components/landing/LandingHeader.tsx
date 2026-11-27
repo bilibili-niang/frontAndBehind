@@ -73,7 +73,7 @@ export default defineComponent({
         class={['landing-header__nav-item', { 'is-active': isItemActive(item) }]}
         onClick={() => handleNavClick(item)}
       >
-        {item.label}
+        {t(item.labelKey)}
       </button>
     )
 
@@ -83,7 +83,7 @@ export default defineComponent({
         class="landing-header__mobile-menu-item"
         onClick={() => handleNavClick(item)}
       >
-        {item.label}
+        {t(item.labelKey)}
       </button>
     )
 
@@ -156,7 +156,7 @@ export default defineComponent({
 
             {/* 工具 hover 大卡片（ToolMegaMenu，注册表驱动 FR-A10~A14） */}
             <ToolMegaMenu
-              classicItems={toolItems.map((item) => ({ key: item.key, label: item.label, path: item.path }))}
+              classicItems={toolItems.map((item) => ({ key: item.key, label: item.label, labelKey: item.labelKey, path: item.path }))}
               active={toolItems.some(isItemActive)}
             />
           </nav>
