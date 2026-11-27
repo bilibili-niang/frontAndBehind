@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -18,6 +19,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsTextDiff',
   setup() {
+    const { t } = useI18n()
     const left = ref('')
     const right = ref('')
 
@@ -32,11 +34,11 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="文本比较" description="粘贴两段文本，逐行输出差异。">
+      <ToolPageShell title={t('tools.item.text-diff.title')} description={t('tools.item.text-diff.desc')}>
         <div class="tool-plain__panel">
           <div class="transform-pane">
             <div class="transform-pane__col">
-              <span class="tool-plain__label">左（原始）</span>
+              <span class="tool-plain__label">{t('tools.ui.diffLeft')}</span>
               <Input type="textarea"
                 value={left.value}
                 autoSize={{ minRows: 8, maxRows: 16 }}
@@ -44,7 +46,7 @@ export default defineComponent({
               />
             </div>
             <div class="transform-pane__col">
-              <span class="tool-plain__label">右（修改）</span>
+              <span class="tool-plain__label">{t('tools.ui.diffRight')}</span>
               <Input type="textarea"
                 value={right.value}
                 autoSize={{ minRows: 8, maxRows: 16 }}
@@ -58,9 +60,9 @@ export default defineComponent({
           ) : (
             <>
               <div class="tool-plain__controls">
-                <Tag color="green">+{result.value.stats.added} 行新增</Tag>
-                <Tag color="red">-{result.value.stats.removed} 行删除</Tag>
-                <Tag>{result.value.stats.unchanged} 行相同</Tag>
+                <Tag color="green">{t('tools.ui.diffAdded', { count: result.value.stats.added })}</Tag>
+                <Tag color="red">{t('tools.ui.diffRemoved', { count: result.value.stats.removed })}</Tag>
+                <Tag>{t('tools.ui.diffUnchanged', { count: result.value.stats.unchanged })}</Tag>
               </div>
               <div class="tool-plain__divider" />
               <div>

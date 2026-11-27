@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsNumeronymGenerator',
   setup() {
+    const { t } = useI18n()
     const input = ref('internationalization\nlocalization\naccessibility')
 
     const output = computed(() =>
@@ -31,11 +33,11 @@ export default defineComponent({
     )
 
     return () => (
-      <ToolPageShell title="单词缩写生成器" description="每行单词转数字缩写（如 i18n、l10n、a11y）。">
+      <ToolPageShell title={t('tools.item.numeronym-generator.title')} description={t('tools.item.numeronym-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="transform-pane">
             <div class="transform-pane__col">
-              <span class="tool-plain__label">输入（每行一个或多个单词）</span>
+              <span class="tool-plain__label">{t('tools.ui.numeronymInput')}</span>
               <Input type="textarea"
                 value={input.value}
                 autoSize={{ minRows: 6, maxRows: 14 }}
@@ -43,13 +45,13 @@ export default defineComponent({
               />
             </div>
             <div class="transform-pane__col">
-              <span class="tool-plain__label">输出</span>
+              <span class="tool-plain__label">{t('tools.ui.outputLabel')}</span>
               <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 6, maxRows: 14 }} />
             </div>
           </div>
           <div class="transform-pane__actions">
-            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, '已复制结果')}>
-              复制结果
+            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, t('tools.ui.copiedResult'))}>
+              {t('tools.ui.copyResult')}
             </Button>
           </div>
         </div>

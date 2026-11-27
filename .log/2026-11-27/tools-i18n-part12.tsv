@@ -1,0 +1,49 @@
+﻿__UI__loremParagraphs	Paragraphs	段落数	段落数
+__UI__refresh	Refresh	更新	刷新
+__UI__copiedLorem	Placeholder text copied	ダミー文章をコピーしました	已复制占位文字
+__UI__statCharsWithSpace	Characters (incl. spaces)	文字数（空白含む）	字符数（含空白）
+__UI__statCharsNoSpace	Characters (excl. spaces)	文字数（空白除く）	字符数（不含空白）
+__UI__statWords	Words (CJK per char + Latin per word)	単語数（漢字は1文字、英単語は1語）	字数（中文按字 + 英文按词）
+__UI__statCJK	CJK characters	漢字文字数	中文字符
+__UI__statLines	Lines	行数	行数
+__UI__statParagraphs	Paragraphs	段落数	段落数
+__UI__statSentences	Sentences	文数	句子数
+__UI__statBytes	Bytes (UTF-8)	バイト数（UTF-8）	字节数（UTF-8）
+__UI__cleanOptions	Cleanup options	クリーンアップオプション	清洗选项
+__UI__cleanControl	Remove control chars	制御文字を除去	去控制字符
+__UI__cleanWhitespace	Collapse whitespace	空白を圧縮	压缩空白
+__UI__cleanDupLines	Remove duplicate lines	重複行を除去	去重复行
+__UI__cleanedText	Cleaned text	クリーンアップ後	清洗后文本
+__UI__copiedCleaned	Cleaned text copied	クリーンアップ結果をコピーしました	已复制清洗结果
+__UI__copiedLabel	Copied {label}	{label} をコピーしました	已复制{label}
+__UI__emojiAll	All	すべて	全部
+__UI__emojiSearchPlaceholder	Search name or keyword, e.g. cat / fire…	名前やキーワードで検索（例：cat / fire…）	搜索名称或关键词，如 猫 / fire…
+__UI__emojiName	Name	名前	名称
+__UI__emojiCodePoints	Code points	コードポイント	码点
+__UI__emojiSurrogate	UTF-16 surrogate pair	UTF-16 サロゲートペア	UTF-16 代理对
+__UI__copiedEmoji	Emoji copied	絵文字をコピーしました	已复制 Emoji
+__UI__copiedCodePoints	Code points copied	コードポイントをコピーしました	已复制码点
+__UI__copiedSurrogate	Surrogate escapes copied	サロゲートエスケープをコピーしました	已复制代理对转义
+__UI__emojiNoMatch	No matching emoji	一致する絵文字がありません	没有匹配的 Emoji
+__UI__obfuscate	Obfuscate	難読化	混淆
+__UI__stripZeroWidth	Strip zero-width chars	ゼロ幅文字を除去	清除零宽字符
+__UI__obfuscateEvery	Insert one every N characters	N 文字ごとに1つ挿入	每 N 个字符插一个
+__UI__hiddenCount	({count} zero-width chars)	（ゼロ幅文字 {count} 個）	（{count}零宽字符）
+__UI__diffLeft	Left (original)	左（元）	左（原始）
+__UI__diffRight	Right (modified)	右（変更後）	右（修改）
+__UI__diffAdded	+{count} lines added	+{count} 行追加	+{count} 行新增
+__UI__diffRemoved	-{count} lines removed	-{count} 行削除	-{count} 行删除
+__UI__diffUnchanged	{count} lines unchanged	{count} 行同一	{count} 行相同
+__UI__numeronymInput	Input (one or more words per line)	入力（1行に1つ以上の単語）	输入（每行一个或多个单词）
+__UI__asciiTextLabel	Text (A-Z 0-9 and ! ? . - _)	テキスト（A-Z 0-9 と ! ? . - _）	文本（A-Z 0-9 与 ! ? . - _）
+__UI__asciiPlaceholder	e.g. ZANDIAN	例：ZANDIAN	如 ZANDIAN
+__UI__asciiFillLabel	Fill character (1 char)	塗り文字（1文字）	填充字符（1 位）
+__UI__copiedAscii	ASCII art copied	ASCIIアートをコピーしました	已复制字符画
+__UI__martianNote	Note: the mapping table covers common playful variants, not rigorous orthography.	注：マッピング表は一般的な遊び文字であり、厳密な文字学変換ではありません。	说明：映射表为常用趣味异体字，非严谨文字学转换。
+__UI__copiedMartian	Martian text copied	火星文をコピーしました	已复制火星文
+__UI__simplifiedToTraditional	Simplified → Traditional	簡体 → 繁体	简 → 繁
+__UI__traditionalToSimplified	Traditional → Simplified	繁体 → 簡体	繁 → 简
+__UI__simplified	Simplified	簡体	简体
+__UI__traditional	Traditional	繁体	繁体
+__UI__zeroWidthYes	Contains zero-width chars	ゼロ幅文字を含む	含零宽字符
+__UI__zeroWidthNo	No zero-width chars	ゼロ幅文字なし	不含零宽字符

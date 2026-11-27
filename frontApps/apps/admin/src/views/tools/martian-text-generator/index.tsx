@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,16 +20,17 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsMartianTextGenerator',
   setup() {
+    const { t } = useI18n()
     const input = ref('我是谁我在哪里')
 
     const output = computed(() => (input.value.trim() ? toMartian(input.value) : ''))
 
     return () => (
-      <ToolPageShell title="火星文生成器" description="简体中文 → 火星文异体字，未收录字原样保留。">
+      <ToolPageShell title={t('tools.item.martian-text-generator.title')} description={t('tools.item.martian-text-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="transform-pane">
             <div class="transform-pane__col">
-              <span class="tool-plain__label">输入</span>
+              <span class="tool-plain__label">{t('tools.ui.inputLabel')}</span>
               <Input type="textarea"
                 value={input.value}
                 autoSize={{ minRows: 6, maxRows: 14 }}
@@ -36,16 +38,16 @@ export default defineComponent({
               />
             </div>
             <div class="transform-pane__col">
-              <span class="tool-plain__label">火星文</span>
+              <span class="tool-plain__label">{t('tools.item.martian-text-generator.title')}</span>
               <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 6, maxRows: 14 }} />
             </div>
           </div>
           <div class="transform-pane__actions">
-            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, '已复制火星文')}>
-              复制结果
+            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, t('tools.ui.copiedMartian'))}>
+              {t('tools.ui.copyResult')}
             </Button>
           </div>
-          <p class="tool-plain__label">说明：映射表为常用趣味异体字，非严谨文字学转换。</p>
+          <p class="tool-plain__label">{t('tools.ui.martianNote')}</p>
         </div>
       </ToolPageShell>
     )

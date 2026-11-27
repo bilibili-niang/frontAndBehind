@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,15 +20,16 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsEmojiPicker',
   setup() {
+    const { t } = useI18n()
     const query = ref('')
-    const activeGroup = ref('全部')
+    const activeGroup = ref('')
     const selected = ref<EmojiEntry | null>(null)
 
-    const groups = computed(() => ['全部', ...EMOJI_GROUPS.map((g) => g.group)])
+    const groups = computed(() => ['', ...EMOJI_GROUPS.map((g) => g.group)])
 
     const filtered = computed(() => {
       const q = query.value.trim().toLowerCase()
-      return EMOJI_GROUPS.filter((g) => activeGroup.value === '全部' || g.group === activeGroup.value)
+      return EMOJI_GROUPS.filter((g) => !activeGroup.value || g.group === activeGroup.value)
         .map((g) => ({
           group: g.group,
           items: g.items.filter(
@@ -40,12 +42,12 @@ export default defineComponent({
     const detail = computed(() => (selected.value ? emojiCodePoints(selected.value.emoji) : null))
 
     return () => (
-      <ToolPageShell title="表情符号选择器" description="点击 Emoji 复制并查看名称、码点与代理对。">
+      <ToolPageShell title={t('tools.item.emoji-picker.title')} description={t('tools.item.emoji-picker.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Input
               value={query.value}
-              placeholder="搜索名称或关键词，如 猫 / fire…"
+              placeholder={t('tools.ui.emojiSearchPlaceholder')}
               onChange={(e: { target: { value: string } }) => (query.value = e.target.value)}
             />
           </div>
@@ -58,33 +60,33 @@ export default defineComponent({
                 class="emoji-pane__tag"
                 onClick={() => (activeGroup.value = group)}
               >
-                {group}
+                {group || t('tools.ui.emojiAll')}
               </Tag>
             ))}
           </div>
           <div class="tool-plain__divider" />
           {selected.value && detail.value ? (
             <div class="emoji-pane__detail">
-              <button class="emoji-pane__big" onClick={() => copyText(selected.value?.emoji ?? '', '已复制 Emoji')}>
+              <button class="emoji-pane__big" onClick={() => copyText(selected.value?.emoji ?? '', t('tools.ui.copiedEmoji'))}>
                 {selected.value.emoji}
               </button>
               <div class="unit-pane__grid">
                 <div class="unit-pane__row-static">
-                  <span class="unit-pane__row-name">名称</span>
+                  <span class="unit-pane__row-name">{t('tools.ui.emojiName')}</span>
                   <span class="unit-pane__row-value">{selected.value.name}</span>
                 </div>
                 <button
                   class="unit-pane__row"
-                  onClick={() => copyText(detail.value?.codePoints ?? '', '已复制码点')}
+                  onClick={() => copyText(detail.value?.codePoints ?? '', t('tools.ui.copiedCodePoints'))}
                 >
-                  <span class="unit-pane__row-name">码点</span>
+                  <span class="unit-pane__row-name">{t('tools.ui.emojiCodePoints')}</span>
                   <span class="unit-pane__row-value">{detail.value.codePoints}</span>
                 </button>
                 <button
                   class="unit-pane__row"
-                  onClick={() => copyText(detail.value?.surrogate ?? '', '已复制代理对转义')}
+                  onClick={() => copyText(detail.value?.surrogate ?? '', t('tools.ui.copiedSurrogate'))}
                 >
-                  <span class="unit-pane__row-name">UTF-16 代理对</span>
+                  <span class="unit-pane__row-name">{t('tools.ui.emojiSurrogate')}</span>
                   <span class="unit-pane__row-value">{detail.value.surrogate}</span>
                 </button>
               </div>
@@ -103,7 +105,7 @@ export default defineComponent({
                       title={item.name}
                       onClick={() => {
                         selected.value = item
-                        copyText(item.emoji, `已复制 ${item.emoji}`)
+                        copyText(item.emoji, t('tools.ui.copiedUnit', { name: item.emoji }))
                       }}
                     >
                       {item.emoji}
@@ -113,7 +115,7 @@ export default defineComponent({
               </div>
             ))
           ) : (
-            <p class="tool-plain__label">没有匹配的 Emoji</p>
+            <p class="tool-plain__label">{t('tools.ui.emojiNoMatch')}</p>
           )}
         </div>
       </ToolPageShell>
