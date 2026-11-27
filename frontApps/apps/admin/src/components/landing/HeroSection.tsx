@@ -1,4 +1,5 @@
 import { computed, defineComponent, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { getShareLandingSummary, type ShareLandingSummary } from '@/api/share'
 import { PLATFORM_LABELS } from '@/constants/share'
@@ -10,7 +11,7 @@ const PLATFORM_CHIPS = Object.entries(PLATFORM_LABELS)
   .map(([, label]) => label)
 
 /** 统计区三项标签（顺序固定，值未就绪时数字位渲染骨架占位，布局不跳动） */
-const STAT_LABELS = ['已收录资源', '覆盖网盘平台', '影视条目匹配'] as const
+const STAT_KEYS = ['sharePublic.landing.statShares', 'sharePublic.landing.statPlatforms', 'sharePublic.landing.statMovies'] as const
 
 /** 骨架平台条占位 chip 的宽度档（错落模拟真实 chips 的长度差异） */
 const PLATFORM_SKELETON_WIDTHS = ['lg', 'md', 'sm', 'md', 'lg', 'sm', 'md'] as const
@@ -18,6 +19,7 @@ const PLATFORM_SKELETON_WIDTHS = ['lg', 'md', 'sm', 'md', 'lg', 'sm', 'md'] as c
 export default defineComponent({
   name: 'HeroSection',
   setup() {
+    const { t } = useI18n()
     const router = useRouter()
     const keyword = ref('')
     /** loading=骨架占位；ready=真实数据；failed=数字占位「--」/平台条静态兜底 */
@@ -39,17 +41,17 @@ export default defineComponent({
       const platformCount = summary.value
         ? summary.value.platforms.filter((p) => p.platform !== 'OTHER').length
         : null
-      return STAT_LABELS.map((label) => {
+      return STAT_KEYS.map((key) => {
         let value = '--'
         if (summaryState.value === 'ready' && summary.value) {
           value =
-            label === '已收录资源'
+            key === 'sharePublic.landing.statShares'
               ? String(summary.value.stats.totalShares)
-              : label === '覆盖网盘平台'
+              : key === 'sharePublic.landing.statPlatforms'
                 ? String(platformCount ?? '--')
                 : String(summary.value.stats.movieCount)
         }
-        return { label, value }
+        return { key, label: t(key), value }
       })
     })
 
@@ -72,12 +74,12 @@ export default defineComponent({
     return () => (
       <section class="hero-section">
         <div class="hero-section__inner">
-          <p class="hero-section__eyebrow" data-animate="fade-up">攒点工具 · 网盘资源社区</p>
+          <p class="hero-section__eyebrow" data-animate="fade-up">{t('sharePublic.landing.eyebrow')}</p>
           <h1 class="hero-section__title" data-animate="fade-up" data-animate-delay="100">
-            找网盘资源，来<span class="hero-section__title-accent">攒点</span>就够了
+            {t('sharePublic.landing.titlePre')}<span class="hero-section__title-accent">{t('sharePublic.landing.titleAccent')}</span>{t('sharePublic.landing.titlePost')}
           </h1>
           <p class="hero-section__subtitle" data-animate="fade-up" data-animate-delay="200">
-            汇聚主流网盘的优质资源，链接有效性实时检测，一键直达下载
+            {t('sharePublic.landing.subtitle')}
           </p>
 
           <div class="hero-section__search" data-animate="fade-up" data-animate-delay="300">
@@ -85,14 +87,14 @@ export default defineComponent({
               class="hero-section__search-input"
               type="search"
               v-model={keyword.value}
-              placeholder="搜索影视、剧集、电子书…"
-              aria-label="搜索网盘资源"
+              placeholder={t('sharePublic.landing.searchPlaceholder')}
+              aria-label={t('sharePublic.landing.searchAria')}
               onKeydown={(e: KeyboardEvent) => {
                 if (e.key === 'Enter') handleSearch()
               }}
             />
             <button class="hero-section__search-btn" onClick={handleSearch}>
-              搜索资源
+              {t('sharePublic.landing.searchBtn')}
             </button>
           </div>
 
@@ -102,7 +104,7 @@ export default defineComponent({
                   <li
                     key={`skeleton-${i}`}
                     class={`hero-section__platform-chip hero-section__platform-skeleton hero-section__platform-skeleton--${width}`}
-                    aria-label="平台加载中"
+                    aria-label={t('sharePublic.landing.platformLoadingAria')}
                   />
                 ))
               : platformChips.value.map((chip) => (
@@ -115,11 +117,11 @@ export default defineComponent({
               必须立即可见,不能陪跑入场动画（原数字后插 DOM 时代因此禁止接,同理保留） */}
           <dl class="hero-section__stats">
             {statItems.value.map((item) => (
-              <div key={item.label} class="hero-section__stat">
+              <div key={item.key} class="hero-section__stat">
                 <dt class="hero-section__stat-label">{item.label}</dt>
                 <dd class="hero-section__stat-value">
                   {summaryState.value === 'loading' ? (
-                    <span class="hero-section__stat-skeleton" role="status" aria-label="统计加载中" />
+                    <span class="hero-section__stat-skeleton" role="status" aria-label={t('sharePublic.landing.statLoadingAria')} />
                   ) : (
                     item.value
                   )}

@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button } from '@pkg/ui'
 import { useRouter } from 'vue-router'
 import { registerVisible, ensureRegisterModal } from '@/composables/authFlow'
@@ -14,24 +15,25 @@ import './BottomRevealSection.scss'
 export default defineComponent({
   name: 'BottomRevealSection',
   setup() {
+    const { t } = useI18n()
     const router = useRouter()
 
     // icon 为小黑主题手绘 SVG（bottom-reveal-icons.tsx，ian-xiaohei 技能 IP 规范）
     const infoItems = [
       {
         Icon: IconRefresh,
-        title: '持续更新',
-        desc: '爬取管线每日收录新资源'
+        title: t('sharePublic.landing.cta1Title'),
+        desc: t('sharePublic.landing.cta1Desc')
       },
       {
         Icon: IconPlatforms,
-        title: '多平台覆盖',
-        desc: '阿里 / 夸克 / 百度等主流网盘一站聚合'
+        title: t('sharePublic.landing.cta2Title'),
+        desc: t('sharePublic.landing.cta2Desc')
       },
       {
         Icon: IconDetect,
-        title: '失效检测',
-        desc: '链接健康实时检测，失效自动标记'
+        title: t('sharePublic.landing.cta3Title'),
+        desc: t('sharePublic.landing.cta3Desc')
       }
     ]
 
@@ -52,9 +54,9 @@ export default defineComponent({
         <div class="bottom-reveal-section__inner">
           <div class="bottom-reveal-section__head">
             <span class="bottom-reveal-section__eyebrow">READY TO EXPLORE</span>
-            <h2 class="bottom-reveal-section__title">找资源，从攒点开始</h2>
+            <h2 class="bottom-reveal-section__title">{t('sharePublic.landing.ctaTitle')}</h2>
             <p class="bottom-reveal-section__subtitle">
-              浏览无需注册，资源持续更新，失效链接自动检测标记。
+              {t('sharePublic.landing.ctaDesc')}
             </p>
           </div>
 
@@ -84,7 +86,7 @@ export default defineComponent({
               class="bottom-reveal-section__cta-primary"
               onClick={goShareHome}
             >
-              立即浏览资源
+              {t('sharePublic.landing.ctaBrowse')}
             </Button>
             <Button
               size="large"
@@ -92,7 +94,7 @@ export default defineComponent({
               class="bottom-reveal-section__cta-secondary"
               onClick={openRegister}
             >
-              创建账号
+              {t('sharePublic.landing.ctaSignup')}
             </Button>
           </div>
         </div>

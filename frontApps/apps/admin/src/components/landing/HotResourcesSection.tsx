@@ -1,4 +1,5 @@
 import { defineComponent, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ResourceCard } from '@pkg/ui'
 import { listShares, type ShareItem } from '@/api/share'
@@ -13,6 +14,7 @@ const HOT_SIZE = 8
 export default defineComponent({
   name: 'HotResourcesSection',
   setup() {
+    const { t } = useI18n()
     const router = useRouter()
     const list = ref<ShareItem[]>([])
     const loading = ref(true)
@@ -29,8 +31,8 @@ export default defineComponent({
       <section class="hot-resources-section" id="resources">
         <div class="hot-resources-section__inner">
           <div class="hot-resources-section__header" data-animate="fade-up">
-            <h2 class="hot-resources-section__title">随机资源</h2>
-            <p class="hot-resources-section__desc">每次访问随机换一批，链接有效性实时检测</p>
+            <h2 class="hot-resources-section__title">{t('sharePublic.landing.hotTitle')}</h2>
+            <p class="hot-resources-section__desc">{t('sharePublic.landing.hotDesc')}</p>
           </div>
 
           {loading.value ? (
@@ -48,7 +50,7 @@ export default defineComponent({
               ))}
             </div>
           ) : (
-            <p class="hot-resources-section__empty">资源整理中，稍后再来看看</p>
+            <p class="hot-resources-section__empty">{t('sharePublic.landing.hotEmpty')}</p>
           )}
 
           {list.value.length > 0 && (
@@ -57,7 +59,7 @@ export default defineComponent({
                 class="hot-resources-section__more-btn"
                 onClick={() => router.push('/share/home')}
               >
-                查看全部资源 →
+                {t('sharePublic.landing.viewAll')}
               </button>
             </div>
           )}
