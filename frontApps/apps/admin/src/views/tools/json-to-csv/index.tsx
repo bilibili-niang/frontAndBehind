@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -17,12 +18,13 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsJsonToCsv',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="JSON 转 CSV" description="对象数组 JSON（或 { data: [...] }）转 CSV，自动合并字段。">
+      <ToolPageShell title={t('tools.item.json-to-csv.title')} description={t('tools.item.json-to-csv.desc')}>
         <TransformPane
-          placeholder='在此粘贴 JSON，如 [{"name":"攒点","wave":2}]'
+          placeholder={t('tools.ui.jsonToCsvPlaceholder')}
           transform={jsonToCsv}
-          emptyHint="粘贴 JSON 后自动转换"
+          emptyHint={t('tools.ui.jsonToCsvEmpty')}
         />
       </ToolPageShell>
     )

@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Select, TabPane, Tabs } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -30,6 +31,7 @@ const ENCODINGS = [
 export default defineComponent({
   name: 'ToolsCsvTools',
   setup() {
+    const { t } = useI18n()
     const activeTab = ref('preview')
 
     // —— Tab 1：预览 / 转 JSON / 转 Markdown —— //
@@ -70,10 +72,10 @@ export default defineComponent({
           try {
             converted.value = new TextDecoder(sourceEncoding.value).decode(buffer)
           } catch (e) {
-            convertError.value = `浏览器不支持该编码：${(e as Error).message}`
+            convertError.value = t('tools.ui.csvUnsupportedEncoding', { message: (e as Error).message })
           }
         },
-        () => (convertError.value = '文件读取失败')
+        () => (convertError.value = t('tools.ui.csvReadFailed'))
       )
       input.value = ''
     }
@@ -94,11 +96,11 @@ export default defineComponent({
       // 渲染函数体内提取常量：ref.value 跨嵌套闭包（map 回调）不保持判别收窄，const 引用可收窄
       const result = parsed.value
       return (
-      <ToolPageShell title="CSV 工具箱" description="预览、格式转换、编码转换与分割，全程本地处理。">
+      <ToolPageShell title={t('tools.item.csv-tools.title')} description={t('tools.item.csv-tools.desc')}>
         <Tabs v-model:activeKey={activeTab.value}>
-          <TabPane key="preview" tab="预览与转换">
+          <TabPane key="preview" tab={t('tools.ui.csvPreview')}>
             <div class="tool-plain__panel">
-              <span class="tool-plain__label">CSV 文本（首行为表头）</span>
+              <span class="tool-plain__label">{t('tools.ui.csvCsvText')}</span>
               <Input type="textarea"
                 value={csvText.value}
                 autoSize={{ minRows: 5, maxRows: 12 }}
@@ -109,7 +111,7 @@ export default defineComponent({
                 <div class="transform-pane__error" role="alert">{result.message}</div>
               ) : result.rows.length ? (
                 <>
-                  <span class="tool-plain__label">预览（{result.rows.length} 行）</span>
+                  <span class="tool-plain__label">{t('tools.ui.csvPreviewRows', { count: result.rows.length })}</span>
                   <div class="csv-pane__table-wrap">
                     <table class="csv-pane__table">
                       <thead>
@@ -134,15 +136,15 @@ export default defineComponent({
                   <div class="tool-plain__controls">
                     <Button
                       type="primary"
-                      onClick={() => copyText(jsonOutput.value, '已复制 JSON')}
+                      onClick={() => copyText(jsonOutput.value, t('tools.ui.copiedJson'))}
                     >
-                      复制为 JSON
+                      {t('tools.ui.csvCopyJson')}
                     </Button>
                     <Button
                       disabled={!mdOutput.value}
-                      onClick={() => copyText(mdOutput.value, '已复制 Markdown')}
+                      onClick={() => copyText(mdOutput.value, t('tools.ui.copiedMarkdown'))}
                     >
-                      复制为 Markdown
+                      {t('tools.ui.csvCopyMarkdown')}
                     </Button>
                   </div>
                 </>
@@ -150,14 +152,14 @@ export default defineComponent({
             </div>
           </TabPane>
 
-          <TabPane key="encoding" tab="编码转换">
+          <TabPane key="encoding" tab={t('tools.ui.csvEncoding')}>
             <div class="tool-plain__panel">
               <p class="tool-plain__label">
-                选中 GBK/GB18030/Big5 文件转为 UTF-8（浏览器限制：仅支持非 UTF-8 源 → UTF-8 目标）。
+                {t('tools.ui.csvEncodingNote')}
               </p>
               <div class="tool-plain__controls">
                 <div class="tool-plain__field">
-                  <span class="tool-plain__label">文件编码</span>
+                  <span class="tool-plain__label">{t('tools.ui.csvFileEncoding')}</span>
                   <Select
                     value={sourceEncoding.value}
                     options={ENCODINGS}
@@ -175,22 +177,22 @@ export default defineComponent({
               ) : converted.value ? (
                 <>
                   <div class="tool-plain__divider" />
-                  <span class="tool-plain__label">转换结果（UTF-8）</span>
+                  <span class="tool-plain__label">{t('tools.ui.csvConvertResult')}</span>
                   <Input type="textarea" value={converted.value} readonly autoSize={{ minRows: 5, maxRows: 12 }} />
                   <div class="tool-plain__divider" />
                   <Button type="primary" onClick={() => downloadText(converted.value, convertFilename.value)}>
-                    下载 UTF-8 文件
+                    {t('tools.ui.csvDownloadUtf8')}
                   </Button>
                 </>
               ) : null}
             </div>
           </TabPane>
 
-          <TabPane key="split" tab="按行分割">
+          <TabPane key="split" tab={t('tools.ui.csvSplit')}>
             <div class="tool-plain__panel">
               <div class="tool-plain__controls">
                 <div class="tool-plain__field">
-                  <span class="tool-plain__label">每块行数</span>
+                  <span class="tool-plain__label">{t('tools.ui.csvChunkLines')}</span>
                   <Input
                     value={String(chunkSize.value)}
                     onChange={(e: { target: { value: string } }) => {
@@ -203,17 +205,17 @@ export default defineComponent({
               <div class="tool-plain__divider" />
               {chunks.value.length ? (
                 <>
-                  <span class="tool-plain__label">共 {chunks.value.length} 块（内容取「预览与转换」Tab 的输入）</span>
+                  <span class="tool-plain__label">{t('tools.ui.csvChunkSummary', { count: chunks.value.length })}</span>
                   <div class="csv-pane__chunks">
                     {chunks.value.map((chunk, i) => (
                       <div key={i} class="csv-pane__chunk">
-                        <span class="csv-pane__chunk-label">第 {i + 1} 块（{chunk.split('\n').length} 行）</span>
+                        <span class="csv-pane__chunk-label">{t('tools.ui.csvChunkLabel', { i: i + 1, lines: chunk.split('\n').length })}</span>
                         <div class="tool-plain__actions">
-                          <Button size="small" onClick={() => copyText(chunk, `已复制第 ${i + 1} 块`)}>
-                            复制
+                          <Button size="small" onClick={() => copyText(chunk, t('tools.ui.copiedChunk', { i: i + 1 }))}>
+                            {t('tools.ui.copyShort')}
                           </Button>
                           <Button size="small" onClick={() => downloadText(chunk, `chunk-${i + 1}.csv`)}>
-                            下载
+                            {t('tools.ui.csvDownload')}
                           </Button>
                         </div>
                       </div>
@@ -221,7 +223,7 @@ export default defineComponent({
                   </div>
                 </>
               ) : (
-                <p class="tool-plain__label">请先在「预览与转换」粘贴内容</p>
+                <p class="tool-plain__label">{t('tools.ui.csvHint')}</p>
               )}
             </div>
           </TabPane>

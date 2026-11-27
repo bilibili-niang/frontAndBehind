@@ -1,0 +1,54 @@
+﻿__UI__csvPreview	Preview & Convert	プレビューと変換	预览与转换
+__UI__csvCsvText	CSV text (first row = header)	CSV テキスト（1行目はヘッダー）	CSV 文本（首行为表头）
+__UI__csvPreviewRows	Preview ({count} rows)	プレビュー（{count} 行）	预览（{count} 行）
+__UI__copiedJson	JSON copied	JSON をコピーしました	已复制 JSON
+__UI__csvCopyJson	Copy as JSON	JSON としてコピー	复制为 JSON
+__UI__copiedMarkdown	Markdown copied	Markdown をコピーしました	已复制 Markdown
+__UI__csvCopyMarkdown	Copy as Markdown	Markdown としてコピー	复制为 Markdown
+__UI__csvEncoding	Encoding conversion	エンコード変換	编码转换
+__UI__csvEncodingNote	Select a GBK/GB18030/Big5 file to convert to UTF-8 (browser limit: non-UTF-8 source → UTF-8 target only).	GBK/GB18030/Big5 ファイルを選択して UTF-8 に変換（ブラウザ制限：非UTF-8 ソース → UTF-8 のみ）。	选中 GBK/GB18030/Big5 文件转为 UTF-8（浏览器限制：仅支持非 UTF-8 源 → UTF-8 目标）。
+__UI__csvFileEncoding	File encoding	ファイルエンコード	文件编码
+__UI__csvConvertResult	Conversion result (UTF-8)	変換結果（UTF-8）	转换结果（UTF-8）
+__UI__csvDownloadUtf8	Download UTF-8 file	UTF-8 ファイルをダウンロード	下载 UTF-8 文件
+__UI__csvSplit	Split by lines	行で分割	按行分割
+__UI__csvChunkLines	Lines per chunk	チャンク単位の行数	每块行数
+__UI__csvChunkSummary	{count} chunk(s) (input from Preview & Convert tab)	{count} チャンク（「プレビューと変換」タブの入力を使用）	共 {count} 块（内容取「预览与转换」Tab 的输入）
+__UI__csvChunkLabel	Chunk {i} ({lines} lines)	チャンク {i}（{lines} 行）	第 {i} 块（{lines} 行）
+__UI__copiedChunk	Chunk {i} copied	チャンク {i} をコピーしました	已复制第 {i} 块
+__UI__csvDownload	Download	ダウンロード	下载
+__UI__csvHint	Paste content in "Preview & Convert" first	先に「プレビューと変換」で内容を貼り付けてください	请先在「预览与转换」粘贴内容
+__UI__csvUnsupportedEncoding	Browser does not support this encoding: {message}	ブラウザがこのエンコードをサポートしていません：{message}	浏览器不支持该编码：{message}
+__UI__csvReadFailed	File read failed	ファイル読み取り失敗	文件读取失败
+__UI__chmodOwner	Owner (owner)	所有者（owner）	所有者 (owner)
+__UI__chmodGroup	Group (group)	グループ（group）	组 (group)
+__UI__chmodOther	Other (other)	その他（other）	其他 (other)
+__UI__copiedPermission	Permission number copied	権限番号をコピーしました	已复制权限数字
+__UI__chmodPermissionNumber	Permission number	権限番号	权限数字
+__UI__copiedSymbolic	Symbolic mode copied	シンボルモードをコピーしました	已复制符号模式
+__UI__chmodSymbolic	Symbolic mode	シンボルモード	符号模式
+__UI__chmodTargetPath	Target path	対象パス	目标路径
+__UI__chmodCommand	Command	コマンド	命令
+__UI__copiedCommand	Command copied	コマンドをコピーしました	已复制命令
+__UI__chmodCopyCommand	Copy command	コマンドをコピー	复制命令
+__UI__emailInput	Input (line/comma/semicolon separated)	入力（改行/カンマ/セミコロン区切り）	输入（支持换行/逗号/分号分隔）
+__UI__emailLowercase	Lowercase	小文字	转小写
+__UI__emailValid	Valid ({count})	有効（{count}）	有效 {count}
+__UI__emailInvalid	Invalid ({count})	無効（{count}）	无效 {count}
+__UI__copiedAllEmails	All emails copied	全メールをコピーしました	已复制全部邮箱
+__UI__emailClear	Clear	クリア	清空
+__UI__emailInvalidItems	Invalid items (failed format check)	無効な項目（形式チェック失敗）	无效项（未通过格式校验）
+__UI__regexFlags	Regex flags	正規表現フラグ	正则标志
+__UI__regexFlagG	g global	g グローバル	g 全局
+__UI__regexFlagI	i ignore case	i 大文字小文字無視	i 忽略大小写
+__UI__regexFlagM	m multiline	m 複数行	m 多行
+__UI__regexFlagS	s single line (. matches newline)	s 単一行（. は改行にも一致）	s 单行（. 匹配换行）
+__UI__regexFlagV	v Unicode sets	v Unicode セット	v Unicode 集
+__UI__regexExpression	Regular expression	正規表現	正则表达式
+__UI__regexPlaceholder	e.g. \d+	例：\d+	如 \d+
+__UI__regexTestText	Test text	テストテキスト	测试文本
+__UI__regexHighlight	Highlight preview ({count} matches)	ハイライトプレビュー（{count} 件一致）	高亮预览（{count} 处匹配）
+__UI__regexMatchList	Match list	一致リスト	匹配列表
+__UI__regexEmptyMatch	(empty match)	（空の一致）	(空匹配)
+__UI__regexGroups	Groups: {groups}	グループ：{groups}	组：{groups}
+__UI__regexMemoNote	Click an item to copy; verify with the Regex Tester tool.	項目をクリックしてコピー；「正規表現テスター」で検証できます。	点击条目复制；配合「正则表达式测试」工具实时验证。
+__UI__regexFlagU	u Unicode	u Unicode	u Unicode

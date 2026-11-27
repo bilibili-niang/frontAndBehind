@@ -1,0 +1,31 @@
+﻿__UI__copiedPort	Port copied	ポートをコピーしました	已复制端口
+__UI__cronInvalid	Invalid expression: needs 5 fields (min hour day month week), supports * */n a-b a,b,c	式が不正：5フィールド（分 時 日 月 周）が必要、* */n a-b a,b,c に対応	表达式非法：需为 5 字段（分 时 日 月 周），支持 * 、*/n、a-b、a,b,c
+__UI__cronNoMatch	No match within a year	1年以内に該当なし	一年内无命中
+__UI__cronExpression	Expression	式	表达式
+__UI__cronNextRun	Next run	次回実行	下次执行
+__UI__cronTemplates	Common templates	よく使うテンプレート	常用模板
+__UI__copiedExpression	Expression copied	式をコピーしました	已复制表达式
+__UI__indent2	2 spaces	2 スペース	2 空格
+__UI__indent4	4 spaces	4 スペース	4 空格
+__UI__jsonPrettifyPlaceholder	Paste raw JSON, e.g. {"hello":"world"}	生の JSON を貼り付け（例：{"hello":"world"}）	在此粘贴原始 JSON，例如：{"hello":"world"}
+__UI__jsonPrettifyEmpty	Paste JSON to auto-format	JSON を貼り付けると自動整形	粘贴 JSON 后自动格式化
+__UI__jsonMinifyPlaceholder	Paste JSON to minify…	圧縮する JSON を貼り付け…	在此粘贴待压缩的 JSON…
+__UI__jsonMinifyEmpty	Paste JSON to auto-minify	JSON を貼り付けると自動圧縮	粘贴 JSON 后自动压缩
+__UI__jsonToCsvPlaceholder	Paste JSON array, e.g. [{"name":"Acme","wave":2}]	JSON 配列を貼り付け（例：[{"name":"Acme","wave":2}]）	在此粘贴 JSON，如 [{"name":"攒点","wave":2}]
+__UI__jsonToCsvEmpty	Paste JSON to auto-convert	JSON を貼り付けると自動変換	粘贴 JSON 后自动转换
+__UI__mdTablePlaceholder	Paste a Markdown table (with header row)…	Markdown 表を貼り付け（ヘッダー行付き）…	在此粘贴 Markdown 表格（含表头行）…
+__UI__mdTableEmpty	Paste a table to auto-convert	表を貼り付けると自動変換	粘贴表格后自动转换
+__UI__xmlPrettifyPlaceholder	Paste your XML…	XML を貼り付け…	在此粘贴您的 XML…
+__UI__xmlPrettifyEmpty	Paste XML to auto-format	XML を貼り付けると自動整形	粘贴内容后自动格式化
+__UI__yamlPrettifyPlaceholder	Paste your YAML…	YAML を貼り付け…	在此粘贴您的 YAML…
+__UI__yamlPrettifyEmpty	Paste YAML to auto-format	YAML を貼り付けると自動整形	粘贴内容后自动格式化
+__UI__sqlFormatted	Formatted result	整形結果	格式化结果
+__UI__copiedSql	SQL copied	SQL をコピーしました	已复制 SQL
+__UI__dockerHint	Enter a command to convert automatically	コマンドを入力すると自動変換	输入命令后自动转换
+__UI__copiedCompose	Compose config copied	Compose 設定をコピーしました	已复制 compose 配置
+__UI__downloadCompose	Download docker-compose.yml	docker-compose.yml をダウンロード	下载 docker-compose.yml
+__UI__cronFieldMinute	Minute (0-59)	分（0-59）	分（0-59）
+__UI__cronFieldHour	Hour (0-23)	時（0-23）	时（0-23）
+__UI__cronFieldDay	Day (1-31)	日（1-31）	日（1-31）
+__UI__cronFieldMonth	Month (1-12)	月（1-12）	月（1-12）
+__UI__cronFieldWeek	Week (0-7, 0/7=Sun)	週（0-7、0/7=日）	周（0-7，0/7=周日）

@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -20,6 +21,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsDockerRunToCompose',
   setup() {
+    const { t } = useI18n()
     const input = ref('docker run -d --name web -p 8080:80 -v /srv/html:/usr/share/nginx/html:ro --restart unless-stopped nginx:alpine')
 
     const result = computed(() => {
@@ -37,7 +39,7 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="Docker 命令转配置文件" description="粘贴 docker run，生成等价 compose 配置。">
+      <ToolPageShell title={t('tools.item.docker-run-to-docker-compose-converter.title')} description={t('tools.item.docker-run-to-docker-compose-converter.desc')}>
         <div class="tool-plain__panel">
           <Input type="textarea"
             value={input.value}
@@ -46,7 +48,7 @@ export default defineComponent({
           />
           <div class="tool-plain__divider" />
           {!result.value ? (
-            <p class="tool-plain__label">输入命令后自动转换</p>
+            <p class="tool-plain__label">{t('tools.ui.dockerHint')}</p>
           ) : !result.value.ok ? (
             <div class="transform-pane__error" role="alert">{result.value.message}</div>
           ) : (
@@ -63,10 +65,10 @@ export default defineComponent({
               ) : null}
               <Input type="textarea" value={result.value.yaml} readonly autoSize={{ minRows: 8, maxRows: 20 }} />
               <div class="transform-pane__actions">
-                <Button type="primary" onClick={() => copyText(result.value?.ok ? result.value.yaml : '', '已复制 compose 配置')}>
-                  复制
+                <Button type="primary" onClick={() => copyText(result.value?.ok ? result.value.yaml : '', t('tools.ui.copiedCompose'))}>
+                  {t('tools.ui.copyShort')}
                 </Button>
-                <Button onClick={download}>下载 docker-compose.yml</Button>
+                <Button onClick={download}>{t('tools.ui.downloadCompose')}</Button>
               </div>
             </>
           )}

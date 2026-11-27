@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -17,12 +18,13 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsMarkdownTableToCsv',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="Markdown 表格转 CSV" description="粘贴 Markdown 表格，自动转换为 CSV。">
+      <ToolPageShell title={t('tools.item.markdown-table-to-csv.title')} description={t('tools.item.markdown-table-to-csv.desc')}>
         <TransformPane
-          placeholder={'在此粘贴 Markdown 表格…\n| 名称 | 波次 |\n| --- | --- |\n| 时间计算器 | 1 |'}
+          placeholder={t('tools.ui.mdTablePlaceholder')}
           transform={markdownTableToCsv}
-          emptyHint="粘贴表格后自动转换"
+          emptyHint={t('tools.ui.mdTableEmpty')}
         />
       </ToolPageShell>
     )

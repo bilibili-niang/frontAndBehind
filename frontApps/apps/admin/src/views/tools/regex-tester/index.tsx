@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Checkbox, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,12 +20,12 @@ interface FlagDef {
 }
 
 const FLAGS: FlagDef[] = [
-  { key: 'g', label: 'g 全局' },
-  { key: 'i', label: 'i 忽略大小写' },
-  { key: 'm', label: 'm 多行' },
-  { key: 's', label: 's 单行（. 匹配换行）' },
-  { key: 'u', label: 'u Unicode' },
-  { key: 'v', label: 'v Unicode 集' }
+  { key: 'g', label: 'tools.ui.regexFlagG' },
+  { key: 'i', label: 'tools.ui.regexFlagI' },
+  { key: 'm', label: 'tools.ui.regexFlagM' },
+  { key: 's', label: 'tools.ui.regexFlagS' },
+  { key: 'u', label: 'tools.ui.regexFlagU' },
+  { key: 'v', label: 'tools.ui.regexFlagV' }
 ]
 
 interface MatchItem {
@@ -37,6 +38,7 @@ interface MatchItem {
 export default defineComponent({
   name: 'ToolsRegexTester',
   setup() {
+    const { t } = useI18n()
     const pattern = ref('\\d+')
     const activeFlags = ref<string[]>(['g'])
     const text = ref('订单 2026 号，共 3 件，合计 99.5 元。')
@@ -95,14 +97,14 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="正则表达式测试" description="输入正则与测试文本，实时查看匹配结果与高亮。">
+      <ToolPageShell title={t('tools.item.regex-tester.title')} description={t('tools.item.regex-tester.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field regex-pane__pattern">
-              <span class="tool-plain__label">正则表达式</span>
+              <span class="tool-plain__label">{t('tools.ui.regexExpression')}</span>
               <Input
                 value={pattern.value}
-                placeholder="如 \d+"
+                placeholder={t('tools.ui.regexPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (pattern.value = e.target.value)}
               />
             </div>
@@ -116,12 +118,12 @@ export default defineComponent({
                 checked={activeFlags.value.includes(flag.key)}
                 onChange={(e: { target: { checked: boolean } }) => toggleFlag(flag.key, e.target.checked)}
               >
-                {flag.label}
+                {t(flag.label)}
               </Checkbox>
             ))}
           </div>
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">测试文本</span>
+          <span class="tool-plain__label">{t('tools.ui.regexTestText')}</span>
           <Input type="textarea"
             value={text.value}
             autoSize={{ minRows: 4, maxRows: 10 }}
@@ -134,7 +136,7 @@ export default defineComponent({
             ) : null
           ) : (
             <>
-              <span class="tool-plain__label">高亮预览（{matches.value.length} 处匹配）</span>
+              <span class="tool-plain__label">{t('tools.ui.regexHighlight', { count: matches.value.length })}</span>
               <div class="regex-pane__preview">
                 {segments.value.map((seg, i) =>
                   seg.hit ? (
@@ -147,14 +149,14 @@ export default defineComponent({
               {matches.value.length ? (
                 <>
                   <div class="tool-plain__divider" />
-                  <span class="tool-plain__label">匹配列表</span>
+                  <span class="tool-plain__label">{t('tools.ui.regexMatchList')}</span>
                   <div class="unit-pane__grid">
                     {matches.value.slice(0, 100).map((m, i) => (
                       <div key={`${m.index}-${i}`} class="unit-pane__row-static">
                         <span class="unit-pane__row-name">#{i + 1} @ {m.index}</span>
                         <span class="unit-pane__row-value">
-                          {m.text || '(空匹配)'}
-                          {m.groups.length ? `  组：${m.groups.map((g) => g ?? '—').join(' / ')}` : ''}
+                          {m.text || t('tools.ui.regexEmptyMatch')}
+                          {m.groups.length ? `  ${t('tools.ui.regexGroups', { groups: m.groups.map((g) => g ?? '—').join(' / ') })}` : ''}
                         </span>
                       </div>
                     ))}

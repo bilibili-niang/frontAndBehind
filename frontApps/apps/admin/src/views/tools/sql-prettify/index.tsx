@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsSqlPrettify',
   setup() {
+    const { t } = useI18n()
     const input = ref('select id, name, created_at from orders where status = 1 and amount > 100 order by created_at desc limit 20')
 
     const output = computed(() => {
@@ -31,11 +33,11 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="SQL 格式化" description="粘贴 SQL 自动美化（轻量规则，长嵌套建议人工复核）。">
+      <ToolPageShell title={t('tools.item.sql-prettify.title')} description={t('tools.item.sql-prettify.desc')}>
         <div class="tool-plain__panel">
           <div class="transform-pane">
             <div class="transform-pane__col">
-              <span class="tool-plain__label">输入</span>
+              <span class="tool-plain__label">{t('tools.ui.inputLabel')}</span>
               <Input type="textarea"
                 value={input.value}
                 autoSize={{ minRows: 10, maxRows: 22 }}
@@ -43,13 +45,13 @@ export default defineComponent({
               />
             </div>
             <div class="transform-pane__col">
-              <span class="tool-plain__label">格式化结果</span>
+              <span class="tool-plain__label">{t('tools.ui.sqlFormatted')}</span>
               <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 10, maxRows: 22 }} />
             </div>
           </div>
           <div class="transform-pane__actions">
-            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, '已复制 SQL')}>
-              复制结果
+            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, t('tools.ui.copiedSql'))}>
+              {t('tools.ui.copyResult')}
             </Button>
           </div>
         </div>
