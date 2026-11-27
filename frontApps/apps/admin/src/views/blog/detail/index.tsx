@@ -4,7 +4,9 @@
  * 文末互动栏（点赞/收藏/评论）+ 悬浮点赞球 + 代码块 hover 复制 + 移动端 768 边栏折叠
  */
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
+import { useSeoMeta } from "@/composables/useSeoMeta";
 import { Button, Empty, Icon, Spin } from "@pkg/ui";
 import { formatDate } from "@pkg/core";
 import { copyText, writeClipboard } from "@pkg/utils";
@@ -79,6 +81,7 @@ interface TocItem {
 export default defineComponent({
   name: "BlogDetail",
   setup() {
+    const { t } = useI18n();
     const route = useRoute();
     const router = useRouter();
     const articleId = computed(() => route.params.id as string);
@@ -90,6 +93,20 @@ export default defineComponent({
     /** 请求 reject（网络错误/5xx）错误态：区别于 notFound（文章不存在），可重试 */
     const loadError = ref(false);
     const article = ref<BlogArticleDetailData>();
+
+    // P5 SEO：文章详情 title/description/og:locale 随语言切换（此前只写 document.title）
+    useSeoMeta(() => {
+      const val = article.value
+      const title = val?.title || t('seo.siteName')
+      const description = String(val?.summary ?? val?.content ?? '').replace(/<[^>]+>/g, '').slice(0, 160)
+      return {
+        title: t('seo.blogDetailTitle', { title }),
+        description: description || t('seo.blogDetailDescription', { title }),
+        url: `/blog/detail/${articleId.value}`,
+        type: 'article',
+        siteName: t('seo.siteName')
+      }
+    })
 
     // ---- 互动 ----
     const liked = ref(false);
@@ -256,7 +273,7 @@ export default defineComponent({
         favorited.value = !!data.isFavorited;
         favoritedCount.value = data.favoritedCount ?? 0;
         commentCount.value = data.commentCount ?? 0;
-        document.title = `${data.title} - 攒点工具`;
+        // title/description/og:locale 交给上方 useSeoMeta（P5 SEO，随语言切换）
         // 匿名 uid（阅读数防刷；首次生成）
         if (!localStorage.getItem("blog-anon-uid")) {
           localStorage.setItem("blog-anon-uid", crypto.randomUUID?.() ?? String(Date.now()));
@@ -289,11 +306,11 @@ export default defineComponent({
     const renderRelated = () =>
       related.value.length === 0 ? null : (
         <div class="blog-detail__card">
-          <div class="blog-detail__card-title">相关文章</div>
+          <div class="blog-detail__card-title">{t('sharePublic.blog.related')}</div>
           {related.value.map((r) => (
             <div key={r.id} class="blog-related__item" onClick={() => router.push(`/blog/detail/${r.id}`)}>
               <span class="blog-related__title">{r.title}</span>
-              <span class="blog-related__read">{r.readCount} 阅读</span>
+              <span class="blog-related__read">{t('sharePublic.blog.reads', { n: r.readCount })}</span>
             </div>
           ))}
         </div>
@@ -311,16 +328,16 @@ export default defineComponent({
               </div>
             ) : loadError.value ? (
               <div class="blog-page__state">
-                <Empty description="加载失败，请稍后重试" />
+                <Empty description={t('sharePublic.blog.loadFail')} />
                 <Button type="primary" onClick={() => void fetchDetail()}>
-                  重试
+                  {t('sharePublic.blog.retry')}
                 </Button>
               </div>
             ) : !d || notFound.value ? (
               <div class="blog-page__state">
-                <Empty description="文章不存在或未发布" />
+                <Empty description={t('sharePublic.blog.notFound')} />
                 <Button type="primary" onClick={goList}>
-                  返回文章列表
+                  {t('sharePublic.blog.backToList')}
                 </Button>
               </div>
             ) : (
@@ -329,7 +346,7 @@ export default defineComponent({
                 <article class="blog-detail">
                   <Button class="blog-detail__back" onClick={() => router.back()}>
                     <Icon name="back" />
-                    返回文章列表
+                    {t('sharePublic.blog.backToList')}
                   </Button>
                   <h1 class="blog-detail__title">{d.title}</h1>
                   <div class="blog-detail__meta">
@@ -337,16 +354,16 @@ export default defineComponent({
                     <span class="blog-detail__meta-dot">·</span>
                     <span>{formatDate(d.publishedAt ?? '', "YYYY-MM-DD HH:mm")}</span>
                     <span class="blog-detail__meta-dot">·</span>
-                    <span>{d.readCount} 次阅读</span>
+                    <span>{t('sharePublic.blog.reads', { n: d.readCount })}</span>
                     {readMinutes.value ? (
                       <>
                         <span class="blog-detail__meta-dot">·</span>
-                        <span>约 {readMinutes.value} 分钟</span>
+                        <span>{t('sharePublic.blog.readMinutes', { n: readMinutes.value })}</span>
                       </>
                     ) : null}
                     {isAuthor.value && (
                       <Button type="link" size="small" class="blog-detail__edit" onClick={goEdit}>
-                        编辑
+                        {t('sharePublic.blog.edit')}
                       </Button>
                     )}
                   </div>
@@ -363,17 +380,17 @@ export default defineComponent({
                       class={["blog-action", liked.value && "blog-action--liked"]}
                       onClick={toggleLike}
                     >
-                      👍 点赞 {likeCount.value > 0 ? likeCount.value : ""}
+                      👍 {t('sharePublic.blog.like')} {likeCount.value > 0 ? likeCount.value : ''}
                     </button>
                     <button
                       type="button"
                       class={["blog-action", favorited.value && "blog-action--favorited"]}
                       onClick={toggleFavorite}
                     >
-                      ★ 收藏 {favoritedCount.value > 0 ? favoritedCount.value : ""}
+                      ★ {t('sharePublic.blog.favorite')} {favoritedCount.value > 0 ? favoritedCount.value : ''}
                     </button>
                     <button type="button" class="blog-action" onClick={copyLink}>
-                      🔗 复制链接
+                      🔗 {t('sharePublic.blog.copyLink')}
                     </button>
                   </div>
 
@@ -393,15 +410,15 @@ export default defineComponent({
                   <div class="blog-detail__card blog-detail__author">
                     <div class="blog-detail__author-avatar">{d.authorName.slice(0, 1)}</div>
                     <div class="blog-detail__author-name">{d.authorName}</div>
-                    <div class="blog-detail__author-desc">攒点工具 · 官方编辑</div>
+                    <div class="blog-detail__author-desc">{t('sharePublic.blog.officialEditor')}</div>
                     <Button size="small" block onClick={goAuthorArticles}>
-                      他的文章 →
+                      {t('sharePublic.blog.authorArticles')}
                     </Button>
                   </div>
 
                   {toc.value.length > 0 && (
                     <div class="blog-detail__card blog-detail__toc">
-                      <div class="blog-detail__card-title">目录</div>
+                      <div class="blog-detail__card-title">{t('sharePublic.blog.toc')}</div>
                       <div class="blog-toc">
                         {toc.value.map((t) => (
                           <button

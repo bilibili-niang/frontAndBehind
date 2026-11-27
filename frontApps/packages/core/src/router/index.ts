@@ -103,7 +103,10 @@ const PUBLIC_PATHS = [
  * @returns 是否放行
  */
 function isPublicPath(targetPath: string, publicPaths: string[]): boolean {
-  return publicPaths.some(p => p === targetPath || targetPath.startsWith(p + '/'))
+  // P5 SEO（D4）：/en/ /ja/ 前缀页与无前缀页走同一套公开路径判定，
+  // 否则语言前缀页会被 core 守卫弹登录框并跳走（页面本身 meta.requiresAuth:false 也救不了）
+  const normalized = targetPath.replace(/^\/(en|ja)(?=\/|$)/, '') || '/'
+  return publicPaths.some(p => p === normalized || normalized.startsWith(p + '/'))
 }
 
 /**

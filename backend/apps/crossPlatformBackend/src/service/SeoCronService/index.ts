@@ -125,10 +125,14 @@ export class SeoCronService {
     }
 
     // 4. 按站点拼绝对地址（主站额外并入 activeUrls 的绝对地址）
+    //    P5 SEO D4：与 sitemap 同源扩三语形态（/en/ /ja/；zh 无前缀）
+    const localePrefixes = ['', '/en', '/ja']
     return siteBases.map((siteBase, index) => {
+      const localizedPath = (prefix: string, p: string): string =>
+        p === '/' ? (prefix ? `${siteBase}${prefix}/landing` : `${siteBase}/`) : `${siteBase}${prefix}${p}`
       const urls = [
-        ...paths.map((p) => `${siteBase}${p}`),
-        ...detailPaths.map((p) => `${siteBase}${p}`),
+        ...paths.flatMap((p) => localePrefixes.map(prefix => localizedPath(prefix, p))),
+        ...detailPaths.flatMap((p) => localePrefixes.map(prefix => `${siteBase}${prefix}${p}`)),
         ...(index === 0 ? activeUrls : [])
       ]
       return { siteBase, urls: Array.from(new Set(urls)) }

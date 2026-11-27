@@ -1,4 +1,6 @@
 import { onMounted, onScopeDispose, toValue, watchEffect, type MaybeRefOrGetter } from 'vue'
+import { i18n, type AppLocale } from '@/locales'
+import { OG_LOCALE, localeAlternates, withLocalePrefix } from '@/locales/localeUrl'
 
 /**
  * SEO meta 选项
@@ -18,8 +20,10 @@ export interface SeoMetaOptions {
   type?: 'website' | 'article' | 'profile'
   /** og:site_name */
   siteName?: string
-  /** og:locale，默认 'zh_CN' */
+  /** og:locale，默认按当前 i18n locale 映射（P5 SEO D4） */
   locale?: string
+  /** hreflang alternates；不传时按 url（或当前路径）自动生成三语版本 */
+  alternates?: Array<{ hreflang: string; href: string }>
   /** 文章作者 */
   author?: string
   /** 发布时间（ISO 8601） */
@@ -40,8 +44,8 @@ type MetaSpec = {
   attrValue: string
   /** meta 的 content */
   content: string
-  /** 是否为 link 标签（canonical） */
-  link?: { rel: string; href: string }
+  /** 是否为 link 标签（canonical / alternate） */
+  link?: { rel: string; href: string; hreflang?: string }
   /** 还原用的快照键（用于 onUnmounted 恢复） */
   snapshotKey: string
   /** 是否是 title 标签 */
@@ -223,6 +227,18 @@ const buildSpecs = (options: SeoMetaOptions): MetaSpec[] => {
     })
   }
 
+  // hreflang alternates（P5 SEO D4）：全局守卫已注入一份，这里只同步 href；
+  // 卸载不还原，避免组件卸载把守卫刚写入的新 URL 覆盖回旧值
+  for (const alt of options.alternates ?? []) {
+    specs.push({
+      attr: 'name',
+      attrValue: '',
+      content: '',
+      snapshotKey: `link:alternate:${alt.hreflang}`,
+      link: { rel: 'alternate', href: alt.href, hreflang: alt.hreflang }
+    })
+  }
+
   return specs
 }
 
@@ -237,8 +253,9 @@ const findMetaElement = (head: HTMLHeadElement, attr: string, attrValue: string)
 /**
  * 找到对应 canonical link
  */
-const findLinkElement = (head: HTMLHeadElement, rel: string, href: string): HTMLLinkElement | null => {
-  return head.querySelector<HTMLLinkElement>(`link[rel="${rel}"][href="${href}"]`)
+const findLinkElement = (head: HTMLHeadElement, rel: string, href: string, hreflang?: string): HTMLLinkElement | null => {
+  const selector = `link[rel="${rel}"][href="${href}"]${hreflang ? `[hreflang="${hreflang}"]` : ''}`
+  return head.querySelector<HTMLLinkElement>(selector)
 }
 
 /**
@@ -255,10 +272,10 @@ const applySpec = (head: HTMLHeadElement, spec: MetaSpec): (() => void) => {
     }
   }
 
-  // canonical link
+  // canonical / alternate link
   if (spec.link) {
-    const { rel, href } = spec.link
-    const existing = findLinkElement(head, rel, href)
+    const { rel, href, hreflang } = spec.link
+    const existing = findLinkElement(head, rel, href, hreflang)
     const snapshot: Snapshot = existing
       ? { existed: true, attr: 'rel', attrValue: rel, content: href }
       : { existed: false }
@@ -267,8 +284,11 @@ const applySpec = (head: HTMLHeadElement, spec: MetaSpec): (() => void) => {
       const el = document.createElement('link')
       el.setAttribute('rel', rel)
       el.setAttribute('href', href)
+      if (hreflang) el.setAttribute('hreflang', hreflang)
       head.appendChild(el)
       return () => {
+        // hreflang 由路由守卫全局托管，组件卸载不删（否则下一页 href 会被清掉）
+        if (hreflang) return
         const cur = findLinkElement(head, rel, href)
         if (cur) cur.remove()
       }
@@ -344,7 +364,17 @@ export function useSeoMeta(options: MaybeRefOrGetter<SeoMetaOptions>): void {
       return
     }
 
-    const opts = toValue(options)
+    const raw = toValue(options)
+    const currentLocale = i18n.global.locale.value as AppLocale
+    // P5 SEO D4：og:locale 随语言切换；canonical 跟随 URL 前缀；
+    // alternates 未显式传入时按当前路径生成三语版本（zh 无前缀）
+    const pagePath = raw.url ?? (typeof location !== 'undefined' ? location.pathname : '/')
+    const opts: SeoMetaOptions = {
+      ...raw,
+      locale: raw.locale ?? OG_LOCALE[currentLocale] ?? 'zh_CN',
+      url: withLocalePrefix(pagePath, currentLocale),
+      alternates: raw.alternates ?? localeAlternates(pagePath)
+    }
     const head = document.head
     const specs = buildSpecs(opts)
     restoreFns = specs.map((spec) => applySpec(head, spec))

@@ -167,10 +167,15 @@ export default defineConfig(({ mode }) => {
         // 要预渲染的路由
         // 调研：/home 是死代码（router/jump.ts:RoutePath.HOME 指向 /home 但 views/home/index.tsx 不存在）
         // 详细见 .docs/06-23/SEO主动推送URL索引Phase1实施记录.md §遗留问题
+        // P5 SEO D4：多语静态产物（zh 无前缀 + en/ja 前缀），与 sitemap alternates 同口径
         routes: [
           '/',
           '/landing',
-          '/home/welcome'
+          '/home/welcome',
+          '/en/landing',
+          '/en/home/welcome',
+          '/ja/landing',
+          '/ja/home/welcome'
         ],
         // 静态资源目录（build 产物所在）
         staticDir: path.resolve(__dirname, 'dist'),

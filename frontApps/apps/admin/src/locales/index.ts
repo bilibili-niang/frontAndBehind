@@ -7,6 +7,7 @@
  * - 与 @pkg/core 共享同一实例:core 组件内 useI18n 直接可用(app.use(i18n) 全局注册)
  */
 import { createI18n } from 'vue-i18n'
+import { localeFromPath } from './localeUrl'
 import zhCNCommon from './zh-CN/common.json'
 import zhCNMenu from './zh-CN/menu.json'
 import zhCNCore from './zh-CN/core.json'
@@ -54,10 +55,15 @@ const loaded = new Set<AppLocale>(['zh-CN'])
 export const i18n = createAppI18n(detectLocale())
 
 /**
- * 语言检测链:localStorage → navigator.languages → 默认 zh-CN
+ * 语言检测链:URL 前缀(/en/ /ja/) → localStorage → navigator.languages → 默认 zh-CN
+ *
+ * URL 前缀优先级最高(P5 SEO D4):带前缀的外链/hreflang 落地页必须与 URL 语言一致,
+ * 不能被本地旧偏好覆盖;无前缀路径保持原链路,保护既有中文 SEO 资产与书签。
  */
 export function detectLocale(): AppLocale {
   if (typeof window === 'undefined') return DEFAULT_LOCALE
+  const fromUrl = localeFromPath(window.location.pathname)
+  if (fromUrl) return fromUrl
   const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY) as AppLocale | null
   if (saved && SUPPORTED_LOCALES.includes(saved)) return saved
   const nav = (navigator.languages ?? [navigator.language]).find((l) =>

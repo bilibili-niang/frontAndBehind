@@ -61,6 +61,16 @@ export const STATIC_PATHS = [
   '/tools'
 ]
 
+/**
+ * 多语 alternates 口径（P5 SEO D4，与前端 :localePrefix(en|ja)? 同口径）：
+ * zh-CN 无前缀（保护既有中文收录），en-US → /en/*，ja-JP → /ja/*
+ */
+const SITE_LOCALES = [
+  { hreflang: 'zh-CN', prefix: '' },
+  { hreflang: 'en-US', prefix: '/en' },
+  { hreflang: 'ja-JP', prefix: '/ja' }
+] as const
+
 /** 资源增删改后失效 sitemap 快照（原从 controller 深路径导出，B3 起归位 service 层） */
 export function invalidateSitemapCache() {
   // 快照存 cron_config，写路径失效通过 dataClean 定时刷新覆盖
@@ -94,32 +104,46 @@ function escapeXml(s: string): string {
     .replace(/'/g, '&apos;')
 }
 
-/** 由共享数据拼出单站点 XML（loc 用该站点根） */
-function buildSitemapXmlFor(siteBase: string, rows: SitemapRows): string {
+/** 由共享数据拼出单站点 XML（loc 用该站点根；每个逻辑页出三语 URL + xhtml:link alternates） */
+export function buildSitemapXmlFor(
+  siteBase: string,
+  rows: SitemapRows
+): string {
   // priority：静态入口 1.0 / 资源详情 0.8 / 作品页 0.7；changefreq 按内容形态
-  const urls: Array<{ loc: string; updatedAt: string | null; priority: string; changefreq: string }> = [
-    ...STATIC_PATHS.map(p => ({ loc: `${siteBase}${p}`, updatedAt: null as string | null, priority: '1.0', changefreq: 'daily' })),
+  const paths: Array<{ path: string; updatedAt: string | null; priority: string; changefreq: string }> = [
+    ...STATIC_PATHS.map(p => ({ path: p, updatedAt: null as string | null, priority: '1.0', changefreq: 'daily' })),
     ...rows.shares.map(r => ({
-      loc: `${siteBase}/share/detail/${r.id}`,
+      path: `/share/detail/${r.id}`,
       updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : null,
       priority: '0.8',
       changefreq: 'weekly'
     })),
     ...rows.works.map(w => ({
-      loc: `${siteBase}/share/work/${encodeURIComponent(w.key)}`,
+      path: `/share/work/${encodeURIComponent(w.key)}`,
       updatedAt: w.updatedAt ? new Date(w.updatedAt).toISOString() : null,
       priority: '0.7',
       changefreq: 'weekly'
     }))
   ]
+  const localized = (localePrefix: string, path: string): string =>
+    // 根路径的多语形态直接指向 /landing，避免 sitemap 收录重定向链（/en → /en/landing）；
+    // zh 无前缀根路径保持 '/'，不动既有中文收录
+    path === '/'
+      ? localePrefix ? `${siteBase}${localePrefix}/landing` : `${siteBase}/`
+      : `${siteBase}${localePrefix}${path}`
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    urls
-      .map(u =>
-        `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n` +
-        (u.updatedAt ? `    <lastmod>${u.updatedAt}</lastmod>\n` : '') +
-        `    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
+    paths
+      .flatMap(u =>
+        SITE_LOCALES.map(locale =>
+          `  <url>\n    <loc>${escapeXml(localized(locale.prefix, u.path))}</loc>\n` +
+          SITE_LOCALES.map(alt =>
+            `    <xhtml:link rel="alternate" hreflang="${alt.hreflang}" href="${escapeXml(localized(alt.prefix, u.path))}"/>\n`
+          ).join('') +
+          (u.updatedAt ? `    <lastmod>${u.updatedAt}</lastmod>\n` : '') +
+          `    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+        )
       )
       .join('\n') +
     `\n</urlset>`

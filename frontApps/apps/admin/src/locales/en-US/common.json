@@ -21,5 +21,22 @@
   },
   "lang": {
     "switch": "Switch language"
+  },
+  "seo": {
+    "siteName": "Zandian Tools",
+    "landingTitle": "Zandian Tools | Resource Sharing Community",
+    "landingDescription": "Discover and share quality cloud-drive resources across Aliyun Drive, Quark, Baidu Netdisk, 115, 123pan and Lanzou. Zandian Tools is a growing collection of practical web tools.",
+    "landingKeywords": "Zandian Tools,web tools,resource sharing,cloud drive,Aliyun Drive,Quark,Baidu Netdisk,115,123pan,Lanzou,community",
+    "welcomeTitle": "Zandian Tools | Welcome",
+    "welcomeDescription": "Welcome to Zandian Tools — a growing collection of practical web tools.",
+    "welcomeKeywords": "Zandian Tools,web tools,welcome,resource sharing,cloud drive",
+    "sharePublicTitle": "Shared resource | Zandian Tools",
+    "sharePublicDescription": "View cloud-drive resource details, access codes and link health, then open the drive link in one click.",
+    "shareDetailTitle": "{title} | Zandian Tools",
+    "shareDetailDescription": "{title} — cloud-drive resource details, access codes and link health.",
+    "shareWorkTitle": "{title} | Zandian Tools",
+    "shareWorkDescription": "{title} — related cloud-drive resources and work details.",
+    "blogDetailTitle": "{title} | Zandian Tools",
+    "blogDetailDescription": "{title} — an article from the Zandian Tools community."
   }
 }

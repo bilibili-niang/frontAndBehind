@@ -1,4 +1,5 @@
 import { defineComponent, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { CardLink } from '@/components'
 import type { RouteMeta } from '@/router/routeMeta'
 import { useSeoMeta } from '@/composables/useSeoMeta'
@@ -9,14 +10,14 @@ export default defineComponent({
   props: {},
   emits: [''],
   setup(props, { emit }) {
+    const { t } = useI18n()
     useSeoMeta({
-      title: '攒点工具 | 欢迎',
-      description: '欢迎来到攒点工具——慢慢攒起来的实用工具集合。',
-      keywords: ['攒点工具', '工具集合', '欢迎', '资源分享', '网盘'],
+      title: t('seo.welcomeTitle'),
+      description: t('seo.welcomeDescription'),
+      keywords: t('seo.welcomeKeywords').split(','),
       url: '/welcome',
       type: 'website',
-      siteName: '攒点工具',
-      locale: 'zh_CN'
+      siteName: t('seo.siteName')
     })
 
     onMounted(() => {

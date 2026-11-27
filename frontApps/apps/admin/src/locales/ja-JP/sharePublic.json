@@ -1,93 +1,167 @@
 {
   "sharePublic": {
     "history": {
-      "title": "視聴履歴", "clear": "クリア",
-      "loadFail": "視聴履歴の読み込みに失敗しました。後でもう一度お試しください", "retry": "再試行",
-      "resume": "▶ 再開", "remove": "削除",
+      "title": "視聴履歴",
+      "clear": "クリア",
+      "loadFail": "視聴履歴の読み込みに失敗しました。後でもう一度お試しください",
+      "retry": "再試行",
+      "resume": "▶ 再開",
+      "remove": "削除",
       "loadMore": "もっと見る（{n}）",
       "empty": "視聴履歴はまだありません。何か見つけてみましょう",
-      "groupToday": "今日", "groupYesterday": "昨日",
+      "groupToday": "今日",
+      "groupYesterday": "昨日",
       "groupCount": "{n}件",
-      "groupCollapseLabel": "「{label}」を折りたたむ", "groupExpandLabel": "「{label}」を展開",
+      "groupCollapseLabel": "「{label}」を折りたたむ",
+      "groupExpandLabel": "「{label}」を展開",
+      "episodesCount": "{n}話視聴",
+      "episodeNumber": "第{n}話",
+      "removeEpisode": "「{name}」の記録を削除",
       "remaining": "残り {pct}% · {time}",
-      "remainingUnknown": "続きを見る", "finished": "視聴済み",
-      "removeTitle": "視聴履歴を削除", "removeContent": "「{name}」の視聴履歴を削除しますか？",
-      "clearTitle": "視聴履歴をクリア", "clearContent": "すべての {n} 件の視聴履歴をクリアしますか？元に戻せません。"
+      "remainingUnknown": "続きを見る",
+      "finished": "視聴済み",
+      "removeTitle": "視聴履歴を削除",
+      "removeContent": "「{name}」の視聴履歴を削除しますか？",
+      "clearTitle": "視聴履歴をクリア",
+      "clearContent": "すべての {n} 件の視聴履歴をクリアしますか？元に戻せません。"
     },
     "detail": {
       "backHome": "リソース広場へ戻る",
       "lastChecked": "最終確認 {time}",
-      "lastResume": "前回の視聴位置", "resumePlay": "再開",
+      "lastResume": "前回の視聴位置",
+      "resumePlay": "再開",
       "sectionDetail": "収録詳細",
-      "createdAt": "収録日時", "createdBy": "収録方法",
-      "viewCount": "閲覧回数", "probedAt": "構造プローブ"
+      "createdAt": "収録日時",
+      "createdBy": "収録方法",
+      "viewCount": "閲覧回数",
+      "probedAt": "構造プローブ"
     },
-    "home": { "search": "検索", "worksCount": "{n} 作品" },
+    "home": {
+      "search": "検索",
+      "worksCount": "{n} 作品"
+    },
     "card": {
       "detailTitle": "リソース詳細",
-      "fTitle": "タイトル", "fPlatform": "プラットフォーム", "fLinkStatus": "リンク状態",
-      "fSeasons": "カバー季", "fSize": "容量", "fFiles": "ファイル数",
-      "fCreatedAt": "収録日時", "fExtract": "抽出コード", "unknown": "不明",
-      "onlinePlay": "オンライン再生", "openLink": "ドライブリンクを開く", "fileTree": "ファイルツリー",
-    "error": { "noPerm": "このページを開く権限がありません", "notFound": "ページが存在しないか削除されました", "backHome": "ホームへ戻る" },
-    "entry": { "pickApp": "入るアプリを選択", "enter": "进入" },
-    "quiz": {
-      "restored": "前回の未完了テストを復元しました。続きを答えてください。",
-      "analyzing": "AI 処理中（レポート生成 約30〜60秒）、お待ちください…",
-      "reanalyze": "再分析",
-      "theme": "テーマ：{name}",
-      "again": "もう一度"
+      "fTitle": "タイトル",
+      "fPlatform": "プラットフォーム",
+      "fLinkStatus": "リンク状態",
+      "fSeasons": "カバー季",
+      "fSize": "容量",
+      "fFiles": "ファイル数",
+      "fCreatedAt": "収録日時",
+      "fExtract": "抽出コード",
+      "unknown": "不明",
+      "onlinePlay": "オンライン再生",
+      "openLink": "ドライブリンクを開く",
+      "fileTree": "ファイルツリー",
+      "error": {
+        "noPerm": "このページを開く権限がありません",
+        "notFound": "ページが存在しないか削除されました",
+        "backHome": "ホームへ戻る"
+      },
+      "entry": {
+        "pickApp": "入るアプリを選択",
+        "enter": "进入"
+      },
+      "quiz": {
+        "restored": "前回の未完了テストを復元しました。続きを答えてください。",
+        "analyzing": "AI 処理中（レポート生成 約30〜60秒）、お待ちください…",
+        "reanalyze": "再分析",
+        "theme": "テーマ：{name}",
+        "again": "もう一度"
+      },
+      "list": {
+        "fileCountN": "{n} ファイル · {size}",
+        "noPoster": "ポスターなし",
+        "scoreN": "{v} 点",
+        "contentTitle": "内容一覧",
+        "treeEmpty": "ディレクトリ構造は未取得。リンクは通常どおり利用可。",
+        "treeStats": "{total} 項目 · {files} ファイル",
+        "treeNotice": "階層過多のため一部のみ表示。",
+        "treeBlank": "ディレクトリは空です。"
+      },
+      "moreBtn": "もっと見る",
+      "related": {
+        "title": "関連リソース",
+        "sameTag": "「{name}」タグ共通"
+      },
+      "media": {
+        "score": "スコア {v}",
+        "sourceFrom": "映画データ出所：{source}"
+      },
+      "access": {
+        "report": "権利侵害を通報",
+        "noCode": "抽出コードなし。開いた後はドライブ画面の案内に従ってください"
+      },
+      "report": {
+        "doneTitle": "通報を送信しました",
+        "doneDesc": "確認のうえ対応します。フィードバックありがとうございます",
+        "ok": "了解",
+        "targetLabel": "通報対象：",
+        "targetFallback": "このドライブリソース",
+        "reasonLabel": "通報内容",
+        "reasonCount": "{n}/{max}（最低 {min} 字）",
+        "contactLabel": "連絡先（任意）",
+        "tip": "虚偽の通報は法的責任を問われる場合があります。正直に記入してください",
+        "submit": "通報を送信"
+      },
+      "work": {
+        "versionN": "バージョン {n}",
+        "viewN": "閲覧 {n} 回",
+        "loading": "リソース共有へ移動中...",
+        "yearN": "{y} 年",
+        "scoreN": "{v} 点",
+        "validLinks": "有効リンク {n} 件"
+      },
+      "rank": {
+        "title": "ランキング"
+      },
+      "search": {
+        "totalCount": "計 {n} 件のリソース"
+      },
+      "quark": {
+        "folder": "フォルダ",
+        "saveTo": "私の Quark ドライブに保存",
+        "recent": "最近使用",
+        "rootDir": "ルート",
+        "pickRes": "保存するリソースを選択",
+        "summary": "{n} 件選択 → 「{dir}」",
+        "save": "保存"
+      },
+      "version": {
+        "allVersions": "全バージョン",
+        "tip": "クリックで詳細とファイルツリーを表示",
+        "offline": "非公開"
+      }
     },
-    "list": {
-      "fileCountN": "{n} ファイル · {size}",
-      "noPoster": "ポスターなし",
-      "scoreN": "{v} 点",
-      "contentTitle": "内容一覧",
-      "treeEmpty": "ディレクトリ構造は未取得。リンクは通常どおり利用可。",
-      "treeStats": "{total} 項目 · {files} ファイル",
-      "treeNotice": "階層過多のため一部のみ表示。",
-      "treeBlank": "ディレクトリは空です。"
+    "public": {
+      "loading": "読み込み中…",
+      "unknownStatus": "状態不明",
+      "copy": "コピー",
+      "copied": "{label}をコピーしました",
+      "badHash": "リンク形式が正しくありません",
+      "notFound": "共有リソースが見つからない、または非公開です",
+      "loadFail": "読み込みに失敗しました",
+      "statusUnchecked": "未確認",
+      "statusValid": "リンク有効",
+      "statusInvalid": "リンク無効",
+      "statusError": "確認エラー"
     },
-    "moreBtn": "もっと見る",
-    "related": { "title": "関連リソース", "sameTag": "「{name}」タグ共通" },
-    "media": { "score": "スコア {v}", "sourceFrom": "映画データ出所：{source}" },
-    "access": { "report": "権利侵害を通報", "noCode": "抽出コードなし。開いた後はドライブ画面の案内に従ってください" },
-    "report": {
-      "doneTitle": "通報を送信しました",
-      "doneDesc": "確認のうえ対応します。フィードバックありがとうございます",
-      "ok": "了解",
-      "targetLabel": "通報対象：",
-      "targetFallback": "このドライブリソース",
-      "reasonLabel": "通報内容",
-      "reasonCount": "{n}/{max}（最低 {min} 字）",
-      "contactLabel": "連絡先（任意）",
-      "tip": "虚偽の通報は法的責任を問われる場合があります。正直に記入してください",
-      "submit": "通報を送信"
-    },
-    "work": {
-      "versionN": "バージョン {n}",
-      "viewN": "閲覧 {n} 回",
-      "loading": "リソース共有へ移動中...",
-      "yearN": "{y} 年",
-      "scoreN": "{v} 点",
-      "validLinks": "有効リンク {n} 件"
-    },
-    "rank": { "title": "ランキング" },
-    "search": { "totalCount": "計 {n} 件のリソース" },
-    "quark": {
-      "folder": "フォルダ",
-      "saveTo": "私の Quark ドライブに保存",
-      "recent": "最近使用",
-      "rootDir": "ルート",
-      "pickRes": "保存するリソースを選択",
-      "summary": "{n} 件選択 → 「{dir}」",
-      "save": "保存"
-    },
-    "version": {
-      "allVersions": "全バージョン",
-      "tip": "クリックで詳細とファイルツリーを表示",
-      "offline": "非公開"
-    }
+    "blog": {
+      "loadFail": "読み込みに失敗しました。しばらくしてからお試しください。",
+      "retry": "再試行",
+      "notFound": "記事が見つからない、または未公開です",
+      "backToList": "記事一覧へ戻る",
+      "reads": "{n} 回読まれました",
+      "readMinutes": "約 {n} 分",
+      "edit": "編集",
+      "like": "いいね",
+      "favorite": "お気に入り",
+      "copyLink": "リンクをコピー",
+      "officialEditor": "攒点工具 · 公式編集者",
+      "authorArticles": "この著者の記事 →",
+      "related": "関連記事",
+      "toc": "目次"
     }
   }
 }
