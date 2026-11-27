@@ -1,0 +1,60 @@
+﻿__ACT__linkNoPending	No links pending check	检测待处理的链接はありません	没有待检测的链接
+__ACT__linkRunning	Checking links	リンクを検出中	链接检测中
+__ACT__linkProgress	Checking links {c}/{t} (valid {valid} / invalid {invalid} / error {error})…	リンク検出中 {c}/{t}（有効 {valid} / 無効 {invalid} / 異常 {error}）…	链接检测中 {c}/{t}（有效 {valid} / 失效 {invalid} / 异常 {error}）…
+__ACT__linkDone	Check done: valid {valid} / invalid {invalid} / error {error}, {total} in total	検出完了：有効 {valid} / 無効 {invalid} / 異常 {error}、計 {total} 件	检测完成：有效 {valid} / 失效 {invalid} / 异常 {error}，共 {total} 条
+__ACT__treeNoPending	No resources to refresh	更新対象のリソースがありません	没有可刷新的资源
+__ACT__treeRunning	Refreshing file tree	ファイルツリーを更新中	文件树刷新中
+__ACT__treeProgress	Refreshing file tree {c}/{t} (updated {updated} / no tree {unchanged} / failed {failed})…	ファイルツリー更新中 {c}/{t}（更新 {updated} / ツリーなし {unchanged} / 失敗 {failed}）…	文件树刷新中 {c}/{t}（更新 {updated} / 无树 {unchanged} / 失败 {failed}）…
+__ACT__treeDone	Tree refresh done: updated {updated} / no tree {unchanged} / failed {failed}, {total} in total	ファイルツリー更新完了：更新 {updated} / ツリーなし {unchanged} / 失敗 {failed}、計 {total} 件	文件树刷新完成：更新 {updated} / 无树 {unchanged} / 失败 {failed}，共 {total} 条
+__ACT__tmdbNoPending	No records to match	一致対象のレコードがありません	没有可匹配的记录
+__ACT__tmdbRunning	TMDB matching	TMDB 一致処理中	TMDB 匹配中
+__ACT__tmdbProgress	TMDB matching {c}/{t}{step} (success {success} / not found {notFound} / failed {failed})…	TMDB 一致処理中 {c}/{t}{step}（成功 {success} / 未一致 {notFound} / 失敗 {failed}）…	TMDB 匹配中 {c}/{t}{step}（成功 {success} / 未匹配 {notFound} / 失败 {failed}）…
+__ACT__tmdbDone	TMDB match done: success {success} / not found {notFound} / failed {failed}, {total} in total	TMDB 一致完了：成功 {success} / 未一致 {notFound} / 失敗 {failed}、計 {total} 件	TMDB 匹配完成：成功 {success} / 未匹配 {notFound} / 失败 {failed}，共 {total} 条
+__ACT__offline	Unpublish	非公開	下架
+__ACT__online	Publish	公開	上架
+__ACT__statusDone	Already {label}	{label}しました	已{label}
+__ACT__offlineTitle	Confirm unpublish	非公開に確認	确认下架
+__ACT__offlineBody	After unpublishing, this resource will be hidden from the gallery; existing links remain accessible.	非公開後、このリソースは一覧から非表示になります。既知のリンクは引き続きアクセス可能です。	下架后该资源将从资源广场隐藏，已获知的链接仍可访问。
+__ACT__offlineWarn	You can republish it at any time.	いつでも再公開できます。	可随时通过「上架」重新发布。
+__ACT__hardTitle	Confirm permanent delete	完全削除の確認	确认硬删除
+__ACT__hardLead	Permanently delete “{name}”?	「{name}」を完全削除します。	将对「{name}」执行
+__ACT__hardBold	permanent deletion	完全削除	物理删除
+__ACT__hardBody1	The resource row, file tree,	リソース行、ファイルツリー、	资源行、文件树、
+__ACT__hardBody2	items and tag links will be removed.	項目とタグの関連も削除されます。	条目与标签关联一并清除，
+__ACT__hardWarn	This cannot be undone.	この操作は取り消せません。	不可恢复。
+__ACT__hardBody3	Items shared by other resources and the global metadata cache will be kept; complaints remain for audit.	他のリソースが共有する項目とグローバルなメタデータキャッシュは保持され、通報記録は監査用に残ります。	被其他资源共用的条目与全局影片元数据缓存会保留，投诉记录留存审计。
+__ACT__hardOk	Delete permanently	完全削除	彻底删除
+__ACT__rematchTitle	Re-match with TMDB	TMDB 再一致	重新匹配 TMDB
+__ACT__rematchBody	This re-probes the real drive title and file tree, then matches against TMDB official entries.	ドライブの実際のタイトルとファイルツリーを再検出し、TMDB の公式項目と一致させます。	将重新探测该资源的网盘真实标题/文件树，并用真实标题匹配 TMDB 官方条目。
+__ACT__rematchWarn	Existing metadata will be overwritten, including already correct matches.	既存のメタデータは上書きされ、正しく一致済みのレコードも再一致します。	注意：会覆盖现有影片元数据，已正确匹配的记录也会被重新匹配。
+__ACT__rematchOk	Start matching	一致処理を開始	开始匹配
+__ACT__metaDone	{source} scrape done	{source} スクレイピング完了	{source} 刮削完成
+__ACT__metaTmdbDesc	Best movie/anime coverage, precise title matching (recommended)	映画/アニメのカバーが最も広く、タイトルで精密一致（推奨）	影视/动漫覆盖最全，按标题精细匹配（推荐）
+__ACT__metaAnilistDesc	Anime entries first, takes the first title match	アニメ項目を優先し、タイトル一致の先頭を採用	动漫条目优先，按标题取首个结果
+__ACT__metaBangumiDesc	Bangumi entries (incl. manga/light novels), needs reverse proxy	Bangumi 項目（漫画/ライトノベル含む）、逆プロキシが必要	Bangumi 词条（含漫画/轻小说），需已配置反向代理
+__ACT__metaGameDesc	Game metadata database (e.g. The Last of Us)	ゲームメタデータベース（The Last of Us など）	游戏资源元数据库（The Last of Us 等）
+__ACT__metaDoubanDesc	Best Chinese books/comics coverage, takes the first title match	中国語の書籍/漫画に強く、タイトル一致の先頭を採用	中文书籍/漫画覆盖天花板，按标题取首个结果
+__ACT__metaGoogleBooksDesc	International books database, takes the first title match	国際的な書籍データベース、タイトル一致の先頭を採用	国际书籍库，按标题取首个结果
+__ACT__metaPickTitle	{source} scrape	{source} スクレイピング	{source} 刮削
+__ACT__metaPickBody	Search the resource title on {source} and use the first match.	リソースタイトルで {source} を検索し、最初の一致結果を採用します。	将用资源标题在 {source} 搜索并采用首个匹配结果。
+__ACT__metaPickWarn	Existing metadata will be overwritten; auto-matching may be wrong. You can fix it with manual matching.	既存のメタデータは上書きされ、自動一致が誤る場合があります。手動一致で修正できます。	注意：会覆盖现有影片元数据；自动匹配可能出错，可随时改用「手动匹配」纠正。
+__ACT__metaPickOk	Start scraping	スクレイピング開始	开始刮削
+__ACT__metaSourceTitle	Select scrape source	スクレイピング元を選択	选择刮削来源
+__ACT__manualMatchTitle	Match media info manually	メディア情報を手動一致	手动匹配媒体信息
+__ACT__autoTitle	Restore auto matching	自動一致に戻す	恢复自动匹配
+__ACT__autoBody	This clears the manual primary binding, then auto-matches TMDB by the real drive title (background task).	手動の主バインドを解除し、ドライブの実際のタイトルで TMDB 自動一致を行います（バックグラウンドタスク）。	将清除该资源的手动匹配主绑定，随后按网盘真实标题重新自动匹配 TMDB（后台任务，进度见消息提示）。
+__ACT__autoWarn	Other manually added links are kept; auto matching may be inaccurate for clickbait titles and can be corrected manually.	手動追加した他の関連は保持されます。自動一致はタイトルが誇張されたリソースでは不正確な場合があり、手動で修正できます。	手动添加的其它作品关联会保留；自动匹配基于网盘标题，标题党资源可能不准，可再次手动匹配纠正。
+__ACT__moreActions	More actions	その他の操作	更多操作
+__ACT__adminActions	Admin actions	管理者操作	管理员操作
+__ACT__reviveCheck	Revive check	復活確認	复活验证
+__ACT__updateTree	Update file tree	ファイルツリーを更新	更新文件树
+__ACT__scrape	Scrape	スクレイピング	刮削
+__ACT__matchAgain	Match manually again	手動で再一致	重新手动匹配
+__ACT__matchManual	Match manually	手動一致	手动匹配
+__ACT__aiReviewing	AI reviewing	AI 識別中	AI 识别中
+__ACT__aiReview	AI review	AI 識別	AI 识别
+__ACT__autoMatch	Auto match	自動一致	自动匹配
+__ACT__saveToDrive	Save to drive	ドライブに保存	保存到网盘
+__ACT__editTags	Edit tags	タグを編集	编辑标签
+__ACT__restore	Restore	復元	恢复
+__ACT__delete	Delete	削除	删除
