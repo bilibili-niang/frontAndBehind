@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -22,6 +23,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsDateConverter',
   setup() {
+    const { t } = useI18n()
     const input = ref('')
     const error = ref('')
 
@@ -46,21 +48,21 @@ export default defineComponent({
       if (!result.value) return []
       const r = result.value
       return [
-        { label: '本地时间', value: `${r.local}（${r.weekday}）` },
+        { label: t('tools.ui.dateLocal'), value: `${r.local}（${r.weekday}）` },
         { label: 'ISO 8601', value: r.utcIso },
-        { label: '数据库格式', value: r.database },
+        { label: t('tools.ui.dateDatabase'), value: r.database },
         { label: 'GMT', value: r.gmt },
-        { label: '时间戳（秒）', value: String(r.timestampSeconds) },
-        { label: '时间戳（毫秒）', value: String(r.timestampMillis) },
+        { label: t('tools.ui.dateTimestampSec'), value: String(r.timestampSeconds) },
+        { label: t('tools.ui.dateTimestampMs'), value: String(r.timestampMillis) },
         { label: 'MongoDB ObjectId', value: r.objectId },
-        { label: 'Excel 日期序列', value: String(r.excelSerial) }
+        { label: t('tools.ui.dateExcelSerial'), value: String(r.excelSerial) }
       ]
     })
 
     return () => (
       <ToolPageShell
-        title="日期时间转换器"
-        description="粘贴日期字符串、时间戳、MongoDB ObjectId 或 Excel 序列，自动识别并输出全部格式。"
+        title={t('tools.item.date-converter.title')}
+        description={t('tools.item.date-converter.desc')}
       >
         <div class="tool-plain__panel">
           <div class="tool-plain__result-row">
@@ -75,7 +77,7 @@ export default defineComponent({
                 input.value = String(now.timestampMillis)
               }}
             >
-              现在
+              {t('tools.ui.dateNow')}
             </Button>
           </div>
           {error.value ? (
@@ -88,7 +90,7 @@ export default defineComponent({
               <div class="tool-plain__divider" />
               {result.value ? (
                 <p class="tool-plain__label">
-                  识别为 <Tag color="blue">{result.value.inputKind}</Tag>，点击行复制：
+                  {t('tools.ui.dateRecognized')} <Tag color="blue">{result.value.inputKind}</Tag>，{t('tools.ui.copyResult')}：
                 </p>
               ) : null}
               <div class="unit-pane__grid">
@@ -96,7 +98,7 @@ export default defineComponent({
                   <button
                     key={row.label}
                     class="unit-pane__row"
-                    onClick={() => copyText(row.value, `已复制${row.label}`)}
+                    onClick={() => copyText(row.value, t('tools.ui.copiedLabel', { label: row.label }))}
                   >
                     <span class="unit-pane__row-name">{row.label}</span>
                     <span class="unit-pane__row-value">{row.value}</span>

@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -35,16 +36,17 @@ const toSample = (g: EditableGroup): BenchSample => ({
 export default defineComponent({
   name: 'ToolsBenchmarkBuilder',
   setup() {
+    const { t } = useI18n()
     const groups = ref<EditableGroup[]>([
-      { id: 1, name: '方案 A', valuesText: '12.5 13.1 12.8' },
-      { id: 2, name: '方案 B', valuesText: '18.2 17.9 18.5' }
+      { id: 1, name: t('tools.ui.benchGroupDefault', { letter: 'A' }), valuesText: '12.5 13.1 12.8' },
+      { id: 2, name: t('tools.ui.benchGroupDefault', { letter: 'B' }), valuesText: '18.2 17.9 18.5' }
     ])
 
     const stats = computed(() => computeBenchmark(groups.value.map(toSample)))
     const fastest = computed(() => stats.value[0]?.group ?? '')
 
     const addGroup = () => {
-      groups.value = [...groups.value, { id: nextId, name: `方案 ${String.fromCharCode(64 + nextId) || nextId}`, valuesText: '' }]
+      groups.value = [...groups.value, { id: nextId, name: t('tools.ui.benchGroupDefault', { letter: String.fromCharCode(64 + nextId) || nextId }), valuesText: '' }]
       nextId += 1
     }
     const removeGroup = (id: number) => {
@@ -52,13 +54,13 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="性能测试工具" description="录入各测试组的多次测量值，自动统计对比。">
+      <ToolPageShell title={t('tools.item.benchmark-builder.title')} description={t('tools.item.benchmark-builder.desc')}>
         <div class="tool-plain__panel">
           {groups.value.map((group, index) => (
             <div key={group.id} class="bench-pane__group">
               <div class="tool-plain__controls">
                 <div class="tool-plain__field">
-                  <span class="tool-plain__label">组名</span>
+                  <span class="tool-plain__label">{t('tools.ui.benchGroup')}</span>
                   <Input
                     value={group.name}
                     onChange={(e: { target: { value: string } }) => {
@@ -67,31 +69,31 @@ export default defineComponent({
                   />
                 </div>
                 <div class="tool-plain__field bench-pane__values">
-                  <span class="tool-plain__label">测量值（ms，空格/逗号分隔）</span>
+                  <span class="tool-plain__label">{t('tools.ui.benchValues')}</span>
                   <Input
                     value={group.valuesText}
-                    placeholder="如 12.5 13.1 12.8"
+                    placeholder={t('tools.ui.benchValuesPlaceholder')}
                     onChange={(e: { target: { value: string } }) => {
                       groups.value = groups.value.map((g) => (g.id === group.id ? { ...g, valuesText: e.target.value } : g))
                     }}
                   />
                 </div>
                 <Button danger onClick={() => removeGroup(group.id)} disabled={groups.value.length <= 1}>
-                  删除
+                  {t('tools.ui.benchDelete')}
                 </Button>
               </div>
               {index < groups.value.length - 1 ? <div class="tool-plain__divider" /> : null}
             </div>
           ))}
           <div class="tool-plain__divider" />
-          <Button onClick={addGroup}>+ 添加测试组</Button>
+          <Button onClick={addGroup}>{t('tools.ui.benchAdd')}</Button>
           <div class="tool-plain__divider" />
           {stats.value.length ? (
             <div class="csv-pane__table-wrap">
               <table class="csv-pane__table">
                 <thead>
                   <tr>
-                    <th>组名</th><th>次数</th><th>均值 (ms)</th><th>中位数</th><th>最小</th><th>最大</th><th>标准差</th><th>相对速度</th>
+                    <th>{t('tools.ui.benchGroup')}</th><th>{t('tools.ui.benchCount')}</th><th>{t('tools.ui.benchMean')}</th><th>{t('tools.ui.benchMedian')}</th><th>{t('tools.ui.benchMin')}</th><th>{t('tools.ui.benchMax')}</th><th>{t('tools.ui.benchStdDev')}</th><th>{t('tools.ui.benchRelative')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -111,9 +113,9 @@ export default defineComponent({
               </table>
             </div>
           ) : (
-            <p class="tool-plain__label">录入测量值后自动统计</p>
+            <p class="tool-plain__label">{t('tools.ui.benchHint')}</p>
           )}
-          <p class="tool-plain__label">标准差越小数据越稳定；相对速度 ×1 为最快组。</p>
+          <p class="tool-plain__label">{t('tools.ui.benchNote')}</p>
         </div>
       </ToolPageShell>
     )

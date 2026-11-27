@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -21,6 +22,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsTemperatureConverter',
   setup() {
+    const { t } = useI18n()
     const focusKey = ref('c')
     const focusText = ref('25')
 
@@ -36,7 +38,7 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="温度转换器" description="7 种温标并列实时互转，修改任意一格其余同步。">
+      <ToolPageShell title={t('tools.item.temperature-converter.title')} description={t('tools.item.temperature-converter.desc')}>
         <div class="tool-plain__panel">
           <div class="temp-pane__grid">
             {TEMPERATURE_SCALES.map((scale) => (
@@ -44,7 +46,7 @@ export default defineComponent({
                 <span class="temp-pane__label">{scale.name}</span>
                 <Input
                   value={displayOf(scale.key)}
-                  placeholder={isValid.value ? '' : '输入数值'}
+                  placeholder={isValid.value ? '' : t('tools.ui.valuePlaceholder')}
                   onChange={(e: { target: { value: string } }) => {
                     focusKey.value = scale.key
                     focusText.value = e.target.value

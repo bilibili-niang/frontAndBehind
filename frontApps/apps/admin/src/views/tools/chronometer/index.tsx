@@ -1,4 +1,5 @@
 import { defineComponent, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -26,6 +27,7 @@ const formatTime = (ms: number): string => {
 export default defineComponent({
   name: 'ToolsChronometer',
   setup() {
+    const { t } = useI18n()
     const elapsed = ref(0)
     const running = ref(false)
     const laps = ref<string[]>([])
@@ -61,26 +63,26 @@ export default defineComponent({
     onBeforeUnmount(() => window.clearInterval(timer))
 
     return () => (
-      <ToolPageShell title="计时器" description="毫秒级秒表，支持计次。">
+      <ToolPageShell title={t('tools.item.chronometer.title')} description={t('tools.item.chronometer.desc')}>
         <div class="tool-plain__panel">
           <span class="tool-plain__big-number chrono-pane__time">{formatTime(elapsed.value)}</span>
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
-            <Button type="primary" onClick={toggle}>{running.value ? '暂停' : elapsed.value > 0 ? '继续' : '开始'}</Button>
-            <Button onClick={lap} disabled={elapsed.value === 0}>计次</Button>
-            <Button onClick={reset} disabled={elapsed.value === 0}>重置</Button>
-            <Button disabled={elapsed.value === 0} onClick={() => copyText(formatTime(elapsed.value), '已复制当前计时')}>
-              复制当前
+            <Button type="primary" onClick={toggle}>{running.value ? t('tools.ui.chronoPause') : elapsed.value > 0 ? t('tools.ui.chronoResume') : t('tools.ui.chronoStart')}</Button>
+            <Button onClick={lap} disabled={elapsed.value === 0}>{t('tools.ui.chronoLap')}</Button>
+            <Button onClick={reset} disabled={elapsed.value === 0}>{t('tools.ui.chronoReset')}</Button>
+            <Button disabled={elapsed.value === 0} onClick={() => copyText(formatTime(elapsed.value), t('tools.ui.copiedChrono'))}>
+              {t('tools.ui.chronoCopyCurrent')}
             </Button>
           </div>
           {laps.value.length ? (
             <>
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">计次记录</span>
+              <span class="tool-plain__label">{t('tools.ui.chronoLaps')}</span>
               <div class="unit-pane__grid">
                 {laps.value.map((lapTime, i) => (
                   <div key={`${lapTime}-${i}`} class="unit-pane__row-static">
-                    <span class="unit-pane__row-name">第 {laps.value.length - i} 次</span>
+                    <span class="unit-pane__row-name">{t('tools.ui.chronoLapNo', { n: laps.value.length - i })}</span>
                     <span class="unit-pane__row-value">{lapTime}</span>
                   </div>
                 ))}

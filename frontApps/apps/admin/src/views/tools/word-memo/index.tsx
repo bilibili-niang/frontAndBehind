@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import ContentMemoShell from '../components/ContentMemoShell/index'
@@ -17,9 +18,10 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsWordMemo',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="Word 备忘录" description="快捷键、排版与效率技巧，点击条目复制。">
-        <ContentMemoShell sections={WORD_MEMO} note="长文档第一原则：用「样式」组织标题，目录/导航/页码才自动化。" />
+      <ToolPageShell title={t('tools.item.word-memo.title')} description={t('tools.item.word-memo.desc')}>
+        <ContentMemoShell sections={WORD_MEMO} note={t('tools.ui.memoWordNote')} />
       </ToolPageShell>
     )
   }

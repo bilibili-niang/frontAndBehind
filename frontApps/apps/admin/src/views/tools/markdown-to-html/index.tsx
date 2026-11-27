@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsMarkdownToHtml',
   setup() {
+    const { t } = useI18n()
     const input = ref('# 攒点工具\n\n支持 **粗体**、*斜体*、`行内码` 与表格：\n\n| 工具 | 波次 |\n| --- | --- |\n| 时间计算器 | 1 |\n\n- 列表一\n- 列表二\n')
 
     const html = computed(() => (input.value.trim() ? markdownToHtml(input.value) : ''))
@@ -32,7 +34,7 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="Markdown 转 HTML" description="粘贴 Markdown，输出 HTML 源码并实时预览。">
+      <ToolPageShell title={t('tools.item.markdown-to-html.title')} description={t('tools.item.markdown-to-html.desc')}>
         <div class="tool-plain__panel">
           <div class="transform-pane">
             <div class="transform-pane__col">
@@ -44,22 +46,22 @@ export default defineComponent({
               />
             </div>
             <div class="transform-pane__col">
-              <span class="tool-plain__label">HTML 源码</span>
+              <span class="tool-plain__label">{t('tools.ui.mdHtmlSource')}</span>
               <Input type="textarea" value={html.value} readonly autoSize={{ minRows: 10, maxRows: 22 }} />
             </div>
           </div>
           <div class="transform-pane__actions">
-            <Button type="primary" disabled={!html.value} onClick={() => copyText(html.value, '已复制 HTML')}>
-              复制 HTML
+            <Button type="primary" disabled={!html.value} onClick={() => copyText(html.value, t('tools.ui.copiedHtml'))}>
+              {t('tools.ui.mdCopyHtml')}
             </Button>
             <Button disabled={!html.value} onClick={printHtml}>
-              打印为 PDF
+              {t('tools.ui.mdPrintPdf')}
             </Button>
           </div>
           {html.value ? (
             <>
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">预览</span>
+              <span class="tool-plain__label">{t('tools.ui.mdPreview')}</span>
               <div class="md-pane__preview" innerHTML={html.value} />
             </>
           ) : null}

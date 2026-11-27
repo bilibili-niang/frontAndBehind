@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, InputNumber, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -28,6 +29,7 @@ interface CompressResult {
 export default defineComponent({
   name: 'ToolsImageCompressor',
   setup() {
+    const { t } = useI18n()
     const quality = ref(0.8)
     const maxWidth = ref(0) // 0 = 原尺寸
     const source = ref<{ url: string; size: number; name: string } | null>(null)
@@ -104,45 +106,45 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="图片压缩" description="本地压缩为 WebP，质量与最大宽度可调，不出浏览器。">
+      <ToolPageShell title={t('tools.item.image-compressor.title')} description={t('tools.item.image-compressor.desc')}>
         <div class="tool-plain__panel">
           <input type="file" class="csv-pane__file" accept="image/*" onChange={handleFile} />
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">质量（0.1~1）</span>
+              <span class="tool-plain__label">{t('tools.ui.imageQuality')}</span>
               <InputNumber value={quality.value} min={0.1} max={1} step={0.05}
                 onChange={(v: number | string | null) => (quality.value = Math.min(1, Math.max(0.1, Number(v) || 0.8)))} />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">最大宽度（0=原尺寸）</span>
+              <span class="tool-plain__label">{t('tools.ui.imageMaxWidth')}</span>
               <InputNumber value={maxWidth.value} min={0} max={10000} precision={0} step={100}
                 onChange={(v: number | string | null) => (maxWidth.value = Math.max(0, Math.floor(Number(v) || 0)))} />
             </div>
             <Button type="primary" disabled={!source.value} loading={busy.value} onClick={compress}>
-              重新压缩
+              {t('tools.ui.imageRecompress')}
             </Button>
           </div>
           {result.value && source.value ? (
             <>
               <div class="tool-plain__divider" />
               <div class="tool-plain__controls">
-                <Tag>原始 {formatFileSize(result.value.originalSize)}</Tag>
+                <Tag>{t('tools.ui.imageOriginal', { size: formatFileSize(result.value.originalSize) })}</Tag>
                 <Tag color={result.value.compressedSize < result.value.originalSize ? 'green' : 'red'}>
-                  压缩后 {formatFileSize(result.value.compressedSize)}（
+                  {t('tools.ui.imageCompressed', { size: formatFileSize(result.value.compressedSize) })}（
                   {result.value.compressedSize < result.value.originalSize
-                    ? `省 ${((1 - result.value.compressedSize / result.value.originalSize) * 100).toFixed(1)}%`
-                    : '反而更大，试试降质量'}
+                    ? t('tools.ui.imageSaved', { percent: ((1 - result.value.compressedSize / result.value.originalSize) * 100).toFixed(1) })
+                    : t('tools.ui.imageLarger')}
                   ）
                 </Tag>
                 <Tag>{result.value.width}×{result.value.height} · {result.value.format}</Tag>
               </div>
               <div class="tool-plain__divider" />
               <div class="svg-pane__preview">
-                <img src={result.value.dataUrl} alt="压缩结果预览" />
+                <img src={result.value.dataUrl} alt={t('tools.ui.imagePreviewAlt')} />
               </div>
               <div class="tool-plain__divider" />
-              <Button type="primary" onClick={download}>下载 WebP</Button>
+              <Button type="primary" onClick={download}>{t('tools.ui.imageDownloadWebp')}</Button>
             </>
           ) : null}
         </div>

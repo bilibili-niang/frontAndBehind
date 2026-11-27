@@ -1,0 +1,113 @@
+﻿__UI__imageQuality	Quality (0.1~1)	品質（0.1〜1）	质量（0.1~1）
+__UI__imageMaxWidth	Max width (0 = original)	最大幅（0 = 元サイズ）	最大宽度（0=原尺寸）
+__UI__imageRecompress	Recompress	再圧縮	重新压缩
+__UI__imageOriginal	Original {size}	元 {size}	原始 {size}
+__UI__imageCompressed	Compressed {size}	圧縮後 {size}	压缩后 {size}
+__UI__imageSaved	Saved {percent}%	{percent}% 削減	省 {percent}%
+__UI__imageLarger	Larger than original — try lower quality	元より大きい — 品質を下げてください	反而更大，试试降质量
+__UI__imagePreviewAlt	Compressed image preview	圧縮結果プレビュー	压缩结果预览
+__UI__imageDownloadWebp	Download WebP	WebP をダウンロード	下载 WebP
+__UI__qrContent	Content	内容	内容
+__UI__qrSize	Size (px)	サイズ（px）	尺寸（px）
+__UI__qrMargin	Margin (modules)	余白（モジュール）	边距（格）
+__UI__qrPreviewAlt	QR code preview	QR コードプレビュー	二维码预览
+__UI__qrDownloadPng	Download PNG	PNG をダウンロード	下载 PNG
+__UI__qrHint	Enter content to generate automatically	内容を入力すると自動生成	输入内容后自动生成
+__UI__qrCanvasFailed	Canvas initialization failed	Canvas 初期化失敗	Canvas 初始化失败
+__UI__qrNoDetect	No QR code found (try a clearer/larger image)	QR コードが見つかりません（より鮮明・大きな画像を試してください）	未在图片中识别到二维码（试试更清晰/更大的图）
+__UI__qrImageLoadFailed	Image load failed	画像読み込み失敗	图片加载失败
+__UI__qrReadResult	Decoded result	解析結果	解析结果
+__UI__qrUploadedImageAlt	Uploaded image	アップロード画像	上传的图片
+__UI__copiedQrResult	Decoded result copied	解析結果をコピーしました	已复制解析结果
+__UI__wifiSsid	Network name (SSID)	ネットワーク名（SSID）	网络名称（SSID）
+__UI__wifiPassword	Password	パスワード	密码
+__UI__wifiNoPassword	No password	パスワードなし	无密码
+__UI__wifiHidden	Hidden network	非表示ネットワーク	隐藏网络
+__UI__wifiPreviewAlt	WiFi QR code	WiFi QR コード	WiFi 二维码
+__UI__wifiCopyPayload	Copy config string	設定文字列をコピー	复制配置串
+__UI__copiedWifi	WIFI: config string copied	WIFI: 設定文字列をコピーしました	已复制 WIFI: 配置串
+__UI__wifiHint	Enter SSID to generate automatically	SSID を入力すると自動生成	填写 SSID 后自动生成
+__UI__svgWidth	Width	幅	宽度
+__UI__svgHeight	Height	高さ	高度
+__UI__svgText	Text (blank shows dimensions)	テキスト（空欄でサイズ表示）	文字（留空显示尺寸）
+__UI__svgTextPlaceholder	e.g. Avatar placeholder	例：アバター	如 头像占位
+__UI__svgBgColor	Background color	背景色	背景色
+__UI__svgTextColor	Text color	文字色	文字色
+__UI__svgPreviewAlt	Placeholder preview	プレースホルダープレビュー	占位图预览
+__UI__copiedSvg	SVG source copied	SVG ソースをコピーしました	已复制 SVG 源码
+__UI__copySvg	Copy SVG	SVG をコピー	复制 SVG
+__UI__copyBase64	Copy Base64	Base64 をコピー	复制 Base64
+__UI__downloadSvg	Download SVG	SVG をダウンロード	下载 SVG
+__UI__cameraDenied	Camera permission denied: click the lock icon in the address bar → allow camera, then retry	カメラ権限が拒否されました：アドレスバーの鍵アイコン → カメラを許可して再試行	摄像头权限被拒绝：请点击地址栏锁图标 → 允许摄像头后重试
+__UI__cameraNoDevice	No camera detected	カメラが検出されません	未检测到摄像头设备
+__UI__cameraStartFailed	Cannot start camera: {message}	カメラを起動できません：{message}	无法启动摄像头：{message}
+__UI__cameraRecordFailed	Recording failed to start: {message}	録画を開始できません：{message}	录制启动失败：{message}
+__UI__cameraStart	Start camera	カメラを起動	启动摄像头
+__UI__cameraCapture	Take photo	写真を撮る	拍照
+__UI__cameraStopRec	Stop recording	録画停止	停止录制
+__UI__cameraStartRec	Start recording	録画開始	开始录制
+__UI__cameraRecording	Recording…	録画中…	录制中…
+__UI__cameraClose	Close camera	カメラを閉じる	关闭摄像头
+__UI__cameraPhoto	Photo	写真	照片
+__UI__cameraPhotoAlt	Captured photo	撮影した写真	拍摄照片
+__UI__cameraDownloadPhoto	Download photo	写真をダウンロード	下载照片
+__UI__cameraVideo	Video (WebM)	動画（WebM）	录像（WebM）
+__UI__cameraDownloadVideo	Download video	動画をダウンロード	下载录像
+__UI__phonePlaceholder	e.g. +8613812345678 / 13812345678 / +852 1234 5678	例：+8613812345678 / 13812345678 / +852 1234 5678	如 +8613812345678 / 13812345678 / +852 1234 5678
+__UI__phoneHint	Enter to parse automatically	入力すると自動解析	输入后自动解析
+__UI__phoneCountry	Country / region	国 / 地域	国家/地区
+__UI__phoneNational	National number	国内番号	国内号码
+__UI__phoneNationalFormat	National format	国内形式	国内格式
+__UI__phoneCarrier	Carrier	キャリア	运营商
+__UI__phoneNote	Simplified parsing (common country codes + CN carrier ranges), not full libphonenumber; ported numbers may show outdated carriers.	簡易解析（主要国の国番号 + 中国のキャリア番号帯）、libphonenumber 全量ではありません；番号ポータビリティ後は参考値です。	说明：简化解析（常见国家区号 + 中国号段运营商参考），非 libphonenumber 全量库；携号转网后运营商仅供参考。
+__UI__ibanPlaceholder	e.g. DE89 3704 0044 0532 0130 00	例：DE89 3704 0044 0532 0130 00	如 DE89 3704 0044 0532 0130 00
+__UI__ibanHint	Enter to validate automatically	入力すると自動検証	输入后自动校验
+__UI__ibanValid	Valid	有効	校验通过
+__UI__ibanInvalid	Invalid	無効	校验未通过
+__UI__ibanMod97	mod-97 {result}	mod-97 {result}	mod-97 {result}
+__UI__ibanPass	Pass	合格	通过
+__UI__ibanFail	Fail	不合格	未过
+__UI__ibanLength	Length {result}	長さ {result}	长度 {result}
+__UI__ibanOk	OK	OK	合规
+__UI__ibanMismatch	Mismatch	不一致	不符
+__UI__ibanFormatted	Formatted	整形後	格式化
+__UI__ibanCountryCode	Country code	国コード	国家代码
+__UI__ibanCheckDigits	Check digits	チェックデジット	校验位
+__UI__chronoPause	Pause	一時停止	暂停
+__UI__chronoResume	Resume	再開	继续
+__UI__chronoStart	Start	開始	开始
+__UI__chronoLap	Lap	ラップ	计次
+__UI__chronoReset	Reset	リセット	重置
+__UI__chronoCopyCurrent	Copy current	現在値をコピー	复制当前
+__UI__copiedChrono	Current time copied	現在の計時をコピーしました	已复制当前计时
+__UI__chronoLaps	Laps	ラップ記録	计次记录
+__UI__chronoLapNo	Lap {n}	ラップ {n}	第 {n} 次
+__UI__benchGroup	Group	グループ	组名
+__UI__benchValues	Values (ms, space/comma separated)	測定値（ms、空白/カンマ区切り）	测量值（ms，空格/逗号分隔）
+__UI__benchValuesPlaceholder	e.g. 12.5 13.1 12.8	例：12.5 13.1 12.8	如 12.5 13.1 12.8
+__UI__benchDelete	Delete	削除	删除
+__UI__benchAdd	+ Add test group	+ テストグループを追加	+ 添加测试组
+__UI__benchCount	Count	回数	次数
+__UI__benchMean	Mean (ms)	平均（ms）	均值 (ms)
+__UI__benchMedian	Median	中央値	中位数
+__UI__benchMin	Min	最小	最小
+__UI__benchMax	Max	最大	最大
+__UI__benchStdDev	Std dev	標準偏差	标准差
+__UI__benchRelative	Relative speed	相対速度	相对速度
+__UI__benchHint	Enter values to analyze automatically	測定値を入力すると自動集計	录入测量值后自动统计
+__UI__benchNote	Lower std dev means more stable data; ×1 is the fastest group.	標準偏差が小さいほど安定；×1 が最速グループです。	标准差越小数据越稳定；相对速度 ×1 为最快组。
+__UI__benchGroupDefault	Group {letter}	グループ {letter}	方案 {letter}
+__UI__dateLocal	Local time	ローカル時刻	本地时间
+__UI__dateDatabase	Database format	データベース形式	数据库格式
+__UI__dateTimestampSec	Timestamp (seconds)	タイムスタンプ（秒）	时间戳（秒）
+__UI__dateTimestampMs	Timestamp (milliseconds)	タイムスタンプ（ミリ秒）	时间戳（毫秒）
+__UI__dateExcelSerial	Excel date serial	Excel 日付シリアル	Excel 日期序列
+__UI__dateNow	Now	現在	现在
+__UI__dateRecognized	Recognized as	認識結果	识别为
+__UI__dateHint	Detected as	として検出	识别为
+__UI__mdHtmlSource	HTML source	HTML ソース	HTML 源码
+__UI__mdCopyHtml	Copy HTML	HTML をコピー	复制 HTML
+__UI__mdPrintPdf	Print as PDF	PDF に印刷	打印为 PDF
+__UI__mdPreview	Preview	プレビュー	预览
+__UI__wifiSsidPlaceholder	e.g. zandian-5g	例：zandian-5g	如 zandian-5g
+__UI__copiedBase64	Base64 URL copied	Base64 URL をコピーしました	已复制 Base64 URL

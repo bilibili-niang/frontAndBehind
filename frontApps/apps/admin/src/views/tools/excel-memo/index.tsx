@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import ContentMemoShell from '../components/ContentMemoShell/index'
@@ -17,9 +18,10 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsExcelMemo',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="Excel 备忘录" description="函数、快捷键与技巧速查，点击条目复制。">
-        <ContentMemoShell sections={EXCEL_MEMO} note="公式建议配合真实数据验证；动态数组函数需 Excel 365/2021+。" />
+      <ToolPageShell title={t('tools.item.excel-memo.title')} description={t('tools.item.excel-memo.desc')}>
+        <ContentMemoShell sections={EXCEL_MEMO} note={t('tools.ui.memoExcelNote')} />
       </ToolPageShell>
     )
   }

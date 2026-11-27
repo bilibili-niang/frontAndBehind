@@ -1,0 +1,6 @@
+﻿__UI__memoExcelNote	Validate formulas with real data; dynamic array functions require Excel 365/2021+.	数式は実データで検証してください。動的配列関数は Excel 365/2021 以降が必要です。	公式建议配合真实数据验证；动态数组函数需 Excel 365/2021+。
+__UI__memoWordNote	First rule for long documents: organize headings with Styles so TOC/navigation/page numbers automate.	長文書の第一原則：スタイルで見出しを構成すると目次・ナビ・ページ番号が自動化されます。	长文档第一原则：用「样式」组织标题，目录/导航/页码才自动化。
+__UI__memoPptNote	Set these first: slide ratio, master, and presenter view.	最初に設定：スライド比率、マスター、発表者ビュー。	演示三件套先设置：幻灯片比例、母版、演讲者视图。
+__UI__memoWindowsNote	Click an item to copy; use system-level entries like msconfig / regedit with care.	項目をクリックしてコピー。msconfig / regedit などのシステム入口は慎重に操作してください。	点击条目复制；msconfig / regedit 等系统级入口请谨慎操作。
+__UI__memoLinuxNote	Click any command to copy; confirm the path and back up before rm -rf or sed -i.	任意のコマンドをクリックしてコピー。rm -rf と sed -i の前にはパス確認とバックアップを。	点击任意命令复制；rm -rf 与 sed -i 前先确认路径与备份。
+__UI__memoGitNote	Click any command to copy; prefer --force-with-lease over --force.	任意のコマンドをクリックしてコピー。--force より --force-with-lease を推奨。	点击任意命令条目即可复制；--force-with-lease 优先于 --force。

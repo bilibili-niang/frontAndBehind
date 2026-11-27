@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber } from '@pkg/ui'
 import { downloadText } from '../utils/download'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -20,6 +21,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsSvgPlaceholderGenerator',
   setup() {
+    const { t } = useI18n()
     const width = ref(400)
     const height = ref(240)
     const text = ref('')
@@ -34,42 +36,42 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="图片占位符生成器" description="开发占位图一键生成（SVG 矢量，任意缩放）。">
+      <ToolPageShell title={t('tools.item.svg-placeholder-generator.title')} description={t('tools.item.svg-placeholder-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">宽度</span>
+              <span class="tool-plain__label">{t('tools.ui.svgWidth')}</span>
               <InputNumber value={width.value} min={1} max={8000} precision={0}
                 onChange={(v: number | string | null) => (width.value = Math.min(8000, Math.max(1, Math.floor(Number(v) || 400))))} />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">高度</span>
+              <span class="tool-plain__label">{t('tools.ui.svgHeight')}</span>
               <InputNumber value={height.value} min={1} max={8000} precision={0}
                 onChange={(v: number | string | null) => (height.value = Math.min(8000, Math.max(1, Math.floor(Number(v) || 240))))} />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">文字（留空显示尺寸）</span>
-              <Input value={text.value} placeholder="如 头像占位"
+              <span class="tool-plain__label">{t('tools.ui.svgText')}</span>
+              <Input value={text.value} placeholder={t('tools.ui.svgTextPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (text.value = e.target.value)} />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">背景色</span>
+              <span class="tool-plain__label">{t('tools.ui.svgBgColor')}</span>
               <Input value={bgColor.value} onChange={(e: { target: { value: string } }) => (bgColor.value = e.target.value)} />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">文字色</span>
+              <span class="tool-plain__label">{t('tools.ui.svgTextColor')}</span>
               <Input value={textColor.value} onChange={(e: { target: { value: string } }) => (textColor.value = e.target.value)} />
             </div>
           </div>
           <div class="tool-plain__divider" />
           <div class="svg-pane__preview">
-            <img src={dataUrl.value} alt="占位图预览" />
+            <img src={dataUrl.value} alt={t('tools.ui.svgPreviewAlt')} />
           </div>
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
-            <Button type="primary" onClick={() => copyText(svg.value, '已复制 SVG 源码')}>复制 SVG</Button>
-            <Button onClick={() => copyText(dataUrl.value, '已复制 Base64 URL')}>复制 Base64</Button>
-            <Button onClick={download}>下载 SVG</Button>
+            <Button type="primary" onClick={() => copyText(svg.value, t('tools.ui.copiedSvg'))}>{t('tools.ui.copySvg')}</Button>
+            <Button onClick={() => copyText(dataUrl.value, t('tools.ui.copiedBase64'))}>{t('tools.ui.copyBase64')}</Button>
+            <Button onClick={download}>{t('tools.ui.downloadSvg')}</Button>
           </div>
         </div>
       </ToolPageShell>
