@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -21,6 +22,7 @@ type Mode = 'encrypt' | 'decrypt'
 export default defineComponent({
   name: 'ToolsEncryption',
   setup() {
+    const { t } = useI18n()
     const mode = ref<Mode>('encrypt')
     const text = ref('')
     const secret = ref('')
@@ -44,36 +46,36 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="加密/解密文本" description="AES-256-GCM（PBKDF2 10 万轮派生），密文自包含盐与 IV。">
+      <ToolPageShell title={t('tools.item.encryption.title')} description={t('tools.item.encryption.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
               value={mode.value}
               onChange={(e: { target: { value: Mode } }) => (mode.value = e.target.value)}
             >
-              <Radio.Button value="encrypt">加密</Radio.Button>
-              <Radio.Button value="decrypt">解密</Radio.Button>
+              <Radio.Button value="encrypt">{t('tools.ui.encrypt')}</Radio.Button>
+              <Radio.Button value="decrypt">{t('tools.ui.decrypt')}</Radio.Button>
             </Radio.Group>
           </div>
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">{mode.value === 'encrypt' ? '明文' : '密文（v1.salt.iv.cipher）'}</span>
+          <span class="tool-plain__label">{mode.value === 'encrypt' ? t('tools.ui.bcryptPlaintext') : t('tools.ui.ciphertextLabel')}</span>
           <Input type="textarea"
             value={text.value}
             autoSize={{ minRows: 4, maxRows: 10 }}
             onChange={(e: { target: { value: string } }) => (text.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">密钥</span>
+          <span class="tool-plain__label">{t('tools.ui.secretKey')}</span>
           <Input
             value={secret.value}
             type="password"
-            placeholder="口令（用于派生密钥）"
+            placeholder={t('tools.ui.secretPlaceholder')}
             onChange={(e: { target: { value: string } }) => (secret.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <Button type="primary" loading={busy.value} onClick={run}>
-              {mode.value === 'encrypt' ? '加密' : '解密'}
+              {mode.value === 'encrypt' ? t('tools.ui.encrypt') : t('tools.ui.decrypt')}
             </Button>
           </div>
           {error.value ? (
@@ -86,7 +88,7 @@ export default defineComponent({
               <div class="tool-plain__divider" />
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 3, maxRows: 8 }} />
-                <Button type="primary" onClick={() => copyText(output.value, '已复制结果')}>复制</Button>
+                <Button type="primary" onClick={() => copyText(output.value, t('tools.ui.copiedResult'))}>{t('tools.ui.copyShort')}</Button>
               </div>
             </>
           ) : null}

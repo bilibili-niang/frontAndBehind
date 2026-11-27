@@ -1,0 +1,85 @@
+﻿__UI__tokenLength	Length	長さ	长度
+__UI__tokenCount	Count	数量	数量
+__UI__tokenCharset	Character set	文字セット	字符集
+__UI__tokenDigits	Digits	数字	数字
+__UI__tokenLower	Lowercase	小文字	小写字母
+__UI__tokenUpper	Uppercase	大文字	大写字母
+__UI__tokenSymbols	Symbols	記号	符号
+__UI__tokenResults	Generated ({count})	生成結果（{count} 件）	生成结果（{count} 条）
+__UI__copiedAllTokens	All tokens copied	全トークンをコピーしました	已复制全部令牌
+__UI__copyAll	Copy all	すべてコピー	复制全部
+__UI__hashInputPlaceholder	Enter or paste text…	テキストを入力または貼り付け…	输入或粘贴文本…
+__UI__bcryptGenerateHash	Generate hash	ハッシュを生成	生成哈希
+__UI__bcryptPlaintext	Plaintext	平文	明文
+__UI__bcryptPlaintextPlaceholder	Text to hash	ハッシュ化するテキスト	要哈希的文本
+__UI__bcryptRounds	Cost rounds (4~12)	コスト（4〜12）	成本轮数（4~12）
+__UI__bcryptGenerate	Generate	生成	生成
+__UI__copiedHash	Hash copied	ハッシュをコピーしました	已复制哈希
+__UI__bcryptRoundsNote	Each +1 round doubles the time; 10+ recommended for storage.	ラウンドを1増やすごとに処理時間は2倍、保存用途には10以上を推奨。	轮数每 +1 耗时翻倍；存储场景建议 10 以上。
+__UI__bcryptVerify	Verify	検証	比对校验
+__UI__bcryptVerifyPlaintext	Plaintext to verify	検証する平文	待校验明文
+__UI__bcryptHashPlaceholder	bcrypt hash ($2a$10$…)	bcrypt ハッシュ（$2a$10$…）	bcrypt 哈希（$2a$10$…）
+__UI__bcryptCheck	Check	検証	校验
+__UI__bcryptMatch	Match	一致	匹配
+__UI__bcryptNoMatch	No match	不一致	不匹配
+__UI__copiedAllIds	All identifiers copied	全識別子をコピーしました	已复制全部标识
+__UI__ulidRaw	Raw	生形式	原始格式
+__UI__ulidJson	JSON array	JSON 配列	JSON 数组
+__UI__copiedAllUlid	All ULIDs copied	全 ULID をコピーしました	已复制全部 ULID
+__UI__encryptText	Encrypt text	テキストを暗号化	加密/解密文本
+__UI__encrypt	Encrypt	暗号化	加密
+__UI__decrypt	Decrypt	復号	解密
+__UI__ciphertextLabel	Ciphertext (v1.salt.iv.cipher)	暗号文（v1.salt.iv.cipher）	密文（v1.salt.iv.cipher）
+__UI__secretKey	Secret key	秘密鍵	密钥
+__UI__secretPlaceholder	Passphrase (for key derivation)	パスフレーズ（鍵導出用）	口令（用于派生密钥）
+__UI__bip39Words12	12 words	12 単語	12 词
+__UI__bip39Words15	15 words	15 単語	15 词
+__UI__bip39Words18	18 words	18 単語	18 词
+__UI__bip39Words21	21 words	21 単語	21 词
+__UI__bip39Words24	24 words	24 単語	24 词
+__UI__bip39Entropy	{bits}-bit entropy	{bits} ビットエントロピー	{bits} 位熵
+__UI__bip39Regenerate	Regenerate	再生成	重新生成
+__UI__copiedMnemonic	Mnemonic copied	ニーモニックをコピーしました	已复制助记词
+__UI__copyMnemonic	Copy mnemonic	ニーモニックをコピー	复制助记词
+__UI__bip39Warning	The mnemonic controls your assets: write it down offline, never screenshot or store online. For learning only.	ニーモニックは資産そのものです：オフラインで書き写し、スクリーンショットやオンライン保存は絶対にしないでください。学習用です。	⚠️ 助记词即资产控制权：离线抄写保管，切勿截图/联网存储。本工具仅供学习演示。
+__UI__hmacMessage	Message	メッセージ	消息
+__UI__hmacMessagePlaceholder	Enter message…	メッセージを入力…	输入消息内容…
+__UI__hmacKeyPlaceholder	Enter key…	鍵を入力…	输入密钥…
+__UI__hmacAlgorithm	Hash algorithm	ハッシュアルゴリズム	哈希算法
+__UI__hmacResult	HMAC (hex)	HMAC（hex）	HMAC 结果（hex）
+__UI__copiedHmac	HMAC copied	HMAC をコピーしました	已复制 HMAC
+__UI__rsaBits	{bits} bits	{bits} ビット	{bits} 位
+__UI__rsaGenerate	Generate key pair	鍵ペアを生成	生成密钥对
+__UI__rsaPublicKey	Public key (PEM, {bits} bits)	公開鍵（PEM、{bits} ビット）	公钥（PEM，{bits} 位）
+__UI__rsaPrivateKey	Private key (PEM, keep safe)	秘密鍵（PEM、大切に保管）	私钥（PEM，请妥善保管）
+__UI__copiedPublicKey	Public key copied	公開鍵をコピーしました	已复制公钥
+__UI__copiedPrivateKey	Private key copied	秘密鍵をコピーしました	已复制私钥
+__UI__pwdStrength	Strength: {label} ({score}/4) · entropy ~{bits} bits	強度：{label}（{score}/4）・エントロピー約 {bits} bits	强度：{label}（{score}/4）· 熵约 {bits} bits
+__UI__pwdIssues	Issues found	検出された問題	发现的问题
+__UI__pwdHint	Enter a password to analyze	分析するパスワードを入力	输入密码后即时分析
+__UI__pwdGenerate	Generate a strong 16-char password	16文字の強力なパスワードを生成	生成 16 位强密码
+__UI__pwdCopyCurrent	Copy current	現在の値をコピー	复制当前
+__UI__copiedPassword	Password copied	パスワードをコピーしました	已复制密码
+__UI__pdfSelectFile	Please select a PDF file	PDF ファイルを選択してください	请选择 PDF 文件
+__UI__pdfParseFailed	Parse failed: {message}	解析失敗：{message}	解析失败：{message}
+__UI__pdfSignedAcrobat	Contains digital signature structure (Acrobat signature field)	デジタル署名構造を含む（Acrobat 署名フィールド）	含数字签名结构（acrobat 签名域）
+__UI__pdfByteRangeOnly	Contains ByteRange signature data but no /SigFlags marker	ByteRange 署名データがあるが /SigFlags がない	含 ByteRange 签名数据，但缺 /SigFlags 标记
+__UI__pdfNoSignature	No digital signature structure detected	デジタル署名構造は検出されませんでした	未检出数字签名结构
+__UI__pdfSignatureData	Signature data: {count} location(s)	署名データ：{count} 箇所	签名数据 {count} 处
+__UI__pdfSigFlags	/SigFlags (signature flag)	/SigFlags（署名フラグ）	/SigFlags（签名标志）
+__UI__pdfByteRange	/ByteRange (signature coverage)	/ByteRange（署名範囲）	/ByteRange（签名覆盖范围）
+__UI__pdfCertificate	Certificate / appearance object	証明書 / 外観オブジェクト	证书/外观对象
+__UI__pdfFileSize	File size	ファイルサイズ	文件大小
+__UI__pdfPresent	Present	あり	存在
+__UI__pdfAbsent	Absent	なし	不存在
+__UI__pdfNote	This tool only checks for the presence of signature structures; use Adobe Acrobat etc. for full certificate-chain and integrity verification.	本ツールは署名構造の有無のみを確認します。証明書チェーンや改ざん検証には Adobe Acrobat 等を使用してください。	说明：本工具只检查签名结构存在性；证书链有效性、文档签署后是否被改动请用 Adobe Acrobat 等完整验证。
+__UI__pdfHint	Select a PDF to check automatically	PDF を選択すると自動検査します	选择 PDF 后自动检查
+__UI__maskPhone	Phone	電話番号	手机号
+__UI__maskId	ID card	身分証	身份证
+__UI__maskEmail	Email	メール	邮箱
+__UI__maskBank	Bank card	銀行口座	银行卡
+__UI__maskOriginal	Original	元のテキスト	原文
+__UI__maskResult	Masked result	マスキング結果	脱敏结果
+__UI__copiedMasked	Masked text copied	マスキング結果をコピーしました	已复制脱敏结果
+__UI__pwdPassword	Password	パスワード	密码
+__UI__pwdPlaceholder	Enter password to analyze…	分析するパスワードを入力…	输入要分析的密码…

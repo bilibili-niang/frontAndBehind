@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Radio } from '@pkg/ui'
 import { generateMnemonic } from '@scure/bip39'
 // bip39 2.4.0 的 exports 子路径带 .js 后缀（严格 exports 匹配）
@@ -20,18 +21,19 @@ export const routeMeta: RouteMeta = {
 
 type Strength = 128 | 160 | 192 | 224 | 256
 
-const STRENGTH_WORDS: Record<Strength, string> = {
-  128: '12 词',
-  160: '15 词',
-  192: '18 词',
-  224: '21 词',
-  256: '24 词'
+const STRENGTH_WORD_KEYS: Record<Strength, string> = {
+  128: 'tools.ui.bip39Words12',
+  160: 'tools.ui.bip39Words15',
+  192: 'tools.ui.bip39Words18',
+  224: 'tools.ui.bip39Words21',
+  256: 'tools.ui.bip39Words24'
 }
 
 /** BIP39 助记词生成（W5）：@scure/bip39（含英文词表），展示序号便于抄写 */
 export default defineComponent({
   name: 'ToolsBip39Generator',
   setup() {
+    const { t } = useI18n()
     const strength = ref<Strength>(128)
     const mnemonic = ref('')
     const error = ref('')
@@ -48,7 +50,7 @@ export default defineComponent({
     generate()
 
     return () => (
-      <ToolPageShell title="助记词密码生成器" description="按熵位数生成 BIP39 助记词（本地生成，请勿用于真实资产）。">
+      <ToolPageShell title={t('tools.item.bip39-generator.title')} description={t('tools.item.bip39-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
@@ -60,11 +62,11 @@ export default defineComponent({
             >
               {([128, 160, 192, 224, 256] as Strength[]).map((s) => (
                 <Radio.Button key={s} value={s}>
-                  {STRENGTH_WORDS[s]}（{s} 位熵）
+                  {t(STRENGTH_WORD_KEYS[s])}（{t('tools.ui.bip39Entropy', { bits: s })}）
                 </Radio.Button>
               ))}
             </Radio.Group>
-            <Button onClick={generate}>重新生成</Button>
+            <Button onClick={generate}>{t('tools.ui.bip39Regenerate')}</Button>
           </div>
           <div class="tool-plain__divider" />
           {error.value ? (
@@ -80,12 +82,12 @@ export default defineComponent({
                 ))}
               </ol>
               <div class="transform-pane__actions">
-                <Button type="primary" onClick={() => copyText(mnemonic.value, '已复制助记词')}>
-                  复制助记词
+                <Button type="primary" onClick={() => copyText(mnemonic.value, t('tools.ui.copiedMnemonic'))}>
+                  {t('tools.ui.copyMnemonic')}
                 </Button>
               </div>
               <p class="tool-plain__label">
-                ⚠️ 助记词即资产控制权：离线抄写保管，切勿截图/联网存储。本工具仅供学习演示。
+                {t('tools.ui.bip39Warning')}
               </p>
             </>
           )}
