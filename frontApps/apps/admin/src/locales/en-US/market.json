@@ -69,7 +69,7 @@
         "settings": {
           "llmTitle": "LLM usage (today {date} · est.)",
           "callVerb": "Calls",
-          "callUnit": "",
+          "callUnit": "calls",
           "costApprox": "≈{v} CNY",
           "costPrefix": "Est. cost",
           "perModel": "{k}: {calls} calls / {tokens} tk",
