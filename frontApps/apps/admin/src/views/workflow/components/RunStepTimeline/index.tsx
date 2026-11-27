@@ -9,6 +9,7 @@ import type { WorkflowRunStepRow } from "@/api/workflow";
 import { STEP_STATUS_META } from "@/constants/workflow";
 import { fmtMs } from "../../utils";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export interface LiveStep {
   nodeId: string;

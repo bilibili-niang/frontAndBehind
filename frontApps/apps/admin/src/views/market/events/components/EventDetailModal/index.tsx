@@ -15,6 +15,7 @@ import {
 } from "@/api/market";
 import { changeTone, changeText } from "@/constants/market";
 import "./index.scss";
+import { bridgeT } from "@pkg/utils";
 
 const IMPACT_LABEL: Record<string, string> = {
   high: "高影响",

@@ -6,6 +6,7 @@ import { defineComponent, ref, computed, type PropType } from "vue";
 import { Button, Input } from "@pkg/ui";
 import { runWorkflow } from "@/api/workflow";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export default defineComponent({
   name: "WorkflowRunPanel",

@@ -4,6 +4,7 @@ import { formatDate } from '@pkg/core';
 import { adminGetQuarkPlayConfig, adminSaveQuarkPlayConfig } from "@/api/share";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export const routeMeta: RouteMeta = {
   title: "夸克播放配置",

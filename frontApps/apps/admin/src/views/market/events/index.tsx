@@ -61,6 +61,7 @@ const symbolColorClass = (symbol: string) => {
 export default defineComponent({
   name: 'MarketEventTimeline',
   setup() {
+    const { t } = useI18n()
     const granularity = ref<EventGranularity>('day')
 
     // ---------- 日视图（明细） ----------

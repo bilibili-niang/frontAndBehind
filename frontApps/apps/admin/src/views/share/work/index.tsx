@@ -32,7 +32,7 @@ import {
   type WorkVersions,
   type ShareItem,
 } from "@/api/share";
-import { tmdbImageUrl } from "@pkg/utils";
+import { tmdbImageUrl, bridgeT } from "@pkg/utils";
 import LandingHeader from "@/components/landing/LandingHeader";
 const QuarkSaveModal = defineAsyncComponent(() => import("./components/QuarkSaveModal"));
 import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";

@@ -126,7 +126,7 @@ export default defineComponent({
     const checked = Boolean(detail.linkCheckedAt)
     const { verdict, details: checkDetails } = parseCheckReason(detail.linkCheckReason)
 
-    const renderBadge = (item: { label: string; tone: string }, key: string) => (
+    const renderBadge = (item: { label?: string; tone: string; labelKey: string }, key: string) => (
       <span key={key} class={`share-detail-badge share-detail-badge-${item.tone}`}>{t(item.labelKey)}</span>
     )
 

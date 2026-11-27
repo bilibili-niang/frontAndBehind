@@ -5,7 +5,7 @@
  */
 import { defineComponent } from "vue";
 import { useCrud, useSearchTable, useTableAction, useModal, formatDate } from "@pkg/core";
-import { commonDelete } from "@pkg/utils";
+import { commonDelete, bridgeT } from "@pkg/utils";
 import { Button } from "@pkg/ui";
 import {
   createEmailTemplateSilent,

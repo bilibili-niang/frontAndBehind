@@ -10,6 +10,7 @@ import { ResourceCard } from "@pkg/ui";
 import { SHARE_STATUS } from "@/constants/share";
 import { formatSeasonCoverage } from "@/views/share/seasons";
 import type { ItemVersion, ItemVersionAdmin, WorkVersion } from "@/api/share";
+import { useI18n } from "vue-i18n";
 
 /** 版本行类型（双口径并集：works 接口 / item 化公开与管理端口径） */
 export type WorkVersionRow = WorkVersion | ItemVersion | ItemVersionAdmin;

@@ -92,4 +92,5 @@ export default defineComponent({
 
 /** 嵌套详情弹窗：单独引组件（避免循环 import 写在顶部） */
 import { defineAsyncComponent } from "vue";
+import { useI18n } from "vue-i18n";
 const WorkflowRunModalInner = defineAsyncComponent(() => import("../WorkflowRunModal"));

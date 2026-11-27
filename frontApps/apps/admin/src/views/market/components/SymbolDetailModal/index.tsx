@@ -19,6 +19,7 @@ import {
 } from "@/api/market";
 import { changeTone, changeText } from "@/constants/market";
 import "./index.scss";
+import { bridgeT } from "@pkg/utils";
 
 /** 走势切档（按自然日回看，锚点 = 序列最新交易日） */
 const CHART_RANGES = [

@@ -14,6 +14,7 @@ import { RUN_STATUS_META } from "@/constants/workflow";
 import { fmtMs } from "../utils";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export const routeMeta: RouteMeta = {
   title: "工作流运行历史",
@@ -85,7 +86,7 @@ export default defineComponent({
       </div>
     );
 
-    const { Table } = useSearchTable({
+    const { Table, refresh } = useSearchTable({
       key: "workflow-run-list",
       className: "workflow-runs",
       requestURL: "/api/workflow/run/list",

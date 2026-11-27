@@ -2,6 +2,7 @@ import { defineComponent, onBeforeUnmount, PropType, ref } from "vue";
 import { Button } from "@pkg/ui";
 import type { ShareItem } from "@/api/share";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export default defineComponent({
   name: "ResourceAccessCard",

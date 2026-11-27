@@ -66,7 +66,7 @@ export { PLATFORM_LABELS }
 export const tagText = (
   item: { label: string; labelKey?: string } | undefined,
   t: (key: string) => string,
-): string => (item ? (item.labelKey ? t(item.labelKey) : item.label) : ''),
+): string => (item ? (item.labelKey ? t(item.labelKey) : item.label) : '')
 
 /**
  * 选项数组翻译（filter 工厂/Select options 用）：带 labelKey 的项经 t 解析，
