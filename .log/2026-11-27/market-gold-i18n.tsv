@@ -1,0 +1,50 @@
+﻿market.detail.events.gold.granDay	Daily	日足	日线
+market.detail.events.gold.granHour	Hourly	時間足	小时线
+market.detail.events.gold.granMin5	5 min	5分	5分钟
+market.detail.events.gold.granMinute	1 min	1分	分钟线
+market.detail.events.gold.spotGroup	Spot (SGE)	現物（上金所）	上金所现货
+market.detail.events.gold.futuresGroup	Futures (main)	先物（主連）	期货主连
+market.detail.events.gold.futuresTag	{name} (futures)	{name}（先物）	{name}（期货）
+market.detail.events.gold.hintFuturesDayAG0	Futures daily history since 2012 (Sina Futures)	先物日足は 2012 年から（新浪先物）	期货日线收录自 2012 年全历史（新浪期货）
+market.detail.events.gold.hintFuturesDay	Futures daily history since 2008 (Sina Futures)	先物日足は 2008 年から（新浪先物）	期货日线收录自 2008 年全历史（新浪期货）
+market.detail.events.gold.hintFuturesHour	Futures hourly ~5 months (Sina Futures, spot proxy)	先物時間足は約 5 ヶ月（新浪先物、現物代理）	期货小时线源端约 5 个月（新浪期货，现货走势代理）
+market.detail.events.gold.hintFuturesMin5	Futures 5-min ~13 days (Sina Futures)	先物 5 分足は約 13 日（新浪先物）	期货5分钟线源端约 13 天
+market.detail.events.gold.hintFuturesMinute	No futures 1-min (not provided by Sina)	先物に 1 分足なし（新浪提供なし）	期货源无分钟档（新浪接口不提供）
+market.detail.events.gold.hintDay	Daily history since 2004, accumulating	日足は 2004 年から全履歴、蓄積中	日线收录自 2004 年全历史，持续累积
+market.detail.events.gold.hintHour	Hourly backfill ~13 days, accumulating intraday	時間足は約 13 日まで補完、寄中ポーリングで蓄積	小时线源端可回补约 13 天，随盘中轮询持续累积
+market.detail.events.gold.hintMin5	5-min ~13 days, rolling backfill	5 分足は約 13 日、ローリング補完	5分钟线源端约 13 天，滚动回补
+market.detail.events.gold.hintMinute	1-min keeps ~2 days only, rolling	1 分足は約 2 日のみ保持、ローリング	分钟线源端仅保留约 2 天，滚动覆盖
+market.detail.events.gold.pullLoading	Fetching...	取得中...	抓取中...
+market.detail.events.gold.pullOk	Done: {n} rows{tail}	完了：{n} 行{tail}	抓取完成：{n} 行{tail}
+market.detail.events.gold.pullOkTail	, {n} fine bars	、細粒度 {n} 本	，细粒度 {n} 根
+market.detail.events.gold.pullWarn	{succ} sources/{n} rows{tail}; failed: {fail}	成功 {succ} ソース/{n} 行{tail}；失敗：{fail}	成功 {succ} 源/{n} 行{tail}；失败：{fail}
+market.detail.events.gold.colVariety	Product	銘柄	品种
+market.detail.events.gold.colProduct	Name	名称	名称
+market.detail.events.gold.colLatest	Latest	最新値	最新价
+market.detail.events.gold.colPrevClose	Prev close	前日終値	昨收
+market.detail.events.gold.colChange	Change	騰落	涨跌
+market.detail.events.gold.colChangePct	Change %	騰落率	涨跌幅
+market.detail.events.gold.colUpdateTime	Updated	更新時刻	更新时间
+market.detail.events.gold.colTradeDate	Trade date	取引日	交易日
+market.detail.events.gold.colVariation	Variation	変動	变动
+market.detail.events.gold.colDirection	Direction	方向	方向
+market.detail.events.gold.colTriggerTime	Triggered	発動時刻	触发时间
+market.detail.events.gold.colTime	Time	時刻	时间
+market.detail.events.gold.colTitle	Title	タイトル	标题
+market.detail.events.gold.colSource	Source	ソース	来源
+market.detail.events.gold.colMulti	Multi	複数	多源
+market.detail.events.gold.up	Up	上昇	上涨
+market.detail.events.gold.down	Down	下落	下跌
+market.detail.events.gold.tabQuotes	Daily snapshot	当日スナップショット	当日快照
+market.detail.events.gold.tabAlerts	Threshold alerts	閾値アラート	阈值异动记录
+market.detail.events.gold.tabNews	Gold news	金ニュース	黄金消息
+market.detail.events.gold.tabTrend	History	履歴	历史走势
+market.detail.events.gold.emptyQuotes	No snapshots - tap "Refresh quotes" to fetch	スナップショットなし。右上の「更新」で取得	暂无快照数据，点右上「刷新行情」抓一轮
+market.detail.events.gold.emptyAlerts	No alerts yet	アラートなし	暂无异动记录
+market.detail.events.gold.emptyNews	No gold news yet	金ニュースなし	暂无黄金消息
+market.detail.events.gold.noMinuteHint	No futures 1-min (not provided by Sina); try 5-min	先物に 1 分足なし（新浪提供なし）。5 分足へ切替可	期货源无分钟档（新浪接口不提供），可切 5 分钟档
+market.detail.events.gold.emptyDay	No daily history (tap "Refresh quotes" to backfill)	日足履歴なし（「更新」で全履歴を補完）	暂无日线历史（点「刷新行情」抓一轮即回补全历史）
+market.detail.events.gold.emptyMin5	No 5-min data (tap "Refresh quotes" to backfill ~13 days)	5 分足データなし（「更新」で約 13 日を補完）	暂无5分钟线数据（点「刷新行情」抓一轮即回补源端约 13 天）
+market.detail.events.gold.emptyMinute	No 1-min data (only ~2 days kept; see 5-min meanwhile)	1 分足データなし（約 2 日のみ。まず 5 分足へ）	暂无分钟线数据（源端仅保留约 2 天，盘中轮询后累积；可先看5分钟线）
+market.detail.events.gold.emptyHour	No hourly data (tap "Refresh quotes" to backfill)	時間足データなし（「更新」で履歴を補完）	暂无小时线数据（点「刷新行情」抓一轮即回补源端历史）
+market.detail.events.gold.chartLegend	Gold price	金価格	金价

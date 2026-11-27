@@ -154,15 +154,15 @@ export default defineComponent({
     const isFuturesSource = () => sources.value.find(s => s.sourceId === activeSource.value)?.sourceType === 'sinaFutures'
     const granularityHint = () => {
       if (isFuturesSource()) {
-        if (granularity.value === 'day') return activeSource.value === 'AG0' ? '期货日线收录自 2012 年全历史（新浪期货）' : '期货日线收录自 2008 年全历史（新浪期货）'
-        if (granularity.value === 'hour') return '期货小时线源端约 5 个月（新浪期货，现货走势代理）'
-        if (granularity.value === 'min5') return '期货5分钟线源端约 13 天'
-        return '期货源无分钟档（新浪接口不提供）'
+        if (granularity.value === 'day') return activeSource.value === 'AG0' ? bridgeT("market.detail.events.gold.hintFuturesDayAG0") : bridgeT("market.detail.events.gold.hintFuturesDay")
+        if (granularity.value === 'hour') return bridgeT('market.detail.events.gold.hintFuturesHour')
+        if (granularity.value === 'min5') return bridgeT('market.detail.events.gold.hintFuturesMin5')
+        return bridgeT('market.detail.events.gold.hintFuturesMinute')
       }
-      if (granularity.value === 'day') return '日线收录自 2004 年全历史，持续累积'
-      if (granularity.value === 'hour') return '小时线源端可回补约 13 天，随盘中轮询持续累积'
-      if (granularity.value === 'min5') return '5分钟线源端约 13 天，滚动回补'
-      return '分钟线源端仅保留约 2 天，滚动覆盖'
+      if (granularity.value === 'day') return bridgeT('market.detail.events.gold.hintDay')
+      if (granularity.value === 'hour') return bridgeT('market.detail.events.gold.hintHour')
+      if (granularity.value === 'min5') return bridgeT('market.detail.events.gold.hintMin5')
+      return bridgeT('market.detail.events.gold.hintMinute')
     }
 
     // 手动抓取：固定 key 复用同一 toast（§17.2），结束后整页数据刷新
@@ -170,15 +170,15 @@ export default defineComponent({
     const handlePull = async () => {
       if (pulling) return
       pulling = true
-      message.loading({ key: 'gold-pull', content: '抓取中...', duration: 0 })
+      message.loading({ key: 'gold-pull', content: bridgeT('market.detail.events.gold.pullLoading'), duration: 0 })
       try {
         const res = await pullGoldQuotes()
         const data = res?.getData()
         if (data) {
           const failMsg = Object.entries(data.sourceStatus).map(([k, v]) => `${k}: ${v}`).join('；')
-          const tail = data.intradayRows ? `，细粒度 ${data.intradayRows} 根` : ''
-          if (failMsg) message.warning({ key: 'gold-pull', content: `成功 ${data.okCount} 源/${data.total} 行${tail}；失败：${failMsg}`, duration: 5 })
-          else message.success({ key: 'gold-pull', content: `抓取完成：${data.total} 行${tail}`, duration: 3 })
+          const tail = data.intradayRows ? bridgeT('market.detail.events.gold.pullOkTail', { n: data.intradayRows }) : ''
+          if (failMsg) message.warning({ key: 'gold-pull', content: bridgeT('market.detail.events.gold.pullWarn', { succ: data.okCount, n: data.total, tail, fail: failMsg }), duration: 5 })
+          else message.success({ key: 'gold-pull', content: bridgeT('market.detail.events.gold.pullOk', { n: data.total, tail }), duration: 3 })
         } else {
           message.destroy('gold-pull')
         }
@@ -195,16 +195,16 @@ export default defineComponent({
 
     // 三张表的列定义在 setup 顶层固定引用（config 对象随列表长期存活，避免每次渲染重建抖动）
     const quoteColumns = [
-      { dataIndex: 'sourceId', title: '品种', width: 110 },
-      { dataIndex: 'productName', title: '名称', minWidth: 130, customRender: ({ record }: { record: GoldQuoteRow }) => (
+      { dataIndex: 'sourceId', title: bridgeT('market.detail.events.gold.colVariety'), width: 110 },
+      { dataIndex: 'productName', title: bridgeT('market.detail.events.gold.colProduct'), minWidth: 130, customRender: ({ record }: { record: GoldQuoteRow }) => (
         <span>
-          {record.sourceType === 'sinaFutures' && <Tag color="gold">{bridgeT("market.gold.futures")}</Tag>}
+          {record.sourceType === 'sinaFutures' && <Tag color="gold">{bridgeT("market.detail.events.gold.futures")}</Tag>}
           {record.productName || '-'}
         </span>
       ) },
       {
         dataIndex: 'latestPrice',
-        title: '最新价',
+        title: bridgeT('market.detail.events.gold.colLatest'),
         width: 130,
         align: 'right' as const,
         customRender: ({ record }: { record: GoldQuoteRow }) => {
@@ -218,10 +218,10 @@ export default defineComponent({
           )
         }
       },
-      { dataIndex: 'prevClose', title: '昨收', width: 100, align: 'right' as const, customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(2)) },
+      { dataIndex: 'prevClose', title: bridgeT('market.detail.events.gold.colPrevClose'), width: 100, align: 'right' as const, customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(2)) },
       {
         dataIndex: 'changeAmt',
-        title: '涨跌',
+        title: bridgeT('market.detail.events.gold.colChange'),
         width: 90,
         align: 'right' as const,
         customRender: ({ text }: { text: number | null }) => (
@@ -232,7 +232,7 @@ export default defineComponent({
       },
       {
         dataIndex: 'changePct',
-        title: '涨跌幅',
+        title: bridgeT('market.detail.events.gold.colChangePct'),
         width: 100,
         align: 'right' as const,
         customRender: ({ text }: { text: number | null }) => (
@@ -243,19 +243,19 @@ export default defineComponent({
       },
       {
         dataIndex: 'pullTime',
-        title: '更新时间',
+        title: bridgeT('market.detail.events.gold.colUpdateTime'),
         width: 150,
         customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
       }
     ]
 
     const alertColumns = [
-      { dataIndex: 'tradeDate', title: '交易日', width: 110 },
-      { dataIndex: 'sourceId', title: '品种', width: 110 },
-      { dataIndex: 'productName', title: '名称', minWidth: 120, customRender: ({ text }: { text: string }) => text || '-' },
+      { dataIndex: 'tradeDate', title: bridgeT('market.detail.events.gold.colTradeDate'), width: 110 },
+      { dataIndex: 'sourceId', title: bridgeT('market.detail.events.gold.colVariety'), width: 110 },
+      { dataIndex: 'productName', title: bridgeT('market.detail.events.gold.colProduct'), minWidth: 120, customRender: ({ text }: { text: string }) => text || '-' },
       {
         dataIndex: 'prevPrice',
-        title: '变动',
+        title: bridgeT('market.detail.events.gold.colVariation'),
         width: 160,
         customRender: ({ record }: { record: GoldAlertRow }) => (
           <span class="ice-market-gold__move">
@@ -265,7 +265,7 @@ export default defineComponent({
       },
       {
         dataIndex: 'changeAmt',
-        title: '涨跌',
+        title: bridgeT('market.detail.events.gold.colChange'),
         width: 150,
         align: 'right' as const,
         customRender: ({ record }: { record: GoldAlertRow }) => (
@@ -276,15 +276,15 @@ export default defineComponent({
       },
       {
         dataIndex: 'direction',
-        title: '方向',
+        title: bridgeT('market.detail.events.gold.colDirection'),
         width: 80,
         customRender: ({ text }: { text: string }) => (
-          <Tag color={text === 'up' ? 'error' : 'success'}>{text === 'up' ? '上涨' : '下跌'}</Tag>
+          <Tag color={text === 'up' ? 'error' : 'success'}>{text === 'up' ? bridgeT('market.detail.events.gold.up') : bridgeT('market.detail.events.gold.down')}</Tag>
         )
       },
       {
         dataIndex: 'createdAt',
-        title: '触发时间',
+        title: bridgeT('market.detail.events.gold.colTriggerTime'),
         width: 150,
         customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
       }
@@ -293,13 +293,13 @@ export default defineComponent({
     const newsColumns = [
       {
         dataIndex: 'publishedAt',
-        title: '时间',
+        title: bridgeT('market.detail.events.gold.colTime'),
         width: 150,
         customRender: ({ text }: { text: string }) => (text ? formatDate(text, 'YYYY-MM-DD HH:mm') : '-')
       },
       {
         dataIndex: 'title',
-        title: '标题',
+        title: bridgeT('market.detail.events.gold.colTitle'),
         minWidth: 300,
         customRender: ({ record }: { record: GoldNewsRow }) => {
           const title = stripHtml(record.title)
@@ -314,15 +314,15 @@ export default defineComponent({
       },
       {
         dataIndex: 'source',
-        title: '来源',
+        title: bridgeT('market.detail.events.gold.colSource'),
         width: 110,
         customRender: ({ text }: { text: string }) => <Tag>{sourceName(text)}</Tag>
       },
       {
         dataIndex: 'multiSourceConfirmed',
-        title: '多源',
+        title: bridgeT('market.detail.events.gold.colMulti'),
         width: 70,
-        customRender: ({ record }: { record: GoldNewsRow }) => (record.multiSourceConfirmed ? <Tag color="red">{bridgeT("market.multiSource")}</Tag> : '-')
+        customRender: ({ record }: { record: GoldNewsRow }) => (record.multiSourceConfirmed ? <Tag color="red">{bridgeT("market.detail.events.multiSource")}</Tag> : '-')
       }
     ]
 
@@ -330,37 +330,37 @@ export default defineComponent({
     // table 必须传对象：SearchTable 内部 tableColumns 只认 table.columns / table.value.columns，
     // 函数形态仅在 useSearchTable 的 _Table 路径被 useComputedValue 包装，config 分支不会。
     const quotesTab = {
-      title: '当日快照',
+      title: bridgeT('market.detail.events.gold.tabQuotes'),
       config: {
         key: 'market-gold-quotes',
         dataSource: () => quotes.value,
         table: {
           columns: quoteColumns,
-          locale: { emptyText: '暂无快照数据，点右上「刷新行情」抓一轮' }
+          locale: { emptyText: bridgeT('market.detail.events.gold.emptyQuotes') }
         }
       }
     }
 
     const alertsTab = {
-      title: '阈值异动记录',
+      title: bridgeT('market.detail.events.gold.tabAlerts'),
       config: {
         key: 'market-gold-alerts',
         requestURL: '/api/market/gold/alerts',
         table: {
           columns: alertColumns,
-          locale: { emptyText: '暂无异动记录' }
+          locale: { emptyText: bridgeT('market.detail.events.gold.emptyAlerts') }
         }
       }
     }
 
     const newsTab = {
-      title: '黄金消息',
+      title: bridgeT('market.detail.events.gold.tabNews'),
       config: {
         key: 'market-gold-news',
         requestURL: '/api/market/gold/news',
         table: {
           columns: newsColumns,
-          locale: { emptyText: '暂无黄金消息' }
+          locale: { emptyText: bridgeT('market.detail.events.gold.emptyNews') }
         }
       }
     }
@@ -368,9 +368,9 @@ export default defineComponent({
     return () => (
       <div class="ice-market-gold">
         <div class="ice-market-gold__bar">
-          {tradeDate.value && <span class="ice-market-gold__bar-date">{bridgeT("market.gold.tradeDate", { d: tradeDate.value })}</span>}
+          {tradeDate.value && <span class="ice-market-gold__bar-date">{bridgeT("market.detail.events.gold.tradeDate", { d: tradeDate.value })}</span>}
           <Button type="primary" loading={loading.value} onClick={() => void handlePull()}>
-            {bridgeT("market.gold.refresh")}
+            {bridgeT("market.detail.events.gold.refresh")}
           </Button>
         </div>
 
@@ -387,10 +387,10 @@ export default defineComponent({
                     if (val === 'day' || val === 'hour' || val === 'min5' || val === 'minute') handleGranularityChange(val)
                   }}
                   options={[
-                    { value: 'day', label: '日线' },
-                    { value: 'hour', label: '小时线' },
-                    { value: 'min5', label: '5分钟' },
-                    { value: 'minute', label: '分钟线' }
+                    { value: 'day', label: bridgeT('market.detail.events.gold.granDay') },
+                    { value: 'hour', label: bridgeT('market.detail.events.gold.granHour') },
+                    { value: 'min5', label: bridgeT('market.detail.events.gold.granMin5') },
+                    { value: 'minute', label: bridgeT('market.detail.events.gold.granMinute') }
                   ]}
                 />
                 <span class="ice-market-gold__trend-hint">{granularityHint()}</span>
@@ -400,29 +400,29 @@ export default defineComponent({
                   onChange={(v: string) => handleSourceChange(v)}
                   options={[
                     {
-                      label: '上金所现货',
+                      label: bridgeT('market.detail.events.gold.spotGroup'),
                       options: sources.value.filter(s => s.sourceType !== 'sinaFutures').map(s => ({ value: s.sourceId, label: s.productName ?? s.sourceId }))
                     },
                     {
-                      label: '期货主连',
-                      options: sources.value.filter(s => s.sourceType === 'sinaFutures').map(s => ({ value: s.sourceId, label: `${s.productName ?? s.sourceId}（期货）` }))
+                      label: bridgeT('market.detail.events.gold.futuresGroup'),
+                      options: sources.value.filter(s => s.sourceType === 'sinaFutures').map(s => ({ value: s.sourceId, label: bridgeT('market.detail.events.gold.futuresTag', { name: s.productName ?? s.sourceId }) }))
                     }
                   ].filter(g => g.options.length > 0)}
                 />
               </div>
               {historyLoading.value ? (
-                <div class="ice-market-gold__chart-loading">{bridgeT("market.gold.loading")}</div>
+                <div class="ice-market-gold__chart-loading">{bridgeT("market.detail.events.gold.loading")}</div>
               ) : trendPoints.value.length === 0 ? (
                 <div class="ice-market-gold__chart-loading">
                   {isFuturesSource() && granularity.value === 'minute'
-                    ? '期货源无分钟档（新浪接口不提供），可切 5 分钟档'
+                    ? bridgeT('market.detail.events.gold.noMinuteHint')
                     : granularity.value === 'day'
-                      ? '暂无日线历史（点「刷新行情」抓一轮即回补全历史）'
+                      ? bridgeT('market.detail.events.gold.emptyDay')
                       : granularity.value === 'min5'
-                        ? '暂无5分钟线数据（点「刷新行情」抓一轮即回补源端约 13 天）'
+                        ? bridgeT('market.detail.events.gold.emptyMin5')
                         : granularity.value === 'minute'
-                          ? '暂无分钟线数据（源端仅保留约 2 天，盘中轮询后累积；可先看5分钟线）'
-                          : '暂无小时线数据（点「刷新行情」抓一轮即回补源端历史）'}
+                          ? bridgeT('market.detail.events.gold.emptyMinute')
+                          : bridgeT('market.detail.events.gold.emptyHour')}
                 </div>
               ) : (
                 <GoldTrendChart
@@ -432,7 +432,7 @@ export default defineComponent({
                 />
               )}
             </div>,
-            '历史走势'
+            bridgeT('market.detail.events.gold.tabTrend')
           ),
           alertsTab,
           newsTab

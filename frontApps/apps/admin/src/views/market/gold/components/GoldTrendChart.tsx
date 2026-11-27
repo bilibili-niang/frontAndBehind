@@ -13,6 +13,7 @@ import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { GoldGranularity } from '@/api/market'
+import { bridgeT } from '@pkg/utils'
 import { getChartThemePalette } from '../../chartTheme'
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
@@ -79,7 +80,7 @@ export default defineComponent({
           },
           series: [
             {
-              name: props.label || '金价',
+              name: props.label || bridgeT('market.detail.events.gold.chartLegend'),
               type: 'line',
               data: prices,
               symbol: 'circle',
