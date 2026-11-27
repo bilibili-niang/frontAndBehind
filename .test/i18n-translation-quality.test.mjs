@@ -102,7 +102,10 @@ for (const file of files) {
     const target = flatten(JSON.parse(fs.readFileSync(p, 'utf8')))
     for (const [key, zhVal] of Object.entries(zh)) {
       if (typeof target[key] !== 'string' || ALLOW.has(key)) continue
-      if (target[key] === zhVal && /[一-龥]/.test(zhVal)) {
+      // 空值/键名回退：渲染时显示空白或原始 key（callUnit 曾漏网）
+      if (!target[key] || target[key] === key) {
+        violations.push(`${lang}/${file} ${key} = EMPTY OR KEYNAME (zh="${zhVal}")`)
+      } else if (target[key] === zhVal && /[一-龥]/.test(zhVal)) {
         violations.push(`${lang}/${file} ${key} = "${zhVal}"`)
       }
     }
