@@ -66,7 +66,9 @@
     "error": {
       "timeout": "天气服务连接超时或网络异常，请稍后重试",
       "requestFailed": "天气服务请求失败（{status}）",
-      "badFormat": "天气服务返回数据格式异常"
+      "badFormat": "天气服务返回数据格式异常",
+      "missingDate": "缺少日期参数",
+      "fetchFail": "获取天气数据失败"
     },
     "weekday": {
       "sun": "周日",
