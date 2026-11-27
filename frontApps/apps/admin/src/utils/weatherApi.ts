@@ -4,40 +4,41 @@
  * https://open-meteo.com/
  */
 import { formatDate as coreFormatDate } from '@pkg/core'
+import { bridgeT } from '@pkg/utils'
 
 /** 天气 API 请求超时（毫秒） */
 const WEATHER_API_TIMEOUT_MS = 10_000
 
 /** 天气代码映射 */
-export const weatherCodeMap: Record<number, { description: string; icon: string }> = {
-  0: { description: '晴', icon: 'sunny' },
-  1: { description: '大部晴朗', icon: 'partly-cloudy' },
-  2: { description: '多云', icon: 'cloudy' },
-  3: { description: '阴天', icon: 'overcast' },
-  45: { description: '有雾', icon: 'foggy' },
-  48: { description: '沉积雾凇', icon: 'foggy' },
-  51: { description: '小毛毛雨', icon: 'drizzle' },
-  53: { description: '中毛毛雨', icon: 'drizzle' },
-  55: { description: '大毛毛雨', icon: 'drizzle' },
-  56: { description: '冻毛毛雨', icon: 'freezing-rain' },
-  57: { description: '重冻毛毛雨', icon: 'freezing-rain' },
-  61: { description: '小雨', icon: 'rainy' },
-  63: { description: '中雨', icon: 'rainy' },
-  65: { description: '大雨', icon: 'rainy' },
-  66: { description: '冻雨', icon: 'freezing-rain' },
-  67: { description: '重冻雨', icon: 'freezing-rain' },
-  71: { description: '小雪', icon: 'snowy' },
-  73: { description: '中雪', icon: 'snowy' },
-  75: { description: '大雪', icon: 'snowy' },
-  77: { description: '雪粒', icon: 'snowy' },
-  80: { description: '小阵雨', icon: 'rainy' },
-  81: { description: '中阵雨', icon: 'rainy' },
-  82: { description: '大阵雨', icon: 'rainy' },
-  85: { description: '小阵雪', icon: 'snowy' },
-  86: { description: '大阵雪', icon: 'snowy' },
-  95: { description: '雷暴', icon: 'thunderstorm' },
-  96: { description: '雷暴伴小冰雹', icon: 'thunderstorm' },
-  99: { description: '雷暴伴大冰雹', icon: 'thunderstorm' }
+export const weatherCodeMap: Record<number, { description: string; descriptionKey: string; icon: string }> = {
+  0: { description: '晴', descriptionKey: 'weather.phenomenon.0', icon: 'sunny' },
+  1: { description: '大部晴朗', descriptionKey: 'weather.phenomenon.1', icon: 'partly-cloudy' },
+  2: { description: '多云', descriptionKey: 'weather.phenomenon.2', icon: 'cloudy' },
+  3: { description: '阴天', descriptionKey: 'weather.phenomenon.3', icon: 'overcast' },
+  45: { description: '有雾', descriptionKey: 'weather.phenomenon.45', icon: 'foggy' },
+  48: { description: '沉积雾凇', descriptionKey: 'weather.phenomenon.48', icon: 'foggy' },
+  51: { description: '小毛毛雨', descriptionKey: 'weather.phenomenon.51', icon: 'drizzle' },
+  53: { description: '中毛毛雨', descriptionKey: 'weather.phenomenon.53', icon: 'drizzle' },
+  55: { description: '大毛毛雨', descriptionKey: 'weather.phenomenon.55', icon: 'drizzle' },
+  56: { description: '冻毛毛雨', descriptionKey: 'weather.phenomenon.56', icon: 'freezing-rain' },
+  57: { description: '重冻毛毛雨', descriptionKey: 'weather.phenomenon.57', icon: 'freezing-rain' },
+  61: { description: '小雨', descriptionKey: 'weather.phenomenon.61', icon: 'rainy' },
+  63: { description: '中雨', descriptionKey: 'weather.phenomenon.63', icon: 'rainy' },
+  65: { description: '大雨', descriptionKey: 'weather.phenomenon.65', icon: 'rainy' },
+  66: { description: '冻雨', descriptionKey: 'weather.phenomenon.66', icon: 'freezing-rain' },
+  67: { description: '重冻雨', descriptionKey: 'weather.phenomenon.67', icon: 'freezing-rain' },
+  71: { description: '小雪', descriptionKey: 'weather.phenomenon.71', icon: 'snowy' },
+  73: { description: '中雪', descriptionKey: 'weather.phenomenon.73', icon: 'snowy' },
+  75: { description: '大雪', descriptionKey: 'weather.phenomenon.75', icon: 'snowy' },
+  77: { description: '雪粒', descriptionKey: 'weather.phenomenon.77', icon: 'snowy' },
+  80: { description: '小阵雨', descriptionKey: 'weather.phenomenon.80', icon: 'rainy' },
+  81: { description: '中阵雨', descriptionKey: 'weather.phenomenon.81', icon: 'rainy' },
+  82: { description: '大阵雨', descriptionKey: 'weather.phenomenon.82', icon: 'rainy' },
+  85: { description: '小阵雪', descriptionKey: 'weather.phenomenon.85', icon: 'snowy' },
+  86: { description: '大阵雪', descriptionKey: 'weather.phenomenon.86', icon: 'snowy' },
+  95: { description: '雷暴', descriptionKey: 'weather.phenomenon.95', icon: 'thunderstorm' },
+  96: { description: '雷暴伴小冰雹', descriptionKey: 'weather.phenomenon.96', icon: 'thunderstorm' },
+  99: { description: '雷暴伴大冰雹', descriptionKey: 'weather.phenomenon.99', icon: 'thunderstorm' }
 }
 
 /** 天气场景类型（Lottie 动画用） */
@@ -130,10 +131,20 @@ export interface WeatherResponse {
 }
 
 /**
+ * 天气现象文本助手（AO 批）：descriptionKey 优先经 t 解析，缺省回退中文 description。
+ * icon/scene/intensity 为引擎比较键，不在字典化范围。
+ * 与 constants/share.ts 的 tagText 同范式；组件 setup 传 t，纯函数传 bridgeT。
+ */
+export const weatherCodeText = (code: number, t: (key: string) => string): string => {
+  const info = weatherCodeMap[code]
+  return info ? (info.descriptionKey ? t(info.descriptionKey) : info.description) : ''
+}
+
+/**
  * 根据天气代码获取天气描述和图标类型
  */
 export function getWeatherInfo(code: number): { description: string; icon: string } {
-  return weatherCodeMap[code] || { description: '未知', icon: 'unknown' }
+  return weatherCodeMap[code] || { description: bridgeT('weather.phenomenon.unknown', '未知'), icon: 'unknown' }
 }
 
 /** open-meteo /v1/forecast 响应结构（仅本文件消费的字段；external API 无类型包，按其文档定形） */
@@ -192,13 +203,13 @@ export async function fetchWeatherForecast(
       signal: controller.signal
     })
   } catch {
-    throw new Error('天气服务连接超时或网络异常，请稍后重试')
+    throw new Error(bridgeT('weather.error.timeout', '天气服务连接超时或网络异常，请稍后重试'))
   } finally {
     window.clearTimeout(timer)
   }
 
   if (!response.ok) {
-    throw new Error(`天气服务请求失败（${response.status}）`)
+    throw new Error(bridgeT('weather.error.requestFailed', '天气服务请求失败（{status}）', { status: response.status }))
   }
 
   let data: OpenMeteoForecastResponse
@@ -206,7 +217,7 @@ export async function fetchWeatherForecast(
     // response.json() 返回 unknown，外部 API 契约按 OpenMeteoForecastResponse 断言（接口无官方类型包）
     data = (await response.json()) as OpenMeteoForecastResponse
   } catch {
-    throw new Error('天气服务返回数据格式异常')
+    throw new Error(bridgeT('weather.error.badFormat', '天气服务返回数据格式异常'))
   }
 
   // 处理每日数据
@@ -268,7 +279,9 @@ const weekdayOfBeijingDate = (dateKey: string): number =>
  */
 export function formatDateChinese(dateStr: string): string {
   const dateKey = beijingDateKey(dateStr)
-  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  const weekdays = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map(
+    (d) => bridgeT('weather.weekday.' + d, { sun: '周日', mon: '周一', tue: '周二', wed: '周三', thu: '周四', fri: '周五', sat: '周六' }[d]!)
+  )
   const month = Number(dateKey.slice(5, 7))
   const day = Number(dateKey.slice(8, 10))
   const weekday = weekdays[weekdayOfBeijingDate(dateKey)]
@@ -278,9 +291,9 @@ export function formatDateChinese(dateStr: string): string {
   const tomorrowKey = beijingDateKey(Date.now() + 24 * 60 * 60 * 1000)
 
   if (dateKey === todayKey) {
-    return `今天 ${month}/${day} ${weekday}`
+    return bridgeT('weather.date.today', '今天 {date}', { date: `${month}/${day} ${weekday}` })
   } else if (dateKey === tomorrowKey) {
-    return `明天 ${month}/${day} ${weekday}`
+    return bridgeT('weather.date.tomorrow', '明天 {date}', { date: `${month}/${day} ${weekday}` })
   }
 
   return `${month}/${day} ${weekday}`

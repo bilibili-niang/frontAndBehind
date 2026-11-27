@@ -97,7 +97,7 @@ export default defineComponent({
               width: 80,
               customRender: ({ text }: LogRenderCell) => {
                 const conf = CRON_LOG_STATUS_TAG_LABEL[text] || { label: text, color: 'default' }
-                return <Tag color={conf.color}>{conf.label}</Tag>
+                return <Tag color={conf.color}>{conf.labelKey ? t(conf.labelKey) : conf.label}</Tag>
               }
             },
             {
@@ -175,7 +175,7 @@ export default defineComponent({
                   '状态',
                   (() => {
                     const conf = CRON_STATUS_TAG_LABEL[job.value.status] || { label: job.value.status, color: 'default' }
-                    return <Tag color={conf.color}>{conf.label}</Tag>
+                    return <Tag color={conf.color}>{conf.labelKey ? t(conf.labelKey) : conf.label}</Tag>
                   })()
                 )}
                 {renderDetailItem(

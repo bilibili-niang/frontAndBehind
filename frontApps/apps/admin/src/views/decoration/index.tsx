@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 
 // 作为父级目录路由，默认重定向到该目录的首个子页面
@@ -16,9 +17,10 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'DecorationRoot',
   setup() {
+    const { t } = useI18n()
     return () => (
       <div class="decoration-redirect">
-        正在跳转到装修页...
+        {t('common.redirecting')}
       </div>
     )
   }

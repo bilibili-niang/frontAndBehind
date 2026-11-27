@@ -39,6 +39,7 @@ export default defineComponent({
 
       const progress = store.currentProgress
       const status = CRAWL_STATUS_TAG_LABEL[progress.status] || { label: progress.status, color: 'default' }
+      const statusText = status.labelKey ? t(status.labelKey) : status.label
       const stats = [
         { label: t('shareAdmin.crawl.statImported'), value: progress.importedCount, tone: progress.importedCount > 0 ? 'is-success' : '' },
         { label: t('shareAdmin.crawl.statExtracted'), value: progress.extractedCount, tone: '' },
@@ -57,7 +58,7 @@ export default defineComponent({
                 <p class="pan-crawl-muted">{t('shareAdmin.crawl.createdAt', { time: formatTaskTime(store.currentTask.createdAt) })}</p>
               )}
             </div>
-            <Tag color={status.color}>{status.label}</Tag>
+            <Tag color={status.color}>{statusText}</Tag>
           </div>
           {progress.totalKeywords > 0 && (
             <div class="pan-crawl-progress-line">

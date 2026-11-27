@@ -17,7 +17,36 @@
     "openNavMenu": "Open navigation menu",
     "focusExit": "Exit focus mode",
     "focusEnter": "Enter focus mode (top bar hidden too); click again to restore the sidebar",
-    "focusCollapse": "Collapse sidebar (hover near the left edge to reveal it)"
+    "focusCollapse": "Collapse sidebar (hover near the left edge to reveal it)",
+    "redirecting": "Redirecting to the decoration page...",
+    "cronPreset": {
+      "everyMinute": "Every minute",
+      "every5Min": "Every 5 minutes",
+      "every30Min": "Every 30 minutes",
+      "hourly": "Hourly",
+      "daily9": "Daily at 9:00",
+      "daily3am": "Daily at 3:00 AM",
+      "weekday9": "Weekdays at 9:00"
+    },
+    "cronStatus": {
+      "idle": "Idle",
+      "running": "Running",
+      "paused": "Paused",
+      "error": "Error"
+    },
+    "cronLogStatus": {
+      "running": "Running",
+      "success": "Success",
+      "failed": "Failed",
+      "timeout": "Timeout"
+    },
+    "crawlStatus": {
+      "pending": "Pending",
+      "running": "Running",
+      "success": "Completed",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    }
   },
   "lang": {
     "switch": "Switch language"

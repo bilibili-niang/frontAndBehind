@@ -131,12 +131,12 @@ export function getNextRun(expr: string, from: Date = new Date()): Date | null {
 }
 
 /** 常用表达式快捷模板（表单一键填入） */
-export const CRON_PRESETS: Array<{ label: string; expr: string }> = [
-  { label: '每分钟', expr: '* * * * *' },
-  { label: '每 5 分钟', expr: '*/5 * * * *' },
-  { label: '每 30 分钟', expr: '*/30 * * * *' },
-  { label: '每小时', expr: '0 * * * *' },
-  { label: '每天 9 点', expr: '0 9 * * *' },
-  { label: '每天凌晨 3 点', expr: '0 3 * * *' },
-  { label: '工作日 9 点', expr: '0 9 * * 1-5' }
+export const CRON_PRESETS: Array<{ label: string; labelKey: string; expr: string }> = [
+  { label: '每分钟', labelKey: 'common.cronPreset.everyMinute', expr: '* * * * *' },
+  { label: '每 5 分钟', labelKey: 'common.cronPreset.every5Min', expr: '*/5 * * * *' },
+  { label: '每 30 分钟', labelKey: 'common.cronPreset.every30Min', expr: '*/30 * * * *' },
+  { label: '每小时', labelKey: 'common.cronPreset.hourly', expr: '0 * * * *' },
+  { label: '每天 9 点', labelKey: 'common.cronPreset.daily9', expr: '0 9 * * *' },
+  { label: '每天凌晨 3 点', labelKey: 'common.cronPreset.daily3am', expr: '0 3 * * *' },
+  { label: '工作日 9 点', labelKey: 'common.cronPreset.weekday9', expr: '0 9 * * 1-5' }
 ]

@@ -11,6 +11,7 @@ import {
   formatHourlyTime,
   getHourlyByDate,
   getWeatherInfo,
+  weatherCodeText,
   type DailyWeather,
   type HourlyWeather,
   type WeatherResponse
@@ -129,7 +130,7 @@ export default defineComponent({
                   <div class="weather-detail-hero__copy">
                     <div class="weather-detail-hero__eyebrow">DETAIL WEATHER</div>
                     <h1 class="weather-detail-hero__title">{formatDateChinese(date.value)}</h1>
-                    <p class="weather-detail-hero__subtitle">{cityName.value} · {selectedDay.value.description}</p>
+                    <p class="weather-detail-hero__subtitle">{cityName.value} · {weatherCodeText(selectedDay.value.weatherCode, t)}</p>
                   </div>
                 </div>
                 <div class="weather-detail-hero__temp">
@@ -209,7 +210,7 @@ export default defineComponent({
                         <div class="weather-detail-timeline__time">{formatHourlyTime(hour.time)}</div>
                         <div class="weather-detail-timeline__weather">
                           <WeatherIcon type={info.icon} size={22} animated={false} />
-                          <span>{info.description}</span>
+                          <span>{weatherCodeText(hour.weatherCode, t)}</span>
                         </div>
                         <div class={['weather-detail-timeline__metric', level.className]}>
                           {hour.temperature}° · {level.label}

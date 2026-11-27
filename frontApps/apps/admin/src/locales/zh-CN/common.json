@@ -17,7 +17,36 @@
     "openNavMenu": "打开导航菜单",
     "focusExit": "退出专注模式",
     "focusEnter": "进入专注模式（顶栏也收起）；再点一次恢复侧边栏",
-    "focusCollapse": "收起侧边栏（鼠标贴近屏幕左缘可临时唤出）"
+    "focusCollapse": "收起侧边栏（鼠标贴近屏幕左缘可临时唤出）",
+    "redirecting": "正在跳转到装修页...",
+    "cronPreset": {
+      "everyMinute": "每分钟",
+      "every5Min": "每 5 分钟",
+      "every30Min": "每 30 分钟",
+      "hourly": "每小时",
+      "daily9": "每天 9 点",
+      "daily3am": "每天凌晨 3 点",
+      "weekday9": "工作日 9 点"
+    },
+    "cronStatus": {
+      "idle": "空闲",
+      "running": "运行中",
+      "paused": "已暂停",
+      "error": "异常"
+    },
+    "cronLogStatus": {
+      "running": "执行中",
+      "success": "成功",
+      "failed": "失败",
+      "timeout": "超时"
+    },
+    "crawlStatus": {
+      "pending": "待处理",
+      "running": "执行中",
+      "success": "已完成",
+      "failed": "失败",
+      "canceled": "已中断"
+    }
   },
   "lang": {
     "switch": "切换语言"
