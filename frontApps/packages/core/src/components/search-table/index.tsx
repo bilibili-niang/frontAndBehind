@@ -39,6 +39,7 @@ import {PREFIX_CLS} from '@pkg/config'
 import emitter from '../../utils/emitter'
 import {snakeCase} from 'lodash-es'
 import { useI18n } from 'vue-i18n'
+import { coreT } from '../../locale'
 import uuid from '../../utils/uuid'
 import {
   useRequestErrorMessage
@@ -1060,7 +1061,7 @@ export const useTableAction = (cfg: {
             if (item.onClick) {
               item.onClick()
             } else {
-              message.info(t('core.table.deadAction', { title: item.title }))
+              message.info(coreT('core.table.deadAction', { title: item.title }))
             }
           }
         }}

@@ -59,9 +59,12 @@ export { default as UserDropdown } from './components/userDropdown/index'
 
 // antd 官方三语文案包（.docs/11-25 多语言需求）：供 BaseApp ConfigProvider locale 使用
 // 走本包转出口，业务代码遵守「只从 @pkg/ui 导入」约束
-export { default as antdLocaleZhCN } from 'ant-design-vue/components/locale/zh_CN'
-export { default as antdLocaleEnUS } from 'ant-design-vue/components/locale/en_US'
-export { default as antdLocaleJaJP } from 'ant-design-vue/components/locale/ja_JP'
+// 注意：路径必须是 `ant-design-vue/locale/*`（官方包带 d.ts 的出口）。
+// 写成 `components/locale/*` 在官方包中不存在，会被 TS 回退解析到 workspace fork
+// 的 .ts 源码，把整棵 fork components/ 拖进类型检查（1423 处 strict 错误）。
+export { default as antdLocaleZhCN } from 'ant-design-vue/locale/zh_CN'
+export { default as antdLocaleEnUS } from 'ant-design-vue/locale/en_US'
+export { default as antdLocaleJaJP } from 'ant-design-vue/locale/ja_JP'
 
 export {
   ConfigProvider,
