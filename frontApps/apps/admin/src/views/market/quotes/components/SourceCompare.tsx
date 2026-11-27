@@ -7,7 +7,7 @@
 import { computed, defineComponent, type PropType } from 'vue'
 import { useI18n } from "vue-i18n";
 import { Table } from '@pkg/ui'
-import { SOURCE_NAME_META, changeText } from '@/constants/market'
+import { SOURCE_NAME_META, sourceName, changeText } from '@/constants/market'
 import type { MarketQuoteRow } from '@/api/market'
 
 interface CompareCell {
@@ -51,17 +51,17 @@ export default defineComponent({
           pagination={false}
           scroll={{ x: 1200 }}
           columns={[
-            { dataIndex: 'tradeDate', title: '日期', width: 110 },
-            { dataIndex: 'symbol', title: '标的', width: 110 },
+            { dataIndex: 'tradeDate', title: t('market.ui.col.date'), width: 110 },
+            { dataIndex: 'symbol', title: t('market.ui.col.symbol'), width: 110 },
             {
               dataIndex: 'name',
-              title: '名称',
+              title: t('market.ui.col.name'),
               minWidth: 140,
               customRender: ({ text }: { text: string }) => text || '-'
             },
             ...sources.map(s => ({
               dataIndex: s,
-              title: SOURCE_NAME_META[s] ?? s,
+              title: sourceName(s, t),
               width: 170,
               customRender: ({ record }: { record: { cells: Record<string, CompareCell> } }) => {
                 const cell = record.cells[s]

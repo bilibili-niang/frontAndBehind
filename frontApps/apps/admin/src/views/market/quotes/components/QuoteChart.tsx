@@ -12,6 +12,7 @@ import { BarChart, CandlestickChart, LineChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { UniversalTransition } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
+import { bridgeT } from '@pkg/utils'
 import { Radio, Select } from '@pkg/ui'
 import type { MarketQuoteRow } from '@/api/market'
 import { getChartThemePalette } from '../../chartTheme'
@@ -25,10 +26,10 @@ const UP_COLOR = '#f5222d'
 const DOWN_COLOR = '#52c41a'
 
 const CHART_TYPES = [
-  { value: 'line', label: '折线' },
-  { value: 'area', label: '面积' },
-  { value: 'candle', label: 'K线' },
-  { value: 'change', label: '涨跌幅' }
+  { value: 'line', label: bridgeT('market.ui.chart.line') },
+  { value: 'area', label: bridgeT('market.ui.chart.area') },
+  { value: 'candle', label: bridgeT('market.ui.chart.candle') },
+  { value: 'change', label: bridgeT('market.ui.chart.changePct') }
 ] as const
 
 type ChartType = (typeof CHART_TYPES)[number]['value']
@@ -114,7 +115,7 @@ export default defineComponent({
               const p = Array.isArray(ps) ? ps[0] : ps
               const row = rows.find(x => x.tradeDate === p.axisValue)
               const o = p.value[0], c = p.value[1], lo = p.value[2], h = p.value[3]
-              return p.axisValue + '<br/>' + p.marker + '开 ' + o + ' / 收 ' + c + ' / 低 ' + lo + ' / 高 ' + h +
+              return p.axisValue + '<br/>' + p.marker + bridgeT('market.ui.chart.ohlc', { o, c, lo, h }) +
                 (row ? '<br/>' + changeText(row.changePct) : '')
             }
           },
@@ -149,7 +150,7 @@ export default defineComponent({
             splitLine: { lineStyle: { color: theme.borderSplit } }
           },
           series: [{
-            name: '日均涨跌',
+            name: bridgeT('market.ui.chart.dailyChange'),
             type: 'bar',
             barMaxWidth: 18,
             data: means.map(v => ({ value: v, itemStyle: { color: (v ?? 0) > 0 ? UP_COLOR : DOWN_COLOR } }))

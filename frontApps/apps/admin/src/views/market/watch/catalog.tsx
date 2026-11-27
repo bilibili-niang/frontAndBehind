@@ -15,6 +15,7 @@ import { h } from 'vue'
 import { defineCatalog, defineRegistry, schema, z } from '@pkg/json-render'
 import { Tag, Button, Empty, Spin } from '@pkg/ui'
 import { changeTone, changeText } from '@/constants/market'
+import { bridgeT } from '@pkg/utils'
 import type { FundHoldings } from '@/api/market'
 import SymbolTrendPopover from '../components/SymbolTrendPopover'
 
@@ -56,6 +57,8 @@ export const watchCatalog = defineCatalog(schema, {
     CardAction: {
       props: z.object({
         label: z.string(),
+        /** i18n key（AM 批）：优先经 bridgeT 解析，缺省回退 label */
+        labelKey: z.string().optional(),
         /** danger 红字语义（取消关注） */
         danger: z.boolean().optional(),
         /** 关联的 action 名（registry 里据此派发） */
@@ -108,14 +111,14 @@ export const { registry: watchRegistry } = defineRegistry(watchCatalog, {
         h('div', { class: 'jr-watch-grid__stats' }, [
           h('span', { class: 'jr-watch-grid__stat' }, [
             h('span', { class: 'jr-watch-grid__stat-num', ...toneOf(props.upCount > 0 ? 1 : 0) }, String(props.upCount)),
-            ' 涨',
+            bridgeT('market.ui.watch.up'),
           ]),
           h('span', { class: 'jr-watch-grid__stat' }, [
             h('span', { class: 'jr-watch-grid__stat-num', ...toneOf(props.downCount > 0 ? -1 : 0) }, String(props.downCount)),
-            ' 跌',
+            bridgeT('market.ui.watch.down'),
           ]),
-          h('span', { class: 'jr-watch-grid__stat jr-watch-grid__stat--flat' }, `${props.flatCount} 平`),
-          h('span', { class: 'jr-watch-grid__hint' }, '点击卡片看持仓穿透 · 点名称看区间涨跌'),
+          h('span', { class: 'jr-watch-grid__stat jr-watch-grid__stat--flat' }, bridgeT('market.ui.watch.flat', { n: props.flatCount })),
+          h('span', { class: 'jr-watch-grid__hint' }, bridgeT('market.ui.watch.gridHint')),
         ]),
         h('div', { class: 'jr-watch-grid__list' }, children ?? []),
       ]),
@@ -153,7 +156,7 @@ export const { registry: watchRegistry } = defineRegistry(watchCatalog, {
           danger: props.danger === true,
           onClick: () => handle.emit(),
         },
-        () => props.label,
+        () => (props.labelKey ? bridgeT(props.labelKey) : props.label),
       )
     },
 
@@ -162,11 +165,11 @@ export const { registry: watchRegistry } = defineRegistry(watchCatalog, {
         return h('div', { class: 'jr-holdings__loading' }, h(Spin, { size: 16 }))
       }
       if (!props.hasData) {
-        return h(Empty, { description: '该标的无股票持仓披露（债券/货币类不适用）', imageStyle: { height: '48px' } })
+        return h(Empty, { description: bridgeT('market.ui.watch.noHoldings'), imageStyle: { height: '48px' } })
       }
       return h('div', { class: 'jr-holdings' }, [
-        h('div', { class: 'jr-holdings__meta' }, `${props.fundName ?? ''} · ${props.reportDate ?? '未知报告期'} 前十大持仓`),
-        h('div', { class: 'jr-holdings__row jr-holdings__row--head' }, [h('span', null, '股票'), h('span', null, '占净值'), h('span', null, '当日')]),
+        h('div', { class: 'jr-holdings__meta' }, bridgeT('market.ui.watch.holdingsMeta', { name: props.fundName ?? '', date: props.reportDate ?? bridgeT('market.ui.watch.unknownPeriod') })),
+        h('div', { class: 'jr-holdings__row jr-holdings__row--head' }, [h('span', null, bridgeT('market.ui.watch.stock')), h('span', null, bridgeT('market.ui.watch.ratio')), h('span', null, bridgeT('market.ui.watch.today'))]),
         ...props.rows.map(r =>
           h('div', { key: r.code, class: 'jr-holdings__row' }, [
             h('span', null, r.name),
@@ -174,7 +177,7 @@ export const { registry: watchRegistry } = defineRegistry(watchCatalog, {
             h('span', { ...toneOf(r.changePct) }, changeText(r.changePct)),
           ]),
         ),
-        h('div', { class: 'jr-holdings__note' }, '季报披露口径，有滞后；仅供研判参考'),
+        h('div', { class: 'jr-holdings__note' }, bridgeT('market.ui.watch.holdingsNote')),
       ])
     },
   },

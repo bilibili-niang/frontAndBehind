@@ -9,7 +9,7 @@ import { defineComponent, onMounted, ref } from 'vue'
 import { useI18n } from "vue-i18n";
 import { Button, Tabs, TabPane, Tag, message } from '@pkg/ui'
 import { fetchHitStats, fetchHitBuckets, fetchOutlookList, type HitBuckets, type HitSummary, type HitTimelineItem, type MarketOutlookRow } from '@/api/market'
-import { MARKET_DIRECTIONS, ACTION_META, CONVICTION_META, SLOT_META, changeText, hitMeta } from '@/constants/market'
+import { MARKET_DIRECTIONS, MARKET_DIRECTION_KEY, ACTION_META, CONVICTION_META, SLOT_META, changeText, hitMeta } from '@/constants/market'
 import type { RouteMeta } from '@/router/routeMeta'
 import HitCurve from './components/HitCurve'
 import SymbolTrendPopover from '../components/SymbolTrendPopover'
@@ -55,7 +55,7 @@ export default defineComponent({
           summary.value = statData.summary
           timeline.value = statData.timeline
         } else {
-          message.error('命中统计读取失败')
+          message.error(t('market.ui.outlook.statFail'))
         }
         const bucketData = bucketRes?.getData()
         if (bucketData) {
@@ -94,27 +94,27 @@ export default defineComponent({
           : 'ice-market-outlook__actual ice-market-outlook__actual--down'
 
     const renderCard = (row: MarketOutlookRow) => {
-      const action = ACTION_META[row.action] ?? { label: row.action, color: 'default' }
-      const conviction = CONVICTION_META[row.conviction] ?? { label: row.conviction, color: 'default' }
+      const action = ACTION_META[row.action] ?? { label: row.action, labelKey: '', color: 'default' }
+      const conviction = CONVICTION_META[row.conviction] ?? { label: row.conviction, labelKey: '', color: 'default' }
       const hit = hitMeta(row.hit)
       const open = expanded.value.has(row.id)
       return (
         <div class="ice-market-outlook__card" key={row.id}>
           <div class="ice-market-outlook__card-head">
             <span class="ice-market-outlook__date">{row.tradeDate}</span>
-            <Tag>{SLOT_META[row.slot]?.label ?? row.slot}</Tag>
-            <Tag color={hit.color}>{hit.label}</Tag>
+            <Tag>{SLOT_META[row.slot] ? t(SLOT_META[row.slot].labelKey) : row.slot}</Tag>
+            <Tag color={hit.color}>{hit.labelKey ? t(hit.labelKey) : hit.label}</Tag>
             {row.actualChangePct !== null && (
               <span class={actualClass(row.actualChangePct)}>{t("market.detail.events.outlook.actual", { v: changeText(row.actualChangePct) })}</span>
             )}
           </div>
           <div class="ice-market-outlook__card-body">
             <Tag class="ice-market-outlook__action" color={action.color}>
-              {action.label}
+              {action.labelKey ? t(action.labelKey) : action.label}
             </Tag>
             {row.amountSuggestion !== null && <span class="ice-market-outlook__amount">{t("market.detail.events.outlook.yuan", { v: row.amountSuggestion })}</span>}
             <span class="ice-market-outlook__conviction" data-conviction={row.conviction}>
-              {t("market.detail.events.outlook.conviction", { v: conviction.label })}
+              {t("market.detail.events.outlook.conviction", { v: conviction.labelKey ? t(conviction.labelKey) : conviction.label })}
             </span>
           </div>
           {(row.watchedFocus?.length ?? 0) > 0 && (
@@ -132,7 +132,7 @@ export default defineComponent({
           {row.reasons && (
             <div class="ice-market-outlook__reasons">
               <Button type="text" size="small" onClick={() => toggleExpand(row.id)}>
-                {open ? '收起理由' : '展开理由'}
+                {open ? t('market.ui.outlook.collapseReason') : t('market.ui.outlook.expandReason')}
               </Button>
               {open && <div class="ice-market-outlook__reasons-text">{row.reasons}</div>}
             </div>
@@ -146,7 +146,7 @@ export default defineComponent({
       <div class="ice-market-outlook">
         <Tabs v-model:activeKey={activeKey.value} onChange={handleTabChange}>
           {MARKET_DIRECTIONS.map(d => (
-            <TabPane key={d.key} tab={d.label} />
+            <TabPane key={d.key} tab={t(MARKET_DIRECTION_KEY[d.key] ?? d.label)} />
           ))}
         </Tabs>
         {summary.value && (
@@ -185,7 +185,7 @@ export default defineComponent({
             {(['byAction', 'byConviction', 'byDirection'] as const).map(group => (
               <div key={group} class="ice-market-outlook__bucket-group">
                 <span class="ice-market-outlook__bucket-label">
-                  {group === 'byAction' ? '按操作' : group === 'byConviction' ? '按把握度' : '按方向'}
+                  {group === 'byAction' ? t('market.ui.outlook.byAction') : group === 'byConviction' ? t('market.ui.outlook.byConviction') : t('market.ui.outlook.byDirection')}
                 </span>
                 {Object.entries(buckets.value![group]).map(([key, b]) => (
                   <span key={key} class="ice-market-outlook__bucket-item">

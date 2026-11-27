@@ -13,9 +13,9 @@ import { symbolTypeOf } from '@/constants/market'
 
 const SYMBOL_TYPE_OPTIONS = [
   { value: 'etf', label: 'ETF' },
-  { value: 'fund', label: '场外基金' },
-  { value: 'stock', label: '股票' },
-  { value: 'rate', label: '利率/指标' }
+  { value: 'fund', labelKey: 'market.ui.symbolType.fund', label: '场外基金' },
+  { value: 'stock', labelKey: 'market.ui.symbolType.stock', label: '股票' },
+  { value: 'rate', labelKey: 'market.ui.symbolType.rate', label: '利率/指标' }
 ]
 
 export default defineComponent({
@@ -80,7 +80,7 @@ export default defineComponent({
       }
       const manual = keyword.value.trim()
       if (!manual) {
-        message.warning('先搜索选择候选，或输入代码后回车兜底')
+        message.warning(t('market.ui.symbolAdd.warnNoSelection'))
         return
       }
       props.onConfirm([{ code: manual, name: undefined, type: manualType.value, watched: true }])
@@ -97,8 +97,8 @@ export default defineComponent({
             value={selected.value?.code ?? undefined}
             filterOption={false}
             loading={searching.value}
-            placeholder="输入基金名/代码（如：科创50 / 588000）"
-            notFoundContent={keyword.value ? '无候选（可直接以输入为代码入池）' : '输入后联想'}
+            placeholder={t("market.ui.symbolAdd.searchPlaceholder")}
+            notFoundContent={keyword.value ? t('market.ui.symbolAdd.noCandidates') : t('market.ui.symbolAdd.typeToSearch')}
             onSearch={handleSearch}
             onChange={handleSelect}
             options={options.value.map(o => ({
@@ -112,12 +112,12 @@ export default defineComponent({
           <Select
             class="ice-market-symbol-add__select"
             v-model:value={manualType.value}
-            options={SYMBOL_TYPE_OPTIONS}
+            options={SYMBOL_TYPE_OPTIONS.map(o => ({ ...o, label: o.labelKey ? t(o.labelKey) : o.label }))}
           />
         </div>
         <div class="ice-market-symbol-add__tip">{t("market.detail.events.add.tip")}</div>
         <div class="ice-market-symbol-add__actions">
-          <Button onClick={props.onClose}>{t("common.confirm.cancel")}</Button>
+          <Button onClick={props.onClose}>{t("core.confirm.cancel")}</Button>
           <Button type="primary" onClick={handleConfirm}>
             {t("market.detail.events.add.confirmAdd")}
           </Button>

@@ -91,17 +91,17 @@ export const buildWatchSpec = (
 
     elements[`act-holdings-${s.code}`] = {
       type: 'CardAction',
-      props: { label: open ? '收起持仓' : '持仓穿透', action: 'toggleHoldings', code: s.code },
+      props: { label: open ? '收起持仓' : '持仓穿透', labelKey: open ? 'market.ui.watch.collapseHoldings' : 'market.ui.watch.holdings', action: 'toggleHoldings', code: s.code },
       on: { press: { action: 'toggleHoldings', params: { code: s.code } } },
     }
     elements[`act-events-${s.code}`] = {
       type: 'CardAction',
-      props: { label: '事件回顾', action: 'openEvents', code: s.code },
+      props: { label: '事件回顾', labelKey: 'market.ui.watch.events', action: 'openEvents', code: s.code },
       on: { press: { action: 'openEvents', params: { code: s.code, name: s.name ?? s.code } } },
     }
     elements[`act-unfollow-${s.code}`] = {
       type: 'CardAction',
-      props: { label: '取消关注', action: 'unfollow', code: s.code, danger: true },
+      props: { label: '取消关注', labelKey: 'market.ui.watch.unfollow', action: 'unfollow', code: s.code, danger: true },
       on: { press: { action: 'unfollow', params: { code: s.code, name: s.name ?? s.code } } },
     }
 

@@ -18,18 +18,18 @@ import "./index.scss";
 import { bridgeT } from "@pkg/utils";
 
 const IMPACT_LABEL: Record<string, string> = {
-  high: "高影响",
-  medium: "中影响",
-  low: "低影响",
+  high: bridgeT("market.ui.impact.high"),
+  medium: bridgeT("market.ui.impact.medium"),
+  low: bridgeT("market.ui.impact.low"),
 };
 
 /** 命中分档徽章文案（与 MarketService T2-10 口径一致）；色走 data-hit 进 scss */
 const HIT_LEVEL_META: Record<string, string> = {
   strong: "strong ≥1%",
   normal: "normal ≥0.3%",
-  weak: "weak 同向<0.3%",
-  miss: "miss 反向",
-  flat: "flat 无波动",
+  weak: bridgeT("market.ui.hitLevel.weak"),
+  miss: bridgeT("market.ui.hitLevel.miss"),
+  flat: bridgeT("market.ui.hitLevel.flat"),
 };
 
 /** 与页面 fmtTime 同口径：Sequelize UTC ISO → 北京墙钟 HH:mm（2026-11-11 实锤坑） */
@@ -185,7 +185,7 @@ export default defineComponent({
         <section class="event-detail__section">
           <h4 class="event-detail__section-title">{bridgeT("market.detail.events.verdictTitle")}</h4>
           <p class="event-detail__analysis">
-            {impact.analysis || "（无分析文本）"}
+            {impact.analysis || bridgeT("market.ui.events.noAnalysis")}
           </p>
           {targets.length > 0 && (
             <div class="event-detail__targets">
@@ -295,8 +295,8 @@ export default defineComponent({
           )}
           <div class="event-detail__follow-note">
             {impact.followFilledAt
-              ? `回填于 ${fmtDateTime(impact.followFilledAt)}`
-              : "未回填"}
+              ? bridgeT("market.ui.events.filledAt", { d: fmtDateTime(impact.followFilledAt) })
+              : bridgeT("market.ui.events.notFilled")}
             <span class="event-detail__follow-disclaimer">
               {bridgeT("market.detail.events.followNote")}
             </span>

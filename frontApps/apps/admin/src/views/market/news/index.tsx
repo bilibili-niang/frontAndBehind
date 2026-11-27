@@ -51,13 +51,13 @@ export default defineComponent({
         columns: [
           {
             dataIndex: 'publishedAt',
-            title: '时间',
+            title: t('market.ui.col.time'),
             width: 160,
             customRender: ({ text }: { text: string }) => formatDate(text, 'YYYY-MM-DD HH:mm') || '-'
           },
           {
             dataIndex: 'title',
-            title: '标题',
+            title: t('market.ui.col.title'),
             minWidth: 260,
             customRender: ({ record }: { record: MarketNewsRow }) =>
               record.url ? (
@@ -70,7 +70,7 @@ export default defineComponent({
           },
           {
             dataIndex: 'summary',
-            title: '摘要',
+            title: t('market.ui.col.summary'),
             minWidth: 220,
             customRender: ({ text }: { text: string }) => (
               <span class="ice-market-news__summary">{text || '-'}</span>
@@ -78,13 +78,13 @@ export default defineComponent({
           },
           {
             dataIndex: 'source',
-            title: '来源',
+            title: t('market.ui.col.source'),
             width: 110,
-            customRender: ({ text }: { text: string }) => <Tag>{sourceName(text)}</Tag>
+            customRender: ({ text }: { text: string }) => <Tag>{sourceName(text, t)}</Tag>
           },
           {
             dataIndex: 'multiSourceConfirmed',
-            title: '多源确认',
+            title: t('market.ui.multiSource'),
             width: 100,
             customRender: ({ record }: { record: MarketNewsRow }) =>
               record.multiSourceConfirmed ? <Tag color="red">{t("market.detail.events.multiSource")}</Tag> : '-'
@@ -105,12 +105,12 @@ export default defineComponent({
           <Select
             class="ice-market-news__source"
             value={sourceFilter.value || undefined}
-            placeholder="全部来源"
+            placeholder={t("market.ui.allSources")}
             allowClear
             onChange={(v: string) => handleSourceChange(v ?? '')}
             options={[
-              { value: '', label: '全部来源' },
-              ...Object.keys(SOURCE_NAME_META).map(k => ({ value: k, label: SOURCE_NAME_META[k] }))
+              { value: '', label: t('market.ui.allSources') },
+              ...Object.keys(SOURCE_NAME_META).map(k => ({ value: k, label: sourceName(k, t) }))
             ]}
           />
         </div>

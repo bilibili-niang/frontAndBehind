@@ -23,14 +23,14 @@ import { bridgeT } from "@pkg/utils";
 
 /** 走势切档（按自然日回看，锚点 = 序列最新交易日） */
 const CHART_RANGES = [
-  { key: "1m", label: "1月", days: 31 },
-  { key: "3m", label: "3月", days: 92 },
-  { key: "6m", label: "6月", days: 184 },
-  { key: "1y", label: "1年", days: 366 },
+  { key: "1m", label: bridgeT("market.ui.range.month", { n: 1 }), days: 31 },
+  { key: "3m", label: bridgeT("market.ui.range.month", { n: 3 }), days: 92 },
+  { key: "6m", label: bridgeT("market.ui.range.month", { n: 6 }), days: 184 },
+  { key: "1y", label: bridgeT("market.ui.range.year", { n: 1 }), days: 366 },
 ] as const;
 type ChartRangeKey = (typeof CHART_RANGES)[number]["key"];
 
-const IMPACT_LABEL: Record<string, string> = { high: "高影响", medium: "中影响", low: "低影响" };
+const IMPACT_LABEL: Record<string, string> = { high: bridgeT("market.ui.impact.high"), medium: bridgeT("market.ui.impact.medium"), low: bridgeT("market.ui.impact.low") };
 
 /** 与事件详情/时间轴同口径：Sequelize UTC ISO → 北京墙钟（2026-11-11 实锤坑） */
 const fmtTime = (iso: string) => {
@@ -44,8 +44,8 @@ const fmtDate = (iso: string) => (iso ? String(iso).slice(5).replace("-", "/") :
 const fmtAmount = (v: number | null | undefined): string => {
   if (v === null || v === undefined || !Number.isFinite(v)) return "--";
   const abs = Math.abs(v);
-  if (abs >= 1e8) return `${(v / 1e8).toFixed(2)}亿`;
-  if (abs >= 1e4) return `${(v / 1e4).toFixed(2)}万`;
+  if (abs >= 1e8) return bridgeT("market.ui.amount.yi", { v: (v / 1e8).toFixed(2) });
+  if (abs >= 1e4) return bridgeT("market.ui.amount.wan", { v: (v / 1e4).toFixed(2) });
   return String(v);
 };
 
@@ -207,7 +207,7 @@ export default defineComponent({
                     {r.sufficient && r.startDate && r.endDate ? `${fmtDate(r.startDate)}~${fmtDate(r.endDate)}` : "--"}
                   </td>
                   <td class="symbol-detail__col-num" data-change={r.sufficient ? directionColor(r.changePct) : undefined}>
-                    {r.sufficient ? changeText(r.changePct) : "数据不足"}
+                    {r.sufficient ? changeText(r.changePct) : bridgeT("market.ui.insufficient")}
                   </td>
                 </tr>
               ))}
