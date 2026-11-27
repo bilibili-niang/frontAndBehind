@@ -4,7 +4,8 @@
  * 交互（0924 用户需求两轮迭代）：首页一影片一卡点进本页；「全部版本」卡片为**选中式**——
  * 点击选中（高亮）而非跳转，选中后在下方展示该资源明细（平台/覆盖季/体积/提取码/打开链接）
  * 与资源文件树（点选时懒加载，避免版本列表一次性背全部树）。
- * :key 兼容影片键（e:/t: 3 段，首页卡主形态）/ 条目 id / 完整组键 / 旧 tmdbId 深链
+ * :key 兼容影片键（新 e: 4 段如 e:tmdb:tv:1396 / 旧 e: 3 段 / t: 3 段，首页卡主形态）
+ * / 条目 id / 完整组键（新 e: 5 段 / 旧 e: 4 段）/ 旧 tmdbId 深链
  * 0925：管理员登录时明细卡内挂 ShareResourceActions 操作组——选中资源经管理端详情接口
  * 拉全量记录（C 端版本行缺 status/tags，标签编辑会静默清空；管理端接口下架态仍可访问）
  * 本页拆分（纯移动不改逻辑）：展示区块迁至 components/{WorkHeaderCard,VersionGrid,ResourceDetailCard}，
@@ -59,9 +60,9 @@ export default defineComponent({
     const { t } = useI18n();
     const route = useRoute();
     const router = useRouter();
-    // item 化规范化后 :key 四轨——影片键（e:/t: 3 段，首页卡主形态）/ 条目 id（32hex）/
-    // 完整组键（4 段）/ 纯数字旧 tmdbId 深链。前三轨共用 getItemVersions（后端归一到影片键），
-    // URL 编码由 getItemVersions 内部 encodeURIComponent 承担，勿二次编码
+    // item 化规范化后 :key 四轨——影片键（新 e: 4 段 e:tmdb:tv:1396 / 旧 e: 3 段 / t: 3 段，
+    // 首页卡主形态）/ 条目 id（32hex）/ 完整组键（新 e: 5 段 / 旧 e: 4 段）/ 纯数字旧 tmdbId 深链。
+    // 前三轨共用 getItemVersions（后端归一到影片键），URL 编码由 getItemVersions 内部承担，勿二次编码
     const routeKey = computed(() => String(route.params.key ?? ''));
     type RouteKeyTarget =
       | { kind: "itemId"; key: string }
