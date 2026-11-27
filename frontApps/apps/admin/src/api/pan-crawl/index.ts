@@ -4,7 +4,7 @@
  * 网盘资源爬取管理接口
  */
 
-import { reqResolve } from "@pkg/utils";
+import { bridgeT, reqResolve } from "@pkg/utils";
 import type { ResponseChain } from "@pkg/utils";
 import request from "@/api/request";
 import type {
@@ -101,15 +101,15 @@ export const listPanCrawlTasks = (
 ): Promise<ResponseChain<PaginationData<PanCrawlTaskItem>> | null> =>
   reqResolve(request.get("/api/pan-crawl/task", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "获取爬取任务列表失败",
+    errorMsg: bridgeT('api.panCrawl.listFail', "获取爬取任务列表失败"),
   });
 
 export const createPanCrawlTask = (
   data: CreatePanCrawlTaskParams,
 ): Promise<ResponseChain<PanCrawlTaskItem> | null> =>
   reqResolve(request.post("/api/pan-crawl/task", data)).reqToast({
-    successMsg: "爬取任务已创建",
-    errorMsg: "创建爬取任务失败",
+    successMsg: bridgeT('api.panCrawl.created', "爬取任务已创建"),
+    errorMsg: bridgeT('api.panCrawl.createFail', "创建爬取任务失败"),
   });
 
 export const getPanCrawlTask = (
@@ -117,7 +117,7 @@ export const getPanCrawlTask = (
 ): Promise<ResponseChain<PanCrawlTaskItem> | null> =>
   reqResolve(request.get(`/api/pan-crawl/task/${taskId}`)).reqToast({
     showSuccess: false,
-    errorMsg: "获取爬取任务详情失败",
+    errorMsg: bridgeT('api.panCrawl.detailFail', "获取爬取任务详情失败"),
   });
 
 // 注意：本接口被 store/pan-crawl.ts startProgressPolling 以 setInterval(3s) 轮询，
@@ -128,7 +128,7 @@ export const getPanCrawlTaskProgress = (
 ): Promise<ResponseChain<PanCrawlTaskProgress> | null> =>
   reqResolve(request.get(`/api/pan-crawl/task/${taskId}/progress`)).reqToast({
     showSuccess: false,
-    errorMsg: "获取任务进度失败",
+    errorMsg: bridgeT('api.panCrawl.progressFail', "获取任务进度失败"),
   });
 
 export const listPanCrawlResources = (
@@ -136,5 +136,5 @@ export const listPanCrawlResources = (
 ): Promise<ResponseChain<PaginationData<PanCrawlResourceItem>> | null> =>
   reqResolve(request.get("/api/pan-crawl/resource", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "获取爬取资源列表失败",
+    errorMsg: bridgeT('api.panCrawl.resourcesFail', "获取爬取资源列表失败"),
   });

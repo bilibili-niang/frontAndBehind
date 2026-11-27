@@ -3,7 +3,7 @@
  * 后端契约：.docs/10-19/LLM编排工作流低代码平台需求.md §6
  */
 import request from "@/api/request";
-import { reqResolve } from "@pkg/utils";
+import { bridgeT, reqResolve } from "@pkg/utils";
 import type { ResponseChain } from "@pkg/utils";
 import type { PaginationData } from "@/api/request";
 
@@ -108,7 +108,7 @@ export interface EmailTemplateRow {
 export const getWorkflowNodeTypes = (): Promise<ResponseChain<NodeTypeDescriptor[]> | null> =>
   reqResolve(request.get("/api/workflow/node-types")).reqToast({
     showSuccess: false,
-    errorMsg: "获取节点类型失败",
+    errorMsg: bridgeT('api.workflow.nodeTypesFail', "获取节点类型失败"),
   })
 
 export const listWorkflowDefinitions = (params: {
@@ -118,7 +118,7 @@ export const listWorkflowDefinitions = (params: {
 }): Promise<ResponseChain<PaginationData<WorkflowDefinitionRow>> | null> =>
   reqResolve(request.get("/api/workflow/list", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "获取工作流列表失败",
+    errorMsg: bridgeT('api.workflow.listFail', "获取工作流列表失败"),
   })
 
 export const createWorkflow = (payload: {
@@ -128,8 +128,8 @@ export const createWorkflow = (payload: {
   edges: WorkflowEdgeConfig[];
 }): Promise<ResponseChain<WorkflowDefinitionRow> | null> =>
   reqResolve(request.post("/api/workflow/create", payload)).reqToast({
-    successMsg: "工作流已创建",
-    errorMsg: "创建工作流失败",
+    successMsg: bridgeT('api.workflow.created', "工作流已创建"),
+    errorMsg: bridgeT('api.workflow.createFail', "创建工作流失败"),
   });
 
 export const updateWorkflow = (payload: {
@@ -140,20 +140,20 @@ export const updateWorkflow = (payload: {
   edges: WorkflowEdgeConfig[];
 }): Promise<ResponseChain<WorkflowDefinitionRow> | null> =>
   reqResolve(request.post("/api/workflow/update", payload)).reqToast({
-    successMsg: "工作流已保存",
-    errorMsg: "保存工作流失败",
+    successMsg: bridgeT('api.workflow.saved', "工作流已保存"),
+    errorMsg: bridgeT('api.workflow.saveFail', "保存工作流失败"),
   });
 
 export const deleteWorkflow = (id: number): Promise<ResponseChain<null> | null> =>
   reqResolve(request.post("/api/workflow/delete", { id })).reqToast({
-    successMsg: "工作流已删除",
-    errorMsg: "删除工作流失败",
+    successMsg: bridgeT('api.workflow.deleted', "工作流已删除"),
+    errorMsg: bridgeT('api.workflow.deleteFail', "删除工作流失败"),
   })
 
 export const getWorkflowDetail = (id: number): Promise<ResponseChain<WorkflowDefinitionRow> | null> =>
   reqResolve(request.get("/api/workflow/detail", { params: { id } })).reqToast({
     showSuccess: false,
-    errorMsg: "获取工作流详情失败",
+    errorMsg: bridgeT('api.workflow.detailFail', "获取工作流详情失败"),
   })
 
 export const runWorkflow = (
@@ -161,8 +161,8 @@ export const runWorkflow = (
   input: Record<string, any>
 ): Promise<ResponseChain<{ runId: number }> | null> =>
   reqResolve(request.post("/api/workflow/run", { definitionId, input })).reqToast({
-    successMsg: "已触发运行",
-    errorMsg: "触发运行失败",
+    successMsg: bridgeT('api.workflow.runTriggered', "已触发运行"),
+    errorMsg: bridgeT('api.workflow.runTriggerFail', "触发运行失败"),
   });
 
 export const listWorkflowRuns = (params: {
@@ -173,19 +173,19 @@ export const listWorkflowRuns = (params: {
 }): Promise<ResponseChain<PaginationData<WorkflowRunRow>> | null> =>
   reqResolve(request.get("/api/workflow/run/list", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "获取运行列表失败",
+    errorMsg: bridgeT('api.workflow.runsFail', "获取运行列表失败"),
   })
 
 export const getWorkflowRunDetail = (runId: number): Promise<ResponseChain<WorkflowRunDetail> | null> =>
   reqResolve(request.get("/api/workflow/run/detail", { params: { runId } })).reqToast({
     showSuccess: false,
-    errorMsg: "获取运行详情失败",
+    errorMsg: bridgeT('api.workflow.runDetailFail', "获取运行详情失败"),
   })
 
 export const cancelWorkflowRun = (id: number): Promise<ResponseChain<{ cancelled: boolean }> | null> =>
   reqResolve(request.post("/api/workflow/run/cancel", { id })).reqToast({
-    successMsg: "已取消运行",
-    errorMsg: "取消运行失败",
+    successMsg: bridgeT('api.workflow.runCancelled', "已取消运行"),
+    errorMsg: bridgeT('api.workflow.runCancelFail', "取消运行失败"),
   })
 
 /** 批量真删除运行记录（含步骤日志；运行中的由后端跳过）。数量提示由调用方按返回值弹（report 页同模式） */
@@ -194,7 +194,7 @@ export const batchDeleteWorkflowRuns = (
 ): Promise<ResponseChain<{ deleted: number; stepsDeleted: number; skippedRunning: number }> | null> =>
   reqResolve(request.post("/api/workflow/run/batch-delete", { ids })).reqToast({
     showSuccess: false,
-    errorMsg: "删除运行记录失败",
+    errorMsg: bridgeT('api.workflow.runDeleteFail', "删除运行记录失败"),
   })
 
 // ============ 邮件模板（S8） ============
@@ -205,7 +205,7 @@ export const listEmailTemplates = (params: {
 }): Promise<ResponseChain<PaginationData<EmailTemplateRow>> | null> =>
   reqResolve(request.get("/api/workflow/template/list", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "获取邮件模板列表失败",
+    errorMsg: bridgeT('api.workflow.templateListFail', "获取邮件模板列表失败"),
   })
 
 /** 表单弹窗专用（useCrud 场景）：不挂 reqToast——失败 reject 冒泡由 useCrud 统一弹错（弹窗保持打开），
@@ -231,6 +231,6 @@ export const updateEmailTemplateSilent = (payload: {
 
 export const deleteEmailTemplate = (id: number): Promise<ResponseChain<null> | null> =>
   reqResolve(request.post("/api/workflow/template/delete", { id })).reqToast({
-    successMsg: "模板已删除",
-    errorMsg: "删除邮件模板失败",
+    successMsg: bridgeT('api.workflow.templateDeleted', "模板已删除"),
+    errorMsg: bridgeT('api.workflow.templateDeleteFail', "删除邮件模板失败"),
   })

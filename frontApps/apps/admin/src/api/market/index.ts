@@ -6,7 +6,7 @@
  * 此处 re-export 维持既有 import 路径零改动。
  */
 import request from "@/api/request";
-import { reqResolve } from "@pkg/utils";
+import { bridgeT, reqResolve } from "@pkg/utils";
 import type { ResponseChain } from "@pkg/utils";
 import type { PaginationData } from "@/api/request";
 import type {
@@ -77,7 +77,7 @@ export const fetchQuoteDailySnapshot = (symbol: string): Promise<ResponseChain<P
   const dateOf = (offsetDays: number) => new Date(now + offsetDays * 86400 * 1000 + 8 * 3600 * 1000).toISOString().slice(0, 10);
   return reqResolve(request.get("/api/market/quote/daily", { params: { symbol, dateFrom: dateOf(-10), dateTo: dateOf(0), current: 1, size: 1 } })).reqToast({
     showSuccess: false,
-    errorMsg: "日线快照获取失败"
+    errorMsg: bridgeT('api.market.dailySnapshotFail', "日线快照获取失败")
   });
 };
 
@@ -88,7 +88,7 @@ export const fetchOutlookList = (params: {
   current?: number;
   size?: number;
 }): Promise<ResponseChain<PaginationData<MarketOutlookRow>> | null> =>
-  reqResolve(request.get("/api/market/outlook", { params })).reqToast({ showSuccess: false, errorMsg: "获取研判列表失败" });
+  reqResolve(request.get("/api/market/outlook", { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.outlookListFail', "获取研判列表失败") });
 
 // ============ 命中统计 ============
 
@@ -96,7 +96,7 @@ export const fetchHitStats = (params: {
   direction: string;
   days?: number;
 }): Promise<ResponseChain<{ summary: HitSummary; timeline: HitTimelineItem[] }> | null> =>
-  reqResolve(request.get("/api/market/hit-stats", { params })).reqToast({ showSuccess: false, errorMsg: "获取命中统计失败" });
+  reqResolve(request.get("/api/market/hit-stats", { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.hitStatsFail', "获取命中统计失败") });
 
 /** 命中率分桶（T0-4：action×conviction×direction + 随机基准对照） */
 export interface HitBucketStat {
@@ -113,22 +113,22 @@ export interface HitBuckets {
   byDirection: Record<string, HitBucketStat>;
 }
 export const fetchHitBuckets = (params: { direction: string }): Promise<ResponseChain<HitBuckets> | null> =>
-  reqResolve(request.get("/api/market/hit-stats/buckets", { params })).reqToast({ showSuccess: false, errorMsg: "获取分桶统计失败" });
+  reqResolve(request.get("/api/market/hit-stats/buckets", { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.bucketStatsFail', "获取分桶统计失败") });
 
 // ============ 订阅配置 ============
 
 export const getSubscription = (): Promise<ResponseChain<MarketSubscription> | null> =>
-  reqResolve(request.get("/api/market/subscription")).reqToast({ showSuccess: false, errorMsg: "读取订阅配置失败" });
+  reqResolve(request.get("/api/market/subscription")).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.subscriptionGetFail', "读取订阅配置失败") });
 
 export const putSubscription = (data: MarketSubscription): Promise<ResponseChain<MarketSubscription> | null> =>
-  reqResolve(request.put("/api/market/subscription", data)).reqToast({ successMsg: "订阅配置已保存", errorMsg: "保存订阅配置失败" });
+  reqResolve(request.put("/api/market/subscription", data)).reqToast({ successMsg: bridgeT('api.market.subscriptionSaved', "订阅配置已保存"), errorMsg: bridgeT('api.market.subscriptionSaveFail', "保存订阅配置失败") });
 
 // ============ 标的池 ============
 
 export const searchSymbols = (keyword: string, pageSize = 10): Promise<ResponseChain<SymbolCandidate[]> | null> =>
   reqResolve(request.get("/api/market/symbol/search", { params: { keyword, pageSize } })).reqToast({
     showSuccess: false,
-    errorMsg: "联想搜索失败"
+    errorMsg: bridgeT('api.market.suggestFail', "联想搜索失败")
   });
 
 // ============ 移动端自选（2026-11-10） ============
@@ -160,14 +160,14 @@ export interface FundHoldings {
 export const fetchSymbolQuote = (codes: string[]): Promise<ResponseChain<SymbolQuote[]> | null> =>
   reqResolve(request.get("/api/market/symbol/quote", { params: { codes: codes.join(",") } })).reqToast({
     showSuccess: false,
-    errorMsg: "实时报价获取失败"
+    errorMsg: bridgeT('api.market.quoteFail', "实时报价获取失败")
   });
 
 /** 基金持仓穿透（季报前十大 + 持仓股当日行情；code 为 6 位基金代码） */
 export const fetchSymbolHoldings = (code: string): Promise<ResponseChain<FundHoldings> | null> =>
   reqResolve(request.get(`/api/market/symbol/${code}/holdings`)).reqToast({
     showSuccess: false,
-    errorMsg: "持仓穿透获取失败"
+    errorMsg: bridgeT('api.market.positionFail', "持仓穿透获取失败")
   });
 
 // ============ 标的区间涨跌统计（2026-11-11 悬浮窗需求） ============
@@ -196,7 +196,7 @@ export interface SymbolHistoryStats {
 export const fetchSymbolHistoryStats = (code: string): Promise<ResponseChain<SymbolHistoryStats> | null> =>
   reqResolve(request.get(`/api/market/symbol/${code}/history-stats`)).reqToast({
     showSuccess: false,
-    errorMsg: "区间统计获取失败"
+    errorMsg: bridgeT('api.market.rangeStatsFail', "区间统计获取失败")
   });
 
 // ============ 事件影响时间轴（2026-11-10） ============
@@ -275,7 +275,7 @@ export const fetchEventImpacts = (params: {
 }): Promise<ResponseChain<EventImpactsPage> | null> =>
   reqResolve(request.get("/api/market/events", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "事件查询失败"
+    errorMsg: bridgeT('api.market.eventQueryFail', "事件查询失败")
   });
 
 /** 事件影响周期聚合（granularity 五粒度；before 游标加载更早） */
@@ -286,21 +286,21 @@ export const fetchEventSummary = (params: {
 }): Promise<ResponseChain<EventSummaryBucket[]> | null> =>
   reqResolve(request.get("/api/market/events/summary", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "事件聚合查询失败"
+    errorMsg: bridgeT('api.market.eventAggFail', "事件聚合查询失败")
   });
 
 /** 事件详情弹窗（全行 + 关联原文；404 走 isSuccess=false，reqToast 统一提示） */
 export const fetchEventDetail = (id: number): Promise<ResponseChain<EventImpactDetail> | null> =>
   reqResolve(request.get(`/api/market/events/${id}/detail`)).reqToast({
     showSuccess: false,
-    errorMsg: "事件详情获取失败"
+    errorMsg: bridgeT('api.market.eventDetailFail', "事件详情获取失败")
   });
 
 // ============ 手动触发 ============
 
 export const runMarket = (data?: { directionKey?: string; slot?: "am" | "pm" }): Promise<
   ResponseChain<{ slot: string; results: MarketRunResult[] }> | null
-> => reqResolve(request.post("/api/market/run", data)).reqToast({ successMsg: "已触发采集", errorMsg: "触发失败" });
+> => reqResolve(request.post("/api/market/run", data)).reqToast({ successMsg: bridgeT('api.market.collectTriggered', "已触发采集"), errorMsg: bridgeT('api.market.triggerFail', "触发失败") });
 
 // ============ 黄金行情（.docs/11-12/黄金行情监听需求.md M1） ============
 
@@ -349,23 +349,23 @@ export type GoldGranularity = "day" | "hour" | "min5" | "minute";
 
 /** 当日（默认最新交易日）全品种快照 */
 export const fetchGoldQuotes = (params?: { tradeDate?: string }): Promise<ResponseChain<{ records: GoldQuoteRow[]; tradeDate: string | null }> | null> =>
-  reqResolve(request.get("/api/market/gold/quotes", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金快照失败" });
+  reqResolve(request.get("/api/market/gold/quotes", { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.goldSnapshotFail', "获取黄金快照失败") });
 
 /** 品种清单（走势图下拉） */
 export const fetchGoldSources = (): Promise<ResponseChain<{ records: Array<{ sourceType: string; sourceId: string; productName: string | null }> }> | null> =>
-  reqResolve(request.get("/api/market/gold/sources")).reqToast({ showSuccess: false, errorMsg: "获取黄金品种失败" });
+  reqResolve(request.get("/api/market/gold/sources")).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.goldSourcesFail', "获取黄金品种失败") });
 
 /** 细粒度序列（走势四粒度：day/hour/min5/minute） */
 export const fetchGoldBars = (params: { sourceId: string; granularity: GoldGranularity; dateFrom?: string; dateTo?: string; size?: number }): Promise<ResponseChain<{ records: GoldBarRow[]; granularity: GoldGranularity; total: number }> | null> =>
-  reqResolve(request.get("/api/market/gold/bars", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金细粒度序列失败" });
+  reqResolve(request.get("/api/market/gold/bars", { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.goldBarsFail', "获取黄金细粒度序列失败") });
 
 /** 阈值异动记录（分页） */
 export const fetchGoldAlerts = (params?: { current?: number; size?: number }): Promise<ResponseChain<PaginationData<GoldAlertRow>> | null> =>
-  reqResolve(request.get("/api/market/gold/alerts", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金告警失败" });
+  reqResolve(request.get("/api/market/gold/alerts", { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.goldAlertsFail', "获取黄金告警失败") });
 
 /** 手动触发一轮抓取（入库 + 阈值判定 + 细粒度 K 线） */
 export const pullGoldQuotes = (): Promise<ResponseChain<{ okCount: number; failCount: number; sourceStatus: Record<string, string>; total: number; intradayRows: number }> | null> =>
-  reqResolve(request.post("/api/market/gold/pull")).reqToast({ successMsg: "黄金行情抓取完成", errorMsg: "抓取失败" });
+  reqResolve(request.post("/api/market/gold/pull")).reqToast({ successMsg: bridgeT('api.market.goldFetched', "黄金行情抓取完成"), errorMsg: bridgeT('api.market.goldFetchFail', "抓取失败") });
 
 // ============ LLM 用量台账（T2-12） ============
 
@@ -379,7 +379,7 @@ export interface LlmUsageToday {
   byProvider: Record<string, { calls: number; totalTokens: number }>;
 }
 export const fetchLlmUsageToday = (): Promise<ResponseChain<LlmUsageToday> | null> =>
-  reqResolve(request.get("/api/llm/usage/today")).reqToast({ showSuccess: false, errorMsg: "获取 LLM 用量失败" });
+  reqResolve(request.get("/api/llm/usage/today")).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.llmUsageFail', "获取 LLM 用量失败") });
 
 /** 黄金新闻行（M4：全源新闻关键词过滤流） */
 export interface GoldNewsRow {
@@ -392,4 +392,4 @@ export interface GoldNewsRow {
   multiSourceConfirmed: boolean;
 }
 export const fetchGoldNews = (params?: { current?: number; size?: number; tradeDate?: string }): Promise<ResponseChain<PaginationData<GoldNewsRow> & { keywords: string[] }> | null> =>
-  reqResolve(request.get("/api/market/gold/news", { params })).reqToast({ showSuccess: false, errorMsg: "获取黄金消息失败" });
+  reqResolve(request.get("/api/market/gold/news", { params })).reqToast({ showSuccess: false, errorMsg: bridgeT('api.market.goldNewsFail', "获取黄金消息失败") });
