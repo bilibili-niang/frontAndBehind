@@ -22,6 +22,86 @@
     font-weight: 700;
   }
 
+  /* 全局未完成置顶：横向滚动的「继续观看」卡片行，独立接口、不占时间线分组 */
+  &__continue {
+    margin-bottom: calc(var(--spacing) * 6);
+  }
+
+  &__continue-head {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    margin-bottom: calc(var(--spacing) * 2);
+  }
+
+  &__continue-title {
+    color: var(--ice-color-primary);
+    font-size: var(--text-base);
+    font-weight: 700;
+  }
+
+  &__continue-count {
+    color: var(--color-text-tertiary);
+    font-size: var(--text-xs);
+  }
+
+  &__continue-list {
+    display: flex;
+    gap: calc(var(--spacing) * 3);
+    overflow-x: auto;
+    padding-bottom: calc(var(--spacing) * 2);
+    scrollbar-width: thin;
+  }
+
+  &__continue-card {
+    flex: 0 0 160px;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing));
+    padding: calc(var(--spacing) * 1.5);
+    border: 1px solid var(--color-border-split);
+    border-radius: var(--radius-lg);
+    background: var(--ice-color-bg-300);
+    text-align: left;
+    cursor: pointer;
+    transition: box-shadow 0.2s var(--default-transition-timing-function);
+
+    &:hover {
+      box-shadow: 0 2px 12px color-mix(in srgb, var(--ice-color-primary) 12%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ice-color-primary);
+      outline-offset: calc(var(--spacing) / 2);
+    }
+  }
+
+  &__continue-poster {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    background: var(--ice-color-bg-200);
+  }
+
+  &__continue-name,
+  &__continue-progress {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__continue-name {
+    color: var(--color-text-base);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  &__continue-progress {
+    color: var(--ice-color-primary);
+    font-size: var(--text-xs);
+  }
+
   /* 时间线容器：左侧竖线贯穿所有分组，组头圆点压在线上 */
   &__timeline {
     position: relative;
@@ -397,6 +477,10 @@
     font-size: 17px;
   }
 
+  .play-history__continue-card {
+    flex-basis: 132px;
+  }
+
   /* 触屏无 hover/focus 反馈：组头保证 44px 最小点击区（WCAG 2.5.8） */
   .play-history__group-head {
     min-height: 44px;
@@ -525,6 +609,7 @@
 @media (prefers-reduced-motion: reduce) {
   .play-history__skeleton-poster,
   .play-history__skeleton-line,
+  .play-history__continue-card,
   .play-history__card-open,
   .play-history__remove,
   .play-history__progress-bar,

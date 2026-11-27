@@ -59,6 +59,12 @@ export const listPlayHistory = (params: { current?: number; size?: number }) =>
     }),
   ).reqToast({ showSuccess: false, errorMsg: "获取播放历史失败" });
 
+/** 全局未完成记录（继续观看置顶区块；独立接口，不影响历史页分页与时间线） */
+export const listUnfinishedPlayHistory = () =>
+  reqResolve<PlayHistoryRow[]>(
+    request({ url: "/api/play-history/unfinished", method: "get", ignoreLogin: true })
+  ).reqToast({ showSuccess: false, errorMsg: "获取继续观看失败" });
+
 /** 删除单条 */
 export const removePlayHistory = (id: string) =>
   reqResolve<boolean>(
