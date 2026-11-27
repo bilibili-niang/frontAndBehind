@@ -4,7 +4,7 @@
  * 账号安全绑定相关接口（profile 页 GitHub 绑定/解绑/状态查询）
  */
 
-import { reqResolve } from '@pkg/utils'
+import { bridgeT, reqResolve } from '@pkg/utils'
 import type { ResponseChain } from '@pkg/utils'
 import request from '@/api/request'
 
@@ -21,7 +21,7 @@ export interface GithubBindStatus {
 
 /** 查询当前账号的 GitHub 绑定状态 */
 export const getGithubBindStatus = (): Promise<ResponseChain<GithubBindStatus> | null> =>
-  reqResolve(request.get('/api/auth/github/bind-status')).reqToast({ showSuccess: false, errorMsg: '获取绑定状态失败' })
+  reqResolve(request.get('/api/auth/github/bind-status')).reqToast({ showSuccess: false, errorMsg: bridgeT('api.github.bindStatusFail', '获取绑定状态失败') })
 
 /** 发起 GitHub 绑定：返回 GitHub 授权页地址（整页跳转），绑定态由服务端写入 state。
  *  必须走 GITHUB_OAUTH_BASE：state 存后端进程内存，与 GitHub 回调（固定生产）同实例；
@@ -32,8 +32,8 @@ export const bindGithub = (syncProfile: boolean): Promise<ResponseChain<{ author
     request.post(`${GITHUB_OAUTH_BASE}/api/auth/github/bind`, null, {
       params: { syncProfile, front: window.location.origin + window.location.pathname },
     })
-  ).reqToast({ showSuccess: false, errorMsg: '发起绑定失败' })
+  ).reqToast({ showSuccess: false, errorMsg: bridgeT('api.github.bindStartFail', '发起绑定失败') })
 
 /** 解绑 GitHub 账号 */
 export const unbindGithub = (): Promise<ResponseChain<null> | null> =>
-  reqResolve(request.delete('/api/auth/github/bind')).reqToast({ successMsg: '已解绑', errorMsg: '解绑失败' })
+  reqResolve(request.delete('/api/auth/github/bind')).reqToast({ successMsg: bridgeT('api.github.unbound', '已解绑'), errorMsg: bridgeT('api.github.unbindFail', '解绑失败') })

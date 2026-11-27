@@ -1,0 +1,71 @@
+{
+  "api": {
+    "blog": {
+      "listFail": "获取文章列表失败",
+      "detailFail": "获取文章详情失败",
+      "manageListFail": "获取文章管理列表失败",
+      "editDetailFail": "获取文章编辑详情失败",
+      "createFail": "创建文章失败",
+      "saveFail": "保存文章失败",
+      "operationFail": "操作失败",
+      "deleted": "文章已删除",
+      "deleteFail": "删除文章失败",
+      "categoryListFail": "获取分类列表失败",
+      "tagCloudFail": "获取标签云失败",
+      "hotListFail": "获取热门文章失败",
+      "relatedFail": "获取相关文章失败",
+      "likeFail": "点赞失败",
+      "favoriteFail": "收藏操作失败",
+      "commentListFail": "获取评论列表失败",
+      "commentFail": "发表评论失败",
+      "tagListFail": "获取标签列表失败",
+      "tagCreateFail": "新建标签失败",
+      "published": "已发布",
+      "unpublished": "已下架"
+    },
+    "aiQuiz": {
+      "recordListFail": "获取答题记录列表失败",
+      "recordDetailFail": "获取答题记录详情失败",
+      "sessionCreateFail": "创建答题会话失败",
+      "answerSubmitFail": "提交答案失败",
+      "analysisFail": "AI 分析失败，请稍后重试",
+      "sessionFail": "获取答题会话失败"
+    },
+    "message": {
+      "listFail": "获取消息列表失败",
+      "unreadFail": "获取未读数失败",
+      "readFail": "标记已读失败",
+      "readAllFail": "全部已读操作失败",
+      "clearReadFail": "清空已读消息失败",
+      "taskLogFail": "获取任务执行日志失败"
+    },
+    "github": {
+      "bindStatusFail": "获取绑定状态失败",
+      "bindStartFail": "发起绑定失败",
+      "unbound": "已解绑",
+      "unbindFail": "解绑失败"
+    },
+    "cron": {
+      "listFail": "获取任务列表失败",
+      "detailFail": "获取任务详情失败",
+      "createOk": "创建任务成功",
+      "createFail": "创建任务失败",
+      "updateOk": "更新任务成功",
+      "updateFail": "更新任务失败",
+      "deleteOk": "删除任务成功",
+      "deleteFail": "删除任务失败",
+      "startOk": "任务已启动",
+      "startFail": "启动任务失败",
+      "stopOk": "任务已停止",
+      "stopFail": "停止任务失败",
+      "triggerOk": "任务已触发执行，请在执行日志中查看进度",
+      "triggerFail": "触发任务执行失败",
+      "logFail": "获取执行日志失败",
+      "statsFail": "获取任务统计失败",
+      "configFail": "获取调度配置失败",
+      "configUpdateOk": "更新配置成功",
+      "configUpdateFail": "更新调度配置失败",
+      "jobTypesFail": "获取任务类型失败"
+    }
+  }
+}

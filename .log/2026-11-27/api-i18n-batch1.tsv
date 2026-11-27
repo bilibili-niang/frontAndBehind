@@ -1,0 +1,57 @@
+﻿api.blog.listFail	Failed to load articles	記事一覧の取得に失敗しました	获取文章列表失败
+api.blog.detailFail	Failed to load article detail	記事詳細の取得に失敗しました	获取文章详情失败
+api.blog.manageListFail	Failed to load managed articles	管理用記事一覧の取得に失敗しました	获取文章管理列表失败
+api.blog.editDetailFail	Failed to load article for editing	編集用記事詳細の取得に失敗しました	获取文章编辑详情失败
+api.blog.createFail	Failed to create article	記事の作成に失敗しました	创建文章失败
+api.blog.saveFail	Failed to save article	記事の保存に失敗しました	保存文章失败
+api.blog.operationFail	Operation failed	操作に失敗しました	操作失败
+api.blog.deleted	Article deleted	記事を削除しました	文章已删除
+api.blog.deleteFail	Failed to delete article	記事の削除に失敗しました	删除文章失败
+api.blog.categoryListFail	Failed to load categories	カテゴリ一覧の取得に失敗しました	获取分类列表失败
+api.blog.tagCloudFail	Failed to load tag cloud	タグクラウドの取得に失敗しました	获取标签云失败
+api.blog.hotListFail	Failed to load popular articles	人気記事の取得に失敗しました	获取热门文章失败
+api.blog.relatedFail	Failed to load related articles	関連記事の取得に失敗しました	获取相关文章失败
+api.blog.likeFail	Failed to like article	いいねに失敗しました	点赞失败
+api.blog.favoriteFail	Failed to favorite article	お気に入り操作に失敗しました	收藏操作失败
+api.blog.commentListFail	Failed to load comments	コメント一覧の取得に失敗しました	获取评论列表失败
+api.blog.commentFail	Failed to post comment	コメントの投稿に失敗しました	发表评论失败
+api.blog.tagListFail	Failed to load tags	タグ一覧の取得に失敗しました	获取标签列表失败
+api.blog.tagCreateFail	Failed to create tag	タグの作成に失敗しました	新建标签失败
+api.aiQuiz.recordListFail	Failed to load quiz records	答题記録一覧の取得に失敗しました	获取答题记录列表失败
+api.aiQuiz.recordDetailFail	Failed to load quiz record detail	答题記録詳細の取得に失敗しました	获取答题记录详情失败
+api.aiQuiz.sessionCreateFail	Failed to create quiz session	答题セッションの作成に失敗しました	创建答题会话失败
+api.aiQuiz.answerSubmitFail	Failed to submit answer	回答の送信に失敗しました	提交答案失败
+api.aiQuiz.analysisFail	AI analysis failed. Please try again later.	AI 分析に失敗しました。しばらくしてからお試しください。	AI 分析失败，请稍后重试
+api.aiQuiz.sessionFail	Failed to load quiz session	答题セッションの取得に失敗しました	获取答题会话失败
+api.message.listFail	Failed to load messages	メッセージ一覧の取得に失敗しました	获取消息列表失败
+api.message.unreadFail	Failed to load unread count	未読件数の取得に失敗しました	获取未读数失败
+api.message.readFail	Failed to mark as read	既読に失敗しました	标记已读失败
+api.message.readAllFail	Failed to mark all as read	すべて既読に失敗しました	全部已读操作失败
+api.message.clearReadFail	Failed to clear read messages	既読メッセージの削除に失敗しました	清空已读消息失败
+api.message.taskLogFail	Failed to load task log	タスク実行ログの取得に失敗しました	获取任务执行日志失败
+api.github.bindStatusFail	Failed to load binding status	バインド状態の取得に失敗しました	获取绑定状态失败
+api.github.bindStartFail	Failed to start binding	バインドの開始に失敗しました	发起绑定失败
+api.github.unbound	Unbound	バインドを解除しました	已解绑
+api.github.unbindFail	Failed to unbind	バインド解除に失敗しました	解绑失败
+api.cron.listFail	Failed to load jobs	タスク一覧の取得に失敗しました	获取任务列表失败
+api.cron.detailFail	Failed to load job detail	タスク詳細の取得に失敗しました	获取任务详情失败
+api.cron.createOk	Job created	タスクを作成しました	创建任务成功
+api.cron.createFail	Failed to create job	タスクの作成に失敗しました	创建任务失败
+api.cron.updateOk	Job updated	タスクを更新しました	更新任务成功
+api.cron.updateFail	Failed to update job	タスクの更新に失敗しました	更新任务失败
+api.cron.deleteOk	Job deleted	タスクを削除しました	删除任务成功
+api.cron.deleteFail	Failed to delete job	タスクの削除に失敗しました	删除任务失败
+api.cron.startOk	Job started	タスクを開始しました	任务已启动
+api.cron.startFail	Failed to start job	タスクの開始に失敗しました	启动任务失败
+api.cron.stopOk	Job stopped	タスクを停止しました	任务已停止
+api.cron.stopFail	Failed to stop job	タスクの停止に失敗しました	停止任务失败
+api.cron.triggerOk	Job triggered. Check progress in execution logs.	タスクを実行しました。進捗は実行ログで確認してください。	任务已触发执行，请在执行日志中查看进度
+api.cron.triggerFail	Failed to trigger job	タスクの実行トリガーに失敗しました	触发任务执行失败
+api.cron.logFail	Failed to load execution logs	実行ログの取得に失敗しました	获取执行日志失败
+api.cron.statsFail	Failed to load job stats	タスク統計の取得に失敗しました	获取任务统计失败
+api.cron.configFail	Failed to load scheduler config	スケジューラ設定の取得に失敗しました	获取调度配置失败
+api.cron.configUpdateOk	Scheduler config saved	スケジューラ設定を保存しました	更新配置成功
+api.cron.configUpdateFail	Failed to update scheduler config	スケジューラ設定の更新に失敗しました	更新调度配置失败
+api.cron.jobTypesFail	Failed to load job types	タスク種別の取得に失敗しました	获取任务类型失败
+api.blog.published	Published	公開しました	已发布
+api.blog.unpublished	Unpublished	非公開にしました	已下架

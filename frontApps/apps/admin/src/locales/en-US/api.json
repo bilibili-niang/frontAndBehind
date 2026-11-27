@@ -1,0 +1,71 @@
+{
+  "api": {
+    "blog": {
+      "listFail": "Failed to load articles",
+      "detailFail": "Failed to load article detail",
+      "manageListFail": "Failed to load managed articles",
+      "editDetailFail": "Failed to load article for editing",
+      "createFail": "Failed to create article",
+      "saveFail": "Failed to save article",
+      "operationFail": "Operation failed",
+      "deleted": "Article deleted",
+      "deleteFail": "Failed to delete article",
+      "categoryListFail": "Failed to load categories",
+      "tagCloudFail": "Failed to load tag cloud",
+      "hotListFail": "Failed to load popular articles",
+      "relatedFail": "Failed to load related articles",
+      "likeFail": "Failed to like article",
+      "favoriteFail": "Failed to favorite article",
+      "commentListFail": "Failed to load comments",
+      "commentFail": "Failed to post comment",
+      "tagListFail": "Failed to load tags",
+      "tagCreateFail": "Failed to create tag",
+      "published": "Published",
+      "unpublished": "Unpublished"
+    },
+    "aiQuiz": {
+      "recordListFail": "Failed to load quiz records",
+      "recordDetailFail": "Failed to load quiz record detail",
+      "sessionCreateFail": "Failed to create quiz session",
+      "answerSubmitFail": "Failed to submit answer",
+      "analysisFail": "AI analysis failed. Please try again later.",
+      "sessionFail": "Failed to load quiz session"
+    },
+    "message": {
+      "listFail": "Failed to load messages",
+      "unreadFail": "Failed to load unread count",
+      "readFail": "Failed to mark as read",
+      "readAllFail": "Failed to mark all as read",
+      "clearReadFail": "Failed to clear read messages",
+      "taskLogFail": "Failed to load task log"
+    },
+    "github": {
+      "bindStatusFail": "Failed to load binding status",
+      "bindStartFail": "Failed to start binding",
+      "unbound": "Unbound",
+      "unbindFail": "Failed to unbind"
+    },
+    "cron": {
+      "listFail": "Failed to load jobs",
+      "detailFail": "Failed to load job detail",
+      "createOk": "Job created",
+      "createFail": "Failed to create job",
+      "updateOk": "Job updated",
+      "updateFail": "Failed to update job",
+      "deleteOk": "Job deleted",
+      "deleteFail": "Failed to delete job",
+      "startOk": "Job started",
+      "startFail": "Failed to start job",
+      "stopOk": "Job stopped",
+      "stopFail": "Failed to stop job",
+      "triggerOk": "Job triggered. Check progress in execution logs.",
+      "triggerFail": "Failed to trigger job",
+      "logFail": "Failed to load execution logs",
+      "statsFail": "Failed to load job stats",
+      "configFail": "Failed to load scheduler config",
+      "configUpdateOk": "Scheduler config saved",
+      "configUpdateFail": "Failed to update scheduler config",
+      "jobTypesFail": "Failed to load job types"
+    }
+  }
+}
