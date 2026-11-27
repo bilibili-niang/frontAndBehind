@@ -73,6 +73,16 @@
     "playHistory": "Play History",
     "accountSetting": "Account Settings",
     "enterAdmin": "Admin Console",
-    "logout": "Log Out"
+    "logout": "Log Out",
+    "nav": {
+      "resume": "Résumé",
+      "quiz": "AI Quiz",
+      "share": "Cloud Drive",
+      "blog": "Articles",
+      "weather": "Weather",
+      "holiday": "Holidays",
+      "shareRank": "Resource Ranking",
+      "car3d": "3D Car Show"
+    }
   }
 }

@@ -73,6 +73,16 @@
     "playHistory": "再生履歴",
     "accountSetting": "アカウント設定",
     "enterAdmin": "管理画面へ",
-    "logout": "ログアウト"
+    "logout": "ログアウト",
+    "nav": {
+      "resume": "履歴書",
+      "quiz": "AIクイズ",
+      "share": "クラウドドライブ",
+      "blog": "記事",
+      "weather": "天気予報",
+      "holiday": "祝日計算",
+      "shareRank": "リソースランキング",
+      "car3d": "3Dカープレビュー"
+    }
   }
 }

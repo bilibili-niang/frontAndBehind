@@ -240,7 +240,7 @@
       "enrichVerb": "スクリーニング",
       "enrichBtn": "TMDBスクリーニング",
       "none": "-",
-      "seasonN": "第 {n} 季",
+      "seasonN": "第 {n} シーズン",
       "confidence": "信頼度 {n}",
       "hide": "非表示",
       "show": "表示",

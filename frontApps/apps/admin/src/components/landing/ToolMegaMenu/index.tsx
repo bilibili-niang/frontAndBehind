@@ -8,6 +8,7 @@ import './index.scss'
 export interface MegaClassicItem {
   key: string
   label: string
+  labelKey: string
   path: string
 }
 
@@ -123,7 +124,7 @@ export default defineComponent({
                 {props.classicItems.map((item) => (
                   <button key={item.key} class="tool-mega__classic-item" role="menuitem" onClick={() => go(item.path)}>
                     <span class="tool-mega__classic-star">⭐</span>
-                    {item.label}
+                    {t(item.labelKey)}
                   </button>
                 ))}
               </div>

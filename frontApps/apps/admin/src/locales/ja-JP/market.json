@@ -12,7 +12,7 @@
       "snapEmpty": "日足スナップショットなし（未収集）",
       "rangeTitle": "期間騰落",
       "rangeCol": "期間",
-      "rangeSpan": "起止",
+      "rangeSpan": "範囲",
       "rangePct": "騰落率",
       "posLow": "安 {v}",
       "posHigh": "高 {v}",
@@ -341,7 +341,7 @@
         "noBucketDetail": "この期間に判定明細はありません",
         "noAnalysis": "（分析テキストなし）",
         "filledAt": "{d} に回填",
-        "notFilled": "未回填"
+        "notFilled": "未入力"
       },
       "symbols": {
         "removeTip": "銘柄を削除",
