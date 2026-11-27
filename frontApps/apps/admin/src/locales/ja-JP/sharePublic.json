@@ -4,7 +4,14 @@
       "title": "視聴履歴", "clear": "クリア",
       "loadFail": "視聴履歴の読み込みに失敗しました。後でもう一度お試しください", "retry": "再試行",
       "resume": "▶ 再開", "remove": "削除",
-      "loadMore": "もっと見る（{n}）"
+      "loadMore": "もっと見る（{n}）",
+      "empty": "視聴履歴はまだありません。何か見つけてみましょう",
+      "groupToday": "今日", "groupYesterday": "昨日",
+      "groupCount": "{n}件",
+      "remaining": "残り {pct}% · {time}",
+      "remainingUnknown": "続きを見る", "finished": "視聴済み",
+      "removeTitle": "視聴履歴を削除", "removeContent": "「{name}」の視聴履歴を削除しますか？",
+      "clearTitle": "視聴履歴をクリア", "clearContent": "すべての {n} 件の視聴履歴をクリアしますか？元に戻せません。"
     },
     "detail": {
       "backHome": "リソース広場へ戻る",
