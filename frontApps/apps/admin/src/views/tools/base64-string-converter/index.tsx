@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -21,26 +22,26 @@ type Direction = 'encode' | 'decode'
 export default defineComponent({
   name: 'ToolsBase64StringConverter',
   setup() {
+    const { t } = useI18n()
     const direction = ref<Direction>('encode')
 
     return () => (
-      <ToolPageShell title="Base64 编码/解码" description="字符串与 Base64 双向转换，支持中文等 Unicode 字符。">
+      <ToolPageShell title={t('tools.item.base64-string-converter.title')} description={t('tools.item.base64-string-converter.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
               value={direction.value}
               onChange={(e: { target: { value: Direction } }) => (direction.value = e.target.value)}
             >
-              <Radio.Button value="encode">编码</Radio.Button>
-              <Radio.Button value="decode">解码</Radio.Button>
+              <Radio.Button value="encode">{t('tools.ui.b64Encode')}</Radio.Button>
+              <Radio.Button value="decode">{t('tools.ui.b64Decode')}</Radio.Button>
             </Radio.Group>
           </div>
           <div class="tool-plain__divider" />
           <TransformPane
-            placeholder={direction.value === 'encode' ? '在此输入要编码的文本…' : '在此粘贴 Base64 字符串…'}
+            placeholder={direction.value === 'encode' ? t('tools.ui.b64HintEncode') : t('tools.ui.b64HintDecode')}
             transform={direction.value === 'encode' ? base64Encode : base64Decode}
-            emptyHint="输入内容后自动转换"
-          />
+                      />
         </div>
       </ToolPageShell>
     )

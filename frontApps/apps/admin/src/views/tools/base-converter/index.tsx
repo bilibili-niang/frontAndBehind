@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input, Select } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -14,10 +15,7 @@ export const routeMeta: RouteMeta = {
   purePage: true
 }
 
-const RADIX_OPTIONS = Array.from({ length: 35 }, (_, i) => ({
-  label: `${i + 2} 进制`,
-  value: i + 2
-}))
+// 标签在 setup 内按当前语言生成（见 radixOptions）
 
 /**
  * 进制转换器（W2）：输入数字 + 输入进制 → 常用四进制一览 + 自定义目标进制。
@@ -26,9 +24,16 @@ const RADIX_OPTIONS = Array.from({ length: 35 }, (_, i) => ({
 export default defineComponent({
   name: 'ToolsBaseConverter',
   setup() {
+    const { t } = useI18n()
     const input = ref('255')
     const fromRadix = ref(10)
     const toRadix = ref(16)
+    const radixOptions = computed(() =>
+      Array.from({ length: 35 }, (_, i) => ({
+        label: t('tools.ui.baseRadixOption', { radix: i + 2 }),
+        value: i + 2,
+      }))
+    )
 
     const radixError = computed(() => {
       if (!input.value.trim()) return ''
@@ -59,31 +64,31 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="进制转换器" description="输入数字与其进制，实时输出各进制表示。">
+      <ToolPageShell title={t('tools.item.base-converter.title')} description={t('tools.item.base-converter.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">数字</span>
+              <span class="tool-plain__label">{t('tools.ui.baseNumber')}</span>
               <Input
                 value={input.value}
-                placeholder="如 255 或 ff"
+                placeholder={t('tools.ui.baseNumberPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">输入进制</span>
+              <span class="tool-plain__label">{t('tools.ui.baseFromRadix')}</span>
               <Select
                 value={fromRadix.value}
-                options={RADIX_OPTIONS}
+                options={radixOptions.value}
                 class="unit-pane__select"
                 onChange={(v: number) => (fromRadix.value = v)}
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">目标进制</span>
+              <span class="tool-plain__label">{t('tools.ui.baseToRadix')}</span>
               <Select
                 value={toRadix.value}
-                options={RADIX_OPTIONS}
+                options={radixOptions.value}
                 class="unit-pane__select"
                 onChange={(v: number) => (toRadix.value = v)}
               />
@@ -95,12 +100,12 @@ export default defineComponent({
             <>
               <div class="tool-plain__divider" />
               <div class="tool-plain__result">
-                <span class="tool-plain__label">目标结果</span>
+                <span class="tool-plain__label">{t('tools.ui.baseResult')}</span>
                 <span class="tool-plain__big-number">{target.value || '—'}</span>
               </div>
               <div class="tool-plain__divider" />
               <div class="tool-plain__result">
-                <span class="tool-plain__label">常用进制</span>
+                <span class="tool-plain__label">{t('tools.ui.baseCommon')}</span>
                 <div class="unit-pane__grid">
                   {bases.value.map((b) => (
                     <div key={b.label} class="unit-pane__row-static">

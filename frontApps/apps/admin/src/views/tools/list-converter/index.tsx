@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Checkbox, Input, Select } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -16,32 +17,34 @@ export const routeMeta: RouteMeta = {
 }
 
 const SORT_OPTIONS = [
-  { label: '不排序', value: 'none' },
-  { label: '字典升序', value: 'asc' },
-  { label: '字典降序', value: 'desc' },
-  { label: '长度升序', value: 'length-asc' },
-  { label: '长度降序', value: 'length-desc' }
+  { key: 'tools.ui.listSortNone', value: 'none' },
+  { key: 'tools.ui.listSortAsc', value: 'asc' },
+  { key: 'tools.ui.listSortDesc', value: 'desc' },
+  { key: 'tools.ui.listSortLengthAsc', value: 'length-asc' },
+  { key: 'tools.ui.listSortLengthDesc', value: 'length-desc' }
 ]
 
 const CASE_OPTIONS = [
-  { label: '保持原样', value: 'none' },
-  { label: '转小写', value: 'lower' },
-  { label: '转大写', value: 'upper' }
+  { key: 'tools.ui.listCaseNone', value: 'none' },
+  { key: 'tools.ui.listCaseLower', value: 'lower' },
+  { key: 'tools.ui.listCaseUpper', value: 'upper' }
 ]
 
 const SEPARATOR_OPTIONS = [
-  { label: '换行', value: '\n' },
-  { label: '逗号', value: ',' },
-  { label: '空格', value: ' ' },
-  { label: '竖线 |', value: '|' }
+  { key: 'tools.ui.listSepNewline', value: '\n' },
+  { key: 'tools.ui.listSepComma', value: ',' },
+  { key: 'tools.ui.listSepSpace', value: ' ' },
+  { key: 'tools.ui.listSepPipe', value: '|' }
 ]
 
 /** 列表格式转换（W2），内核见 utils/textTransform.ts */
 export default defineComponent({
   name: 'ToolsListConverter',
   setup() {
+    const { t } = useI18n()
     const input = ref('banana\napple\n cherry\napple\n')
     const options = ref<ListTransformOptions>({ ...DEFAULT_LIST_OPTIONS })
+    const withLabels = (opts: Array<{ key: string; value: string }>) => opts.map((o) => ({ label: t(o.key), value: o.value }))
 
     const output = computed(() => {
       if (!input.value.trim()) return ''
@@ -49,70 +52,70 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="列表格式转换" description="按行处理列表：清洗、去重、排序、包裹与分隔符。">
+      <ToolPageShell title={t('tools.item.list-converter.title')} description={t('tools.item.list-converter.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Checkbox
               checked={options.value.trim}
               onChange={(e: { target: { checked: boolean } }) => (options.value = { ...options.value, trim: e.target.checked })}
             >
-              去首尾空白
+              {t('tools.ui.listTrim')}
             </Checkbox>
             <Checkbox
               checked={options.value.removeEmpty}
               onChange={(e: { target: { checked: boolean } }) => (options.value = { ...options.value, removeEmpty: e.target.checked })}
             >
-              去空行
+              {t('tools.ui.listRemoveEmpty')}
             </Checkbox>
             <Checkbox
               checked={options.value.dedupe}
               onChange={(e: { target: { checked: boolean } }) => (options.value = { ...options.value, dedupe: e.target.checked })}
             >
-              去重
+              {t('tools.ui.listDedupe')}
             </Checkbox>
           </div>
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">排序</span>
+              <span class="tool-plain__label">{t('tools.ui.listSort')}</span>
               <Select
                 value={options.value.sort}
-                options={SORT_OPTIONS}
+                options={withLabels(SORT_OPTIONS)}
                 class="unit-pane__select"
                 onChange={(v: ListTransformOptions['sort']) => (options.value = { ...options.value, sort: v })}
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">大小写</span>
+              <span class="tool-plain__label">{t('tools.ui.listCase')}</span>
               <Select
                 value={options.value.caseTransform}
-                options={CASE_OPTIONS}
+                options={withLabels(CASE_OPTIONS)}
                 class="unit-pane__select"
                 onChange={(v: ListTransformOptions['caseTransform']) => (options.value = { ...options.value, caseTransform: v })}
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">分隔符</span>
+              <span class="tool-plain__label">{t('tools.ui.listSeparator')}</span>
               <Select
                 value={options.value.separator}
-                options={SEPARATOR_OPTIONS}
+                options={withLabels(SEPARATOR_OPTIONS)}
                 class="unit-pane__select"
                 onChange={(v: string) => (options.value = { ...options.value, separator: v })}
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">前缀</span>
+              <span class="tool-plain__label">{t('tools.ui.listPrefix')}</span>
               <Input
                 value={options.value.prefix}
-                placeholder="如 '"
+                placeholder={t('tools.ui.listPrefixPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (options.value = { ...options.value, prefix: e.target.value })}
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">后缀</span>
+              <span class="tool-plain__label">{t('tools.ui.listSuffix')}</span>
               <Input
                 value={options.value.suffix}
-                placeholder="如 ',"
+                placeholder={t('tools.ui.listSuffixPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (options.value = { ...options.value, suffix: e.target.value })}
               />
             </div>
@@ -120,7 +123,7 @@ export default defineComponent({
           <div class="tool-plain__divider" />
           <div class="transform-pane">
             <div class="transform-pane__col">
-              <span class="tool-plain__label">输入（每行一项）</span>
+              <span class="tool-plain__label">{t('tools.ui.listInputLabel')}</span>
               <Input type="textarea"
                 value={input.value}
                 autoSize={{ minRows: 8, maxRows: 18 }}
@@ -128,13 +131,13 @@ export default defineComponent({
               />
             </div>
             <div class="transform-pane__col">
-              <span class="tool-plain__label">输出</span>
+              <span class="tool-plain__label">{t('tools.ui.outputLabel')}</span>
               <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 8, maxRows: 18 }} />
             </div>
           </div>
           <div class="transform-pane__actions">
-            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, '已复制结果')}>
-              复制结果
+            <Button type="primary" disabled={!output.value} onClick={() => copyText(output.value, t('tools.ui.copiedResult'))}>
+              {t('tools.ui.copyResult')}
             </Button>
           </div>
         </div>

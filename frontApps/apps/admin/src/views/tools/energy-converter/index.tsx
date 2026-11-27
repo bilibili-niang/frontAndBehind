@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import UnitConverterPane from '../components/UnitConverterPane/index'
@@ -17,8 +18,9 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsEnergyConverter',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="能量转换器" description="焦耳、卡路里、千瓦时等能量单位在线互换，输入即算。">
+      <ToolPageShell title={t('tools.item.energy-converter.title')} description={t('tools.item.energy-converter.desc')}>
         <UnitConverterPane groupKey="energy" />
       </ToolPageShell>
     )

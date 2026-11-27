@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -17,12 +18,12 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsTextToNatoAlphabet',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="字母代号转换" description="文本 → NATO 音标字母（Alfa Bravo Charlie…）。">
+      <ToolPageShell title={t('tools.item.text-to-nato-alphabet.title')} description={t('tools.item.text-to-nato-alphabet.desc')}>
         <TransformPane
-          placeholder="输入文本，如 hello…"
+          placeholder={t('tools.ui.inputTextHint')}
           transform={textToNato}
-          emptyHint="输入内容后自动转换"
         />
       </ToolPageShell>
     )

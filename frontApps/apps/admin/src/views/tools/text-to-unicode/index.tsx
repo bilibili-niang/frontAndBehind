@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -21,30 +22,30 @@ type Direction = 'toUnicode' | 'toText'
 export default defineComponent({
   name: 'ToolsTextToUnicode',
   setup() {
+    const { t } = useI18n()
     const direction = ref<Direction>('toUnicode')
 
     return () => (
-      <ToolPageShell title="文本转 Unicode 编码" description="文本与 \\uXXXX 转义双向转换（支持 \\u{...} 码点）。">
+      <ToolPageShell title={t('tools.item.text-to-unicode.title')} description={t('tools.item.text-to-unicode.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
               value={direction.value}
               onChange={(e: { target: { value: Direction } }) => (direction.value = e.target.value)}
             >
-              <Radio.Button value="toUnicode">文本 → Unicode</Radio.Button>
-              <Radio.Button value="toText">Unicode → 文本</Radio.Button>
+              <Radio.Button value="toUnicode">{t('tools.ui.uniToUnicode')}</Radio.Button>
+              <Radio.Button value="toText">{t('tools.ui.uniToText')}</Radio.Button>
             </Radio.Group>
           </div>
           <div class="tool-plain__divider" />
           <TransformPane
             placeholder={
               direction.value === 'toUnicode'
-                ? '输入文本，如 攒点工具…'
-                : '粘贴转义串，如 \\u652f\\u70b9…'
+                ? t('tools.ui.uniHintToUnicode')
+                : t('tools.ui.uniHintToText')
             }
             transform={direction.value === 'toUnicode' ? textToUnicodeEscape : unicodeEscapeToText}
-            emptyHint="输入内容后自动转换"
-          />
+                      />
         </div>
       </ToolPageShell>
     )

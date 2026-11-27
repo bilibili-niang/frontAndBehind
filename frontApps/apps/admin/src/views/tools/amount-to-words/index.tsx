@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsAmountToWords',
   setup() {
+    const { t } = useI18n()
     const input = ref('12345.67')
 
     const result = computed(() => {
@@ -31,12 +33,12 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="金额大写转换" description="输入金额（元），输出人民币大写。">
+      <ToolPageShell title={t('tools.item.amount-to-words.title')} description={t('tools.item.amount-to-words.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">金额（元，支持逗号分隔）</span>
+          <span class="tool-plain__label">{t('tools.ui.amountLabel')}</span>
           <Input
             value={input.value}
-            placeholder="如 12345.67"
+            placeholder={t('tools.ui.amountPlaceholder')}
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
@@ -44,20 +46,20 @@ export default defineComponent({
             <div class="transform-pane__error" role="alert">{result.value.message}</div>
           ) : (
             <div class="tool-plain__result">
-              <span class="tool-plain__label">大写金额</span>
+              <span class="tool-plain__label">{t('tools.ui.amountUpper')}</span>
               <div class="tool-plain__result-row">
                 <Input value={result.value.text} readonly onChange={() => {}} />
                 <Button
                   type="primary"
                   disabled={!result.value.text}
-                  onClick={() => copyText(result.value.ok ? result.value.text : '', '已复制大写金额')}
+                  onClick={() => copyText(result.value.ok ? result.value.text : '', t('tools.ui.amountCopied'))}
                 >
-                  复制
+                  {t('tools.ui.copyShort')}
                 </Button>
               </div>
             </div>
           )}
-          <p class="tool-plain__label">规则：按《支付结算办法》——零的补省、角后无分补「整」、金额到分。</p>
+          <p class="tool-plain__label">{t('tools.ui.amountRule')}</p>
         </div>
       </ToolPageShell>
     )
