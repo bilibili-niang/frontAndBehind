@@ -14,15 +14,17 @@ export default defineComponent({
   name: 'Landing',
   setup() {
     const { t } = useI18n()
-    // SEO head 随语言切换重算（useSeoMeta 内部 watchEffect 追踪 t / i18n locale）
-    useSeoMeta({
+    // SEO head 随语言切换重算：必须传 getter（函数），让 t() 在 watchEffect 内每次重新求值；
+    // 传对象字面量会让 t() 在 setup 时固化成中文字符串，切语言时 i18n.global.locale 变化
+    // 虽触发 watchEffect 重跑，但 title/description 仍是旧文案（页签标题不随语言变）。
+    useSeoMeta(() => ({
       title: t('seo.landingTitle'),
       description: t('seo.landingDescription'),
       keywords: t('seo.landingKeywords').split(','),
       url: '/landing',
       type: 'website',
       siteName: t('seo.siteName')
-    })
+    }))
 
     onMounted(() => {
       // 普通元素的观察器
