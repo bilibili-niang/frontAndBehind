@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Checkbox, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsTextStatistics',
   setup() {
+    const { t } = useI18n()
     const input = ref('')
     const stripControl = ref(false)
     const stripSpaces = ref(false)
@@ -35,45 +37,45 @@ export default defineComponent({
     const stats = computed(() => analyzeText(cleaned.value))
 
     const rows = computed(() => [
-      { label: '字符数（含空白）', value: stats.value.characters.toLocaleString('zh-CN') },
-      { label: '字符数（不含空白）', value: stats.value.charactersNoSpaces.toLocaleString('zh-CN') },
-      { label: '字数（中文按字 + 英文按词）', value: stats.value.words.toLocaleString('zh-CN') },
-      { label: '中文字符', value: stats.value.cjkCharacters.toLocaleString('zh-CN') },
-      { label: '行数', value: String(stats.value.lines) },
-      { label: '段落数', value: String(stats.value.paragraphs) },
-      { label: '句子数', value: String(stats.value.sentences) },
-      { label: '字节数（UTF-8）', value: stats.value.bytes.toLocaleString('zh-CN') }
+      { label: t('tools.ui.statCharsWithSpace'), value: stats.value.characters.toLocaleString('zh-CN') },
+      { label: t('tools.ui.statCharsNoSpace'), value: stats.value.charactersNoSpaces.toLocaleString('zh-CN') },
+      { label: t('tools.ui.statWords'), value: stats.value.words.toLocaleString('zh-CN') },
+      { label: t('tools.ui.statCJK'), value: stats.value.cjkCharacters.toLocaleString('zh-CN') },
+      { label: t('tools.ui.statLines'), value: String(stats.value.lines) },
+      { label: t('tools.ui.statParagraphs'), value: String(stats.value.paragraphs) },
+      { label: t('tools.ui.statSentences'), value: String(stats.value.sentences) },
+      { label: t('tools.ui.statBytes'), value: stats.value.bytes.toLocaleString('zh-CN') }
     ])
 
     return () => (
-      <ToolPageShell title="文本统计" description="粘贴文本即时统计，可先清洗再统计。">
+      <ToolPageShell title={t('tools.item.text-statistics.title')} description={t('tools.item.text-statistics.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">文本</span>
+          <span class="tool-plain__label">{t('tools.ui.inputLabel')}</span>
           <Input type="textarea"
             value={input.value}
             autoSize={{ minRows: 6, maxRows: 16 }}
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">清洗选项</span>
+          <span class="tool-plain__label">{t('tools.ui.cleanOptions')}</span>
           <div class="tool-plain__controls">
             <Checkbox
               checked={stripControl.value}
               onChange={(e: { target: { checked: boolean } }) => (stripControl.value = e.target.checked)}
             >
-              去控制字符
+              {t('tools.ui.cleanControl')}
             </Checkbox>
             <Checkbox
               checked={stripSpaces.value}
               onChange={(e: { target: { checked: boolean } }) => (stripSpaces.value = e.target.checked)}
             >
-              压缩空白
+              {t('tools.ui.cleanWhitespace')}
             </Checkbox>
             <Checkbox
               checked={dedupeLines.value}
               onChange={(e: { target: { checked: boolean } }) => (dedupeLines.value = e.target.checked)}
             >
-              去重复行
+              {t('tools.ui.cleanDupLines')}
             </Checkbox>
           </div>
           <div class="tool-plain__divider" />
@@ -82,7 +84,7 @@ export default defineComponent({
               <button
                 key={row.label}
                 class="unit-pane__row"
-                onClick={() => copyText(row.value, `已复制${row.label}`)}
+                onClick={() => copyText(row.value, t('tools.ui.copiedLabel', { label: row.label }))}
               >
                 <span class="unit-pane__row-name">{row.label}</span>
                 <span class="unit-pane__row-value">{row.value}</span>
@@ -92,10 +94,10 @@ export default defineComponent({
           {cleaned.value !== input.value ? (
             <>
               <div class="tool-plain__divider" />
-              <span class="tool-plain__label">清洗后文本</span>
+              <span class="tool-plain__label">{t('tools.ui.cleanedText')}</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={cleaned.value} readonly autoSize={{ minRows: 4, maxRows: 10 }} />
-                <Button onClick={() => copyText(cleaned.value, '已复制清洗结果')}>复制</Button>
+                <Button onClick={() => copyText(cleaned.value, t('tools.ui.copiedCleaned'))}>{t('tools.ui.copyShort')}</Button>
               </div>
             </>
           ) : null}

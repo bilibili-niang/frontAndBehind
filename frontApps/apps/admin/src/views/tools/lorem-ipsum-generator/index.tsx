@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsLoremIpsumGenerator',
   setup() {
+    const { t } = useI18n()
     const paragraphs = ref(3)
     const seed = ref(0)
 
@@ -28,11 +30,11 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="占位文字生成器" description="生成 Lorem Ipsum 占位段落（3~8 句/段）。">
+      <ToolPageShell title={t('tools.item.lorem-ipsum-generator.title')} description={t('tools.item.lorem-ipsum-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">段落数</span>
+              <span class="tool-plain__label">{t('tools.ui.loremParagraphs')}</span>
               <InputNumber
                 value={paragraphs.value}
                 min={1}
@@ -43,13 +45,13 @@ export default defineComponent({
                 }
               />
             </div>
-            <Button onClick={() => (seed.value += 1)}>刷新</Button>
+            <Button onClick={() => (seed.value += 1)}>{t('tools.ui.refresh')}</Button>
           </div>
           <div class="tool-plain__divider" />
           <Input type="textarea" value={output.value} readonly autoSize={{ minRows: 8, maxRows: 20 }} />
           <div class="transform-pane__actions">
-            <Button type="primary" onClick={() => copyText(output.value, '已复制占位文字')}>
-              复制
+            <Button type="primary" onClick={() => copyText(output.value, t('tools.ui.copiedLorem'))}>
+              {t('tools.ui.copyShort')}
             </Button>
           </div>
         </div>
