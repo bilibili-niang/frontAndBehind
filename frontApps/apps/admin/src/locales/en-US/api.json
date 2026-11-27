@@ -231,6 +231,15 @@
       "latestFail": "Failed to load latest health snapshot",
       "snapshotsFail": "Failed to load health snapshots",
       "abnormalFail": "Failed to load abnormal resources"
+    },
+    "playHistory": {
+      "progressFail": "Failed to load playback progress",
+      "listFail": "Failed to load play history",
+      "unfinishedFail": "Failed to load continue watching",
+      "removed": "Record deleted",
+      "removeFail": "Failed to delete play record",
+      "cleared": "Play history cleared",
+      "clearFail": "Failed to clear play history"
     }
   }
 }

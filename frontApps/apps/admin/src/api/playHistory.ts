@@ -2,7 +2,7 @@
  * 播放记录 API（2026-10-15，全部登录态；未登录调用方不触发）
  */
 import request from "./request";
-import { reqResolve } from "@pkg/utils";
+import { bridgeT, reqResolve } from "@pkg/utils";
 
 export interface PlayHistoryRow {
   id: string;
@@ -46,7 +46,7 @@ export const getPlayProgress = (shareId: string, fid: string) =>
       params: { shareId, fid },
       ignoreLogin: true,
     }),
-  ).reqToast({ showSuccess: false, errorMsg: "获取播放进度失败" });
+  ).reqToast({ showSuccess: false, errorMsg: bridgeT('api.playHistory.progressFail', "获取播放进度失败") });
 
 /** 历史页分页（updatedAt 倒序） */
 export const listPlayHistory = (params: { current?: number; size?: number }) =>
@@ -57,13 +57,13 @@ export const listPlayHistory = (params: { current?: number; size?: number }) =>
       params,
       ignoreLogin: true,
     }),
-  ).reqToast({ showSuccess: false, errorMsg: "获取播放历史失败" });
+  ).reqToast({ showSuccess: false, errorMsg: bridgeT('api.playHistory.listFail', "获取播放历史失败") });
 
 /** 全局未完成记录（继续观看置顶区块；独立接口，不影响历史页分页与时间线） */
 export const listUnfinishedPlayHistory = () =>
   reqResolve<PlayHistoryRow[]>(
     request({ url: "/api/play-history/unfinished", method: "get", ignoreLogin: true })
-  ).reqToast({ showSuccess: false, errorMsg: "获取继续观看失败" });
+  ).reqToast({ showSuccess: false, errorMsg: bridgeT('api.playHistory.unfinishedFail', "获取继续观看失败") });
 
 /** 删除单条 */
 export const removePlayHistory = (id: string) =>
@@ -73,7 +73,7 @@ export const removePlayHistory = (id: string) =>
       method: "delete",
       ignoreLogin: true,
     }),
-  ).reqToast({ successMsg: "记录已删除", errorMsg: "删除播放记录失败" });
+  ).reqToast({ successMsg: bridgeT('api.playHistory.removed', "记录已删除"), errorMsg: bridgeT('api.playHistory.removeFail', "删除播放记录失败") });
 
 /** 清空全部 */
 export const clearPlayHistory = () =>
@@ -83,4 +83,4 @@ export const clearPlayHistory = () =>
       method: "delete",
       ignoreLogin: true,
     }),
-  ).reqToast({ successMsg: "播放记录已清空", errorMsg: "清空播放记录失败" });
+  ).reqToast({ successMsg: bridgeT('api.playHistory.cleared', "播放记录已清空"), errorMsg: bridgeT('api.playHistory.clearFail', "清空播放记录失败") });

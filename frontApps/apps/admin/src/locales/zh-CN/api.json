@@ -231,6 +231,15 @@
       "latestFail": "获取最新健康度快照失败",
       "snapshotsFail": "获取健康度快照列表失败",
       "abnormalFail": "获取异常资源列表失败"
+    },
+    "playHistory": {
+      "progressFail": "获取播放进度失败",
+      "listFail": "获取播放历史失败",
+      "unfinishedFail": "获取继续观看失败",
+      "removed": "记录已删除",
+      "removeFail": "删除播放记录失败",
+      "cleared": "播放记录已清空",
+      "clearFail": "清空播放记录失败"
     }
   }
 }
