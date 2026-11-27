@@ -8,6 +8,7 @@
       "empty": "No watch history yet — go find something to watch",
       "groupToday": "Today", "groupYesterday": "Yesterday",
       "groupCount": "{n} items",
+      "groupCollapseLabel": "Collapse {label}", "groupExpandLabel": "Expand {label}",
       "remaining": "{pct}% left · {time}",
       "remainingUnknown": "Keep watching", "finished": "Finished",
       "removeTitle": "Delete watch record", "removeContent": "Delete the watch record for \"{name}\"?",
