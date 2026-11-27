@@ -125,6 +125,152 @@
           "tech": "智能科技"
         }
       }
+    },
+    "data": {
+      "color": {
+        "carbon-black": "碳纤维黑",
+        "electric-blue": "电光蓝",
+        "forest-green": "森林绿",
+        "glacier-white": "冰川白",
+        "midnight-black": "午夜黑",
+        "obsidian-black": "曜石黑",
+        "ocean-blue": "深海蓝",
+        "pearl-white": "珍珠白",
+        "racing-red": "竞速红",
+        "racing-yellow": "赛道黄",
+        "tech-silver": "科技银",
+        "titanium-gray": "钛金灰",
+        "volcano-red": "火山红"
+      },
+      "door": {
+        "sedan-luxury-2026": {
+          "front-left": "左前门",
+          "front-right": "右前门",
+          "hood": "引擎盖",
+          "rear-left": "左后门",
+          "rear-right": "右后门",
+          "trunk": "后备箱"
+        },
+        "sport-gt-2026": {
+          "front-left": "左车门",
+          "front-right": "右车门",
+          "frunk": "前备箱"
+        },
+        "suv-premium-2026": {
+          "front-left": "左前门",
+          "front-right": "右前门",
+          "rear-left": "左后门",
+          "rear-right": "右后门",
+          "trunk": "后备箱"
+        }
+      },
+      "feature": {
+        "sedan-luxury-2026": {
+          "0": "L3级自动驾驶",
+          "1": "空气悬架",
+          "2": "电吸门",
+          "3": "全景天幕",
+          "4": "数字大灯"
+        },
+        "sport-gt-2026": {
+          "0": "赛道模式",
+          "1": "碳纤维车身",
+          "2": "主动尾翼",
+          "3": "陶瓷刹车",
+          "4": "轻量化轮毂"
+        },
+        "suv-premium-2026": {
+          "0": "全地形模式",
+          "1": "空气悬架",
+          "2": "电吸门",
+          "3": "全景天幕",
+          "4": "越野套件"
+        }
+      },
+      "hotspot": {
+        "hs-1": {
+          "description": "采用Micro-LED技术，支持百万级像素投影，可实现路面信息实时标注。",
+          "title": "智能矩阵大灯"
+        },
+        "hs-2": {
+          "description": "根据车速和温度自动调节开合角度，优化空气动力学表现。",
+          "title": "主动式进气格栅"
+        },
+        "hs-3": {
+          "description": "感应式弹出，降低风阻系数0.01Cd。",
+          "title": "隐藏式门把手"
+        },
+        "hs-4": {
+          "description": "车顶128线激光雷达，探测距离300米，实现厘米级环境感知。",
+          "title": "激光雷达"
+        },
+        "hs-5": {
+          "description": "高速时自动展开，增加下压力，提升操控稳定性。",
+          "title": "主动式扩散器"
+        },
+        "hs-6": {
+          "description": "根据路况自动调节照射范围和亮度。",
+          "title": "自适应大灯"
+        },
+        "hs-7": {
+          "description": "优化散热和空气动力学。",
+          "title": "主动式进气格栅"
+        },
+        "hs-8": {
+          "description": "根据车速自动调节角度，提供最佳下压力。",
+          "title": "主动式尾翼"
+        }
+      },
+      "light": {
+        "sedan-luxury-2026": {
+          "ambient": "氛围灯",
+          "daytime": "日间行车灯",
+          "headlight": "大灯",
+          "taillight": "尾灯",
+          "turn-left": "左转向灯",
+          "turn-right": "右转向灯",
+          "welcome": "迎宾灯"
+        },
+        "sport-gt-2026": {
+          "daytime": "日间行车灯",
+          "headlight": "大灯",
+          "taillight": "尾灯"
+        },
+        "suv-premium-2026": {
+          "daytime": "日间行车灯",
+          "fog-light": "雾灯",
+          "headlight": "大灯",
+          "taillight": "尾灯"
+        }
+      },
+      "slogan": {
+        "sedan-luxury-2026": "驭风而行，定义未来",
+        "sport-gt-2026": "速度与激情，一触即发",
+        "suv-premium-2026": "探索无界，驾驭从容"
+      },
+      "spec": {
+        "sedan-luxury-2026": {
+          "assistant": "AI语音助手，支持连续对话",
+          "audio": "23扬声器杜比全景声",
+          "engine": "双电机四驱",
+          "screen": "17.3英寸4K中控屏 + 12.3英寸仪表",
+          "seats": "Nappa真皮，16向电动调节，加热/通风/按摩"
+        },
+        "sport-gt-2026": {
+          "assistant": "赛道模式专属助手",
+          "audio": "16扬声器运动音响",
+          "engine": "三电机四驱",
+          "screen": "12.3英寸中控屏 + 8英寸仪表",
+          "seats": "碳纤维赛车座椅，6点式安全带"
+        },
+        "suv-premium-2026": {
+          "assistant": "AI语音助手，支持多轮对话",
+          "audio": "25扬声器柏林之声",
+          "engine": "双电机四驱",
+          "screen": "15.6英寸中控屏 + 12.3英寸仪表 + HUD",
+          "seats": "Nappa真皮，18向电动调节，加热/通风/按摩/腿托"
+        }
+      }
     }
   }
 }

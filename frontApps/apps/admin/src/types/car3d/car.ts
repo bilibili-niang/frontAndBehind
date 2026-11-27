@@ -9,6 +9,8 @@ export type CarColorType = 'metallic' | 'matte' | 'pearl' | 'carbon'
 export interface CarColor {
   id: string
   name: string
+  /** i18n key（AJ 批）；缺失时渲染回退 name */
+  nameKey?: string
   hex: string
   type: CarColorType
   priceModifier: number
@@ -24,6 +26,9 @@ export interface Hotspot {
   position: [number, number, number]
   title: string
   description: string
+  /** i18n key（AJ 批）；缺失时渲染回退中文字段 */
+  titleKey?: string
+  descriptionKey?: string
   category: HotspotCategory
   icon: string
 }
@@ -32,6 +37,8 @@ export interface Hotspot {
 export interface DoorConfig {
   id: string
   label: string
+  /** i18n key（AJ 批）；缺失时渲染回退 label */
+  labelKey?: string
   maxAngle: number
   pivotAxis: [number, number, number]
   pivotPosition: [number, number, number]
@@ -45,6 +52,8 @@ export type LightType = 'headlight' | 'taillight' | 'turnSignal' | 'daytime' | '
 export interface LightConfig {
   id: string
   label: string
+  /** i18n key（AJ 批）；缺失时渲染回退 label */
+  labelKey?: string
   type: LightType
   defaultState: boolean
   color: string
@@ -64,6 +73,8 @@ export interface CarDimensions {
 /** 汽车性能参数 */
 export interface CarPerformance {
   engine: string
+  /** i18n key（AJ 批）；缺失时渲染回退中文字段 */
+  engineKey?: string
   displacement: string
   power: string
   torque: string
@@ -85,6 +96,11 @@ export interface CarInterior {
   audio: string
   screen: string
   assistant: string
+  /** i18n key（AJ 批）；缺失时渲染回退中文字段 */
+  seatsKey?: string
+  audioKey?: string
+  screenKey?: string
+  assistantKey?: string
 }
 
 /** 汽车规格参数 */
@@ -103,6 +119,8 @@ export interface CarModel {
   series: string
   year: number
   slogan: string
+  /** i18n key（AJ 批）；slogan 为中文品牌文案，并列 key 供切换语言 */
+  sloganKey?: string
   basePrice: number
   currency: string
   thumbnail: string
@@ -111,6 +129,8 @@ export interface CarModel {
   specs: CarSpecs
   colors: CarColor[]
   features: string[]
+  /** 与 features 一一对应的 i18n key（AJ 批） */
+  featureKeys?: string[]
   hotspots: Hotspot[]
   doors: DoorConfig[]
   lights: LightConfig[]
