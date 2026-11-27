@@ -1,4 +1,5 @@
 import { defineComponent, ref, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { LANDING_FULL_NAME, LANDING_COPYRIGHT } from '@/constants'
 import './FooterSection.scss'
 
@@ -10,6 +11,7 @@ import './FooterSection.scss'
 export default defineComponent({
   name: 'FooterSection',
   setup() {
+    const { t } = useI18n()
     const showBackTop = ref(false)
 
     /** 检测内部滚动容器是否已滚过阈值 */
@@ -58,7 +60,7 @@ export default defineComponent({
             type="button"
             class="footer-section__back-top"
             onClick={scrollToTop}
-            aria-label="回到顶部"
+            aria-label={t('sharePublic.landing.backTop')}
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 15l-6-6-6 6" />

@@ -162,6 +162,40 @@
       "authorArticles": "More by this author →",
       "related": "Related articles",
       "toc": "Contents"
-    }
+    },
+  "landing": {
+    "eyebrow": "Zandian · Cloud Drive Resource Community",
+    "titlePre": "Find cloud drive resources — just come to ",
+    "titleAccent": "Zandian",
+    "titlePost": " and you're all set",
+    "subtitle": "Curated resources from major cloud drives, real-time link checks, one-click downloads",
+    "searchPlaceholder": "Search movies, series, ebooks…",
+    "searchAria": "Search cloud drive resources",
+    "searchBtn": "Search",
+    "platformLoadingAria": "Loading platforms…",
+    "statLoadingAria": "Loading stats…",
+    "statShares": "Resources indexed",
+    "statPlatforms": "Cloud platforms covered",
+    "statMovies": "Movie entries matched",
+    "hotTitle": "Random picks",
+    "hotDesc": "A fresh batch on every visit, with live link checks",
+    "hotEmpty": "Resources being curated — check back soon",
+    "viewAll": "View all resources →",
+    "cta1Title": "Always growing",
+    "cta1Desc": "Daily crawl pipeline adds new resources",
+    "cta2Title": "Multi-platform",
+    "cta2Desc": "Aliyun, Quark, Baidu and more in one place",
+    "cta3Title": "Link checks",
+    "cta3Desc": "Real-time link health, dead links flagged automatically",
+    "ctaTitle": "Find resources — start with Zandian",
+    "ctaDesc": "Browse freely — no sign-up needed, resources keep growing, dead links auto-flagged",
+    "ctaBrowse": "Browse resources",
+    "ctaSignup": "Create account",
+    "backTop": "Back to top",
+    "mobileMenu": "Menu",
+    "classicGroup": "Site classics",
+    "login": "Log in",
+    "register": "Sign up"
+  }
   }
 }

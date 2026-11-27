@@ -162,6 +162,40 @@
       "authorArticles": "この著者の記事 →",
       "related": "関連記事",
       "toc": "目次"
-    }
+    },
+  "landing": {
+    "eyebrow": "攒点工具 · 网盘资源社区",
+    "titlePre": "クラウドドライブの探しなら、",
+    "titleAccent": "攒点",
+    "titlePost": "で決まり",
+    "subtitle": "汇聚主流网盘的优质资源，链接有效性实时检测，一键直达下载",
+    "searchPlaceholder": "搜索影视、剧集、电子书…",
+    "searchAria": "搜索网盘资源",
+    "searchBtn": "搜索资源",
+    "platformLoadingAria": "平台加载中",
+    "statLoadingAria": "统计加载中",
+    "statShares": "已收录资源",
+    "statPlatforms": "覆盖网盘平台",
+    "statMovies": "影视条目匹配",
+    "hotTitle": "随机资源",
+    "hotDesc": "每次访问随机换一批，链接有效性实时检测",
+    "hotEmpty": "资源整理中，稍后再来看看",
+    "viewAll": "查看全部资源 →",
+    "cta1Title": "持续更新",
+    "cta1Desc": "爬取管线每日收录新资源",
+    "cta2Title": "多平台覆盖",
+    "cta2Desc": "阿里 / 夸克 / 百度等主流网盘一站聚合",
+    "cta3Title": "失效检测",
+    "cta3Desc": "链接健康实时检测，失效自动标记",
+    "ctaTitle": "找资源，从攒点开始",
+    "ctaDesc": "浏览无需注册，资源持续更新，失效链接自动检测标记。",
+    "ctaBrowse": "立即浏览资源",
+    "ctaSignup": "创建账号",
+    "backTop": "回到顶部",
+    "mobileMenu": "菜单",
+    "classicGroup": "站内经典",
+    "login": "登录",
+    "register": "注册"
+  }
   }
 }

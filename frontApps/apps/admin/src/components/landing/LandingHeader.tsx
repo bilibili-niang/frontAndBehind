@@ -98,7 +98,7 @@ export default defineComponent({
     }
     const renderMobileToolAccordion = () => (
       <>
-        <div class="landing-header__mobile-menu-group-title">站内经典</div>
+        <div class="landing-header__mobile-menu-group-title">{t('sharePublic.landing.classicGroup')}</div>
         {toolItems.map(renderMobileMenuItem)}
         <div class="landing-header__mobile-menu-group-title">{t('tools.ui.megaTrigger')}（{TOOL_REGISTRY.filter(isToolAvailable).length}）</div>
         {TOOL_CATEGORIES.map((category) => {
@@ -174,7 +174,7 @@ export default defineComponent({
                 <ThemeColorPicker />
                 <div class="landing-header__auth">
                   <Button variant="text" onClick={() => openLoginModal()}>
-                    登录
+                    {t('sharePublic.landing.login')}
                   </Button>
                   <Button
                     type="primary"
@@ -183,7 +183,7 @@ export default defineComponent({
                       ensureRegisterModal()
                     }}
                   >
-                    注册
+                    {t('sharePublic.landing.register')}
                   </Button>
                 </div>
               </div>
@@ -194,7 +194,7 @@ export default defineComponent({
           <button
             class="landing-header__mobile-toggle"
             onClick={() => mobileMenuOpen.value = !mobileMenuOpen.value}
-            aria-label="菜单"
+            aria-label={t('sharePublic.landing.mobileMenu')}
           >
             <span class={`landing-header__hamburger ${mobileMenuOpen.value ? 'is-active' : ''}`} />
           </button>
