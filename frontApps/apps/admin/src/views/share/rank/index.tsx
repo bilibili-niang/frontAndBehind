@@ -13,6 +13,7 @@ import LandingHeader from "@/components/landing/LandingHeader";
 import { getShareRank, type ShareRankItem } from "@/api/share";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export const routeMeta: RouteMeta = {
   title: "榜单",

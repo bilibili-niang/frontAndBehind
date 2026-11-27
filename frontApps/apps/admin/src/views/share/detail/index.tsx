@@ -26,7 +26,7 @@ import {
   mediaTypeMatchesKind,
   resolveResourceKind,
 } from "./utils";
-import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS, SHARE_STATUS } from "@/constants/share";
+import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS, SHARE_STATUS, platformText, linkStatusText } from "@/constants/share";
 import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";
 import { useSeenResources } from "@/composables/useSeenResources";
 import { useSeoMeta } from "@/composables/useSeoMeta";

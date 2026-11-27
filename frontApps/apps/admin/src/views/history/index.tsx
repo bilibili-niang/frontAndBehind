@@ -18,7 +18,7 @@ import {
 import { tmdbImageUrl } from "@pkg/utils";
 import { formatDate } from "@pkg/core";
 import { useConfirmAction } from "@/composables/useConfirmAction";
-import { PLATFORM_LABELS } from "@/constants/share";
+import { PLATFORM_LABELS, platformText } from "@/constants/share";
 import "./index.scss";
 
 /** 秒 → mm:ss / hh:mm:ss */

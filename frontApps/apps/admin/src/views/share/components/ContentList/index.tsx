@@ -1,5 +1,5 @@
 import { computed, defineComponent, nextTick, PropType, ref, watch } from "vue";
-import { tmdbImageUrl } from "@pkg/utils";
+import { tmdbImageUrl, bridgeT } from "@pkg/utils";
 import { FileTree, isPlayableVideoNode } from "@pkg/core";
 import { comparePartItems, formatBytes, parsePartLabel } from "../../detail/utils";
 import "./index.scss";

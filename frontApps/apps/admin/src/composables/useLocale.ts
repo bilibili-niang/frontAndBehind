@@ -44,7 +44,7 @@ export function initLocale(): void {
   if (locale !== DEFAULT_LOCALE) {
     void ensureLocaleMessages(i18n, locale).then(() => {
       // 装载完成后一次性切 locale,减少逐 key 翻译抖动
-      i18n.global.locale.value = locale
+      i18n.global.locale.value = locale as 'zh-CN'
     })
   }
 }
@@ -64,7 +64,7 @@ export function useLocale() {
     if (!SUPPORTED_LOCALES.includes(next)) return
     if (next === (i18n.global.locale.value as AppLocale)) return
     await ensureLocaleMessages(i18n, next)
-    i18n.global.locale.value = next
+    i18n.global.locale.value = next as 'zh-CN'
     applyLocaleSideEffects(next, true)
   }
 

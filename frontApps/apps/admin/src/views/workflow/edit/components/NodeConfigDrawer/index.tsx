@@ -7,6 +7,7 @@ import { defineComponent, ref, watch, computed, type PropType } from "vue";
 import { Button, Input, Select, Switch, message } from "@pkg/ui";
 import type { ConfigField, NodeTypeDescriptor, WorkflowNodeConfig, WorkflowEdgeConfig } from "@/api/workflow";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export default defineComponent({
   name: "NodeConfigDrawer",

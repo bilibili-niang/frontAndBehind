@@ -10,6 +10,7 @@ import { computed, defineComponent, type PropType } from "vue";
 import { Button, Icon } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
 import { KIND_TAG_LABEL, LINK_STATUS } from "@/constants/share";
+import { useI18n } from "vue-i18n";
 
 /** 头部卡所需的最小结构（兼容 WorkVersions / ItemVersions / ItemVersionsAdmin 三口径并集） */
 interface WorkHeaderData {

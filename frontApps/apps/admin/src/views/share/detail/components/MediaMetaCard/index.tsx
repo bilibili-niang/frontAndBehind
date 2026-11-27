@@ -3,6 +3,7 @@ import { Tag } from "@pkg/ui";
 import type { TmdbMeta } from "@/api/share";
 import { TMDB_SOURCE_LABEL } from "@/constants/share";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 // 影片信息：纯内容区块（标题/标签/简介），卡片壳与"影片信息"标题由页面组装
 export default defineComponent({

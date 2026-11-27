@@ -7,6 +7,7 @@ import { formatBytes } from "../../../detail/utils";
 import type { ShareItemCard } from "@/api/share";
 import { FALLBACK_PLATFORM_ICON, PLATFORM_ICONS } from "./platformIcons";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 // 影片聚合卡（0924 首页聚合粒度=影片）：PosterCard 壳 + 影片信息层，
 // 点击进影片详情页（包含该影片的全部网盘资源）；旧数据防御链：组键 → 条目 id → 资源详情

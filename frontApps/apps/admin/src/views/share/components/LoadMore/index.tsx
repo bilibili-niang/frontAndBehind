@@ -1,6 +1,7 @@
 import { defineComponent } from "vue";
 import { Button } from "@pkg/ui";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 /**
  * C 端列表「加载更多」（0922 T3.2 从 home 页抽出，category/search 共用）：

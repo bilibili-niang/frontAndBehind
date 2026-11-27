@@ -25,6 +25,7 @@ import RunStepTimeline from "../components/RunStepTimeline";
 import { useWorkflowRun } from "../composables/useWorkflowRun";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
+import { bridgeT } from "@pkg/utils";
 
 export const routeMeta: RouteMeta = {
   title: "画布编辑",

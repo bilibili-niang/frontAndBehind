@@ -47,6 +47,7 @@ const toQuoteCode = (code: string) => (['5', '6'].includes(code[0]) ? 'sh' + cod
 export default defineComponent({
   name: 'MarketWatch',
   setup() {
+    const { t } = useI18n()
     const loading = ref(true)
     const subscription = ref<MarketSubscription | null>(null)
     const searchKeyword = ref('')

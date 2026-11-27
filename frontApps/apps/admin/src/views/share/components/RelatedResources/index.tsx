@@ -21,6 +21,7 @@ import { defineComponent, onMounted, ref, watch } from "vue";
 import { ResourceCard } from "@pkg/ui";
 import { getShareDetail, listShares, type ShareItem } from "@/api/share";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 /** 单次取多少条相关资源 */
 const RELATED_SIZE = 8;

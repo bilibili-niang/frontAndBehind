@@ -10,7 +10,7 @@ import { computed, defineAsyncComponent, defineComponent, ref, type PropType } f
 import { useI18n } from "vue-i18n";
 import { Button, Icon, Spin } from "@pkg/ui";
 import type { FileTreeNode } from "@pkg/core";
-import { PLATFORM_LABELS } from "@/constants/share";
+import { PLATFORM_LABELS, platformText } from "@/constants/share";
 import { writeClipboard } from "@pkg/utils";
 import ContentList, { type ContentWork } from "@/views/share/components/ContentList";
 import { formatDateTime, formatBytes } from "@/views/share/detail/utils";

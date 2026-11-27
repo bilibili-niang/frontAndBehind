@@ -21,6 +21,7 @@ import RunPanel from "../components/RunPanel";
 import WorkflowRunModal from "../components/WorkflowRunModal";
 import WorkflowRunsModal from "../components/WorkflowRunsModal";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export const routeMeta: RouteMeta = {
   title: "我的工作流",

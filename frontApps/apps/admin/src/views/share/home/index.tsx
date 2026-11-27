@@ -56,7 +56,7 @@ interface ListSnapshot {
   worksTotal: number;
   pageSize: number;
   tags: ShareTagItem[];
-  platforms: { value: string; label: string }[];
+  platforms: { value: string; label: string; labelKey: string }[];
 }
 
 function readListSnapshot(): ListSnapshot | null {
@@ -94,7 +94,7 @@ export default defineComponent({
       const list = res?.isSuccess() ? (res.getData() ?? []) : [];
       if (list.length) {
         platformOptions.value = [
-          { value: "", label: "全部平台" },
+          { value: "", label: "全部平台", labelKey: "dict.platformAll" },
           ...list.map((p) => ({
             value: p.platform,
             label: PLATFORM_LABELS[p.platform] ?? p.platform,

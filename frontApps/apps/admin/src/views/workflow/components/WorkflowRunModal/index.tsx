@@ -11,6 +11,7 @@ import RunStepTimeline from "../RunStepTimeline";
 import { fmtMs } from "../../utils";
 import { RUN_STATUS_META } from "@/constants/workflow";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export default defineComponent({
   name: "WorkflowRunModal",

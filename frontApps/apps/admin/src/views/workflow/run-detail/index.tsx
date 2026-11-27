@@ -12,6 +12,7 @@ import { fmtMs } from "../utils";
 import { RUN_STATUS_META } from "@/constants/workflow";
 import type { RouteMeta } from "@/router/routeMeta";
 import "./index.scss";
+import { useI18n } from "vue-i18n";
 
 export const routeMeta: RouteMeta = {
   title: "运行详情",

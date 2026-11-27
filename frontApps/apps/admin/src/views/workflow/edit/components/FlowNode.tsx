@@ -7,6 +7,7 @@ import { defineComponent, type PropType } from "vue";
 import { Handle, Position } from "@vue-flow/core";
 import { UiAntIcon } from "@pkg/ui";
 import type { NodeTypeDescriptor } from "@/api/workflow";
+import { useI18n } from "vue-i18n";
 
 /** 注册表 icon 名补全 antd 命名（后端存短名，如 PlayCircle → PlayCircleOutlined） */
 const antdIconName = (name: string): string => (name.endsWith("Outlined") || name.endsWith("Filled") ? name : `${name}Outlined`);
