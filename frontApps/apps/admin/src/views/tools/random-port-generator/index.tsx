@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -23,20 +24,21 @@ const randomPort = () => Math.floor(Math.random() * (MAX_PORT - MIN_PORT + 1)) +
 export default defineComponent({
   name: 'ToolsRandomPortGenerator',
   setup() {
+    const { t } = useI18n()
     const port = ref(randomPort())
 
     return () => (
       <ToolPageShell
-        title="随机端口生成器"
-        description={`在 ${MIN_PORT}~${MAX_PORT} 范围内生成随机端口，避开特权端口。`}
+        title={t('tools.item.random-port-generator.title')}
+        description={t('tools.item.random-port-generator.desc')}
       >
         <div class="tool-plain__panel">
           <div class="tool-plain__result-row">
             <span class="tool-plain__big-number">{port.value}</span>
             <div class="tool-plain__actions">
-              <Button onClick={() => (port.value = randomPort())}>刷新</Button>
-              <Button type="primary" onClick={() => copyText(String(port.value), '已复制端口')}>
-                复制
+              <Button onClick={() => (port.value = randomPort())}>{t('tools.ui.refresh')}</Button>
+              <Button type="primary" onClick={() => copyText(String(port.value), t('tools.ui.copiedPort'))}>
+                {t('tools.ui.copyShort')}
               </Button>
             </div>
           </div>

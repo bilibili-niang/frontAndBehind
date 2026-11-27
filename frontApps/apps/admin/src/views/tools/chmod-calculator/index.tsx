@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Checkbox, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -16,10 +17,10 @@ export const routeMeta: RouteMeta = {
 
 type Bit = 'read' | 'write' | 'exec'
 
-const WHO: { key: 'owner' | 'group' | 'other'; label: string }[] = [
-  { key: 'owner', label: '所有者 (owner)' },
-  { key: 'group', label: '组 (group)' },
-  { key: 'other', label: '其他 (other)' }
+const WHO: { key: 'owner' | 'group' | 'other'; labelKey: string }[] = [
+  { key: 'owner', labelKey: 'tools.ui.chmodOwner' },
+  { key: 'group', labelKey: 'tools.ui.chmodGroup' },
+  { key: 'other', labelKey: 'tools.ui.chmodOther' }
 ]
 
 const BITS: { key: Bit; value: number; letter: string }[] = [
@@ -32,6 +33,7 @@ const BITS: { key: Bit; value: number; letter: string }[] = [
 export default defineComponent({
   name: 'ToolsChmodCalculator',
   setup() {
+    const { t } = useI18n()
     const perms = ref<Record<'owner' | 'group' | 'other', Record<Bit, boolean>>>({
       owner: { read: true, write: true, exec: false },
       group: { read: true, write: false, exec: false },
@@ -58,12 +60,12 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="文件权限计算器" description="勾选各身份的 rwx 权限，实时生成 chmod 数字与命令。">
+      <ToolPageShell title={t('tools.item.chmod-calculator.title')} description={t('tools.item.chmod-calculator.desc')}>
         <div class="tool-plain__panel">
           <div class="chmod-pane__grid">
             {WHO.map((who) => (
               <div key={who.key} class="chmod-pane__who">
-                <span class="tool-plain__label">{who.label}</span>
+                <span class="tool-plain__label">{t(who.labelKey)}</span>
                 <div class="tool-plain__controls">
                   {BITS.map((bit) => (
                     <Checkbox
@@ -80,17 +82,17 @@ export default defineComponent({
           </div>
           <div class="tool-plain__divider" />
           <div class="unit-pane__grid">
-            <button class="unit-pane__row" onClick={() => copyText(octal.value, '已复制权限数字')}>
-              <span class="unit-pane__row-name">权限数字</span>
+            <button class="unit-pane__row" onClick={() => copyText(octal.value, t('tools.ui.copiedPermission'))}>
+              <span class="unit-pane__row-name">{t('tools.ui.chmodPermissionNumber')}</span>
               <span class="unit-pane__row-value">{octal.value}</span>
             </button>
-            <button class="unit-pane__row" onClick={() => copyText(symbolic.value, '已复制符号模式')}>
-              <span class="unit-pane__row-name">符号模式</span>
+            <button class="unit-pane__row" onClick={() => copyText(symbolic.value, t('tools.ui.copiedSymbolic'))}>
+              <span class="unit-pane__row-name">{t('tools.ui.chmodSymbolic')}</span>
               <span class="unit-pane__row-value">{symbolic.value}</span>
             </button>
           </div>
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">目标路径</span>
+          <span class="tool-plain__label">{t('tools.ui.chmodTargetPath')}</span>
           <Input
             value={path.value}
             placeholder="/path/to/file"
@@ -98,11 +100,11 @@ export default defineComponent({
           />
           <div class="tool-plain__divider" />
           <div class="tool-plain__result">
-            <span class="tool-plain__label">命令</span>
+            <span class="tool-plain__label">{t('tools.ui.chmodCommand')}</span>
             <div class="tool-plain__result-row">
               <Input value={command.value} readonly onChange={() => {}} />
-              <Button type="primary" onClick={() => copyText(command.value, '已复制命令')}>
-                复制命令
+              <Button type="primary" onClick={() => copyText(command.value, t('tools.ui.copiedCommand'))}>
+                {t('tools.ui.chmodCopyCommand')}
               </Button>
             </div>
           </div>

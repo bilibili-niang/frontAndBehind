@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -17,12 +18,13 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsXmlFormatter',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="XML 格式化" description="XML 缩进美化（保留属性），粘贴后自动格式化。">
+      <ToolPageShell title={t('tools.item.xml-formatter.title')} description={t('tools.item.xml-formatter.desc')}>
         <TransformPane
-          placeholder="在此粘贴您的 XML…"
+          placeholder={t('tools.ui.xmlPrettifyPlaceholder')}
           transform={FORMAT_ADAPTERS['xml-formatter']}
-          emptyHint="粘贴内容后自动格式化"
+          emptyHint={t('tools.ui.xmlPrettifyEmpty')}
         />
       </ToolPageShell>
     )

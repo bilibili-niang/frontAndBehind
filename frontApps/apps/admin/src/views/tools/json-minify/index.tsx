@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -16,13 +17,14 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsJsonMinify',
   setup() {
+    const { t } = useI18n()
     const transform = (raw: string) => JSON.stringify(JSON.parse(raw))
     return () => (
-      <ToolPageShell title="JSON 压缩" description="去掉 JSON 中所有多余空白，压缩为单行。">
+      <ToolPageShell title={t('tools.item.json-minify.title')} description={t('tools.item.json-minify.desc')}>
         <TransformPane
-          placeholder="在此粘贴待压缩的 JSON…"
+          placeholder={t('tools.ui.jsonMinifyPlaceholder')}
           transform={transform}
-          emptyHint="粘贴 JSON 后自动压缩"
+          emptyHint={t('tools.ui.jsonMinifyEmpty')}
         />
       </ToolPageShell>
     )

@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import ContentMemoShell from '../components/ContentMemoShell/index'
@@ -17,9 +18,10 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsRegexMemo',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="正则表达式速查表" description="语法速查 + 常用配方，点击条目复制。">
-        <ContentMemoShell sections={REGEX_MEMO} note="点击条目复制；配合「正则表达式测试」工具实时验证。" />
+      <ToolPageShell title={t('tools.item.regex-memo.title')} description={t('tools.item.regex-memo.desc')}>
+        <ContentMemoShell sections={REGEX_MEMO} note={t('tools.ui.regexMemoNote')} />
       </ToolPageShell>
     )
   }

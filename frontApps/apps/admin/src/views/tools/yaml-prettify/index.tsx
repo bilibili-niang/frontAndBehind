@@ -1,4 +1,5 @@
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
 import TransformPane from '../components/TransformPane/index'
@@ -17,12 +18,13 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsYamlPrettify',
   setup() {
+    const { t } = useI18n()
     return () => (
-      <ToolPageShell title="YAML 格式化" description="YAML 缩进美化与规范化，粘贴后自动格式化。">
+      <ToolPageShell title={t('tools.item.yaml-prettify.title')} description={t('tools.item.yaml-prettify.desc')}>
         <TransformPane
-          placeholder="在此粘贴您的 YAML…"
+          placeholder={t('tools.ui.yamlPrettifyPlaceholder')}
           transform={FORMAT_ADAPTERS['yaml-prettify']}
-          emptyHint="粘贴内容后自动格式化"
+          emptyHint={t('tools.ui.yamlPrettifyEmpty')}
         />
       </ToolPageShell>
     )

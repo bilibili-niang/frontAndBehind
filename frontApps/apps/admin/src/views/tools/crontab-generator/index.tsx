@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -16,12 +17,13 @@ export const routeMeta: RouteMeta = {
   purePage: true
 }
 
-const FIELD_LABELS = ['分（0-59）', '时（0-23）', '日（1-31）', '月（1-12）', '周（0-7，0/7=周日）']
+const FIELD_LABEL_KEYS = ['tools.ui.cronFieldMinute', 'tools.ui.cronFieldHour', 'tools.ui.cronFieldDay', 'tools.ui.cronFieldMonth', 'tools.ui.cronFieldWeek']
 
 /** cron 表达式工具（W2）：复用 src/utils/cronUtils（与后端同规则校验） */
 export default defineComponent({
   name: 'ToolsCrontabGenerator',
   setup() {
+    const { t } = useI18n()
     const expr = ref('0 9 * * 1-5')
 
     const fields = computed(() => expr.value.trim().split(/\s+/))
@@ -29,10 +31,10 @@ export default defineComponent({
     const status = computed(() => {
       if (!expr.value.trim()) return { state: 'empty' as const }
       if (!validateCronExpression(expr.value)) {
-        return { state: 'invalid' as const, message: '表达式非法：需为 5 字段（分 时 日 月 周），支持 * 、*/n、a-b、a,b,c' }
+        return { state: 'invalid' as const, message: t('tools.ui.cronInvalid') }
       }
       const next = getNextRun(expr.value)
-      return { state: 'ok' as const, next: next ? formatDate(next) : '一年内无命中' }
+      return { state: 'ok' as const, next: next ? formatDate(next) : t('tools.ui.cronNoMatch') }
     })
 
     const applyPreset = (value: string) => {
@@ -40,23 +42,23 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="定时任务表达式生成" description="校验 5 字段 cron 表达式、快捷模板一键填入、预览下次执行时间。">
+      <ToolPageShell title={t('tools.item.crontab-generator.title')} description={t('tools.item.crontab-generator.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">表达式</span>
+          <span class="tool-plain__label">{t('tools.ui.cronExpression')}</span>
           <div class="tool-plain__result-row">
             <Input
               value={expr.value}
               placeholder="*/5 * * * *"
               onChange={(e: { target: { value: string } }) => (expr.value = e.target.value)}
             />
-            <Button type="primary" onClick={() => copyText(expr.value.trim(), '已复制表达式')}>
-              复制
+            <Button type="primary" onClick={() => copyText(expr.value.trim(), t('tools.ui.copiedExpression'))}>
+              {t('tools.ui.copyShort')}
             </Button>
           </div>
           {fields.value.length === 5 && status.value.state !== 'invalid' ? (
             <div class="cron-pane__fields">
               {fields.value.map((field, i) => (
-                <Tag key={i}>{FIELD_LABELS[i]}：{field}</Tag>
+                <Tag key={i}>{t(FIELD_LABEL_KEYS[i])}：{field}</Tag>
               ))}
             </div>
           ) : null}
@@ -65,12 +67,12 @@ export default defineComponent({
             <div class="transform-pane__error" role="alert">{status.value.message}</div>
           ) : status.value.state === 'ok' ? (
             <div class="unit-pane__row-static">
-              <span class="unit-pane__row-name">下次执行</span>
+              <span class="unit-pane__row-name">{t('tools.ui.cronNextRun')}</span>
               <span class="unit-pane__row-value">{status.value.next}</span>
             </div>
           ) : null}
           <div class="tool-plain__divider" />
-          <span class="tool-plain__label">常用模板</span>
+          <span class="tool-plain__label">{t('tools.ui.cronTemplates')}</span>
           <div class="tool-plain__controls">
             {CRON_PRESETS.map((preset) => (
               <Button key={preset.expr} size="small" onClick={() => applyPreset(preset.expr)}>
