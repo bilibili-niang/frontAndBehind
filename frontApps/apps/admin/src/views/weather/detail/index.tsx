@@ -37,7 +37,7 @@ export default defineComponent({
 
     const loadWeather = async () => {
       if (!date.value) {
-        error.value = '缺少日期参数'
+        error.value = t('weather.error.missingDate')
         loading.value = false
         return
       }
@@ -53,7 +53,7 @@ export default defineComponent({
         weatherData.value = data
         selectedDay.value = data.daily.find((item) => item.date === date.value) || null
       } catch (e) {
-        error.value = e instanceof Error ? e.message : '获取天气数据失败'
+        error.value = e instanceof Error ? e.message : t('weather.error.fetchFail')
       } finally {
         loading.value = false
         nextTick(() => {
