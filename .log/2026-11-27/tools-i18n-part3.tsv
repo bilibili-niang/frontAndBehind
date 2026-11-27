@@ -1,0 +1,41 @@
+﻿http-status-codes	HTTP Status Codes	Quick reference for HTTP status code meanings	HTTPステータスコード	HTTPステータスコードの意味を速查
+json-diff	JSON Diff	Side-by-side structured JSON comparison	JSON差分比較	2欄でJSONを構造的に比較
+safelink-decoder	SafeLink Decoder	Restore Outlook SafeLink and similar redirect URLs	SafeLinkデコーダー	Outlook SafeLinkなどのリダイレクトURLを復元
+random-port-generator	Random Port Generator	Generate random available ports	ランダムポート生成	ランダムな利用可能ポートを生成
+crontab-generator	Cron Expression Generator	Generate, parse and preview next runs of cron expressions	cron式ジェネレーター	cron式の生成・解析・次回実行时刻を表示
+json-prettify	JSON Prettify	Pretty-print JSON with indentation	JSON整形	JSONをインデント付きで整形
+json-minify	JSON Minify	Compress JSON into a single line	JSON圧縮	JSONを1行に圧縮
+json-to-csv	JSON to CSV	Convert JSON to CSV tables	JSON→CSV	JSONをCSV表に変換
+markdown-table-to-csv	Markdown Table to CSV	Convert Markdown tables to CSV	Markdown表→CSV	Markdownの表をCSVに変換
+csv-tools	CSV Tools	CSV preview, to JSON, GBK conversion and splitting	CSVツール	CSVのプレビュー・JSON変換・GBK変換・分割
+sql-prettify	SQL Prettify	Pretty-print SQL statements	SQL整形	SQL文を整形
+chmod-calculator	chmod Calculator	Tick rwx permissions to generate chmod commands	chmod計算ツール	rwxを選択してchmodコマンドを生成
+docker-run-to-docker-compose-converter	Docker Command to Compose	Convert docker run to compose.yml	docker run→compose	docker runをcompose.ymlに変換
+xml-formatter	XML Formatter	Pretty-print XML with indentation	XML整形	XMLをインデント付きで整形
+yaml-prettify	YAML Prettify	Pretty-print YAML with indentation	YAML整形	YAMLをインデント付きで整形
+email-normalizer	Email Normalizer	Batch-normalize and deduplicate email addresses	メールアドレス整理	メールアドレスを一括正規化・重複除去
+regex-tester	Regex Tester	Live regex matching with flag debugging	正規表現テスター	正規表現をリアルタイムマッチング、flagsもデバッグ
+regex-memo	Regex Cheat Sheet	Regex syntax quick reference content page	正規表現早見表	正規表現の構文早見表
+phone-parser-and-formatter	Phone Number Parser	Parse number region, format and E.164	電話番号解析	番号の地域・形式・E.164を解析
+iban-validator-and-parser	IBAN Validator & Parser	Validate IBANs and parse their structure	IBAN検証・解析	IBANを検証し構造を解析
+__CATEGORY__memo	Notes	メモ
+__CATEGORY__calculator	Calculators	電卓
+__CATEGORY__converter	Converters	変換ツール
+__CATEGORY__text	Text	テキスト
+__CATEGORY__image_video	Images & Video	画像・動画
+__CATEGORY__measure_time	Measurement & Time	計測・時間
+__CATEGORY__crypto_security	Crypto & Security	暗号・セキュリティ
+__CATEGORY__network	Network	ネットワーク
+__CATEGORY__web	Web Tools	ウェブツール
+__CATEGORY__dev	Developer Tools	開発ツール
+__CATEGORY__info	Information	情報検索
+__UI__portalTitle	Zandian Toolbox	攒点工具箱	攒点工具箱
+__UI__portalDesc	{total} tools, {available} available. Runs entirely in your browser — your data never leaves it.	{total} 個のツール、利用可能 {available} 個。すべてブラウザ内で動作し、データは外部に出ません。	{total} 个工具持续上线中，当前可用 {available} 个；纯本地运行，数据不出浏览器。
+__UI__searchPlaceholder	Search tools: time, json, regex, QR…	ツールを検索：時間、json、正規表現、QR…	搜索工具：时间、json、正则、二维码…
+__UI__empty	No tools found for 「{keyword}」	「{keyword}」に一致するツールがありません	没有找到匹配「{keyword}」的工具
+__UI__planned	Planned · W{wave}	予定 · W{wave}	规划中：W{wave} 波次上线
+__UI__plannedBadge	Planned	予定	规划中
+__UI__backHome	Home	ホーム	首页
+__UI__megaTrigger	Tools	ツール	工具
+__UI__megaAll	View all {total} tools →	すべての {total} ツールを見る →	查看全部 {total} 个工具 →
+__UI__megaClassic	Classic	定番	站内经典

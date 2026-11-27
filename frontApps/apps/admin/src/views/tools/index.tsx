@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Input, UiAntIcon } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -23,6 +24,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsPortal',
   setup() {
+    const { t } = useI18n()
     const route = useRoute()
     const router = useRouter()
     const keyword = ref(typeof route.query.q === 'string' ? route.query.q : '')
@@ -32,15 +34,16 @@ export default defineComponent({
     const filtered = computed(() => {
       const k = keyword.value.trim().toLowerCase()
       if (!k) return null
-      return TOOL_REGISTRY.filter((t) =>
-        [t.title, t.description, t.key, ...t.keywords].some((s) => s.toLowerCase().includes(k))
+      return TOOL_REGISTRY.filter((item) =>
+        [item.title, item.description, item.key, t(item.labelKey), t(item.descKey), ...item.keywords]
+          .some((s) => s.toLowerCase().includes(k))
       )
     })
 
     const byCategory = computed(() =>
       TOOL_CATEGORIES.map((category) => ({
         category,
-        tools: TOOL_REGISTRY.filter((t) => t.category === category)
+        tools: TOOL_REGISTRY.filter((item) => item.category === category.label)
       })).filter((group) => group.tools.length > 0)
     )
 
@@ -61,31 +64,31 @@ export default defineComponent({
           class={['tools-portal__card', { 'tools-portal__card--planned': !available }]}
           onClick={() => available && goTool(tool)}
           disabled={!available}
-          title={available ? tool.description : `规划中：W${tool.wave} 波次上线`}
+          title={available ? t(tool.descKey) : t('tools.ui.planned', { wave: tool.wave })}
         >
           <span class="tools-portal__card-icon">
             <UiAntIcon name={tool.icon} />
           </span>
           <span class="tools-portal__card-body">
-            <span class="tools-portal__card-title">{tool.title}</span>
-            <span class="tools-portal__card-desc">{tool.description}</span>
+            <span class="tools-portal__card-title">{t(tool.labelKey)}</span>
+            <span class="tools-portal__card-desc">{t(tool.descKey)}</span>
           </span>
-          {!available ? <span class="tools-portal__card-badge">规划中</span> : null}
+          {!available ? <span class="tools-portal__card-badge">{t('tools.ui.plannedBadge')}</span> : null}
         </button>
       )
     }
 
     return () => (
       <ToolPageShell
-        title="攒点工具箱"
-        description={`${TOOL_REGISTRY.length} 个工具持续上线中，当前可用 ${availableCount} 个；纯本地运行，数据不出浏览器。`}
+        title={t('tools.ui.portalTitle')}
+        description={t('tools.ui.portalDesc', { total: TOOL_REGISTRY.length, available: availableCount })}
         backTo="/landing"
-        backLabel="首页"
+        backLabel={t('tools.ui.backHome')}
       >
         <div class="tools-portal__search">
           <Input
             value={keyword.value}
-            placeholder="搜索工具：时间、json、正则、二维码…"
+            placeholder={t('tools.ui.searchPlaceholder')}
             allowClear
             onChange={(e: { target: { value: string } }) => onSearch(e.target.value)}
           />
@@ -97,13 +100,13 @@ export default defineComponent({
               {filtered.value.map(renderCard)}
             </div>
           ) : (
-            <p class="tools-portal__empty">没有找到匹配「{keyword.value}」的工具</p>
+            <p class="tools-portal__empty">{t('tools.ui.empty', { keyword: keyword.value })}</p>
           )
         ) : (
           byCategory.value.map((group) => (
-            <section key={group.category} class="tools-portal__section" id={`cat-${group.category}`}>
+            <section key={group.category.key} class="tools-portal__section" id={`cat-${group.category.key}`}>
               <h2 class="tools-portal__section-title">
-                {group.category}
+                {t(`tools.category.${group.category.key}`)}
                 <span class="tools-portal__section-count">{group.tools.length}</span>
               </h2>
               <div class="tools-portal__grid">{group.tools.map(renderCard)}</div>

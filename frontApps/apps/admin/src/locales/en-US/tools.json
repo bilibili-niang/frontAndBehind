@@ -1,0 +1,467 @@
+{
+  "tools": {
+    "category": {
+      "memo": "Notes",
+      "calculator": "Calculators",
+      "converter": "Converters",
+      "text": "Text",
+      "image_video": "Images & Video",
+      "measure_time": "Measurement & Time",
+      "crypto_security": "Crypto & Security",
+      "network": "Network",
+      "web": "Web Tools",
+      "dev": "Developer Tools",
+      "info": "Information"
+    },
+    "item": {
+      "excel-memo": {
+        "title": "Excel Cheat Sheet",
+        "desc": "Excel functions, shortcuts and quick reference"
+      },
+      "word-memo": {
+        "title": "Word Cheat Sheet",
+        "desc": "Word formatting, shortcuts and tips"
+      },
+      "ppt-memo": {
+        "title": "PPT Cheat Sheet",
+        "desc": "PPT shortcuts, design and presentation tips"
+      },
+      "windows-memo": {
+        "title": "Windows Cheat Sheet",
+        "desc": "Windows commands, settings and shortcuts"
+      },
+      "linux-memo": {
+        "title": "Linux Cheat Sheet",
+        "desc": "Linux commands, permissions and package management"
+      },
+      "git-memo": {
+        "title": "Git Cheat Sheet",
+        "desc": "Common Git commands quick reference"
+      },
+      "time-calculator": {
+        "title": "Time Calculator",
+        "desc": "Calculate intervals, workdays and holidays; add or subtract time"
+      },
+      "mortgage-calculator": {
+        "title": "Mortgage Calculator",
+        "desc": "Equal installment/principal payments, combined loans and LPR"
+      },
+      "life-calculator": {
+        "title": "Life Calculator",
+        "desc": "Days lived, life progress and key milestones"
+      },
+      "math-evaluator": {
+        "title": "Math Evaluator",
+        "desc": "Real-time evaluation of math expressions (trig/log/power)"
+      },
+      "eta-calculator": {
+        "title": "ETA Calculator",
+        "desc": "Estimate total task duration from completion speed"
+      },
+      "percentage-calculator": {
+        "title": "Percentage Calculator",
+        "desc": "Two-way conversion between values and percentages"
+      },
+      "date-converter": {
+        "title": "Date & Time Converter",
+        "desc": "Convert between date strings, timestamps and MongoDB ObjectId"
+      },
+      "length-converter": {
+        "title": "Length Converter",
+        "desc": "Two-way length unit conversion"
+      },
+      "mass-converter": {
+        "title": "Mass Converter",
+        "desc": "Two-way mass unit conversion"
+      },
+      "area-converter": {
+        "title": "Area Converter",
+        "desc": "Two-way area unit conversion"
+      },
+      "energy-converter": {
+        "title": "Energy Converter",
+        "desc": "Two-way energy unit conversion"
+      },
+      "currency-converter": {
+        "title": "Currency Converter",
+        "desc": "Live exchange rates (requires network)"
+      },
+      "base-converter": {
+        "title": "Base Converter",
+        "desc": "Convert between any bases from 2 to 36"
+      },
+      "roman-numeral-converter": {
+        "title": "Roman Numeral Converter",
+        "desc": "Two-way conversion between numbers and Roman numerals"
+      },
+      "base64-string-converter": {
+        "title": "Base64 Encode/Decode",
+        "desc": "Two-way conversion between strings and Base64"
+      },
+      "base64-file-converter": {
+        "title": "Base64 File Encoder",
+        "desc": "Two-way conversion between files and Base64"
+      },
+      "color-converter": {
+        "title": "Color Picker",
+        "desc": "Convert between HEX, RGB and other color formats"
+      },
+      "case-converter": {
+        "title": "Case Converter",
+        "desc": "Convert between lower/upper case, camelCase and more"
+      },
+      "amount-to-words": {
+        "title": "Amount to Chinese Words",
+        "desc": "Convert CNY amounts to Chinese uppercase words"
+      },
+      "text-to-nato-alphabet": {
+        "title": "NATO Alphabet Converter",
+        "desc": "Convert text to NATO phonetic alphabet"
+      },
+      "text-to-binary": {
+        "title": "Text to Binary",
+        "desc": "Two-way conversion between text and binary"
+      },
+      "text-to-unicode": {
+        "title": "Text to Unicode",
+        "desc": "Two-way conversion between text and Unicode escapes"
+      },
+      "yaml-to-json-converter": {
+        "title": "YAML to JSON",
+        "desc": "Paste YAML and convert to JSON"
+      },
+      "json-to-yaml-converter": {
+        "title": "JSON to YAML",
+        "desc": "Paste JSON and convert to YAML"
+      },
+      "yaml-to-toml": {
+        "title": "YAML to TOML",
+        "desc": "Paste YAML and convert to TOML"
+      },
+      "json-to-toml": {
+        "title": "JSON to TOML",
+        "desc": "Paste JSON and convert to TOML"
+      },
+      "toml-to-json": {
+        "title": "TOML to JSON",
+        "desc": "Paste TOML and convert to JSON"
+      },
+      "toml-to-yaml": {
+        "title": "TOML to YAML",
+        "desc": "Paste TOML and convert to YAML"
+      },
+      "xml-to-json": {
+        "title": "XML to JSON",
+        "desc": "Paste XML and convert to JSON"
+      },
+      "json-to-xml": {
+        "title": "JSON to XML",
+        "desc": "Paste JSON and convert to XML"
+      },
+      "list-converter": {
+        "title": "List Converter",
+        "desc": "Dedupe, sort, wrap and split list lines"
+      },
+      "markdown-to-html": {
+        "title": "Markdown to HTML",
+        "desc": "Render Markdown to HTML, printable as PDF"
+      },
+      "lorem-ipsum-generator": {
+        "title": "Lorem Ipsum Generator",
+        "desc": "Generate lorem ipsum placeholder paragraphs"
+      },
+      "text-statistics": {
+        "title": "Text Statistics",
+        "desc": "Word/character count with text cleaning"
+      },
+      "emoji-picker": {
+        "title": "Emoji Picker",
+        "desc": "Search and copy emojis, with code points and surrogate pairs"
+      },
+      "string-obfuscator": {
+        "title": "String Obfuscator",
+        "desc": "Obfuscate text with zero-width characters"
+      },
+      "text-diff": {
+        "title": "Text Diff",
+        "desc": "Side-by-side text difference comparison"
+      },
+      "numeronym-generator": {
+        "title": "Numeronym Generator",
+        "desc": "Convert words to i18n-style numeric abbreviations"
+      },
+      "ascii-text-drawer": {
+        "title": "ASCII Art Generator",
+        "desc": "Convert text to ASCII art"
+      },
+      "martian-text-generator": {
+        "title": "Martian Text Generator",
+        "desc": "Convert text to stylized \"martian\" text"
+      },
+      "simplified-traditional-converter": {
+        "title": "Simplified/Traditional Converter",
+        "desc": "Convert between Simplified and Traditional Chinese, with HK/TW terms"
+      },
+      "image-compressor": {
+        "title": "Image Compressor",
+        "desc": "Compress images locally; data stays in your browser"
+      },
+      "qrcode-generator": {
+        "title": "QR Code Generator",
+        "desc": "Generate and download QR codes from text or links"
+      },
+      "qr-code-reader": {
+        "title": "QR Code Reader",
+        "desc": "Decode QR code content from images"
+      },
+      "wifi-qrcode-generator": {
+        "title": "WiFi QR Code Generator",
+        "desc": "Generate scannable QR codes for WiFi networks"
+      },
+      "svg-placeholder-generator": {
+        "title": "SVG Placeholder Generator",
+        "desc": "Generate SVG placeholder images with custom size and text"
+      },
+      "camera-recorder": {
+        "title": "Camera Recorder",
+        "desc": "Take photos and record video (requires permission)"
+      },
+      "chronometer": {
+        "title": "Chronometer",
+        "desc": "Stopwatch timing and reset"
+      },
+      "temperature-converter": {
+        "title": "Temperature Converter",
+        "desc": "Convert between Celsius, Fahrenheit, Kelvin and more"
+      },
+      "benchmark-builder": {
+        "title": "Benchmark Builder",
+        "desc": "Compare measured values across test groups"
+      },
+      "token-generator": {
+        "title": "Token Generator",
+        "desc": "Generate random secure tokens"
+      },
+      "hash-text": {
+        "title": "Text Hash Calculator",
+        "desc": "MD5/SHA family six digests in parallel"
+      },
+      "bcrypt": {
+        "title": "bcrypt Hash",
+        "desc": "bcrypt hashing and verification"
+      },
+      "uuid-generator": {
+        "title": "UUID Generator",
+        "desc": "Batch-generate NIL/v1/v3/v4/v5 UUIDs"
+      },
+      "ulid-generator": {
+        "title": "ULID Generator",
+        "desc": "Batch ULIDs in raw or JSON format"
+      },
+      "encryption": {
+        "title": "Text Encrypt/Decrypt",
+        "desc": "Symmetric-key text encryption and decryption"
+      },
+      "bip39-generator": {
+        "title": "BIP39 Mnemonic Generator",
+        "desc": "Generate BIP39 mnemonic phrases from entropy"
+      },
+      "hmac-generator": {
+        "title": "HMAC Generator",
+        "desc": "HMAC signatures for keyed messages"
+      },
+      "rsa-key-pair-generator": {
+        "title": "RSA Key Pair Generator",
+        "desc": "Generate RSA public/private key pairs"
+      },
+      "password-strength-analyser": {
+        "title": "Password Strength Analyzer",
+        "desc": "Evaluate password strength and generate strong passwords"
+      },
+      "pdf-signature-checker": {
+        "title": "PDF Signature Checker",
+        "desc": "Verify the validity of PDF signatures"
+      },
+      "data-masker": {
+        "title": "Data Masker",
+        "desc": "Batch-mask phone numbers, IDs, emails and cards"
+      },
+      "local-ip-address": {
+        "title": "Local IP Address",
+        "desc": "Enumerate local IPv4/IPv6 addresses (requires permission)"
+      },
+      "local-mac-address": {
+        "title": "Local MAC Address",
+        "desc": "Guide to viewing MAC addresses on each OS"
+      },
+      "ipv4-subnet-calculator": {
+        "title": "IPv4 Subnet Calculator",
+        "desc": "Full-parameter IPv4/CIDR subnet calculation"
+      },
+      "ipv4-address-converter": {
+        "title": "IPv4 Address Converter",
+        "desc": "Convert IPv4 to decimal/hex/IPv6"
+      },
+      "ipv4-range-expander": {
+        "title": "IPv4 Range Expander",
+        "desc": "Expand a start/end address range to CIDR blocks"
+      },
+      "mac-address-lookup": {
+        "title": "MAC Address Lookup",
+        "desc": "Look up OUI vendor and company info from MAC"
+      },
+      "mac-address-generator": {
+        "title": "MAC Address Generator",
+        "desc": "Batch random MACs with configurable prefix/separator"
+      },
+      "ipv6-ula-generator": {
+        "title": "IPv6 ULA Generator",
+        "desc": "Generate IPv6 ULA private address blocks from MAC"
+      },
+      "url-encoder": {
+        "title": "URL Encode/Decode",
+        "desc": "Two-way URL encoding and decoding"
+      },
+      "html-entities": {
+        "title": "HTML Entities",
+        "desc": "HTML entity escaping and unescaping"
+      },
+      "url-parser": {
+        "title": "URL Parser",
+        "desc": "Break a URL into protocol, host, port and more"
+      },
+      "device-information": {
+        "title": "Device Information",
+        "desc": "Browser, screen and system information at a glance"
+      },
+      "basic-auth-generator": {
+        "title": "Basic Auth Generator",
+        "desc": "Generate Basic Auth headers from username and password"
+      },
+      "og-meta-generator": {
+        "title": "OG Meta Tag Generator",
+        "desc": "Generate OG tags and preview share cards"
+      },
+      "otp-generator": {
+        "title": "TOTP Generator",
+        "desc": "Generate rolling TOTP one-time passwords"
+      },
+      "mime-types": {
+        "title": "MIME Types",
+        "desc": "Quick reference for MIME type mappings"
+      },
+      "jwt-parser": {
+        "title": "JWT Parser",
+        "desc": "Decode a JWT into Header and Payload"
+      },
+      "keycode-info": {
+        "title": "Key Code Inspector",
+        "desc": "Listen for keys and display key/code/keyCode"
+      },
+      "slugify-string": {
+        "title": "String to Slug",
+        "desc": "Convert strings to URL-friendly slugs"
+      },
+      "html-wysiwyg-editor": {
+        "title": "WYSIWYG Editor",
+        "desc": "Rich text what-you-see-is-what-you-get editing"
+      },
+      "user-agent-parser": {
+        "title": "User Agent Parser",
+        "desc": "Parse browser, engine and OS from UA strings"
+      },
+      "http-status-codes": {
+        "title": "HTTP Status Codes",
+        "desc": "Quick reference for HTTP status code meanings"
+      },
+      "json-diff": {
+        "title": "JSON Diff",
+        "desc": "Side-by-side structured JSON comparison"
+      },
+      "safelink-decoder": {
+        "title": "SafeLink Decoder",
+        "desc": "Restore Outlook SafeLink and similar redirect URLs"
+      },
+      "random-port-generator": {
+        "title": "Random Port Generator",
+        "desc": "Generate random available ports"
+      },
+      "crontab-generator": {
+        "title": "Cron Expression Generator",
+        "desc": "Generate, parse and preview next runs of cron expressions"
+      },
+      "json-prettify": {
+        "title": "JSON Prettify",
+        "desc": "Pretty-print JSON with indentation"
+      },
+      "json-minify": {
+        "title": "JSON Minify",
+        "desc": "Compress JSON into a single line"
+      },
+      "json-to-csv": {
+        "title": "JSON to CSV",
+        "desc": "Convert JSON to CSV tables"
+      },
+      "markdown-table-to-csv": {
+        "title": "Markdown Table to CSV",
+        "desc": "Convert Markdown tables to CSV"
+      },
+      "csv-tools": {
+        "title": "CSV Tools",
+        "desc": "CSV preview, to JSON, GBK conversion and splitting"
+      },
+      "sql-prettify": {
+        "title": "SQL Prettify",
+        "desc": "Pretty-print SQL statements"
+      },
+      "chmod-calculator": {
+        "title": "chmod Calculator",
+        "desc": "Tick rwx permissions to generate chmod commands"
+      },
+      "docker-run-to-docker-compose-converter": {
+        "title": "Docker Command to Compose",
+        "desc": "Convert docker run to compose.yml"
+      },
+      "xml-formatter": {
+        "title": "XML Formatter",
+        "desc": "Pretty-print XML with indentation"
+      },
+      "yaml-prettify": {
+        "title": "YAML Prettify",
+        "desc": "Pretty-print YAML with indentation"
+      },
+      "email-normalizer": {
+        "title": "Email Normalizer",
+        "desc": "Batch-normalize and deduplicate email addresses"
+      },
+      "regex-tester": {
+        "title": "Regex Tester",
+        "desc": "Live regex matching with flag debugging"
+      },
+      "regex-memo": {
+        "title": "Regex Cheat Sheet",
+        "desc": "Regex syntax quick reference content page"
+      },
+      "phone-parser-and-formatter": {
+        "title": "Phone Number Parser",
+        "desc": "Parse number region, format and E.164"
+      },
+      "iban-validator-and-parser": {
+        "title": "IBAN Validator & Parser",
+        "desc": "Validate IBANs and parse their structure"
+      }
+    },
+    "ui": {
+      "portalTitle": "Zandian Toolbox",
+      "portalDesc": "{total} tools, {available} available. Runs entirely in your browser — your data never leaves it.",
+      "searchPlaceholder": "Search tools: time, json, regex, QR…",
+      "empty": "No tools found for 「{keyword}」",
+      "planned": "Planned · W{wave}",
+      "plannedBadge": "Planned",
+      "backHome": "Home",
+      "megaTrigger": "Tools",
+      "megaAll": "View all {total} tools →",
+      "megaClassic": "Classic"
+    }
+  }
+}

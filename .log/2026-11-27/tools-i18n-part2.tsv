@@ -1,0 +1,48 @@
+﻿string-obfuscator	String Obfuscator	Obfuscate text with zero-width characters	文字難読化ツール	ゼロ幅文字でテキストを難読化
+text-diff	Text Diff	Side-by-side text difference comparison	テキスト差分比較	2欄でテキストの差分を比較
+numeronym-generator	Numeronym Generator	Convert words to i18n-style numeric abbreviations	umeronym ジェネレーター	単語をi18n風の数字略語に変換
+ascii-text-drawer	ASCII Art Generator	Convert text to ASCII art	ASCIIアート生成	テキストをASCIIアートに変換
+martian-text-generator	Martian Text Generator	Convert text to stylized "martian" text	火星文ジェネレーター	テキストを火星文に変換
+simplified-traditional-converter	Simplified/Traditional Converter	Convert between Simplified and Traditional Chinese, with HK/TW terms	簡体字↔繁体字変換	簡体字と繁体字を相互変換、香港・台湾の用語にも対応
+image-compressor	Image Compressor	Compress images locally; data stays in your browser	画像圧縮ツール	ローカルで画像を圧縮、データはブラウザ外に出ません
+qrcode-generator	QR Code Generator	Generate and download QR codes from text or links	QRコード生成	テキストやリンクからQRコードを生成・ダウンロード
+qr-code-reader	QR Code Reader	Decode QR code content from images	QRコード解析	画像からQRコードの内容を読み取る
+wifi-qrcode-generator	WiFi QR Code Generator	Generate scannable QR codes for WiFi networks	WiFi QRコード生成	WiFi接続用のQRコードを生成
+svg-placeholder-generator	SVG Placeholder Generator	Generate SVG placeholder images with custom size and text	SVGプレースホルダー生成	任意のサイズと文字でSVGプレースホルダーを生成
+camera-recorder	Camera Recorder	Take photos and record video (requires permission)	カメラ録画ツール	カメラで写真撮影・動画録画（要許可）
+chronometer	Chronometer	Stopwatch timing and reset	ストップウォッチ	ストップウォッチの計測とリセット
+temperature-converter	Temperature Converter	Convert between Celsius, Fahrenheit, Kelvin and more	温度変換ツール	摂氏・華氏・ケルビンなどを相互変換
+benchmark-builder	Benchmark Builder	Compare measured values across test groups	ベンチマーク比較	テストグループの測定値を統計比較
+token-generator	Token Generator	Generate random secure tokens	トークン生成ツール	ランダムな安全トークンを生成
+hash-text	Text Hash Calculator	MD5/SHA family six digests in parallel	テキストハッシュ計算	MD5/SHA系6種類のダイジェストを並列計算
+bcrypt	bcrypt Hash	bcrypt hashing and verification	bcrypt ハッシュ	bcryptのハッシュ化と検証
+uuid-generator	UUID Generator	Batch-generate NIL/v1/v3/v4/v5 UUIDs	UUIDジェネレーター	NIL/v1/v3/v4/v5 を一括生成
+ulid-generator	ULID Generator	Batch ULIDs in raw or JSON format	ULIDジェネレーター	ULIDを一括生成、生形式/JSON形式に対応
+encryption	Text Encrypt/Decrypt	Symmetric-key text encryption and decryption	テキスト暗号化/復号	共通鍵によるテキストの暗号化と復号
+bip39-generator	BIP39 Mnemonic Generator	Generate BIP39 mnemonic phrases from entropy	BIP39ニーモニック生成	エントロピーからBIP39ニーモニックフレーズを生成
+hmac-generator	HMAC Generator	HMAC signatures for keyed messages	HMAC署名ジェネレーター	鍵付きメッセージのHMAC署名を生成
+rsa-key-pair-generator	RSA Key Pair Generator	Generate RSA public/private key pairs	RSA鍵ペア生成	RSAの公開鍵・秘密鍵ペアを生成
+password-strength-analyser	Password Strength Analyzer	Evaluate password strength and generate strong passwords	パスワード強度分析	パスワード強度を評価し強力なパスワードを生成
+pdf-signature-checker	PDF Signature Checker	Verify the validity of PDF signatures	PDF署名チェッカー	PDF署名の有効性を検証
+data-masker	Data Masker	Batch-mask phone numbers, IDs, emails and cards	データマスキング	電話番号・ID・メール・カード番号を一括マスク
+local-ip-address	Local IP Address	Enumerate local IPv4/IPv6 addresses (requires permission)	ローカルIPアドレス	ローカルのIPv4/IPv6アドレスを列挙（要許可）
+local-mac-address	Local MAC Address	Guide to viewing MAC addresses on each OS	ローカルMACアドレス	各OSでMACアドレスを確認する方法のガイド
+ipv4-subnet-calculator	IPv4 Subnet Calculator	Full-parameter IPv4/CIDR subnet calculation	IPv4サブネット計算	IPv4/CIDRサブネットの全パラメータを計算
+ipv4-address-converter	IPv4 Address Converter	Convert IPv4 to decimal/hex/IPv6	IPv4アドレス変換	IPv4を10進数・16進数・IPv6に変換
+ipv4-range-expander	IPv4 Range Expander	Expand a start/end address range to CIDR blocks	IPv4範囲展開	開始・終了アドレスからCIDR範囲を展開
+mac-address-lookup	MAC Address Lookup	Look up OUI vendor and company info from MAC	MACアドレス検索	MACからOUIベンダーと企業情報を検索
+mac-address-generator	MAC Address Generator	Batch random MACs with configurable prefix/separator	MACアドレス生成	ランダムMACを一括生成、接頭辞と区切り文字を指定可
+ipv6-ula-generator	IPv6 ULA Generator	Generate IPv6 ULA private address blocks from MAC	IPv6 ULA生成	MACからIPv6 ULAプライベートアドレス帯を生成
+url-encoder	URL Encode/Decode	Two-way URL encoding and decoding	URLエンコード/デコード	URLのエンコードとデコードを双方向変換
+html-entities	HTML Entities	HTML entity escaping and unescaping	HTMLエンティティ	HTMLエンティティのエスケープとアンエスケープ
+url-parser	URL Parser	Break a URL into protocol, host, port and more	URLパーサー	URLをプロトコル・ホスト・ポートなどに分解
+device-information	Device Information	Browser, screen and system information at a glance	デバイス情報	ブラウザ・画面・OS情報を一覧表示
+basic-auth-generator	Basic Auth Generator	Generate Basic Auth headers from username and password	Basic Auth生成	ユーザー名とパスワードからBasic Authヘッダーを生成
+og-meta-generator	OG Meta Tag Generator	Generate OG tags and preview share cards	OGメタタグ生成	OGタグを生成し共有カードをプレビュー
+otp-generator	TOTP Generator	Generate rolling TOTP one-time passwords	TOTPジェネレーター	TOTPのワンタイムパスワードを生成
+mime-types	MIME Types	Quick reference for MIME type mappings	MIMEタイプ検索	MIMEタイプの対応表を速查
+jwt-parser	JWT Parser	Decode a JWT into Header and Payload	JWTパーサー	JWTをHeaderとPayloadにデコード
+keycode-info	Key Code Inspector	Listen for keys and display key/code/keyCode	キーコード調査	キー入力を監視しkey/code/keyCodeを表示
+slugify-string	String to Slug	Convert strings to URL-friendly slugs	文字列→スラッグ	文字列をURLフレンドリーなスラッグに変換
+html-wysiwyg-editor	WYSIWYG Editor	Rich text what-you-see-is-what-you-get editing	WYSIWYGエディター	リッチテキストを所見即所得で編集
+user-agent-parser	User Agent Parser	Parse browser, engine and OS from UA strings	ユーザーエージェント解析	UAからブラウザ・エンジン・OSを解析

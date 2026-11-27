@@ -1,0 +1,41 @@
+﻿excel-memo	Excel Cheat Sheet	Excel functions, shortcuts and quick reference	Excel チートシート	Excel の関数・ショートカット早見表
+word-memo	Word Cheat Sheet	Word formatting, shortcuts and tips	Word チートシート	Word の書式・ショートカットとTips
+ppt-memo	PPT Cheat Sheet	PPT shortcuts, design and presentation tips	PPT チートシート	PPT のショートカット・デザイン・放映のTips
+windows-memo	Windows Cheat Sheet	Windows commands, settings and shortcuts	Windows チートシート	Windows のコマンド・設定・ショートカット
+linux-memo	Linux Cheat Sheet	Linux commands, permissions and package management	Linux チートシート	Linux のコマンド・権限・パッケージ管理
+git-memo	Git Cheat Sheet	Common Git commands quick reference	Git チートシート	Git よく使うコマンド早見表
+time-calculator	Time Calculator	Calculate intervals, workdays and holidays; add or subtract time	時間計算ツール	時間間隔・営業日・祝日を計算し、時間の加減算も可能
+mortgage-calculator	Mortgage Calculator	Equal installment/principal payments, combined loans and LPR	住宅ローン計算ツール	等額元利/元金返済、複合ローンとLPRに対応
+life-calculator	Life Calculator	Days lived, life progress and key milestones	人生計算ツール	生きた日数、人生の進捗、節目の年齢を計算
+math-evaluator	Math Evaluator	Real-time evaluation of math expressions (trig/log/power)	数式計算ツール	三角関数・対数・累乗などの数式をリアルタイム計算
+eta-calculator	ETA Calculator	Estimate total task duration from completion speed	到着予想時刻計算	作業速度から全タスクの所要時間を見積もる
+percentage-calculator	Percentage Calculator	Two-way conversion between values and percentages	パーセント計算	数値とパーセントを双方向に換算
+date-converter	Date & Time Converter	Convert between date strings, timestamps and MongoDB ObjectId	日時変換ツール	日付文字列・タイムスタンプ・MongoDB ObjectId を相互変換
+length-converter	Length Converter	Two-way length unit conversion	長さ変換ツール	長さの単位を双方向に変換
+mass-converter	Mass Converter	Two-way mass unit conversion	質量変換ツール	質量の単位を双方向に変換
+area-converter	Area Converter	Two-way area unit conversion	面積変換ツール	面積の単位を双方向に変換
+energy-converter	Energy Converter	Two-way energy unit conversion	エネルギー変換ツール	エネルギー単位を双方向に変換
+currency-converter	Currency Converter	Live exchange rates (requires network)	為替换算ツール	リアルタイム為替レート換算（ネットワーク必要）
+base-converter	Base Converter	Convert between any bases from 2 to 36	基数変換ツール	2〜36進数の相互変換
+roman-numeral-converter	Roman Numeral Converter	Two-way conversion between numbers and Roman numerals	ローマ数字変換	数字とローマ数字を双方向に変換
+base64-string-converter	Base64 Encode/Decode	Two-way conversion between strings and Base64	Base64 エンコード/デコード	文字列とBase64の双方向変換
+base64-file-converter	Base64 File Encoder	Two-way conversion between files and Base64	Base64 ファイル変換	ファイルとBase64の双方向変換
+color-converter	Color Picker	Convert between HEX, RGB and other color formats	カラー変換ツール	HEX・RGBなどのカラー形式を相互変換
+case-converter	Case Converter	Convert between lower/upper case, camelCase and more	大文字小文字変換	小文字・大文字・キャメルケースなどへ変換
+amount-to-words	Amount to Chinese Words	Convert CNY amounts to Chinese uppercase words	金額の漢字変換	人民元の金額を漢字の大文字表記に変換
+text-to-nato-alphabet	NATO Alphabet Converter	Convert text to NATO phonetic alphabet	NATO字母変換	テキストをNATO音声字母に変換
+text-to-binary	Text to Binary	Two-way conversion between text and binary	テキスト↔バイナリ	テキストとバイナリの双方向変換
+text-to-unicode	Text to Unicode	Two-way conversion between text and Unicode escapes	テキスト↔Unicode	テキストとUnicodeエスケープの双方向変換
+yaml-to-json-converter	YAML to JSON	Paste YAML and convert to JSON	YAML→JSON	YAMLを貼り付けてJSONに変換
+json-to-yaml-converter	JSON to YAML	Paste JSON and convert to YAML	JSON→YAML	JSONを貼り付けてYAMLに変換
+yaml-to-toml	YAML to TOML	Paste YAML and convert to TOML	YAML→TOML	YAMLを貼り付けてTOMLに変換
+json-to-toml	JSON to TOML	Paste JSON and convert to TOML	JSON→TOML	JSONを貼り付けてTOMLに変換
+toml-to-json	TOML to JSON	Paste TOML and convert to JSON	TOML→JSON	TOMLを貼り付けてJSONに変換
+toml-to-yaml	TOML to YAML	Paste TOML and convert to YAML	TOML→YAML	TOMLを貼り付けてYAMLに変換
+xml-to-json	XML to JSON	Paste XML and convert to JSON	XML→JSON	XMLを貼り付けてJSONに変換
+json-to-xml	JSON to XML	Paste JSON and convert to XML	JSON→XML	JSONを貼り付けてXMLに変換
+list-converter	List Converter	Dedupe, sort, wrap and split list lines	リスト変換ツール	リスト行の重複除去・並べ替え・囲み・区切り処理
+markdown-to-html	Markdown to HTML	Render Markdown to HTML, printable as PDF	Markdown→HTML	MarkdownをHTMLにレンダリングしPDF印刷可能
+lorem-ipsum-generator	Lorem Ipsum Generator	Generate lorem ipsum placeholder paragraphs	Lorem Ipsum ジェネレーター	Lorem Ipsum のダミー文章を生成
+text-statistics	Text Statistics	Word/character count with text cleaning	テキスト統計	文字数・単語数を集計しテキスト洗浄にも対応
+emoji-picker	Emoji Picker	Search and copy emojis, with code points and surrogate pairs	絵文字ピッカー	絵文字を検索・コピー、コードポイントとサロゲートペア対応

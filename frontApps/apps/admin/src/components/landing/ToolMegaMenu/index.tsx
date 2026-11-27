@@ -1,4 +1,5 @@
 import { defineComponent, ref, onBeforeUnmount, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { UiAntIcon } from '@pkg/ui'
 import { TOOL_REGISTRY, TOOL_CATEGORIES, isToolAvailable } from '@/constants/tools'
@@ -28,6 +29,7 @@ export default defineComponent({
     active: { type: Boolean, default: false }
   },
   setup(props) {
+    const { t } = useI18n()
     const router = useRouter()
     const rootEl = ref<HTMLElement | null>(null)
     const visible = ref(false)
@@ -88,7 +90,7 @@ export default defineComponent({
 
     const grouped = TOOL_CATEGORIES.map((category) => ({
       category,
-      tools: TOOL_REGISTRY.filter((t) => t.category === category)
+      tools: TOOL_REGISTRY.filter((item) => item.category === category.label)
     }))
 
     return () => (
@@ -110,7 +112,7 @@ export default defineComponent({
             }
           }}
         >
-          工具
+          {t('tools.ui.megaTrigger')}
           <span class="landing-header__dropdown-caret">▾</span>
         </button>
 
@@ -129,9 +131,9 @@ export default defineComponent({
 
             <div class="tool-mega__columns">
               {grouped.map((group) => (
-                <div key={group.category} class="tool-mega__group">
+                <div key={group.category.key} class="tool-mega__group">
                   <div class="tool-mega__group-title">
-                    {group.category}
+                    {t(`tools.category.${group.category.key}`)}
                     <span class="tool-mega__group-count">{group.tools.length}</span>
                   </div>
                   {group.tools.map((tool) => {
@@ -144,12 +146,12 @@ export default defineComponent({
                         onClick={() => go(`/tools/${tool.key}`)}
                       >
                         <UiAntIcon name={tool.icon} />
-                        {tool.title}
+                        {t(tool.labelKey)}
                       </button>
                     ) : (
-                      <span key={tool.key} class="tool-mega__item tool-mega__item--planned" title={`规划中：W${tool.wave} 波次上线`}>
+                      <span key={tool.key} class="tool-mega__item tool-mega__item--planned" title={t('tools.ui.planned', { wave: tool.wave })}>
                         <UiAntIcon name={tool.icon} />
-                        {tool.title}
+                        {t(tool.labelKey)}
                       </span>
                     )
                   })}
@@ -159,7 +161,7 @@ export default defineComponent({
 
             <div class="tool-mega__footer">
               <button class="tool-mega__all" role="menuitem" onClick={() => go('/tools')}>
-                查看全部 {TOOL_REGISTRY.length} 个工具 →
+                {t('tools.ui.megaAll', { total: TOOL_REGISTRY.length })}
               </button>
             </div>
           </div>
