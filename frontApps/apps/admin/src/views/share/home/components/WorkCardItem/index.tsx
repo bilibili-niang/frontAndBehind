@@ -26,7 +26,8 @@ export default defineComponent({
     );
 
     const open = () => {
-      // groupKey 即影片键（去季，e:/t: 3 段）；组键含冒号需编码；缺组键回退条目 id；双缺兜底资源详情
+      // groupKey 即影片键（去季；新 e: 4 段 e:tmdb:tv:1396 / 旧 e: 3 段 / t: 3 段）；
+      // 组键含冒号需编码；缺组键回退条目 id；双缺兜底资源详情
       if (props.work.groupKey) void router.push(`/share/work/${encodeURIComponent(props.work.groupKey)}`);
       else if (props.work.id) void router.push(`/share/work/${props.work.id}`);
       else void router.push(`/share/detail/${props.work.id}`);

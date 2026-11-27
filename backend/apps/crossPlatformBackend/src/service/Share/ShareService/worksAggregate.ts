@@ -21,7 +21,9 @@ const WORKS_CACHE_TTL_MS = 5 * 60 * 1000
 /** works 聚合快照：落 cron_config KV（gzip+base64），跨重启免冷构建。
  * 契约版本变更换版本号，旧快照自然失效（铁律：不写格式兼容代码） */
 const WORKS_SNAPSHOT_KEY = 'share:worksAggregateSnapshot'
-const WORKS_SNAPSHOT_VERSION = 2
+// 2026-11-27 bump 2→3：e: 组键纳入 kind（e:tmdb:X → e:tmdb:tv:X），旧快照以旧 workKey 为对象 key，
+// version 校验相等会静默误用旧数据，必须强制失效重建。
+const WORKS_SNAPSHOT_VERSION = 3
 /** 快照落库节流：只为桥接重启窗口，不值得每次 5 分钟重算都全量写库 */
 const WORKS_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000
 /** 快照成员行投影白名单：拼卡/代表比较器只消费这些字段。全列版（findWorkShareRowsThin

@@ -654,7 +654,11 @@ export default class ShareService {
     return this.itemVersionsByScope(groupKey, true)
   }
 
-  /** :key 四轨（32hex 条目 id / 完整 groupKey / 影片键 workKey / id- 兜底外）→ 影片键，双探测防脏匹配 */
+  /**
+   * :key 多轨（32hex 条目 id / 完整 groupKey / 影片键 workKey / id- 兜底外）→ 影片键，双探测防脏匹配。
+   * 2026-11-27：e: 键纳入 kind 后新 workKey 为 4 段（e:tmdb:tv:1396）、完整组键 5 段；
+   * 旧 3 段 workKey / 4 段组键仍需兼容（历史收藏 URL），通过 e:<source>:%:<id>:% 探测映射到新键。
+   */
   private async resolveWorkKeyByKey(groupKey: string): Promise<string | null> {
     if (/^[0-9a-f]{32}$/i.test(groupKey)) {
       const item = await shareItemService.findItemById(groupKey)
@@ -677,9 +681,15 @@ export default class ShareService {
       // key 本身就是影片键（有子季条目背书）
       return groupKey
     }
-    // 只有 ≥4 段的完整组键才允许剥季段：3 段键本身已是影片键形态，
-    // 再剥会退化成 e:tmdb 这类超短前缀误匹配全库（0924 自测踩中）
-    const stripped = groupKey.split(':').length >= 4 ? workKeyOfGroupKey(groupKey) : null
+    // 段数守卫：新 e: 键 5 段才是完整组键（4 段已是影片键）；旧 e: 键 4 段才是完整组键（3 段影片键）；
+    // t: 键 4 段完整组键（3 段影片键）。3 段旧键本身已是影片键形态，再剥会退化成
+    // e:tmdb 这类超短前缀误匹配全库（0924 自测踩中），所以按前缀分别判定。
+    const parts = groupKey.split(':')
+    const isFullGroupKey =
+      (parts[0] === 'e' && parts.length >= 5) ||
+      (parts[0] === 'e' && parts.length === 4 && !/^[a-z]+$/.test(parts[2])) || // 旧 4 段：第 3 段是数字 id
+      (parts[0] === 't' && parts.length >= 4)
+    const stripped = isFullGroupKey ? workKeyOfGroupKey(groupKey) : null
     if (!stripped || stripped === groupKey) return null
     const probeStripped = await ShareItem.findOne({
       where: { groupKey: { [Op.like]: `${stripped.replace(/[\\%_]/g, '\\$&')}:%` }, status: 0 },
@@ -687,7 +697,27 @@ export default class ShareService {
       raw: true
     })
     // 剥季段后有子季条目 → key 是完整组键，归一到影片键
-    return probeStripped ? stripped : null
+    if (probeStripped) return stripped
+
+    // 旧 e: 键迁移后已无对应行 → 用旧影片键 e:<source>:<id> 探测新格式 e:<source>:<kind>:<id>:%。
+    // groupKey 本身是旧 3 段影片键，或 stripped 是旧 3 段（传入旧 4 段完整组键）都走这里。
+    // 迁移期新旧并存时 probeAsWorkKey / probeStripped 已在前面命中旧键直接返回。
+    const legacyWork = parts[0] === 'e' && parts.length === 3
+      ? groupKey
+      : stripped && stripped.split(':')[0] === 'e' && stripped.split(':').length === 3
+        ? stripped
+        : null
+    if (legacyWork) {
+      const legacyParts = legacyWork.split(':')
+      const legacyPattern = `${legacyParts[0]}:${legacyParts[1]}:%:${legacyParts[2]}:%`
+      const legacyProbe = await ShareItem.findOne({
+        where: { groupKey: { [Op.like]: legacyPattern }, status: 0 },
+        attributes: ['groupKey'],
+        raw: true
+      })
+      if (legacyProbe) return workKeyOfGroupKey(String(legacyProbe.groupKey))
+    }
+    return null
   }
 
   private async itemVersionsByScope(groupKey: string, forAdmin: boolean) {
