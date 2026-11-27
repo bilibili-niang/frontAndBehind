@@ -1,10 +1,11 @@
 import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Empty, InputNumber, TimePicker, message } from '@pkg/ui'
 import { useScrollAnimation } from '@/composables/useScrollAnimation'
 import LandingHeader from '@/components/landing/LandingHeader'
-import { HOLIDAYS, HOLIDAY_YEARS } from '@/constants/holidays'
+import { HOLIDAYS, HOLIDAY_YEARS, holidayName } from '@/constants/holidays'
 import type { RouteMeta } from '@/router/routeMeta'
-import { getHolidayStory } from './holidayData'
+import { getHolidayStoryText } from './holidayData'
 import { getAccentClass } from './holidayTheme'
 import {
   daysBetween,
@@ -32,6 +33,7 @@ import './index.scss'
 export default defineComponent({
   name: 'HolidayCalculator',
   setup() {
+    const { t } = useI18n()
     const { observeElements } = useScrollAnimation()
 
     const currentYear = new Date().getFullYear()
@@ -79,7 +81,7 @@ export default defineComponent({
     })
 
     const daysLeft = computed(() => nextHoliday.value?.daysLeft ?? 0)
-    const daysLeftUnit = computed(() => (daysLeft.value === 0 ? '就是今天' : '天'))
+    const daysLeftUnit = computed(() => (daysLeft.value === 0 ? t('holiday.ui.today') : t('holiday.unit.day')))
 
     const todayInHoliday = computed(() => {
       const todayStr = formatDate(new Date())
@@ -91,7 +93,7 @@ export default defineComponent({
       const next = nextHoliday.value
       if (!next) return { month: '', day: '' }
       const d = new Date(next.holiday.date)
-      return { month: `${d.getMonth() + 1}月`, day: String(d.getDate()) }
+      return { month: t('holiday.ui.month', { month: d.getMonth() + 1 }), day: String(d.getDate()) }
     })
 
     // Hero 主色：与卡片共用 holidayTheme 的类名映射（--holiday-accent 走主题变量，不做双轨）
@@ -114,26 +116,26 @@ export default defineComponent({
         : { ...DEFAULT_WORK_SCHEDULE }
 
       if (!persistWorkSchedule(nextSchedule)) {
-        message.error('设置保存失败，请检查浏览器存储权限')
+        message.error(t('holiday.msg.saveFail'))
         return
       }
 
       workSchedule.value = nextSchedule
       draftSchedule.value = { ...nextSchedule }
       showScheduleEditor.value = false
-      message.success('设置已保存')
+      message.success(t('holiday.msg.saved'))
     }
 
     const resetSchedule = () => {
       const defaultSchedule = { ...DEFAULT_WORK_SCHEDULE }
       if (!persistWorkSchedule(defaultSchedule)) {
-        message.error('恢复默认失败，请检查浏览器存储权限')
+        message.error(t('holiday.msg.resetFail'))
         return
       }
 
       workSchedule.value = defaultSchedule
       draftSchedule.value = defaultSchedule
-      message.success('已恢复默认设置')
+      message.success(t('holiday.msg.resetDone'))
     }
 
     let timer: ReturnType<typeof setInterval> | undefined
@@ -165,42 +167,42 @@ export default defineComponent({
                   <span class="holiday-page__hero-date-day">{heroDate.value.day}</span>
                 </div>
                 <div class="holiday-page__hero-info">
-                  <div class="holiday-page__hero-eyebrow">距离下一个节假日</div>
-                  <h1 class="holiday-page__hero-name">{nextHoliday.value.holiday.name}</h1>
+                  <div class="holiday-page__hero-eyebrow">{t('holiday.ui.nextHoliday')}</div>
+                  <h1 class="holiday-page__hero-name">{holidayName(nextHoliday.value.holiday, t)}</h1>
                   <div class="holiday-page__hero-countdown">
                     <span class="holiday-page__hero-countdown-value">{daysLeft.value}</span>
                     <span class="holiday-page__hero-countdown-unit">{daysLeftUnit.value}</span>
                   </div>
                   <div class="holiday-page__hero-meta">
                     {nextHoliday.value.holiday.days != null && (
-                      <span class="holiday-page__hero-chip">假期共 {nextHoliday.value.holiday.days} 天</span>
+                      <span class="holiday-page__hero-chip">{t('holiday.ui.holidayLength', { days: nextHoliday.value.holiday.days })}</span>
                     )}
                     {nextHoliday.value.holiday.restDays == null && (
-                      <span class="holiday-page__hero-chip">安排待公布</span>
+                      <span class="holiday-page__hero-chip">{t('holiday.ui.pending')}</span>
                     )}
                     {nextHoliday.value.holiday.workDays && nextHoliday.value.holiday.workDays.length > 0 && (
-                      <span class="holiday-page__hero-chip">补班 {nextHoliday.value.holiday.workDays.length} 天</span>
+                      <span class="holiday-page__hero-chip">{t('holiday.ui.makeupDays', { days: nextHoliday.value.holiday.workDays.length })}</span>
                     )}
                   </div>
                 </div>
               </div>
             ) : (
               <div class="holiday-page__hero-main">
-                <Empty description="暂无节假日数据" />
+                <Empty description={t('holiday.ui.empty')} />
               </div>
             )}
 
             <div class="holiday-page__hero-side">
-              <div class="holiday-page__hero-side-label">本年剩余工作日</div>
+              <div class="holiday-page__hero-side-label">{t('holiday.ui.remainingWorkdays')}</div>
               <div class="holiday-page__hero-side-value">{remainingWorkDays.value}</div>
-              <div class="holiday-page__hero-side-unit">天</div>
+              <div class="holiday-page__hero-side-unit">{t('holiday.unit.day')}</div>
             </div>
 
             {todayInHoliday.value && (
               <div class="holiday-page__holiday-badge">
                 <span class="holiday-page__holiday-badge-dot" />
                 <span class="holiday-page__holiday-badge-text">
-                  正在 {todayInHoliday.value.name} 假期中，享受你的假期
+                  {t('holiday.ui.inHoliday', { name: holidayName(todayInHoliday.value, t) })}
                 </span>
               </div>
             )}
@@ -210,28 +212,28 @@ export default defineComponent({
             <div class="holiday-page__rhythm-heading">
               <div>
                 <div class="holiday-page__rhythm-eyebrow">WORK RHYTHM</div>
-                <h2 class="holiday-page__rhythm-title">工作节奏</h2>
+                <h2 class="holiday-page__rhythm-title">{t('holiday.ui.workRhythm')}</h2>
               </div>
               <button class="holiday-page__schedule-toggle" type="button" onClick={() => { showScheduleEditor.value = !showScheduleEditor.value }}>
-                {showScheduleEditor.value ? '收起设置' : '调整时间'}
+                {showScheduleEditor.value ? t('holiday.ui.collapseSettings') : t('holiday.ui.adjustTime')}
               </button>
             </div>
             <div class="holiday-page__rhythm-grid">
               <div class="holiday-page__rhythm-card">
-                <div class="holiday-page__rhythm-card-label">下班倒计时</div>
+                <div class="holiday-page__rhythm-card-label">{t('holiday.ui.offworkCountdown')}</div>
                 <div class="holiday-page__rhythm-card-value">{formatCountdown(workdayCountdown.value.seconds)}</div>
                 <div class="holiday-page__rhythm-card-meta">{workdayCountdown.value.status} · {workdayCountdown.value.targetLabel}</div>
               </div>
               <div class="holiday-page__rhythm-card holiday-page__rhythm-card--payday">
-                <div class="holiday-page__rhythm-card-label">发薪倒计时</div>
+                <div class="holiday-page__rhythm-card-label">{t('holiday.ui.paydayCountdown')}</div>
                 <div class="holiday-page__rhythm-card-value">{formatCountdown(paydayCountdown.value.seconds)}</div>
-                <div class="holiday-page__rhythm-card-meta">每月 {workSchedule.value.payDay} 日 · {paydayCountdown.value.targetLabel}</div>
+                <div class="holiday-page__rhythm-card-meta">{t('holiday.ui.monthlyPay', { day: workSchedule.value.payDay })} · {paydayCountdown.value.targetLabel}</div>
               </div>
             </div>
             {showScheduleEditor.value && (
               <div class="holiday-page__schedule-editor">
                 <label class="holiday-page__schedule-field">
-                  <span>上班时间</span>
+                  <span>{t('holiday.ui.workStart')}</span>
                   <TimePicker
                     format="HH:mm"
                     valueFormat="HH:mm"
@@ -240,7 +242,7 @@ export default defineComponent({
                   />
                 </label>
                 <label class="holiday-page__schedule-field">
-                  <span>下班时间</span>
+                  <span>{t('holiday.ui.workEnd')}</span>
                   <TimePicker
                     format="HH:mm"
                     valueFormat="HH:mm"
@@ -249,7 +251,7 @@ export default defineComponent({
                   />
                 </label>
                 <label class="holiday-page__schedule-field">
-                  <span>发薪日</span>
+                  <span>{t('holiday.ui.payday')}</span>
                   <InputNumber
                     min={1}
                     max={28}
@@ -258,8 +260,8 @@ export default defineComponent({
                   />
                 </label>
                 <div class="holiday-page__schedule-actions">
-                  <button class="holiday-page__schedule-button" type="button" onClick={saveSchedule}>保存设置</button>
-                  <button class="holiday-page__schedule-button holiday-page__schedule-button--secondary" type="button" onClick={resetSchedule}>恢复默认</button>
+                  <button class="holiday-page__schedule-button" type="button" onClick={saveSchedule}>{t('holiday.ui.saveSettings')}</button>
+                  <button class="holiday-page__schedule-button holiday-page__schedule-button--secondary" type="button" onClick={resetSchedule}>{t('holiday.ui.resetDefault')}</button>
                 </div>
               </div>
             )}
@@ -268,10 +270,10 @@ export default defineComponent({
           {/* 节假日列表 */}
           <section class="holiday-page__list" data-animate="fade-up" data-animate-delay="100">
             <h2 class="holiday-page__section-title">
-              <span class="holiday-page__section-title-text">{displayYear.value} 年节假日一览</span>
-              <span class="holiday-page__section-title-count">共 {yearHolidays.value.length} 个</span>
+              <span class="holiday-page__section-title-text">{t('holiday.ui.yearOverview', { year: displayYear.value })}</span>
+              <span class="holiday-page__section-title-count">{t('holiday.ui.yearCount', { count: yearHolidays.value.length })}</span>
             </h2>
-            <div class="holiday-page__year-switcher" role="tablist" aria-label="切换年份">
+            <div class="holiday-page__year-switcher" role="tablist" aria-label={t('holiday.ui.switchYear')}>
               {availableYears.map((year) => (
                 <button
                   key={year}
@@ -284,7 +286,7 @@ export default defineComponent({
                   }}
                   onClick={() => (displayYear.value = year)}
                 >
-                  {year} 年
+                  {t('holiday.ui.yearLabel', { year })}
                 </button>
               ))}
             </div>
@@ -293,10 +295,10 @@ export default defineComponent({
                 const holidayDate = new Date(holiday.date)
                 const month = holidayDate.getMonth() + 1
                 const day = holidayDate.getDate()
-                const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][holidayDate.getDay()]
+                const weekday = [t('holiday.weekday.sun'), t('holiday.weekday.mon'), t('holiday.weekday.tue'), t('holiday.weekday.wed'), t('holiday.weekday.thu'), t('holiday.weekday.fri'), t('holiday.weekday.sat')][holidayDate.getDay()]
                 const accentClass = getAccentClass(holiday.name)
                 const storyKey = `${holiday.name}-${holiday.date}`
-                const story = getHolidayStory(holiday.name)
+                const story = getHolidayStoryText(holiday.name, t)
                 const isStoryExpanded = expandedStories.value.has(storyKey)
                 const storyPanelId = `holiday-story-${holiday.date}`
 
@@ -309,13 +311,13 @@ export default defineComponent({
                 let distanceText: string
                 let distanceClass = 'holiday-page__card-distance'
                 if (diffDays > 0) {
-                  distanceText = `还有 ${diffDays} 天`
+                  distanceText = t('holiday.ui.daysLeft', { days: diffDays })
                   distanceClass += ' is-future'
                 } else if (diffDays === 0) {
-                  distanceText = '就是今天'
+                  distanceText = t('holiday.ui.today')
                   distanceClass += ' is-today'
                 } else {
-                  distanceText = `已过去 ${Math.abs(diffDays)} 天`
+                  distanceText = t('holiday.ui.daysPast', { days: Math.abs(diffDays) })
                   distanceClass += ' is-past'
                 }
 
@@ -327,11 +329,11 @@ export default defineComponent({
                     <div class="holiday-page__card-summary-face">
                       <div class="holiday-page__card-header">
                         <div class="holiday-page__card-date">
-                          <span class="holiday-page__card-month">{month}月</span>
+                          <span class="holiday-page__card-month">{t('holiday.ui.month', { month })}</span>
                           <span class="holiday-page__card-day">{day}</span>
                         </div>
                         <div class="holiday-page__card-heading">
-                          <h3 class="holiday-page__card-name">{holiday.name}</h3>
+                          <h3 class="holiday-page__card-name">{holidayName(holiday, t)}</h3>
                           <div class="holiday-page__card-weekday">{weekday}</div>
                         </div>
                       </div>
@@ -339,16 +341,16 @@ export default defineComponent({
                         <div class="holiday-page__card-chips">
                           {holiday.days != null ? (
                             <span class="holiday-page__card-chip holiday-page__card-chip--rest">
-                              放假 {holiday.days} 天
+                              {t('holiday.ui.holidayLength', { days: holiday.days })}
                             </span>
                           ) : (
                             <span class="holiday-page__card-chip holiday-page__card-chip--pending">
-                              安排待公布
+                              {t('holiday.ui.pending')}
                             </span>
                           )}
                           {holiday.workDays && holiday.workDays.length > 0 && (
                             <span class="holiday-page__card-chip holiday-page__card-chip--work">
-                              补班 {holiday.workDays.length} 天
+                              {t('holiday.ui.makeupDays', { days: holiday.workDays.length })}
                             </span>
                           )}
                         </div>
@@ -361,18 +363,18 @@ export default defineComponent({
                           aria-controls={storyPanelId}
                           onClick={() => toggleStory(storyKey)}
                         >
-                          展开故事
+                          {t('holiday.ui.expandStory')}
                         </button>
                       </div>
                     </div>
                     <div id={storyPanelId} class="holiday-page__card-story-face">
                       <div class="holiday-page__card-story-heading">
                         <span class="holiday-page__card-story-eyebrow">HOLIDAY STORY</span>
-                        <h3 class="holiday-page__card-story-title">{holiday.name}</h3>
+                        <h3 class="holiday-page__card-story-title">{holidayName(holiday, t)}</h3>
                       </div>
                       <div class="holiday-page__card-story-content">
                         <p>{story.content}</p>
-                        <span class="holiday-page__card-story-source">页面内置节日资料整理</span>
+                        <span class="holiday-page__card-story-source">{t('holiday.ui.storySource')}</span>
                       </div>
                       <button
                         class="holiday-page__card-story-toggle holiday-page__card-story-toggle--close"
@@ -381,7 +383,7 @@ export default defineComponent({
                         aria-controls={storyPanelId}
                         onClick={() => toggleStory(storyKey)}
                       >
-                        收起故事
+                        {t('holiday.ui.collapseStory')}
                       </button>
                     </div>
                   </div>

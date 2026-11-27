@@ -1,4 +1,5 @@
 import { formatDate as coreFormatDate } from '@pkg/core'
+import { bridgeT } from '@pkg/utils'
 import { HOLIDAYS, type Holiday } from '@/constants/holidays'
 
 export interface WorkSchedule {
@@ -73,7 +74,8 @@ export function formatCountdown(seconds: number): string {
   const hours = Math.floor((safeSeconds % 86400) / 3600)
   const minutes = Math.floor((safeSeconds % 3600) / 60)
   const remainingSeconds = safeSeconds % 60
-  return `${days > 0 ? `${days}天 ` : ''}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
+  const dayUnit = bridgeT('holiday.unit.day', '天')
+  return `${days > 0 ? `${days}${dayUnit} ` : ''}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
 }
 
 export function getWorkdayTarget(now: Date, schedule: WorkSchedule): CountdownTarget {
@@ -81,13 +83,13 @@ export function getWorkdayTarget(now: Date, schedule: WorkSchedule): CountdownTa
   const endMinutes = timeToMinutes(schedule.endTime)
   const todayMinutes = now.getHours() * 60 + now.getMinutes()
   const targetDay = new Date(now)
-  let status = '距离下班'
+  let status = bridgeT('holiday.status.offWork', '距离下班')
   if (isWeekend(now) || todayMinutes >= endMinutes) {
     targetDay.setDate(targetDay.getDate() + 1)
     while (isWeekend(targetDay)) targetDay.setDate(targetDay.getDate() + 1)
-    status = '下个工作日下班'
+    status = bridgeT('holiday.status.nextWorkdayOffwork', '下个工作日下班')
   } else if (todayMinutes < startMinutes) {
-    status = '今日上班前'
+    status = bridgeT('holiday.status.beforeWork', '今日上班前')
   }
   const [hours, minutes] = schedule.endTime.split(':').map(Number)
   targetDay.setHours(hours, minutes, 0, 0)
@@ -97,7 +99,7 @@ export function getWorkdayTarget(now: Date, schedule: WorkSchedule): CountdownTa
 export function getPaydayTarget(now: Date, payDay: number): CountdownTarget {
   const target = new Date(now.getFullYear(), now.getMonth(), payDay, 18, 0, 0, 0)
   if (target <= now) target.setMonth(target.getMonth() + 1)
-  return { target, status: '距离发薪', targetLabel: formatDate(target) }
+  return { target, status: bridgeT('holiday.status.toPayday', '距离发薪'), targetLabel: formatDate(target) }
 }
 
 // ==================== 节假日计算逻辑 ====================
