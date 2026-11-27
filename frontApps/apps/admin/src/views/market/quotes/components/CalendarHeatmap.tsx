@@ -10,6 +10,7 @@ import { CalendarComponent, TooltipComponent, VisualMapComponent } from 'echarts
 import { HeatmapChart } from 'echarts/charts'
 import { UniversalTransition } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
+import { bridgeT } from '@pkg/utils'
 import type { MarketQuoteRow } from '@/api/market'
 import { getChartThemePalette } from '../../chartTheme'
 
@@ -53,7 +54,7 @@ export default defineComponent({
           backgroundColor: theme.bgPopup,
           borderColor: theme.borderBase,
           textStyle: { color: theme.textBase },
-          formatter: (p: any) => `${p.value[0]} 日均涨跌 ${p.value[1] > 0 ? '+' : ''}${p.value[1]}%`
+          formatter: (p: any) => bridgeT('market.ui.chart.heatmapTip', { date: p.value[0], v: (p.value[1] > 0 ? '+' : '') + p.value[1] })
         },
         // 竖向色条靠右（原顶部横排 calculable 会压住月份标签），上下文字标注 ±2%
         visualMap: {

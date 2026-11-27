@@ -19,16 +19,22 @@ export const MARKET_DIRECTIONS: readonly MarketDirectionOption[] = [
   { key: "bond_dividend_lowvol", label: "国债&红利低波" },
   { key: "pan_market", label: "全市场ETF" }
 ];
+/** 方向 labelKey（AM 批并列，key 为后端 parity，label 中文保留兜底） */
+export const MARKET_DIRECTION_KEY: Record<string, string> = {
+  tech: "market.ui.direction.tech",
+  bond_dividend_lowvol: "market.ui.direction.bondDividendLowvol",
+  pan_market: "market.ui.direction.panMarket"
+};
 
 export type MarketDirectionKey = string;
 
 export { DIRECTION_BENCHMARKS }
 
-export const DIRECTION_META: Record<string, { label: string; benchmark: string; benchmarkName: string }> = {
-  tech: { label: "科技", benchmark: "1.000688", benchmarkName: "科创50指数" },
-  bond_dividend_lowvol: { label: "国债&红利低波", benchmark: "2.H30269", benchmarkName: "红利低波指数" },
+export const DIRECTION_META: Record<string, { label: string; labelKey: string; benchmark: string; benchmarkName: string; benchmarkNameKey?: string }> = {
+  tech: { label: "科技", labelKey: "market.ui.direction.tech", benchmark: "1.000688", benchmarkName: "科创50指数", benchmarkNameKey: "market.ui.benchmark.star50" },
+  bond_dividend_lowvol: { label: "国债&红利低波", labelKey: "market.ui.direction.bondDividendLowvol", benchmark: "2.H30269", benchmarkName: "红利低波指数", benchmarkNameKey: "market.ui.benchmark.dividendLowvol" },
   // 全景采集方向（2026-11-10 扩收录）：Top 500 ETF 只采行情，无基准锚、无研判
-  pan_market: { label: "全市场ETF", benchmark: "", benchmarkName: "" }
+  pan_market: { label: "全市场ETF", labelKey: "market.ui.direction.panMarket", benchmark: "", benchmarkName: "" }
 };
 
 // 方向键集哨兵（contracts 真源 vs 前端展示清单——label 属展示层留本地，键集必须一致）
@@ -70,30 +76,30 @@ export const MAX_AMOUNT = 3000;
 
 // ============ 研判 META ============
 
-export const ACTION_META: Record<string, { label: string; color: string }> = {
-  buy: { label: "买入", color: "red" },
-  reduce: { label: "减仓", color: "green" },
-  hold: { label: "观望", color: "default" }
+export const ACTION_META: Record<string, { label: string; labelKey: string; color: string }> = {
+  buy: { label: "买入", labelKey: "market.ui.action.buy", color: "red" },
+  reduce: { label: "减仓", labelKey: "market.ui.action.reduce", color: "green" },
+  hold: { label: "观望", labelKey: "market.ui.action.hold", color: "default" }
 };
 
-export const CONVICTION_META: Record<string, { label: string; color: string }> = {
-  high: { label: "强", color: "red" },
-  medium: { label: "中", color: "orange" },
-  low: { label: "弱", color: "default" }
+export const CONVICTION_META: Record<string, { label: string; labelKey: string; color: string }> = {
+  high: { label: "强", labelKey: "market.ui.conviction.high", color: "red" },
+  medium: { label: "中", labelKey: "market.ui.conviction.medium", color: "orange" },
+  low: { label: "弱", labelKey: "market.ui.conviction.low", color: "default" }
 };
 
-export const SLOT_META: Record<string, { label: string }> = {
-  am: { label: "盘前预测" },
-  pm: { label: "晚间复盘" }
+export const SLOT_META: Record<string, { label: string; labelKey: string }> = {
+  am: { label: "盘前预测", labelKey: "market.ui.slot.am" },
+  pm: { label: "晚间复盘", labelKey: "market.ui.slot.pm" }
 };
 
-const HIT_META: Record<string, { label: string; color: string }> = {
-  hit: { label: "命中", color: "success" },
-  miss: { label: "未中", color: "error" },
-  pending: { label: "待回填", color: "default" }
+const HIT_META: Record<string, { label: string; labelKey: string; color: string }> = {
+  hit: { label: "命中", labelKey: "market.ui.hit.hit", color: "success" },
+  miss: { label: "未中", labelKey: "market.ui.hit.miss", color: "error" },
+  pending: { label: "待回填", labelKey: "market.ui.hit.pending", color: "default" }
 };
 
-export const hitMeta = (hit: boolean | null | undefined): { label: string; color: string } =>
+export const hitMeta = (hit: boolean | null | undefined): { label: string; labelKey: string; color: string } =>
   hit === true ? HIT_META.hit : hit === false ? HIT_META.miss : HIT_META.pending;
 
 // ============ 数据源 META ============
@@ -109,5 +115,25 @@ export const SOURCE_NAME_META: Record<string, string> = {
   sina7x24: "新浪 7×24"
 };
 
-export const sourceName = (key: string | null | undefined): string =>
-  (key && SOURCE_NAME_META[key]) || key || "--";
+/** 数据源展示名 key（AM 批并列；value 为后端 parity code 保留） */
+export const SOURCE_NAME_KEY: Record<string, string> = {
+  eastmoney: "market.ui.source.eastmoney",
+  tencent: "market.ui.source.tencent",
+  sina: "market.ui.source.sina",
+  fund: "market.ui.source.fund",
+  cls: "market.ui.source.cls",
+  wallstreetcn: "market.ui.source.wallstreetcn",
+  jin10: "market.ui.source.jin10",
+  sina7x24: "market.ui.source.sina7x24"
+};
+
+/** 数据源展示名：t 存在时走并列 key，否则回退中文名（结构兼容既有调用） */
+export const sourceName = (key: string | null | undefined, t?: (k: string) => string): string => {
+  if (!key) return "--"
+  if (t && SOURCE_NAME_KEY[key]) return t(SOURCE_NAME_KEY[key])
+  return SOURCE_NAME_META[key] || key
+}
+
+/** 数据源选项：带 labelKey，渲染侧统一 translateOptions 范式 */
+export const sourceOptions = (keys: string[]): Array<{ value: string; label: string; labelKey?: string }> =>
+  keys.map(k => ({ value: k, label: SOURCE_NAME_META[k] ?? k, labelKey: SOURCE_NAME_KEY[k] }))

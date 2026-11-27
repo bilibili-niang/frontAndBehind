@@ -79,8 +79,8 @@ export default defineComponent({
         {
           name: symbol.name || symbol.code,
           id: symbol.code,
-          tip: '移除标的',
-          successMsg: '已移出标的池，保存后生效',
+          tip: t('market.ui.symbols.removeTip'),
+          successMsg: t('market.ui.symbols.removed'),
           customContent: (r: { name: string; id: string }) => (
             <>{t("market.detail.events.symbols.removeConfirm", { name: r.name || r.id })}</>
           )
@@ -104,7 +104,7 @@ export default defineComponent({
       let added = 0
       for (const s of symbols) {
         if (dir.symbols.some(x => x.code === s.code)) {
-          message.info(`标的 ${s.code} 已在池中，已跳过`)
+          message.info(t('market.ui.symbols.duplicate', { code: s.code }))
           continue
         }
         dir.symbols.push(s)
@@ -117,7 +117,7 @@ export default defineComponent({
     const openAddModal = () => {
       let modal: { close?: () => void } | null = null
       modal = useModal({
-        title: '新增标的',
+        title: t('market.ui.symbols.addTitle'),
         width: 520,
         content: () => (
           <SymbolAddModal
@@ -150,10 +150,10 @@ export default defineComponent({
             // 所有 Tab 都显示当前激活方向的数量，切页后互相串）
             const dirSymbols = subscription.value?.directions.find(x => x.key === d.key)?.symbols ?? []
             return (
-              <TabPane key={d.key} tab={`${dirMeta?.label ?? d.label ?? d.key}（${dirSymbols.length}）`}>
+              <TabPane key={d.key} tab={`${dirMeta ? t(dirMeta.labelKey) : (d.label ?? d.key)}（${dirSymbols.length}）`}>
               <div class="ice-market-symbols__bar">
                 <span class="ice-market-symbols__hint">
-                  {t("market.detail.events.symbols.benchmarkHint", { name: dirMeta?.benchmarkName ?? '-', code: dirMeta?.benchmark ?? '-' })}
+                  {t("market.detail.events.symbols.benchmarkHint", { name: dirMeta?.benchmarkNameKey ? t(dirMeta.benchmarkNameKey) : (dirMeta?.benchmarkName ?? '-'), code: dirMeta?.benchmark ?? '-' })}
                 </span>
                 <div class="ice-market-symbols__actions">
                   <Button onClick={openAddModal}>{t("market.detail.events.symbols.addSymbol")}</Button>
@@ -170,7 +170,7 @@ export default defineComponent({
                 columns={[
                   {
                     dataIndex: 'watched',
-                    title: '关注',
+                    title: t('market.ui.col.watched'),
                     width: 80,
                     customRender: ({ record }: { record: MarketSymbol }) => (
                       <Switch
@@ -180,16 +180,16 @@ export default defineComponent({
                       />
                     )
                   },
-                  { dataIndex: 'code', title: '代码', width: 140 },
+                  { dataIndex: 'code', title: t('market.ui.col.code'), width: 140 },
                   {
                     dataIndex: 'name',
-                    title: '名称',
+                    title: t('market.ui.col.name'),
                     minWidth: 160,
                     customRender: ({ record }: { record: MarketSymbol }) => record.name || '-'
                   },
                   {
                     dataIndex: 'type',
-                    title: '类型',
+                    title: t('market.ui.col.type'),
                     width: 90,
                     customRender: ({ record }: { record: MarketSymbol }) => (
                       <Tag color={TYPE_TAG_COLOR[record.type ?? ''] ?? 'default'}>{record.type || '-'}</Tag>
@@ -197,7 +197,7 @@ export default defineComponent({
                   },
                   {
                     dataIndex: 'benchmark',
-                    title: '基准',
+                    title: t('market.ui.col.benchmark'),
                     width: 90,
                     customRender: ({ record }: { record: MarketSymbol }) =>
                       record.code === currentDirection.value?.benchmark ? (
@@ -208,12 +208,12 @@ export default defineComponent({
                   },
                   {
                     dataIndex: 'actions',
-                    title: '操作',
+                    title: t('market.ui.col.operation'),
                     width: 90,
                     customRender: ({ record }: { record: MarketSymbol }) =>
                       useTableAction({
                         // TableAction 消费 title/type 契约（label/danger:true 会静默失效）
-                        list: [{ title: '删除', type: 'danger', onClick: () => removeSymbol(record) }]
+                        list: [{ title: t('market.ui.delete'), type: 'danger', onClick: () => removeSymbol(record) }]
                       })
                   }
                 ]}

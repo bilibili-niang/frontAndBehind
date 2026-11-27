@@ -10,6 +10,7 @@ import { BarChart, LineChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { UniversalTransition } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
+import { bridgeT } from '@pkg/utils'
 import type { HitTimelineItem } from '@/api/market'
 import { getChartThemePalette } from '../../chartTheme'
 
@@ -67,14 +68,14 @@ export default defineComponent({
         yAxis: [
           {
             type: 'value',
-            name: '涨跌 %',
+            name: bridgeT('market.ui.chart.changePct'),
             nameTextStyle: { color: theme.textSecondary },
             axisLabel: { color: theme.textSecondary, formatter: (v: number) => `${v}%` },
             splitLine: { lineStyle: { color: theme.borderSplit } }
           },
           {
             type: 'value',
-            name: '命中率',
+            name: bridgeT('market.ui.chart.hitRate'),
             nameTextStyle: { color: theme.textSecondary },
             min: 0,
             max: 100,
@@ -84,13 +85,13 @@ export default defineComponent({
         ],
         series: [
           {
-            name: '基准涨跌',
+            name: bridgeT('market.ui.chart.baseline'),
             type: 'bar',
             data: actuals,
             itemStyle: { color: (p: any) => (Number(p.value) >= 0 ? '#f5222d' : '#52c41a') }
           },
           {
-            name: '滚动命中率',
+            name: bridgeT('market.ui.chart.rollingHitRate'),
             type: 'line',
             yAxisIndex: 1,
             data: hitRate,

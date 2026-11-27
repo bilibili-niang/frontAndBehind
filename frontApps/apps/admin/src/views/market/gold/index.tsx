@@ -209,7 +209,7 @@ export default defineComponent({
         align: 'right' as const,
         customRender: ({ record }: { record: GoldQuoteRow }) => {
           // 沪银期货报价口径为元/千克（贵金属期货惯例），其余品种元/克——列头不再写死单一单位（2026-11-18）
-          const unit = record.sourceId === 'AG0' ? '元/kg' : '元/克'
+          const unit = record.sourceId === 'AG0' ? bridgeT('market.ui.gold.unitKg') : bridgeT('market.ui.gold.unitG')
           return (
             <span class="ice-market-gold__price">
               {record.latestPrice === null ? '-' : Number(record.latestPrice).toFixed(2)}
@@ -316,7 +316,7 @@ export default defineComponent({
         dataIndex: 'source',
         title: bridgeT('market.detail.events.gold.colSource'),
         width: 110,
-        customRender: ({ text }: { text: string }) => <Tag>{sourceName(text)}</Tag>
+        customRender: ({ text }: { text: string }) => <Tag>{sourceName(text, bridgeT)}</Tag>
       },
       {
         dataIndex: 'multiSourceConfirmed',

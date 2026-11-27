@@ -8,7 +8,7 @@ import { defineComponent, onMounted, reactive, ref } from 'vue'
 import { useI18n } from "vue-i18n";
 import { Button, InputNumber, Select, Switch, Tag, message } from '@pkg/ui'
 import { fetchLlmUsageToday, getSubscription, putSubscription, type LlmUsageToday, type MarketSubscription } from '@/api/market'
-import { AMOUNT_LADDER, MAX_AMOUNT, SOURCE_NAME_META } from '@/constants/market'
+import { AMOUNT_LADDER, MAX_AMOUNT, SOURCE_NAME_META, sourceName } from '@/constants/market'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
 
@@ -42,7 +42,7 @@ export default defineComponent({
         if (data) {
           Object.assign(form, data)
         } else {
-          message.error('订阅配置读取失败')
+          message.error(t('market.ui.settings.loadFail'))
         }
       } finally {
         loading.value = false
@@ -71,7 +71,7 @@ export default defineComponent({
       try {
         const res = await putSubscription({ ...form })
         if (res?.isSuccess()) {
-          message.success('订阅配置已保存')
+          message.success(t('market.ui.settings.saved'))
         }
       } finally {
         saving.value = false
@@ -115,7 +115,7 @@ export default defineComponent({
               mode="tags"
               tokenSeparators={[',', ';']}
               value={form.mail.to}
-              placeholder="输入邮箱后回车（可多个）"
+              placeholder={t("market.ui.settings.mailPlaceholder")}
               onUpdate:value={(v: string[]) => (form.mail.to = v)}
               options={form.mail.to.map(v => ({ value: v, label: v }))}
             />
@@ -128,7 +128,7 @@ export default defineComponent({
             {Object.keys(SOURCE_NAME_META).map(k => (
               <div class="ice-market-settings__source" key={k}>
                 <Switch size="small" checked={form.sources.includes(k)} onChange={(checked: any) => toggleSource(k, !!checked)} />
-                <span class="ice-market-settings__source-name">{SOURCE_NAME_META[k]}</span>
+                <span class="ice-market-settings__source-name">{sourceName(k, t)}</span>
                 {form.primarySource === k && <Tag color="red">{t("market.detail.events.settings.primary")}</Tag>}
               </div>
             ))}
@@ -139,7 +139,7 @@ export default defineComponent({
               class="ice-market-settings__primary"
               value={form.primarySource}
               onUpdate:value={(v: string) => (form.primarySource = v)}
-              options={form.sources.map(k => ({ value: k, label: SOURCE_NAME_META[k] ?? k }))}
+              options={form.sources.map(k => ({ value: k, label: sourceName(k, t) }))}
             />
           </div>
         </div>

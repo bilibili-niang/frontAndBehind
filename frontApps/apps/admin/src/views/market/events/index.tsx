@@ -26,13 +26,13 @@ export const routeMeta: RouteMeta = {
 
 // 影响等级只留文案；色值收敛 common.scss 的 --market-*，DOM 经 data-impact/data-tone
 // 由 index.scss 控色（.docs/11-12/代码审查问题修复需求.md P5）
-const IMPACT_META: Record<string, { label: string }> = {
-  high: { label: '高影响' },
-  medium: { label: '中影响' },
-  low: { label: '低影响' }
+const IMPACT_META: Record<string, { labelKey: string }> = {
+  high: { labelKey: 'market.ui.impact.high' },
+  medium: { labelKey: 'market.ui.impact.medium' },
+  low: { labelKey: 'market.ui.impact.low' }
 }
 
-const GRANULARITY_LABEL: Record<EventGranularity, string> = { day: '日', week: '周', month: '月', quarter: '季度', year: '年' }
+const GRANULARITY_KEY: Record<EventGranularity, string> = { day: 'day', week: 'week', month: 'month', quarter: 'quarter', year: 'year' }
 
 const todayBeijing = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
 const shiftDay = (day: string, delta: number) => {
@@ -224,7 +224,7 @@ export default defineComponent({
     const openDetail = (row: EventImpactRow) => {
       detailModal?.close?.()
       detailModal = useModal({
-        title: '事件详情',
+        title: t('market.ui.events.detailTitle'),
         width: 760,
         rootClassName: 'admin-event-detail-modal',
         content: () => <EventDetailModal impactId={row.id} onClose={() => detailModal?.close?.()} />,
@@ -250,7 +250,7 @@ export default defineComponent({
           </div>
           <div class="event-peek__badges">
             <Tag color={row.direction === '中性' ? 'default' : row.direction === '利好' ? 'error' : 'success'}>{row.direction}</Tag>
-            <span class="event-peek__impact" data-impact={row.impact}>{(IMPACT_META[row.impact] ?? { label: row.impact }).label}</span>
+            <span class="event-peek__impact" data-impact={row.impact}>{(IMPACT_META[row.impact] ? t(IMPACT_META[row.impact].labelKey) : row.impact)}</span>
             <span class="event-peek__time">{fmtTime(row.analyzedAt)}</span>
           </div>
           {targets.length > 0 && <div class="event-peek__targets">{targets.slice(0, 5).join('、')}</div>}
@@ -263,7 +263,7 @@ export default defineComponent({
     /** 明细渲染（日视图与下钻共用；点卡片任意处进详情弹窗） */
     const renderRows = (rows: EventImpactRow[], withTime: boolean) =>
       rows.map(row => {
-        const impactMeta = IMPACT_META[row.impact] ?? { label: row.impact }
+        const impactLabel = IMPACT_META[row.impact] ? t(IMPACT_META[row.impact].labelKey) : row.impact
         return (
           <div key={row.id} class="event-timeline__detail" onClick={() => openDetail(row)}>
             <div class="event-timeline__detail-head">
@@ -271,7 +271,7 @@ export default defineComponent({
               {/* Tag 状态预设只认 success/processing/error/default/warning——'danger' 非预设会被当自定义色值，
                   生成非法背景色 + 白字 → 白底白字不可读（2026-11-11 实锤）。利好=error(红)、利空=success(绿)符合 A 股红涨绿跌 */}
               <Tag color={row.direction === '中性' ? 'default' : row.direction === '利好' ? 'error' : 'success'}>{row.direction}</Tag>
-              <span class="event-timeline__impact" data-impact={row.impact}>{impactMeta.label}</span>
+              <span class="event-timeline__impact" data-impact={row.impact}>{impactLabel}</span>
               <span class="event-timeline__targets">{(row.targets ?? []).join('、')}</span>
             </div>
             <div class="event-timeline__analysis">{row.analysis}</div>
@@ -297,8 +297,8 @@ export default defineComponent({
     return () => (
       <div class="event-timeline">
         <Tabs v-model:activeKey={granularity.value} size="small" onChange={() => onGranularityChange()}>
-          {(Object.keys(GRANULARITY_LABEL) as EventGranularity[]).map(g => (
-            <TabPane key={g} tab={GRANULARITY_LABEL[g]} />
+          {(Object.keys(GRANULARITY_KEY) as EventGranularity[]).map(g => (
+            <TabPane key={g} tab={t('market.ui.granularity.' + GRANULARITY_KEY[g])} />
           ))}
         </Tabs>
 
@@ -310,7 +310,7 @@ export default defineComponent({
                 class="event-timeline__control"
                 value={date.value || undefined}
                 valueFormat="YYYY-MM-DD"
-                placeholder="选择交易日"
+                placeholder={t("market.ui.events.datePlaceholder")}
                 allowClear
                 onChange={(v: string) => { date.value = v ?? todayBeijing(); dayCurrent.value = 1; loadDay() }}
               />
@@ -318,25 +318,25 @@ export default defineComponent({
               <Select
                 class="event-timeline__control"
                 value={impact.value || undefined}
-                placeholder="全部级别"
+                placeholder={t("market.ui.events.allLevels")}
                 allowClear
                 onChange={(v: string) => { impact.value = v ?? ''; dayCurrent.value = 1; loadDay() }}
                 options={[
-                  { value: 'high', label: '高影响' },
-                  { value: 'medium', label: '中影响' },
-                  { value: 'low', label: '低影响' }
+                  { value: 'high', label: t('market.ui.impact.high') },
+                  { value: 'medium', label: t('market.ui.impact.medium') },
+                  { value: 'low', label: t('market.ui.impact.low') }
                 ]}
               />
               <Select
                 class="event-timeline__control"
                 value={direction.value || undefined}
-                placeholder="全部方向"
+                placeholder={t("market.ui.events.allDirections")}
                 allowClear
                 onChange={(v: string) => { direction.value = v ?? ''; dayCurrent.value = 1; loadDay() }}
                 options={[
-                  { value: '利好', label: '利好' },
-                  { value: '利空', label: '利空' },
-                  { value: '中性', label: '中性' }
+                  { value: '利好', label: t('market.ui.direction.bullish') },
+                  { value: '利空', label: t('market.ui.direction.bearish') },
+                  { value: '中性', label: t('market.ui.direction.neutral') }
                 ]}
               />
               <span class="event-timeline__total">{t("market.detail.events.totalGroups", { n: dayTotal.value })}</span>
@@ -344,7 +344,7 @@ export default defineComponent({
             {dayLoading.value ? (
               <div class="event-timeline__loading"><Spin /></div>
             ) : dayRows.value.length === 0 ? (
-              <Empty description="该日暂无事件判定（盘中事件链每小时自动分析一轮）" />
+              <Empty description={t("market.ui.events.noDayData")} />
             ) : (
               <div class="event-timeline__axis">
                 {dayRows.value.map(row => (
@@ -376,7 +376,7 @@ export default defineComponent({
             {summaryLoading.value && buckets.value.length === 0 ? (
               <div class="event-timeline__loading"><Spin /></div>
             ) : buckets.value.length === 0 ? (
-              <Empty description="暂无数据（事件链积累中）" />
+              <Empty description={t("market.ui.events.noData")} />
             ) : (
               <div class="event-timeline__axis">
                 {buckets.value.map(b => (
@@ -398,14 +398,14 @@ export default defineComponent({
                         <span data-tone="down">{t("market.detail.events.toneBear")} {b.bearish}</span>
                       </div>
                       <Button size="small" onClick={() => loadDrill(b)}>
-                        {drill.value?.bucket === b.bucket ? '收起明细' : '查看明细'}
+                        {drill.value?.bucket === b.bucket ? t('market.ui.events.collapseDetail') : t('market.ui.events.viewDetail')}
                       </Button>
                       {drill.value?.bucket === b.bucket && (
                         <div class="event-timeline__drill">
                           {drill.value!.loading ? (
                             <div class="event-timeline__loading"><Spin size={16} /></div>
                           ) : drill.value!.rows.length === 0 ? (
-                            <Empty description="该周期内无判定明细" />
+                            <Empty description={t("market.ui.events.noBucketDetail")} />
                           ) : (
                             <>
                               <div class="event-timeline__drill-rows">{renderRows(drill.value!.rows, true)}</div>

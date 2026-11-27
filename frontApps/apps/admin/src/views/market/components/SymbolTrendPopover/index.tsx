@@ -75,7 +75,7 @@ export default defineComponent({
     const openDetail = () => {
       detailModal?.close?.()
       detailModal = useModal({
-        title: `标的详情：${props.name || props.symbol}`,
+        title: bridgeT("market.ui.symbolDetail.title", { name: props.name || props.symbol }),
         width: 760,
         rootClassName: 'admin-symbol-detail-modal',
         content: () => (
@@ -121,7 +121,7 @@ export default defineComponent({
             {s.ranges.map(r => (
               <div key={r.key} class="symbol-trend__row">
                 <span class="symbol-trend__label">{r.label}</span>
-                <span class="symbol-trend__dates">{r.sufficient ? rangeDates(r.startDate, r.endDate) : '数据不足'}</span>
+                <span class="symbol-trend__dates">{r.sufficient ? rangeDates(r.startDate, r.endDate) : bridgeT('market.ui.insufficient')}</span>
                 <span class="symbol-trend__pct" data-change={r.sufficient ? changeTone(r.changePct) : undefined}>
                   {r.sufficient ? pctText(r.changePct) : '--'}
                 </span>

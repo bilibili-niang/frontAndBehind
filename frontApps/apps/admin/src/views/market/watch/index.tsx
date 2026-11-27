@@ -216,7 +216,7 @@ export default defineComponent({
         <div class="ice-market-watch__bar">
           <Input
             class="ice-market-watch__search"
-            placeholder="输入基金名称或代码搜索并关注"
+            placeholder={t("market.ui.watch.searchPlaceholder")}
             value={searchKeyword.value}
             onInput={(e: Event) => onSearchInput((e.target as HTMLInputElement).value)}
             allowClear
@@ -239,7 +239,7 @@ export default defineComponent({
                   disabled={saving.value}
                   onClick={() => toggleWatch(c)}
                 >
-                  {isWatched(c.code) ? '取消关注' : '+ 关注'}
+                  {isWatched(c.code) ? t('market.ui.watch.unfollow') : t('market.ui.watch.follow')}
                 </button>
               </div>
             ))}
@@ -249,7 +249,7 @@ export default defineComponent({
         {loading.value ? (
           <div class="ice-market-watch__loading"><Spin /></div>
         ) : watchedList.value.length === 0 ? (
-          <Empty description="暂无关注标的，搜索并关注你的第一只基金" />
+          <Empty description={t("market.ui.watch.empty")} />
         ) : (
           <JSONUIProvider registry={watchRegistry} handlers={actionHandlers}>
             <Renderer spec={watchSpec.value} registry={watchRegistry} />
@@ -257,7 +257,7 @@ export default defineComponent({
         )}
 
         <Drawer
-          title={`${eventsSymbol.value.name}（${eventsSymbol.value.code}）事件回顾`}
+          title={t('market.ui.watch.eventsTitle', { name: eventsSymbol.value.name, code: eventsSymbol.value.code })}
           open={eventsOpen.value}
           onClose={() => { eventsOpen.value = false }}
           width={typeof window !== 'undefined' && window.innerWidth < 768 ? '90%' : 420}
@@ -265,7 +265,7 @@ export default defineComponent({
           {eventsLoading.value ? (
             <div class="ice-market-watch__loading"><Spin /></div>
           ) : eventsRows.value.length === 0 ? (
-            <Empty description="近 90 天没有关联该标的的事件判定" />
+            <Empty description={t("market.ui.watch.noEvents")} />
           ) : (
             <div class="ice-market-watch__events">
               {eventsRows.value.map(row => (
@@ -273,7 +273,7 @@ export default defineComponent({
                   <div class="ice-market-watch__event-head">
                     <span class="ice-market-watch__event-time">{fmtDrawerTime(row.analyzedAt)}</span>
                     <Tag color={row.direction === '中性' ? 'default' : row.direction === '利好' ? 'error' : 'success'}>{row.direction}</Tag>
-                    <span class="ice-market-watch__event-impact">{row.impact === 'high' ? '高影响' : row.impact === 'medium' ? '中影响' : '低影响'}</span>
+                    <span class="ice-market-watch__event-impact">{t('market.ui.impact.' + (row.impact === 'high' ? 'high' : row.impact === 'medium' ? 'medium' : 'low'))}</span>
                   </div>
                   <div class="ice-market-watch__event-analysis">{row.analysis}</div>
                   {(row.targetsSnapshot ?? []).some(s => s.symbol === eventsSymbol.value.code) && (

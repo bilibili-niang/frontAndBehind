@@ -13,7 +13,7 @@ import { defineComponent, ref } from 'vue'
 import { useI18n } from "vue-i18n";
 import { DatePicker, Select, Tabs, TabPane, Tag } from '@pkg/ui'
 import { useSearchTable } from '@pkg/core'
-import { MARKET_DIRECTIONS, SOURCE_NAME_META, changeText, sourceName } from '@/constants/market'
+import { MARKET_DIRECTIONS, MARKET_DIRECTION_KEY, SOURCE_NAME_META, changeText, sourceName } from '@/constants/market'
 import type { MarketQuoteRow } from '@/api/market'
 import type { RouteMeta } from '@/router/routeMeta'
 import SourceCompare from './components/SourceCompare'
@@ -61,22 +61,22 @@ export default defineComponent({
         rowKey: 'id',
         scroll: { x: 1130 },
         columns: [
-          { dataIndex: 'tradeDate', title: '日期', width: 110 },
+          { dataIndex: 'tradeDate', title: t('market.ui.col.date'), width: 110 },
           {
             dataIndex: 'symbol',
-            title: '标的',
+            title: t('market.ui.col.symbol'),
             width: 110,
             customRender: ({ text }: { text: string }) => <span class="ice-market-quotes__symbol">{text}</span>
           },
           {
             dataIndex: 'symbolName',
-            title: '名称',
+            title: t('market.ui.col.name'),
             minWidth: 140,
             customRender: ({ text }: { text: string }) => text || '-'
           },
           {
             dataIndex: 'close',
-            title: '收盘 / 涨跌幅',
+            title: t('market.ui.col.closeChange'),
             width: 150,
             align: 'right',
             customRender: ({ record }: { record: MarketQuoteRow }) => (
@@ -95,28 +95,28 @@ export default defineComponent({
           },
           {
             dataIndex: 'open',
-            title: '开盘',
+            title: t('market.ui.col.open'),
             width: 90,
             align: 'right',
             customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(4))
           },
           {
             dataIndex: 'high',
-            title: '最高',
+            title: t('market.ui.col.high'),
             width: 90,
             align: 'right',
             customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(4))
           },
           {
             dataIndex: 'low',
-            title: '最低',
+            title: t('market.ui.col.low'),
             width: 90,
             align: 'right',
             customRender: ({ text }: { text: number | null }) => (text === null ? '-' : Number(text).toFixed(4))
           },
           {
             dataIndex: 'volume',
-            title: '成交量',
+            title: t('market.ui.col.volume'),
             width: 110,
             align: 'right',
             customRender: ({ text }: { text: number | null }) =>
@@ -124,17 +124,17 @@ export default defineComponent({
           },
           {
             dataIndex: 'turnover',
-            title: '成交额',
+            title: t('market.ui.col.turnover'),
             width: 120,
             align: 'right',
             customRender: ({ text }: { text: number | null }) =>
-              text === null ? '-' : `${(Number(text) / 1e8).toFixed(2)} 亿`
+              text === null ? '-' : t('market.ui.yi', { v: (Number(text) / 1e8).toFixed(2) })
           },
           {
             dataIndex: 'source',
-            title: '来源',
+            title: t('market.ui.col.source'),
             width: 100,
-            customRender: ({ text }: { text: string }) => <Tag>{sourceName(text)}</Tag>
+            customRender: ({ text }: { text: string }) => <Tag>{sourceName(text, t)}</Tag>
           }
         ]
       })
@@ -164,26 +164,26 @@ export default defineComponent({
       <div class="ice-market-quotes">
         <Tabs v-model:activeKey={activeKey.value} onChange={handleTabChange}>
           {MARKET_DIRECTIONS.map(d => (
-            <TabPane key={d.key} tab={d.label} />
+            <TabPane key={d.key} tab={t(MARKET_DIRECTION_KEY[d.key] ?? d.label)} />
           ))}
         </Tabs>
         <div class="ice-market-quotes__bar">
           <Select
             class="ice-market-quotes__source"
             value={sourceFilter.value || undefined}
-            placeholder="全部来源"
+            placeholder={t("market.ui.allSources")}
             allowClear
             onChange={(v: string) => handleSourceChange(v ?? '')}
             options={[
-              { value: '', label: '全部来源' },
-              ...Object.keys(SOURCE_NAME_META).map(k => ({ value: k, label: SOURCE_NAME_META[k] }))
+              { value: '', label: t('market.ui.allSources') },
+              ...Object.keys(SOURCE_NAME_META).map(k => ({ value: k, label: sourceName(k, t) }))
             ]}
           />
           <DatePicker
             class="ice-market-quotes__date"
             value={dateFrom.value || undefined}
             valueFormat="YYYY-MM-DD"
-            placeholder="开始日期"
+            placeholder={t("market.ui.startDate")}
             allowClear
             onChange={handleDateChange('from')}
           />
@@ -191,7 +191,7 @@ export default defineComponent({
             class="ice-market-quotes__date"
             value={dateTo.value || undefined}
             valueFormat="YYYY-MM-DD"
-            placeholder="结束日期"
+            placeholder={t("market.ui.endDate")}
             allowClear
             onChange={handleDateChange('to')}
           />
