@@ -461,7 +461,24 @@
       "backHome": "首页",
       "megaTrigger": "工具",
       "megaAll": "查看全部 {total} 个工具 →",
-      "megaClassic": "站内经典"
+      "megaClassic": "站内经典",
+      "copied": "已复制",
+      "copyFailed": "复制失败，请手动选择复制",
+      "copiedResult": "已复制结果",
+      "copiedConverted": "已复制换算结果",
+      "copiedUnit": "已复制 {name}",
+      "inputLabel": "输入",
+      "outputLabel": "输出",
+      "inputPlaceholder": "在此粘贴内容…",
+      "emptyHint": "转换结果将显示在这里",
+      "parseFailed": "解析失败：{message}",
+      "copyResult": "复制结果",
+      "valueLabel": "数值",
+      "valuePlaceholder": "输入数值",
+      "fromUnit": "源单位",
+      "toUnit": "目标单位",
+      "conversionResult": "换算结果（1 {from} ≈ {rate} {to}）",
+      "allUnits": "全部单位对照（{title}，基准：{base}）"
     }
   }
 }

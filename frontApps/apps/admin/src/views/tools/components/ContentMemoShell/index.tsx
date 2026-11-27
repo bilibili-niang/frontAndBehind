@@ -1,4 +1,5 @@
 import { defineComponent, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { message } from '@pkg/ui'
 import { writeClipboard } from '@pkg/utils'
 import './index.scss'
@@ -29,10 +30,11 @@ export default defineComponent({
     note: { type: String, default: '' }
   },
   setup(props) {
+    const { t } = useI18n()
     const copyCode = async (item: MemoItem) => {
       const ok = await writeClipboard(item.code ?? item.term)
-      if (ok) message.success('已复制')
-      else message.warning('复制失败，请手动选择复制')
+      if (ok) message.success(t('tools.ui.copied'))
+      else message.warning(t('tools.ui.copyFailed'))
     }
 
     return () => (
