@@ -3,6 +3,7 @@
  * 仅 editor/admin 角色可见（routeMeta.role → 菜单显隐 + 路由守卫）；列表只出本人文章（后端强制）
  */
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { DeleteOutlined, EditOutlined, PlusOutlined, SendOutlined, StopOutlined } from '@ant-design/icons-vue'
 import { Button, Tag } from '@pkg/ui'
@@ -25,6 +26,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'BlogManage',
   setup() {
+    const { t } = useI18n()
     const router = useRouter()
 
     // ========== 发布/下架（api 层 toggleBlogArticleStatus：回读详情拿全文后全量 PUT，提示由 reqToast 按目标状态区分） ==========
@@ -38,9 +40,9 @@ export default defineComponent({
     // ========== 下架危险确认（下架后 C 端立即不可见）；发布为低危操作不加确认 ==========
     const confirmOffline = (record: BlogArticleSummary) => {
       useConfirmAction({
-        title: '下架文章',
-        content: () => <>确定下架文章「{record.title}」吗？下架后 C 端立即不可见。</>,
-        confirmText: '下架',
+        title: t('blog.manage.offlineTitle'),
+        content: () => <>{t('blog.manage.offlineBody', { name: record.title })}</>,
+        confirmText: t('blog.manage.offlineOk'),
         danger: true,
         onConfirm: () => togglePublish(record)
       })
@@ -52,12 +54,12 @@ export default defineComponent({
         {
           name: record.title,
           id: record.id,
-          tip: '删除文章',
+          tip: t('blog.manage.deleteTip'),
           // 置空静默：api 层 deleteBlogArticle 已挂「文章已删除」成功提示，避免双重提示
           successMsg: '',
           customContent: (r: { name: string }) => (
             <>
-              确定删除文章「{r.name}」吗？C 端立即不可见。
+              {t('blog.manage.deleteBody', { name: r.name })}
             </>
           )
         },
@@ -73,10 +75,10 @@ export default defineComponent({
         requestURL: '/api/blog/manage/articles',
         filter: {
           list: [
-            { key: 'keyword', label: '标题', type: 'input', fixed: true, flex: 4, minWidth: 220 },
+            { key: 'keyword', label: t('blog.manage.filterTitle'), type: 'input', fixed: true, flex: 4, minWidth: 220 },
             {
               key: 'status',
-              label: '状态',
+              label: t('blog.manage.filterStatus'),
               type: 'select',
               autoSearchOnChange: true,
               fixed: true,
@@ -84,10 +86,10 @@ export default defineComponent({
               minWidth: 140,
               config: {
                 options: [
-                  { label: '草稿', value: 0 },
-                  { label: '已发布', value: 1 }
+                  { label: t('blog.manage.draft'), value: 0 },
+                  { label: t('blog.manage.published'), value: 1 }
                 ],
-                placeholder: '全部'
+                placeholder: t('blog.manage.all')
               }
             }
           ]
@@ -105,63 +107,63 @@ export default defineComponent({
           columns: [
             {
               dataIndex: 'title',
-              title: '标题',
+              title: t('blog.manage.filterTitle'),
               minWidth: 220
             },
             {
               dataIndex: 'status',
-              title: '状态',
+              title: t('blog.manage.filterStatus'),
               width: 96,
               customRender: ({ record }: { record: BlogArticleSummary }) => (
                 <Tag color={record.status === 1 ? 'primary' : 'default'}>
-                  {record.status === 1 ? '已发布' : '草稿'}
+                  {record.status === 1 ? t('blog.manage.published') : t('blog.manage.draft')}
                 </Tag>
               )
             },
             {
               dataIndex: 'readCount',
-              title: '阅读',
+              title: t('blog.manage.colReads'),
               width: 90
             },
             {
               dataIndex: 'publishedAt',
-              title: '发布时间',
+              title: t('blog.manage.colPublishedAt'),
               width: 160,
               customRender: ({ record }: { record: BlogArticleSummary }) =>
                 record.publishedAt ? formatDate(record.publishedAt, 'YYYY-MM-DD HH:mm') : '-'
             },
             {
               dataIndex: 'updatedAt',
-              title: '更新时间',
+              title: t('blog.manage.colUpdatedAt'),
               width: 160,
               customRender: ({ record }: { record: BlogArticleSummary }) => formatDate(record.updatedAt, 'YYYY-MM-DD HH:mm')
             },
             {
-              title: '操作',
+              title: t('blog.manage.colActions'),
               width: 190,
               fixed: 'right',
               customRender: ({ record }: { record: BlogArticleSummary }) =>
                 useTableAction({
                   list: [
                     {
-                      title: '编辑',
+                      title: t('blog.manage.actionEdit'),
                       icon: <EditOutlined />,
                       onClick: () => router.push(`/blog/edit?id=${record.id}`)
                     },
                     record.status === 1
                       ? {
-                          title: '下架',
+                          title: t('blog.manage.offlineOk'),
                           icon: <StopOutlined />,
                           type: 'danger',
                           onClick: () => confirmOffline(record)
                         }
                       : {
-                          title: '发布',
+                          title: t('blog.manage.actionPublish'),
                           icon: <SendOutlined />,
                           onClick: () => togglePublish(record)
                         },
                     {
-                      title: '删除',
+                      title: t('blog.manage.actionDelete'),
                       icon: <DeleteOutlined />,
                       type: 'danger',
                       onClick: () => removeArticle(record)
@@ -176,7 +178,7 @@ export default defineComponent({
         toolbar: () => (
           <div class="blog-manage__toolbar">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/blog/edit')}>
-              新建文章
+              {t('blog.manage.newArticle')}
             </Button>
           </div>
         )

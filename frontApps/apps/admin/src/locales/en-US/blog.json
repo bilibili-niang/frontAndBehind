@@ -1,0 +1,44 @@
+{
+  "blog": {
+    "list": {
+      "tabRecommend": "Recommended",
+      "tabNew": "Latest",
+      "tabHot": "Hot",
+      "reads": "{n} reads",
+      "likes": "{n} likes",
+      "comments": "{n} comments",
+      "filterTag": "Tag filter ✕",
+      "searchTag": "Search: {n} ✕",
+      "loadFail": "Failed to load",
+      "retry": "Retry",
+      "noArticles": "No articles yet",
+      "loading": "Loading…",
+      "end": "You've reached the end",
+      "searchPlaceholder": "Search articles",
+      "hotArticles": "Popular articles",
+      "noHot": "No popular articles yet",
+      "tagCloud": "Tag cloud",
+      "noTags": "No tags yet"
+    },
+    "manage": {
+      "offlineTitle": "Unpublish article",
+      "offlineBody": "Unpublish “{name}”? It will be hidden from the site immediately.",
+      "offlineOk": "Unpublish",
+      "deleteTip": "Delete article",
+      "deleteBody": "Delete “{name}”? It will be hidden from the site immediately.",
+      "filterTitle": "Title",
+      "filterStatus": "Status",
+      "draft": "Draft",
+      "published": "Published",
+      "all": "All",
+      "colReads": "Reads",
+      "colPublishedAt": "Published at",
+      "colUpdatedAt": "Updated at",
+      "colActions": "Actions",
+      "actionEdit": "Edit",
+      "actionPublish": "Publish",
+      "actionDelete": "Delete",
+      "newArticle": "New article"
+    }
+  }
+}

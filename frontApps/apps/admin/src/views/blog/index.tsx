@@ -4,6 +4,7 @@
  * + 无限滚动加载 + 右侧边栏（搜索 / 热门榜 TOP10 / 标签云）
  */
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { formatDate } from '@pkg/core'
 import { Button, Empty, Input, Spin } from '@pkg/ui'
@@ -34,9 +35,9 @@ export const routeMeta: RouteMeta = {
 
 /** tab 定义：推荐/最新/热门 + 动态分类 tab */
 const SORT_TABS = [
-  { key: '', label: '推荐' },
-  { key: 'new', label: '最新' },
-  { key: 'hot', label: '热门' },
+  { key: '', labelKey: 'blog.list.tabRecommend' },
+  { key: 'new', labelKey: 'blog.list.tabNew' },
+  { key: 'hot', labelKey: 'blog.list.tabHot' },
 ]
 
 const PAGE_SIZE = 10
@@ -44,6 +45,7 @@ const PAGE_SIZE = 10
 export default defineComponent({
   name: 'BlogList',
   setup() {
+    const { t } = useI18n()
     const router = useRouter()
 
     // ---- 文章流状态 ----
@@ -182,11 +184,11 @@ export default defineComponent({
           </span>
         ))}
         <span class="blog-card__meta-dot">·</span>
-        <span>{item.readCount} 阅读</span>
+        <span>{t('blog.list.reads', { n: item.readCount })}</span>
         <span class="blog-card__meta-dot">·</span>
-        <span>赞 {item.likeCount ?? 0}</span>
+        <span>{t('blog.list.likes', { n: item.likeCount ?? 0 })}</span>
         <span class="blog-card__meta-dot">·</span>
-        <span>评 {item.commentCount ?? 0}</span>
+        <span>{t('blog.list.comments', { n: item.commentCount ?? 0 })}</span>
       </div>
     )
 
@@ -197,14 +199,14 @@ export default defineComponent({
           {/* tab 栏：sticky 吸顶（对齐掘金） */}
           <div class="blog-tabs">
             <div class="blog-tabs__inner">
-              {SORT_TABS.map((t) => (
+              {SORT_TABS.map((tab) => (
                 <button
-                  key={t.key}
+                  key={tab.key}
                   type="button"
-                  class={['blog-tabs__item', activeTabKey.value === t.key && 'blog-tabs__item--active']}
-                  onClick={() => switchTab(t.key)}
+                  class={['blog-tabs__item', activeTabKey.value === tab.key && 'blog-tabs__item--active']}
+                  onClick={() => switchTab(tab.key)}
                 >
-                  {t.label}
+                  {t(tab.labelKey)}
                 </button>
               ))}
               {categories.value.map((c) => (
@@ -219,12 +221,12 @@ export default defineComponent({
               ))}
               {activeTagId.value && (
                 <button type="button" class="blog-tabs__item blog-tabs__item--tag" onClick={() => toggleTag({ id: activeTagId.value, name: '' })}>
-                  标签筛选 ✕
+                  {t('blog.list.filterTag')}
                 </button>
               )}
               {keywordActive.value && (
                 <button type="button" class="blog-tabs__item blog-tabs__item--tag" onClick={clearSearch}>
-                  搜索：{keywordActive.value} ✕
+                  {t('blog.list.searchTag', { n: keywordActive.value })}
                 </button>
               )}
             </div>
@@ -239,14 +241,14 @@ export default defineComponent({
                 </div>
               ) : loadError.value && records.value.length === 0 ? (
                 <div class="blog-feed__state">
-                  <Empty description="加载失败" />
+                  <Empty description={t('blog.list.loadFail')} />
                   <Button type="primary" onClick={() => loadPage(true)}>
-                    重试
+                    {t('blog.list.retry')}
                   </Button>
                 </div>
               ) : inited.value && records.value.length === 0 ? (
                 <div class="blog-feed__state">
-                  <Empty description="暂无文章" />
+                  <Empty description={t('blog.list.noArticles')} />
                 </div>
               ) : (
                 <div class="blog-feed__list">
@@ -270,11 +272,11 @@ export default defineComponent({
               {loading.value && records.value.length > 0 && (
                 <div class="blog-feed__state blog-feed__state--loading">
                   <Spin size="small" />
-                  <span>加载中…</span>
+                  <span>{t('blog.list.loading')}</span>
                 </div>
               )}
               {!loading.value && inited.value && total.value > 0 && !hasMore.value && (
-                <div class="blog-feed__state blog-feed__state--end">到底了</div>
+                <div class="blog-feed__state blog-feed__state--end">{t('blog.list.end')}</div>
               )}
             </section>
 
@@ -282,7 +284,7 @@ export default defineComponent({
             <aside class="blog-aside">
               <div class="blog-aside__card">
                 <Input.Search
-                  placeholder="搜索文章"
+                  placeholder={t('blog.list.searchPlaceholder')}
                   v-model={keyword.value}
                   allowClear
                   onSearch={submitSearch}
@@ -291,16 +293,16 @@ export default defineComponent({
               </div>
 
               <div class="blog-aside__card">
-                <div class="blog-aside__card-title">热门文章</div>
+                <div class="blog-aside__card-title">{t('blog.list.hotArticles')}</div>
                 {hotList.value.length === 0 ? (
-                  <div class="blog-aside__empty">暂无热门</div>
+                  <div class="blog-aside__empty">{t('blog.list.noHot')}</div>
                 ) : (
                   <ol class="blog-hot">
                     {hotList.value.map((h, i) => (
                       <li key={h.id} class="blog-hot__item" onClick={() => openDetail(h.id)}>
                         <span class={['blog-hot__rank', i < 3 && 'blog-hot__rank--top']}>{i + 1}</span>
                         <span class="blog-hot__title">{h.title}</span>
-                        <span class="blog-hot__count">{h.readCount} 阅读</span>
+                        <span class="blog-hot__count">{t('blog.list.reads', { n: h.readCount })}</span>
                       </li>
                     ))}
                   </ol>
@@ -308,10 +310,10 @@ export default defineComponent({
               </div>
 
               <div class="blog-aside__card">
-                <div class="blog-aside__card-title">标签云</div>
+                <div class="blog-aside__card-title">{t('blog.list.tagCloud')}</div>
                 <div class="blog-tags">
                   {tagCloud.value.length === 0 ? (
-                    <div class="blog-aside__empty">暂无标签</div>
+                    <div class="blog-aside__empty">{t('blog.list.noTags')}</div>
                   ) : (
                     tagCloud.value.map((t) => (
                       <button
