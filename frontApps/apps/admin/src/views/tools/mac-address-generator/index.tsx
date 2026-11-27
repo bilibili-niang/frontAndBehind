@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input, InputNumber, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsMacAddressGenerator',
   setup() {
+    const { t } = useI18n()
     const count = ref(5)
     const prefix = ref('')
     const upperCase = ref(false)
@@ -47,11 +49,11 @@ export default defineComponent({
     const joined = computed(() => macs.value.join('\n'))
 
     return () => (
-      <ToolPageShell title="MAC 地址生成" description="本地 crypto 批量生成随机 MAC 地址。">
+      <ToolPageShell title={t('tools.item.mac-address-generator.title')} description={t('tools.item.mac-address-generator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">数量</span>
+              <span class="tool-plain__label">{t('tools.ui.tokenCount')}</span>
               <InputNumber
                 value={count.value}
                 min={1}
@@ -63,14 +65,14 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">前缀（可空，如 aa:bb:cc）</span>
+              <span class="tool-plain__label">{t('tools.ui.macPrefixLabel')}</span>
               <Input
                 value={prefix.value}
-                placeholder="留空则完全随机"
+                placeholder={t('tools.ui.macPrefixPlaceholder')}
                 onChange={(e: { target: { value: string } }) => (prefix.value = e.target.value)}
               />
             </div>
-            <Button onClick={() => (seed.value += 1)}>刷新</Button>
+            <Button onClick={() => (seed.value += 1)}>{t('tools.ui.refresh')}</Button>
           </div>
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
@@ -86,8 +88,8 @@ export default defineComponent({
               value={upperCase.value ? 'upper' : 'lower'}
               onChange={(e: { target: { value: string } }) => (upperCase.value = e.target.value === 'upper')}
             >
-              <Radio.Button value="lower">小写</Radio.Button>
-              <Radio.Button value="upper">大写</Radio.Button>
+              <Radio.Button value="lower">{t('tools.ui.macLower')}</Radio.Button>
+              <Radio.Button value="upper">{t('tools.ui.macUpper')}</Radio.Button>
             </Radio.Group>
           </div>
           <div class="tool-plain__divider" />
@@ -95,11 +97,11 @@ export default defineComponent({
             <div class="transform-pane__error" role="alert">{error.value}</div>
           ) : (
             <div class="tool-plain__result">
-              <span class="tool-plain__label">生成结果（{macs.value.length} 条）</span>
+              <span class="tool-plain__label">{t('tools.ui.tokenResults', { count: macs.value.length })}</span>
               <div class="tool-plain__result-row">
                 <Input type="textarea" value={joined.value} readonly autoSize={{ minRows: 5, maxRows: 12 }} />
-                <Button type="primary" onClick={() => copyText(joined.value, '已复制全部 MAC')}>
-                  复制全部
+                <Button type="primary" onClick={() => copyText(joined.value, t('tools.ui.copiedAllMac'))}>
+                  {t('tools.ui.copyAll')}
                 </Button>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -22,6 +23,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsIpv4SubnetCalculator',
   setup() {
+    const { t } = useI18n()
     const input = ref('192.168.1.1/24')
     const error = ref('')
 
@@ -57,15 +59,15 @@ export default defineComponent({
       if (!info.value) return []
       const s = info.value
       return [
-        { label: '网络地址', value: `${s.network}/${s.cidr}` },
-        { label: '广播地址', value: s.broadcast },
-        { label: '子网掩码', value: s.mask },
-        { label: '反掩码（wildcard）', value: s.wildcard },
-        { label: '二进制掩码', value: s.binaryMask },
-        { label: '首个可用主机', value: s.firstHost },
-        { label: '最后一个可用主机', value: s.lastHost },
-        { label: '可用主机数', value: s.usableHosts.toLocaleString('zh-CN') },
-        { label: '地址总数', value: s.totalAddresses.toLocaleString('zh-CN') }
+        { label: t('tools.ui.subnetNetwork'), value: `${s.network}/${s.cidr}` },
+        { label: t('tools.ui.subnetBroadcast'), value: s.broadcast },
+        { label: t('tools.ui.subnetMask'), value: s.mask },
+        { label: t('tools.ui.subnetWildcard'), value: s.wildcard },
+        { label: t('tools.ui.subnetBinaryMask'), value: s.binaryMask },
+        { label: t('tools.ui.subnetFirstHost'), value: s.firstHost },
+        { label: t('tools.ui.subnetLastHost'), value: s.lastHost },
+        { label: t('tools.ui.subnetUsableHosts'), value: s.usableHosts.toLocaleString('zh-CN') },
+        { label: t('tools.ui.subnetTotalAddresses'), value: s.totalAddresses.toLocaleString('zh-CN') }
       ]
     })
 
@@ -78,16 +80,16 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="IP 子网计算器" description="输入 IPv4 与前缀长度（如 192.168.1.1/24），输出子网全部参数。">
+      <ToolPageShell title={t('tools.item.ipv4-subnet-calculator.title')} description={t('tools.item.ipv4-subnet-calculator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__result-row">
             <Input
               value={input.value}
-              placeholder="如 192.168.1.1/24 或 192.168.1.1 255.255.255.0"
+              placeholder={t('tools.ui.subnetPlaceholder')}
               onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
             />
-            <Button onClick={() => shiftBlock(-1)}>上一块</Button>
-            <Button onClick={() => shiftBlock(1)}>下一块</Button>
+            <Button onClick={() => shiftBlock(-1)}>{t('tools.ui.subnetPrev')}</Button>
+            <Button onClick={() => shiftBlock(1)}>{t('tools.ui.subnetNext')}</Button>
           </div>
           {error.value ? (
             <>
@@ -102,7 +104,7 @@ export default defineComponent({
                   <button
                     key={row.label}
                     class="unit-pane__row"
-                    onClick={() => copyText(row.value, `已复制${row.label}`)}
+                    onClick={() => copyText(row.value, t('tools.ui.copiedLabel', { label: row.label }))}
                   >
                     <span class="unit-pane__row-name">{row.label}</span>
                     <span class="unit-pane__row-value">{row.value}</span>

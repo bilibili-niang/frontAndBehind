@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -19,6 +20,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsMacAddressLookup',
   setup() {
+    const { t } = useI18n()
     const input = ref('8C:BE:BE')
 
     const result = computed(() => {
@@ -31,36 +33,36 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="MAC 地址查询" description="输入 MAC 前 3 段查厂商（本地精选表）。">
+      <ToolPageShell title={t('tools.item.mac-address-lookup.title')} description={t('tools.item.mac-address-lookup.desc')}>
         <div class="tool-plain__panel">
           <Input
             value={input.value}
-            placeholder="如 8C:BE:BE 或 00-1A-A1"
+            placeholder={t('tools.ui.macLookupPlaceholder')}
             onChange={(e: { target: { value: string } }) => (input.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
           {!result.value ? (
-            <p class="tool-plain__label">输入后自动查询</p>
+            <p class="tool-plain__label">{t('tools.ui.macLookupHint')}</p>
           ) : !result.value.ok ? (
             <div class="transform-pane__error" role="alert">{result.value.message}</div>
           ) : (
             <>
               <div class="unit-pane__grid">
                 <div class="unit-pane__row-static">
-                  <span class="unit-pane__row-name">OUI 前缀</span>
+                  <span class="unit-pane__row-name">{t('tools.ui.macOuiPrefix')}</span>
                   <span class="unit-pane__row-value">{result.value.data.oui}</span>
                 </div>
                 <div class="unit-pane__row-static unit-pane__row--wide">
-                  <span class="unit-pane__row-name">厂商</span>
-                  <span class="unit-pane__row-value">{result.value.data.vendor ?? '未命中精选表'}</span>
+                  <span class="unit-pane__row-name">{t('tools.ui.macVendor')}</span>
+                  <span class="unit-pane__row-value">{result.value.data.vendor ?? t('tools.ui.macNotInTable')}</span>
                 </div>
               </div>
               <div class="tool-plain__divider" />
               <Button
                 disabled={!result.value.data.vendor}
-                onClick={() => copyText(result.value?.ok ? (result.value.data.vendor ?? '') : '', '已复制厂商名')}
+                onClick={() => copyText(result.value?.ok ? (result.value.data.vendor ?? '') : '', t('tools.ui.copiedVendor'))}
               >
-                复制厂商
+                {t('tools.ui.macCopyVendor')}
               </Button>
               <p class="tool-plain__label">{result.value.data.note}</p>
             </>

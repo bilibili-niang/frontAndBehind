@@ -1,4 +1,5 @@
 import { defineComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Button, Tag } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -16,7 +17,7 @@ export const routeMeta: RouteMeta = {
 
 interface CandidateInfo {
   address: string
-  kind: '本地' | 'mDNS 别名'
+  kind: string
   family: 'IPv4' | 'IPv6'
 }
 
@@ -24,6 +25,7 @@ interface CandidateInfo {
 export default defineComponent({
   name: 'ToolsLocalIpAddress',
   setup() {
+    const { t } = useI18n()
     const candidates = ref<CandidateInfo[]>([])
     const running = ref(false)
     const error = ref('')
@@ -38,7 +40,7 @@ export default defineComponent({
         if (!event.candidate) {
           running.value = false
           pc.close()
-          if (!candidates.value.length) error.value = '未收集到任何候选地址（浏览器限制或网络不可用）'
+          if (!candidates.value.length) error.value = t('tools.ui.ipNoCandidates')
           return
         }
         const candidate = event.candidate.candidate
@@ -46,17 +48,17 @@ export default defineComponent({
         if (!match) return
         const address = match[1]
         if (address.includes('.local')) {
-          pushUnique(address, 'mDNS 别名', 'IPv4')
+          pushUnique(address, t('tools.ui.ipKindMdns'), 'IPv4')
         } else if (address.includes(':')) {
-          pushUnique(address, '本地', 'IPv6')
+          pushUnique(address, t('tools.ui.ipKindLocal'), 'IPv6')
         } else {
-          pushUnique(address, '本地', 'IPv4')
+          pushUnique(address, t('tools.ui.ipKindLocal'), 'IPv4')
         }
       }
       pc.createOffer()
         .then((offer) => pc.setLocalDescription(offer))
         .catch((e) => {
-          error.value = `探测失败：${(e as Error).message}`
+          error.value = t('tools.ui.ipDetectFailed', { message: (e as Error).message })
           running.value = false
         })
     }
@@ -67,9 +69,9 @@ export default defineComponent({
     }
 
     return () => (
-      <ToolPageShell title="本地 IP 地址" description="WebRTC 枚举本机网络地址（不发任何数据出去）。">
+      <ToolPageShell title={t('tools.item.local-ip-address.title')} description={t('tools.item.local-ip-address.desc')}>
         <div class="tool-plain__panel">
-          <Button type="primary" loading={running.value} onClick={detect}>重新检测</Button>
+          <Button type="primary" loading={running.value} onClick={detect}>{t('tools.ui.ipRedetect')}</Button>
           <div class="tool-plain__divider" />
           {error.value ? (
             <div class="transform-pane__error" role="alert">{error.value}</div>
@@ -79,7 +81,7 @@ export default defineComponent({
                 <button
                   key={c.address}
                   class="unit-pane__row"
-                  onClick={() => copyText(c.address, '已复制地址')}
+                  onClick={() => copyText(c.address, t('tools.ui.copiedAddress'))}
                 >
                   <span class="unit-pane__row-name">
                     {c.family} · {c.kind}
@@ -89,15 +91,15 @@ export default defineComponent({
               ))}
             </div>
           ) : (
-            <p class="tool-plain__label">点击「重新检测」开始</p>
+            <p class="tool-plain__label">{t('tools.ui.ipClickDetect')}</p>
           )}
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
-            <Tag>公网出口 IP 不在此列</Tag>
-            <Tag color="orange">Chrome 默认以 mDNS 别名隐藏本机 IP</Tag>
+            <Tag>{t('tools.ui.ipPublicExcluded')}</Tag>
+            <Tag color="orange">{t('tools.ui.ipChromeMdns')}</Tag>
           </div>
           <p class="tool-plain__label">
-            说明：现代浏览器出于防追踪默认用 mDNS（xxx.local）替代真实内网 IP；想看真实 IP 需在浏览器设置中放行本站摄像头/网络权限。
+            {t('tools.ui.ipNote')}
           </p>
         </div>
       </ToolPageShell>

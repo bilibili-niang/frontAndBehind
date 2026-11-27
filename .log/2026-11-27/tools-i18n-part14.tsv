@@ -1,0 +1,51 @@
+﻿__UI__ipNoCandidates	No candidate addresses found (browser restrictions or network unavailable)	候補アドレスが見つかりません（ブラウザ制限またはネットワーク不可）	未收集到任何候选地址（浏览器限制或网络不可用）
+__UI__ipKindLocal	Local	ローカル	本地
+__UI__ipKindMdns	mDNS alias	mDNS エイリアス	mDNS 别名
+__UI__ipDetectFailed	Detection failed: {message}	検出失敗：{message}	探测失败：{message}
+__UI__ipRedetect	Re-detect	再検出	重新检测
+__UI__copiedAddress	Address copied	アドレスをコピーしました	已复制地址
+__UI__ipClickDetect	Click "Re-detect" to start	「再検出」をクリックして開始	点击「重新检测」开始
+__UI__ipPublicExcluded	Public IP not listed	パブリック IP は含まれません	公网出口 IP 不在此列
+__UI__ipChromeMdns	Chrome hides local IP with mDNS by default	Chrome はデフォルトで mDNS によりローカル IP を隠します	Chrome 默认以 mDNS 别名隐藏本机 IP
+__UI__ipNote	Modern browsers use mDNS (xxx.local) instead of real LAN IPs for anti-tracking; to see the real IP, allow this site's camera/network permission in browser settings.	最新ブラウザはトラッキング対策として実 LAN IP の代わりに mDNS（xxx.local）を使用します。実 IP を見るにはブラウザ設定で本サイトのカメラ/ネットワーク権限を許可してください。	说明：现代浏览器出于防追踪默认用 mDNS（xxx.local）替代真实内网 IP；想看真实 IP 需在浏览器设置中放行本站摄像头/网络权限。
+__UI__macGuideNote	Browsers do not expose a MAC-read API for anti-tracking; be skeptical of any page claiming otherwise.	ブラウザはトラッキング対策で MAC 読み取り API を提供しません。読めると主張するページは疑ってください。	网页标准出于防追踪考虑不提供 MAC 读取 API，任何声称能读 MAC 的网页都值得怀疑。
+__UI__subnetNetwork	Network address	ネットワークアドレス	网络地址
+__UI__subnetBroadcast	Broadcast address	ブロードキャストアドレス	广播地址
+__UI__subnetMask	Subnet mask	サブネットマスク	子网掩码
+__UI__subnetWildcard	Wildcard mask	ワイルドカードマスク	反掩码（wildcard）
+__UI__subnetBinaryMask	Binary mask	バイナリマスク	二进制掩码
+__UI__subnetFirstHost	First usable host	最初の使用可能ホスト	首个可用主机
+__UI__subnetLastHost	Last usable host	最後の使用可能ホスト	最后一个可用主机
+__UI__subnetUsableHosts	Usable hosts	使用可能ホスト数	可用主机数
+__UI__subnetTotalAddresses	Total addresses	総アドレス数	地址总数
+__UI__subnetPlaceholder	e.g. 192.168.1.1/24 or 192.168.1.1 255.255.255.0	例：192.168.1.1/24 または 192.168.1.1 255.255.255.0	如 192.168.1.1/24 或 192.168.1.1 255.255.255.0
+__UI__subnetPrev	Previous block	前のブロック	上一块
+__UI__subnetNext	Next block	次のブロック	下一块
+__UI__ipFormatDotted	Dotted decimal	ドット区切り10進数	点分十进制
+__UI__ipFormatDecimal	Decimal integer	10進整数	十进制整数
+__UI__ipFormatHex	Hexadecimal	16進数	十六进制
+__UI__ipFormatBinary	Binary	2進数	二进制
+__UI__ipFormatIpv6Full	IPv6 mapped (full)	IPv6 マッピング（完全）	IPv6 映射（完整）
+__UI__ipFormatIpv6Short	IPv6 mapped (hex short)	IPv6 マッピング（16進短縮）	IPv6 映射（十六进制短格式）
+__UI__ipStartAddr	Start address	開始アドレス	起始地址
+__UI__ipEndAddr	End address	終了アドレス	结束地址
+__UI__ipRangeSummary	{count} CIDR block(s) · {total} addresses	{count} 個の CIDR ブロック · {total} アドレス	共 {count} 个 CIDR 块 · {total} 个地址
+__UI__copiedAllNetworks	All ranges copied	全ネットワークをコピーしました	已复制全部网段
+__UI__macLookupHint	Enter to look up automatically	入力すると自動検索します	输入后自动查询
+__UI__macOuiPrefix	OUI prefix	OUI 接頭辞	OUI 前缀
+__UI__macVendor	Vendor	ベンダー	厂商
+__UI__macNotInTable	Not in the curated table	精选表にありません	未命中精选表
+__UI__copiedVendor	Vendor copied	ベンダー名をコピーしました	已复制厂商名
+__UI__macCopyVendor	Copy vendor	ベンダーをコピー	复制厂商
+__UI__macPrefixLabel	Prefix (optional, e.g. aa:bb:cc)	接頭辞（任意、例：aa:bb:cc）	前缀（可空，如 aa:bb:cc）
+__UI__macPrefixPlaceholder	Leave blank for fully random	空欄で完全ランダム	留空则完全随机
+__UI__macLower	Lowercase	小文字	小写
+__UI__macUpper	Uppercase	大文字	大写
+__UI__copiedAllMac	All MACs copied	全 MAC をコピーしました	已复制全部 MAC
+__UI__ulaAddress	ULA address	ULA アドレス	ULA 地址
+__UI__ulaInterfaceId	EUI-64 interface ID	EUI-64 インターフェース ID	EUI-64 接口标识
+__UI__ulaRouteBlock	Routable block	ルーティング可能ブロック	可路由块
+__UI__ipv4Placeholder	e.g. 192.168.1.1	例：192.168.1.1	如 192.168.1.1
+__UI__ipStartPlaceholder	e.g. 192.168.0.0	例：192.168.0.0	如 192.168.0.0
+__UI__ipEndPlaceholder	e.g. 192.168.0.255	例：192.168.0.255	如 192.168.0.255
+__UI__macLookupPlaceholder	e.g. 8C:BE:BE or 00-1A-A1	例：8C:BE:BE または 00-1A-A1	如 8C:BE:BE 或 00-1A-A1
