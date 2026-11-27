@@ -1,6 +1,6 @@
 /**
  * 播放历史页（/history，2026-10-15 建，2026-11-27 交互增强）
- * 时间线分组（今天/昨天/更早，组头可折叠，组内同作品多集聚合）+
+ * 时间线分组（今天/昨天/更早，组头可折叠，组内同作品多集聚合、未完成优先）+
  * 条目点击新标签打开作品详情（保留本页上下文）；
  * 进度改"还剩 X%"驱动力视角；骨架屏加载态；整卡可点（删除钮阻止冒泡）；单条删除 / 清空。
  * 竞品对标：B 站/YouTube 日期分组、爱奇艺剩余时长文案、腾讯视频未完成区分。
@@ -79,6 +79,20 @@ export const aggregateGroupRows = (rows: PlayHistoryRow[]): HistoryEntry[] => {
     }
   }
   return entries;
+};
+
+/** P2 折中：组内未完成优先——稳定分区，未完成（含时长未知）在前、已看完在后。
+ *  只对当前日期组内已加载的条目排序，不跨组、不跨页，接口与 total 语义零改动；
+ *  全局置顶需后端排序支持，见方案文档 §6。 */
+export const prioritizeUnfinished = (entries: HistoryEntry[]): HistoryEntry[] => {
+  const unfinished: HistoryEntry[] = [];
+  const finished: HistoryEntry[] = [];
+  for (const entry of entries) {
+    const row = entry.latest;
+    const done = !!row.duration && row.position / row.duration >= 0.9;
+    (done ? finished : unfinished).push(entry);
+  }
+  return [...unfinished, ...finished];
 };
 
 /** 纯函数：ISO 时间 → 时间线分组键（today / yesterday / earlier）。
@@ -304,7 +318,7 @@ export default defineComponent({
                     <span class="play-history__group-count">{t("sharePublic.history.groupCount", { n: group.rows.length })}</span>
                   </button>
                   <div class="play-history__list" id={groupDomId(group)} hidden={isGroupCollapsed(group)}>
-                    {aggregateGroupRows(group.rows).map((entry) => {
+                    {prioritizeUnfinished(aggregateGroupRows(group.rows)).map((entry) => {
                       const row = entry.latest;
                       const pct = row.duration ? Math.min(100, Math.round((row.position / row.duration) * 100)) : 0;
                       const finished = row.duration ? row.position / row.duration >= 0.9 : false;
