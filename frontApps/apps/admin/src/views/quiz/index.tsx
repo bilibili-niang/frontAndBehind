@@ -1,4 +1,5 @@
 import { defineComponent, ref, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { bridgeT } from "@pkg/utils";
 import { Button, Input, Progress } from '@pkg/ui'
 import type { ResponseChain } from '@pkg/utils'
@@ -71,6 +72,7 @@ const unwrap = <T,>(res: ResponseChain<T> | null | undefined): T | null =>
 export default defineComponent({
   name: 'QuizPersona',
   setup() {
+    const { t } = useI18n()
     // 阶段：pick 选主题 / questioning 整卷作答 / analyzing 分析中 / result 结果
     const phase = ref<'pick' | 'questioning' | 'analyzing' | 'result'>('pick')
     const session = ref<QuizSession | null>(null)
@@ -220,26 +222,26 @@ export default defineComponent({
 
     return () => (
       <ToolPageShell
-        title="AI 个性分析"
-        description="选择一个测试主题，AI 生成 10 道选择题；全部作答后提交即得专属分析报告。"
+        title={t("quiz.ui.appTitle")}
+        description={t("quiz.ui.appDesc")}
         backTo="/"
-        backLabel="首页"
+        backLabel={t("quiz.ui.home")}
       >
         {/* —— 阶段一：选择主题 —— */}
         {phase.value === 'pick' && (
           <div class="tool-plain__panel">
             <Input
               value={nickname.value}
-              placeholder="昵称（可选，会出现在报告称呼里）"
+              placeholder={t("quiz.ui.nicknamePlaceholder")}
               maxlength={32}
               onChange={(e: { target: { value: string } }) => (nickname.value = e.target.value)}
             />
             <div class="tool-plain__divider" />
             <div class="quiz-pick__grid">
-              {AI_QUIZ_THEMES.map((t) => (
-                <button key={t.key} class="quiz-pick__card" onClick={() => void startQuiz(t.key, t.name)}>
-                  <span class="quiz-pick__card-name">{t.name}</span>
-                  <span class="quiz-pick__card-desc">{t.description}</span>
+              {AI_QUIZ_THEMES.map((theme) => (
+                <button key={theme.key} class="quiz-pick__card" onClick={() => void startQuiz(theme.key, theme.name)}>
+                  <span class="quiz-pick__card-name">{t('quiz.theme.' + theme.key + '.name')}</span>
+                  <span class="quiz-pick__card-desc">{t('quiz.theme.' + theme.key + '.description')}</span>
                 </button>
               ))}
             </div>
@@ -250,7 +252,7 @@ export default defineComponent({
         {phase.value === 'questioning' && (
           <div class="tool-plain__panel">
             {resumeBanner.value && (
-              <div class="ai-quiz-hint" role="status">{bridgeT("sharePublic.quiz.restored")}</div>
+              <div class="ai-quiz-hint" role="status">{bridgeT("sharePublic.card.quiz.restored")}</div>
             )}
             <Progress
               percent={Math.round((answeredCount.value / QUESTION_COUNT) * 100)}
@@ -285,7 +287,9 @@ export default defineComponent({
               loading={submitting.value}
               onClick={() => void submitAll()}
             >
-              {allAnswered.value ? '提交答案，生成分析报告' : `还剩 ${QUESTION_COUNT - answeredCount.value} 题未作答`}
+              {allAnswered.value
+                ? t('quiz.ui.submitAnalysis')
+                : t('quiz.ui.remainingQuestions', { count: QUESTION_COUNT - answeredCount.value })}
             </Button>
           </div>
         )}
@@ -293,9 +297,9 @@ export default defineComponent({
         {/* —— 阶段三：生成中（出题 loading / 分析 loading，含失败重试） —— */}
         {phase.value === 'analyzing' && (
           <div class="tool-plain__panel">
-            <div class="ai-quiz-hint" role="status">{bridgeT("sharePublic.quiz.analyzing")}</div>
+            <div class="ai-quiz-hint" role="status">{bridgeT("sharePublic.card.quiz.analyzing")}</div>
             {!analysis.value && allAnswered.value && (
-              <Button size="small" onClick={retryAnalyze}>{bridgeT("sharePublic.quiz.reanalyze")}</Button>
+              <Button size="small" onClick={retryAnalyze}>{bridgeT("sharePublic.card.quiz.reanalyze")}</Button>
             )}
           </div>
         )}
@@ -304,7 +308,7 @@ export default defineComponent({
         {phase.value === 'result' && analysis.value && session.value && (
           <div class="tool-plain__panel">
             <h3 class="quiz-result__title">{analysis.value.title}</h3>
-            <p class="quiz-result__theme">{bridgeT("sharePublic.quiz.theme", { name: session.value.themeName })}{session.value.nickname ? ` · ${session.value.nickname}` : ''}</p>
+            <p class="quiz-result__theme">{bridgeT("sharePublic.card.quiz.theme", { name: session.value.themeName })}{session.value.nickname ? ` · ${session.value.nickname}` : ''}</p>
             <div class="tool-plain__divider" />
             {analysis.value.dimensions.map((d) => (
               <div key={d.name} class="quiz-result__dim">
@@ -319,7 +323,7 @@ export default defineComponent({
             <div class="tool-plain__divider" />
             <p class="quiz-result__summary">{analysis.value.summary}</p>
             <div class="tool-plain__divider" />
-            <Button size="small" onClick={restart}>{bridgeT("sharePublic.quiz.again")}</Button>
+            <Button size="small" onClick={restart}>{bridgeT("sharePublic.card.quiz.again")}</Button>
           </div>
         )}
       </ToolPageShell>

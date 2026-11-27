@@ -4,6 +4,7 @@
  * 遵循 skill: use-search-table-modal/SKILL.md（useSearchTable requestURL 范式）
  */
 import { defineComponent, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { Modal, Progress, Tag } from "@pkg/ui";
 import { useSearchTable } from "@pkg/core";
 import { formatDate } from "@pkg/core";
@@ -27,13 +28,16 @@ export const routeMeta: RouteMeta = {
   role: "admin",
 };
 
-const STATUS_FILTERS = AI_QUIZ_STATUS_OPTIONS.map((o) => ({ text: o.label, value: o.value }));
-const THEME_FILTERS = AI_QUIZ_THEME_OPTIONS.map((o) => ({ text: o.label, value: o.value }));
+const STATUS_FILTERS = AI_QUIZ_STATUS_OPTIONS.map((o) => ({ key: o.value, label: o.label }));
+const THEME_FILTERS = AI_QUIZ_THEME_OPTIONS.map((o) => ({ key: o.value, label: o.label }));
 
 /** AI 答题记录列表 + 详情弹窗（题目/答案/分析全文巡检） */
 export default defineComponent({
   name: "AiQuizRecords",
   setup() {
+    const { t, te } = useI18n();
+    // 枚举值有后端 parity：key 命中走 t，未知值回退 api 原 label
+    const dictT = (key: string, fallback: string) => (te(key) ? t(key) : fallback);
     const detailOpen = ref(false);
     const detailLoading = ref(false);
     const detail = ref<AiQuizRecordDetail | null>(null);
@@ -60,17 +64,17 @@ export default defineComponent({
         list: [
           {
             key: "theme",
-            label: "主题",
+            label: t("quiz.ui.theme"),
             type: "select",
             autoSearchOnChange: true,
-            config: { options: AI_QUIZ_THEME_OPTIONS, placeholder: "全部主题" },
+            config: { options: AI_QUIZ_THEME_OPTIONS.map((o) => ({ ...o, label: t("quiz.theme." + o.value + ".name") })), placeholder: t("quiz.ui.allThemes") },
           },
           {
             key: "status",
-            label: "状态",
+            label: t("quiz.ui.status"),
             type: "select",
             autoSearchOnChange: true,
-            config: { options: AI_QUIZ_STATUS_OPTIONS, placeholder: "全部状态" },
+            config: { options: AI_QUIZ_STATUS_OPTIONS.map((o) => ({ ...o, label: t("quiz.status." + o.value) })), placeholder: t("quiz.ui.allStatuses") },
           },
         ],
       },
@@ -85,60 +89,60 @@ export default defineComponent({
         columns: [
           {
             dataIndex: "createdAt",
-            title: "时间",
+            title: t("quiz.col.time"),
             width: 170,
             customRender: ({ text }: any) => (text ? formatDate(text as string, "YYYY-MM-DD HH:mm:ss") : "-"),
           },
           {
             dataIndex: "theme",
-            title: "主题",
+            title: t("quiz.ui.theme"),
             width: 120,
-            filters: THEME_FILTERS,
+            filters: THEME_FILTERS.map((o) => ({ text: t("quiz.theme." + o.key + ".name"), value: o.key })),
             filterMultiple: false,
-            customRender: ({ text }: any) => AI_QUIZ_THEME_LABEL[text as string] || (text as string) || "-",
+            customRender: ({ text }: any) => dictT("quiz.theme." + (text as string) + ".name", AI_QUIZ_THEME_LABEL[text as string] || (text as string) || "-"),
           },
           {
             dataIndex: "nickname",
-            title: "昵称",
+            title: t("quiz.col.nickname"),
             width: 120,
             ellipsis: true,
             customRender: ({ text }: any) => (text as string) || "-",
           },
           {
             dataIndex: "status",
-            title: "状态",
+            title: t("quiz.ui.status"),
             width: 100,
-            filters: STATUS_FILTERS,
+            filters: STATUS_FILTERS.map((o) => ({ text: t("quiz.status." + o.key), value: o.key })),
             filterMultiple: false,
             customRender: ({ text }: any) => {
               const conf = AI_QUIZ_STATUS_LABEL[text as string];
               return conf ? (
                 <Tag color={conf.color} size="small">
-                  {conf.label}
+                  {dictT("quiz.status." + (text as string), conf.label)}
                 </Tag>
               ) : (
                 (text as string) || "-"
               );
             },
           },
-          { dataIndex: "questionCount", title: "题数", width: 70 },
+          { dataIndex: "questionCount", title: t("quiz.col.questionCount"), width: 70 },
           {
             dataIndex: "durationMs",
-            title: "耗时",
+            title: t("quiz.col.duration"),
             width: 90,
             customRender: ({ text }: any) =>
               text ? `${Math.round((text as number) / 1000)}s` : "-",
           },
           {
             dataIndex: "operation",
-            title: "操作",
+            title: t("quiz.col.operation"),
             width: 80,
             customRender: ({ record }: any) => (
               <a
                 class="ai-quiz-records__link"
                 onClick={() => void openDetail(record.id as string)}
               >
-                详情
+                {t("quiz.ui.detail")}
               </a>
             ),
           },
@@ -155,18 +159,18 @@ export default defineComponent({
         <Table />
         <Modal
           open={detailOpen.value}
-          title={detail.value ? `答题记录 · ${AI_QUIZ_THEME_LABEL[detail.value.theme] || detail.value.theme}` : "答题记录"}
+          title={detail.value ? t("quiz.ui.detailTitleWithTheme", { theme: dictT("quiz.theme." + detail.value.theme + ".name", AI_QUIZ_THEME_LABEL[detail.value.theme] || detail.value.theme) }) : t("quiz.ui.detailTitle")}
           width={720}
           footer={null}
           onCancel={closeDetail}
         >
           {detailLoading.value ? (
-            <div class="ai-quiz-records__loading">加载中…</div>
+            <div class="ai-quiz-records__loading">{t("quiz.ui.loading")}</div>
           ) : detail.value ? (
             <div class="ai-quiz-records__detail">
               <p class="ai-quiz-records__meta">
-                {detail.value.nickname || "匿名"} · {detail.value.status} ·{" "}
-                {detail.value.durationMs ? `耗时 ${Math.round(detail.value.durationMs / 1000)}s` : "未完成分析"}
+                {detail.value.nickname || t("quiz.ui.anonymous")} · {detail.value.status} ·{" "}
+                {detail.value.durationMs ? t("quiz.ui.durationValue", { seconds: Math.round(detail.value.durationMs / 1000) }) : t("quiz.ui.notAnalyzed")}
               </p>
               {(detail.value.questionsJson ?? []).map((q) => {
                 const ans = (detail.value?.answersJson ?? []).find((a) => a.index === q.index);
@@ -176,7 +180,7 @@ export default defineComponent({
                       {q.index + 1}. {q.question}
                     </p>
                     <p class="ai-quiz-records__answer">
-                      {ans ? `答：${String.fromCharCode(65 + ans.choice)} · ${ans.text}` : "未作答"}
+                      {ans ? t("quiz.ui.answerValue", { key: String.fromCharCode(65 + ans.choice), text: ans.text }) : t("quiz.ui.notAnswered")}
                     </p>
                   </div>
                 );
@@ -199,7 +203,7 @@ export default defineComponent({
               )}
             </div>
           ) : (
-            <div class="ai-quiz-records__loading">暂无数据</div>
+            <div class="ai-quiz-records__loading">{t("quiz.ui.noData")}</div>
           )}
         </Modal>
       </div>
