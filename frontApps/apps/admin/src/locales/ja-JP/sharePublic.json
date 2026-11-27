@@ -8,6 +8,7 @@
       "empty": "視聴履歴はまだありません。何か見つけてみましょう",
       "groupToday": "今日", "groupYesterday": "昨日",
       "groupCount": "{n}件",
+      "groupCollapseLabel": "「{label}」を折りたたむ", "groupExpandLabel": "「{label}」を展開",
       "remaining": "残り {pct}% · {time}",
       "remainingUnknown": "続きを見る", "finished": "視聴済み",
       "removeTitle": "視聴履歴を削除", "removeContent": "「{name}」の視聴履歴を削除しますか？",

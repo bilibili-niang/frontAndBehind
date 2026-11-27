@@ -46,22 +46,63 @@
     position: relative;
   }
 
+  /* 组头 = 原生 button：键盘可聚焦、可切换；样式重置避免 UA 按钮外观污染时间线 */
   &__group-head {
     display: flex;
     align-items: center;
     gap: calc(var(--spacing) * 2);
-    margin-bottom: calc(var(--spacing) * 3);
+    width: 100%;
+    min-height: 32px;
+    margin: 0 0 calc(var(--spacing) * 3);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover .play-history__group-label {
+      color: var(--ice-color-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ice-color-primary);
+      outline-offset: calc(var(--spacing) / 2);
+      border-radius: var(--radius-sm);
+    }
   }
 
   &__group-dot {
     position: absolute;
     /* 容器 padding 5×spacing - 线定位 1.5×spacing - 点半径 */
     left: calc(var(--spacing) * -4);
+    box-sizing: border-box;
     width: calc(var(--spacing) * 2.5);
     height: calc(var(--spacing) * 2.5);
     border-radius: 50%;
     background: var(--ice-color-primary);
     box-shadow: 0 0 0 calc(var(--spacing)) var(--ice-color-bg-300);
+  }
+
+  /* 折叠态：实心节点变空心，与竖线上「收起」语义一致（色值仍走变量） */
+  &__group.is-collapsed &__group-dot {
+    background: var(--ice-color-bg-300);
+    border: 2px solid var(--ice-color-primary);
+  }
+
+  &__group-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-tertiary);
+    font-size: var(--text-sm);
+    line-height: 1;
+    transition: transform 0.2s var(--default-transition-timing-function);
+  }
+
+  &__group.is-collapsed &__group-chevron {
+    transform: rotate(-90deg);
   }
 
   &__group-label {
@@ -79,6 +120,12 @@
     display: flex;
     flex-direction: column;
     gap: calc(var(--spacing) * 3);
+
+    /* 作者样式 display:flex 会盖掉 UA 的 [hidden]{display:none}，必须显式复位。
+       用 hidden 而非条件渲染：aria-controls 指向的节点始终存在。 */
+    &[hidden] {
+      display: none;
+    }
   }
 
   &__card {
@@ -264,6 +311,11 @@
     font-size: 17px;
   }
 
+  /* 触屏无 hover/focus 反馈：组头保证 44px 最小点击区（WCAG 2.5.8） */
+  .play-history__group-head {
+    min-height: 44px;
+  }
+
   .play-history__card {
     gap: 10px;
     padding: 10px;
@@ -382,6 +434,7 @@
   .play-history__skeleton-line,
   .play-history__open-new,
   .play-history__progress-bar,
+  .play-history__group-chevron,
   .play-history__resume-badge {
     animation: none;
     transition: none;

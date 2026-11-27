@@ -1,6 +1,6 @@
 /**
  * 播放历史页（/history，2026-10-15 建，2026-11-27 交互增强）
- * 时间线分组（今天/昨天/更早）+ 条目点击新标签打开作品详情（保留本页上下文）；
+ * 时间线分组（今天/昨天/更早，组头可折叠）+ 条目点击新标签打开作品详情（保留本页上下文）；
  * 进度改"还剩 X%"驱动力视角；骨架屏加载态；单条删除 / 清空。
  * 竞品对标：B 站/YouTube 日期分组、爱奇艺剩余时长文案、腾讯视频未完成区分。
  * 路由 meta 走默认登录守卫（未登录自动弹登录框）。
@@ -102,6 +102,25 @@ export default defineComponent({
     const loadError = ref(false);
     /** 时间线分组（由列表派生，追加分页后自动重算，不改接口排序） */
     const groups = computed(() => groupHistory(list.value));
+    /** 折叠状态：默认全展开；整体替换 Set 保证响应式。组内列表始终保留 DOM（仅 hidden），
+     *  这样 aria-controls 指向的目标始终存在，屏幕阅读器可正确朗读展开/折叠状态。 */
+    const collapsedGroups = ref<Set<string>>(new Set());
+    /** 折叠键 = DOM id：earlier 带日期区分，防御后端非严格倒序产生多个 earlier 组时状态串台 */
+    const groupDomId = (group: HistoryGroup) =>
+      `history-group-${group.key === "earlier" ? group.date : group.key}`;
+    const toggleGroup = (id: string) => {
+      const next = new Set(collapsedGroups.value);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      collapsedGroups.value = next;
+    };
+    const isGroupCollapsed = (group: HistoryGroup) => collapsedGroups.value.has(groupDomId(group));
+    const groupLabel = (group: HistoryGroup) =>
+      group.key === "today"
+        ? t("sharePublic.history.groupToday")
+        : group.key === "yesterday"
+          ? t("sharePublic.history.groupYesterday")
+          : group.date;
 
     const load = async (reset: boolean) => {
       if (loading.value) return;
@@ -225,19 +244,29 @@ export default defineComponent({
           ) : (
             <div class="play-history__timeline">
               {groups.value.map((group) => (
-                <section key={group.key} class="play-history__group">
-                  <div class="play-history__group-head">
+                <section
+                  key={groupDomId(group)}
+                  class={isGroupCollapsed(group) ? "play-history__group is-collapsed" : "play-history__group"}
+                >
+                  <button
+                    type="button"
+                    class="play-history__group-head"
+                    aria-expanded={!isGroupCollapsed(group)}
+                    aria-controls={groupDomId(group)}
+                    aria-label={t(
+                      isGroupCollapsed(group)
+                        ? "sharePublic.history.groupExpandLabel"
+                        : "sharePublic.history.groupCollapseLabel",
+                      { label: groupLabel(group) }
+                    )}
+                    onClick={() => toggleGroup(groupDomId(group))}
+                  >
                     <span class="play-history__group-dot" aria-hidden="true" />
-                    <span class="play-history__group-label">
-                      {group.key === "today"
-                        ? t("sharePublic.history.groupToday")
-                        : group.key === "yesterday"
-                          ? t("sharePublic.history.groupYesterday")
-                          : group.date}
-                    </span>
+                    <span class="play-history__group-chevron" aria-hidden="true">▾</span>
+                    <span class="play-history__group-label">{groupLabel(group)}</span>
                     <span class="play-history__group-count">{t("sharePublic.history.groupCount", { n: group.rows.length })}</span>
-                  </div>
-                  <div class="play-history__list">
+                  </button>
+                  <div class="play-history__list" id={groupDomId(group)} hidden={isGroupCollapsed(group)}>
                     {group.rows.map((row) => {
                       const pct = row.duration ? Math.min(100, Math.round((row.position / row.duration) * 100)) : 0;
                       const finished = row.duration ? row.position / row.duration >= 0.9 : false;
