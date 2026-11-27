@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import dayjs, { Dayjs } from 'dayjs'
 import { useRoute, useRouter } from 'vue-router'
 import { DatePicker, Radio, Tag, Empty } from '@pkg/ui'
@@ -30,6 +31,7 @@ const toDayjs = (v: string) => dayjs(v)
 export default defineComponent({
   name: 'ToolsDiffTab',
   setup() {
+    const { t } = useI18n()
     const route = useRoute()
     const router = useRouter()
 
@@ -67,8 +69,8 @@ export default defineComponent({
 
     const holidayNote = computed(() =>
       HOLIDAY_YEARS.length
-        ? `注：节假日按调休真实连休口径统计（已收录 ${HOLIDAY_YEARS.join('、')} 年）；具体安排以国务院官方公布为准。`
-        : '注：具体调休安排以国务院官方公布为准。'
+        ? t('tools.ui.timeHolidayNoteAdjusted', { years: HOLIDAY_YEARS.join('、') })
+        : t('tools.ui.timeHolidayNoteDefault')
     )
 
     return () => {
@@ -77,90 +79,102 @@ export default defineComponent({
         <div class="time-calc__panel">
           <div class="time-calc__inputs">
             <label class="time-calc__field">
-              <span class="time-calc__field-label">开始时间</span>
+              <span class="time-calc__field-label">{t('tools.ui.timeStart')}</span>
               <DatePicker
                 value={startStr.value}
                 format={FMT}
                 valueFormat={FMT}
                 showTime
-                placeholder="选择开始时间"
+                placeholder={t('tools.ui.timePickStart')}
                 onChange={(v: string) => (startStr.value = v ?? '')}
               />
             </label>
             <label class="time-calc__field">
-              <span class="time-calc__field-label">结束时间</span>
+              <span class="time-calc__field-label">{t('tools.ui.timeEnd')}</span>
               <DatePicker
                 value={endStr.value}
                 format={FMT}
                 valueFormat={FMT}
                 showTime
-                placeholder="选择结束时间"
+                placeholder={t('tools.ui.timePickEnd')}
                 onChange={(v: string) => (endStr.value = v ?? '')}
               />
             </label>
           </div>
 
           {!r ? (
-            <Empty description="选择时间后自动计算" />
+            <Empty description={t('tools.ui.timeEmpty')} />
           ) : (
             <>
               {r.swapped ? (
                 <div class="time-calc__notice" role="status">
-                  结束时间早于开始时间，已自动交换为「{formatDateTime(end.value)} →{' '}
-                  {formatDateTime(start.value)}」继续计算
+                  {t('tools.ui.timeSwapped', {
+                    start: formatDateTime(end.value),
+                    end: formatDateTime(start.value),
+                  })}
                 </div>
               ) : null}
 
               <div class="time-calc__divider" />
 
               <section class="time-calc__section">
-                <h3 class="time-calc__section-title">时间间隔</h3>
+                <h3 class="time-calc__section-title">{t('tools.ui.timeInterval')}</h3>
                 <p class="time-calc__result-main">
-                  {r.breakdown.days} 天 {r.breakdown.hours} 小时 {r.breakdown.minutes} 分钟{' '}
-                  {r.breakdown.seconds} 秒
+                  {t('tools.ui.timeBreakdown', {
+                    d: r.breakdown.days,
+                    h: r.breakdown.hours,
+                    m: r.breakdown.minutes,
+                    s: r.breakdown.seconds,
+                  })}
                 </p>
                 <p class="time-calc__result-sub">
-                  共 {r.totalHours} 小时（{r.totalMinutes} 分钟 / {r.totalSeconds} 秒）
+                  {t('tools.ui.timeTotalHours', {
+                    hours: r.totalHours,
+                    minutes: r.totalMinutes,
+                    seconds: r.totalSeconds,
+                  })}
                 </p>
               </section>
 
               <section class="time-calc__section">
                 <div class="time-calc__section-head">
-                  <h3 class="time-calc__section-title">日期区间统计</h3>
+                  <h3 class="time-calc__section-title">{t('tools.ui.timeRangeStats')}</h3>
                   <Radio.Group
                     value={mode.value}
                     onChange={(e: { target: { value: WorkdayMode } }) => (mode.value = e.target.value)}
                   >
-                    <Radio.Button value="tiaoxiu">调休口径</Radio.Button>
-                    <Radio.Button value="weekday">纯星期</Radio.Button>
+                    <Radio.Button value="tiaoxiu">{t('tools.ui.timeModeTiaoxiu')}</Radio.Button>
+                    <Radio.Button value="weekday">{t('tools.ui.timeModeWeekday')}</Radio.Button>
                   </Radio.Group>
                 </div>
                 <div class="time-calc__stats">
                   <div class="time-calc__stat">
                     <span class="time-calc__stat-num">{r.stats.totalDays}</span>
-                    <span class="time-calc__stat-label">总天数</span>
+                    <span class="time-calc__stat-label">{t('tools.ui.timeTotalDays')}</span>
                   </div>
                   <div class="time-calc__stat">
                     <span class="time-calc__stat-num">{r.stats.workdays}</span>
                     <span class="time-calc__stat-label">
-                      工作日{mode.value === 'tiaoxiu' ? '（调休口径）' : '（周一至五）'}
+                      {t('tools.ui.timeWorkdays', {
+                        mode: mode.value === 'tiaoxiu' ? t('tools.ui.timeModeTiaoxiuShort') : t('tools.ui.timeModeWeekdayShort'),
+                      })}
                     </span>
                   </div>
                   <div class="time-calc__stat">
                     <span class="time-calc__stat-num">{r.stats.weekendDays}</span>
-                    <span class="time-calc__stat-label">周末</span>
+                    <span class="time-calc__stat-label">{t('tools.ui.timeWeekend')}</span>
                   </div>
                   <div class="time-calc__stat">
                     <span class="time-calc__stat-num">{r.stats.weeks}</span>
-                    <span class="time-calc__stat-label">自然周数</span>
+                    <span class="time-calc__stat-label">{t('tools.ui.timeWeeks')}</span>
                   </div>
                 </div>
               </section>
 
               <section class="time-calc__section">
-                <h3 class="time-calc__section-title">区间内的中国法定节假日</h3>
+                <h3 class="time-calc__section-title">{t('tools.ui.timeHolidays')}</h3>
                 {r.tooLarge ? (
-                  <p class="time-calc__muted">区间跨度超过 100 年，已跳过逐日统计</p>
+                  <p class="time-calc__muted">{t('tools.ui.timeSpanTooLong')}</p>
                 ) : r.holidays.length ? (
                   <div class="time-calc__holidays">
                     {r.holidays.map((h) => (
@@ -171,11 +185,11 @@ export default defineComponent({
                     ))}
                   </div>
                 ) : (
-                  <p class="time-calc__muted">该区间内没有法定节假日</p>
+                  <p class="time-calc__muted">{t('tools.ui.timeNoHolidays')}</p>
                 )}
                 {r.missingYears.length ? (
                   <p class="time-calc__warning">
-                    {r.missingYears.join('、')} 年节假日数据暂未收录，相关统计以纯星期口径为准
+                    {t('tools.ui.timeMissingYears', { years: r.missingYears.join('、') })}
                   </p>
                 ) : null}
                 <p class="time-calc__footnote">{holidayNote.value}</p>

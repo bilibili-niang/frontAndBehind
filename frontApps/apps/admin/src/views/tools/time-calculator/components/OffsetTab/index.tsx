@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { useRoute, useRouter } from 'vue-router'
 import { DatePicker, InputNumber, Radio, Select, Button } from '@pkg/ui'
@@ -12,12 +13,12 @@ import {
 
 const FMT = 'YYYY-MM-DD HH:mm:ss'
 
-const UNIT_OPTIONS: { label: string; value: OffsetUnit }[] = [
-  { label: '秒', value: 'second' },
-  { label: '分钟', value: 'minute' },
-  { label: '小时', value: 'hour' },
-  { label: '天', value: 'day' },
-  { label: '周', value: 'week' }
+const UNIT_KEYS: { i18nKey: string; value: OffsetUnit }[] = [
+  { i18nKey: 'tools.ui.timeUnitSecond', value: 'second' },
+  { i18nKey: 'tools.ui.timeUnitMinute', value: 'minute' },
+  { i18nKey: 'tools.ui.timeUnitHour', value: 'hour' },
+  { i18nKey: 'tools.ui.timeUnitDay', value: 'day' },
+  { i18nKey: 'tools.ui.timeUnitWeek', value: 'week' }
 ]
 
 const isOffsetUnit = (v: unknown): v is OffsetUnit =>
@@ -30,6 +31,7 @@ const isOffsetUnit = (v: unknown): v is OffsetUnit =>
 export default defineComponent({
   name: 'ToolsOffsetTab',
   setup() {
+    const { t } = useI18n()
     const route = useRoute()
     const router = useRouter()
 
@@ -41,6 +43,7 @@ export default defineComponent({
     const amount = ref<number>(Number(route.query.amount) > 0 ? Math.floor(Number(route.query.amount)) : 1)
 
     const copying = ref(false)
+    const unitOptions = computed(() => UNIT_KEYS.map((u) => ({ label: t(u.i18nKey), value: u.value })))
 
     // FR-A7：状态进 URL
     watch([direction, unit, amount], () => {
@@ -72,7 +75,7 @@ export default defineComponent({
       if (!resultText.value || copying.value) return
       copying.value = true
       try {
-        await copyText(resultText.value, '已复制结果时间')
+        await copyText(resultText.value, t('tools.ui.timeCopiedOffset'))
       } finally {
         copying.value = false
       }
@@ -84,13 +87,13 @@ export default defineComponent({
         <div class="time-calc__panel">
           <div class="time-calc__inputs">
             <label class="time-calc__field">
-              <span class="time-calc__field-label">起始时间</span>
+              <span class="time-calc__field-label">{t('tools.ui.timeOffsetStart')}</span>
               <DatePicker
                 value={baseStr.value}
                 format={FMT}
                 valueFormat={FMT}
                 showTime
-                placeholder="选择起始时间"
+                placeholder={t('tools.ui.timePickOffsetStart')}
                 onChange={(v: string) => (baseStr.value = v ?? dayjs().format(FMT))}
               />
             </label>
@@ -101,8 +104,8 @@ export default defineComponent({
               value={direction.value}
               onChange={(e: { target: { value: 'add' | 'sub' } }) => (direction.value = e.target.value)}
             >
-              <Radio.Button value="add">加</Radio.Button>
-              <Radio.Button value="sub">减</Radio.Button>
+              <Radio.Button value="add">{t('tools.ui.timeAdd')}</Radio.Button>
+              <Radio.Button value="sub">{t('tools.ui.timeSubtract')}</Radio.Button>
             </Radio.Group>
             <InputNumber
               class="time-calc__amount"
@@ -115,7 +118,7 @@ export default defineComponent({
             <Select
               class="time-calc__unit"
               value={unit.value}
-              options={UNIT_OPTIONS}
+              options={unitOptions.value}
               onChange={(v: OffsetUnit) => {
                 if (isOffsetUnit(v)) {
                   unit.value = v
@@ -129,15 +132,15 @@ export default defineComponent({
           <div class="time-calc__divider" />
 
           <section class="time-calc__section">
-            <h3 class="time-calc__section-title">结果时间</h3>
+            <h3 class="time-calc__section-title">{t('tools.ui.timeResultTime')}</h3>
             {!r ? (
-              <p class="time-calc__muted">选择起始时间后自动计算</p>
+              <p class="time-calc__muted">{t('tools.ui.timePickBaseHint')}</p>
             ) : (
               <>
                 <div class="time-calc__offset-result">
                   <p class="time-calc__result-main">{resultText.value}</p>
                   <Button size="small" onClick={copyResult}>
-                    复制
+                    {t('tools.ui.copyShort')}
                   </Button>
                 </div>
                 <p class="time-calc__result-sub">{r.relativeLabel}</p>

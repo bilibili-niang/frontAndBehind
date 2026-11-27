@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Input } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -18,6 +19,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsMathEvaluator',
   setup() {
+    const { t } = useI18n()
     const expr = ref('1 + 2 * 3 ^ 2')
 
     const result = computed(() => {
@@ -31,12 +33,12 @@ export default defineComponent({
     })
 
     return () => (
-      <ToolPageShell title="数学计算器" description="输入表达式实时求值，支持函数与常量。">
+      <ToolPageShell title={t('tools.item.math-evaluator.title')} description={t('tools.item.math-evaluator.desc')}>
         <div class="tool-plain__panel">
-          <span class="tool-plain__label">表达式</span>
+          <span class="tool-plain__label">{t('tools.ui.expression')}</span>
           <Input
             value={expr.value}
-            placeholder="如 (1+2)*3、sin(30)、sqrt(2)^2、log(1000)"
+            placeholder={t('tools.ui.expressionPlaceholder')}
             onChange={(e: { target: { value: string } }) => (expr.value = e.target.value)}
           />
           <div class="tool-plain__divider" />
@@ -46,9 +48,7 @@ export default defineComponent({
             <span class="tool-plain__big-number">{result.value.text || '—'}</span>
           )}
           <div class="tool-plain__divider" />
-          <p class="tool-plain__label">
-            支持运算：+ - * / % ^（幂）与括号；函数：sin/cos/tan/asin/acos/atan（角度制）、sqrt/cbrt、ln/log/log2、exp/abs/round/floor/ceil、min/max(a, b)；常量：pi、e
-          </p>
+          <p class="tool-plain__label">{t('tools.ui.mathSupported')}</p>
         </div>
       </ToolPageShell>
     )

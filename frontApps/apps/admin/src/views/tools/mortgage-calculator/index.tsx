@@ -1,4 +1,5 @@
 import { defineComponent, computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { InputNumber, Radio } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
 import ToolPageShell from '@/components/ToolPageShell/index'
@@ -21,6 +22,7 @@ const money = (v: number): string =>
 export default defineComponent({
   name: 'ToolsMortgageCalculator',
   setup() {
+    const { t } = useI18n()
     const mode = ref<RepaymentMode>('equal-payment')
     const commercialAmount = ref(100)
     const fundAmount = ref(0)
@@ -47,31 +49,32 @@ export default defineComponent({
       const s = summary.value
       const perMonth = s.firstMonthPayment === s.lastMonthPayment
         ? money(s.firstMonthPayment)
-        : `${money(s.firstMonthPayment)} → 末月 ${money(s.lastMonthPayment)}（逐月递减）`
+        : `${money(s.firstMonthPayment)} → ${t('tools.ui.mortgageLastMonth', { amount: money(s.lastMonthPayment) })}`
+      const modeLabel = mode.value === 'equal-payment' ? t('tools.ui.mortgageModeEqual') : t('tools.ui.mortgageModePrincipalFirst')
       return [
-        { label: `月供（${mode.value === 'equal-payment' ? '等额本息' : '等额本金，首月'}）`, value: perMonth },
-        { label: '还款月数', value: `${s.months} 期（${years.value} 年）` },
-        { label: '支付总利息', value: `${money(s.totalInterest)} 元` },
-        { label: '本息合计', value: `${money(s.totalPayment)} 元` }
+        { label: t('tools.ui.mortgagePayment', { mode: modeLabel }), value: perMonth },
+        { label: t('tools.ui.mortgageMonths'), value: t('tools.ui.mortgagePeriods', { months: s.months, years: years.value }) },
+        { label: t('tools.ui.mortgageTotalInterest'), value: t('tools.ui.mortgageCurrency', { yuan: money(s.totalInterest) }) },
+        { label: t('tools.ui.mortgageTotalPayment'), value: t('tools.ui.mortgageCurrency', { yuan: money(s.totalPayment) }) }
       ]
     })
 
     return () => (
-      <ToolPageShell title="房贷计算器" description="商贷/公积金/组合贷款月供与利息，默认利率为最新 LPR（可修改）。">
+      <ToolPageShell title={t('tools.item.mortgage-calculator.title')} description={t('tools.item.mortgage-calculator.desc')}>
         <div class="tool-plain__panel">
           <div class="tool-plain__controls">
             <Radio.Group
               value={mode.value}
               onChange={(e: { target: { value: RepaymentMode } }) => (mode.value = e.target.value)}
             >
-              <Radio.Button value="equal-payment">等额本息</Radio.Button>
-              <Radio.Button value="equal-principal">等额本金</Radio.Button>
+              <Radio.Button value="equal-payment">{t('tools.ui.mortgageModeEqual')}</Radio.Button>
+              <Radio.Button value="equal-principal">{t('tools.ui.mortgageModePrincipal')}</Radio.Button>
             </Radio.Group>
           </div>
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">商贷金额（万元）</span>
+              <span class="tool-plain__label">{t('tools.ui.mortgageCommercialAmount')}</span>
               <InputNumber
                 value={commercialAmount.value}
                 min={0}
@@ -79,7 +82,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">公积金金额（万元）</span>
+              <span class="tool-plain__label">{t('tools.ui.mortgageFundAmount')}</span>
               <InputNumber
                 value={fundAmount.value}
                 min={0}
@@ -87,7 +90,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">贷款年限（年）</span>
+              <span class="tool-plain__label">{t('tools.ui.mortgageYears')}</span>
               <InputNumber
                 value={years.value}
                 min={1}
@@ -100,7 +103,7 @@ export default defineComponent({
           <div class="tool-plain__divider" />
           <div class="tool-plain__controls">
             <div class="tool-plain__field">
-              <span class="tool-plain__label">商贷年利率（%·LPR {LATEST_LPR.commercial}）</span>
+              <span class="tool-plain__label">{t('tools.ui.mortgageCommercialRate', { rate: LATEST_LPR.commercial })}</span>
               <InputNumber
                 value={commercialRate.value}
                 min={0}
@@ -110,7 +113,7 @@ export default defineComponent({
               />
             </div>
             <div class="tool-plain__field">
-              <span class="tool-plain__label">公积金年利率（%·首套 {LATEST_LPR.fundFirst}）</span>
+              <span class="tool-plain__label">{t('tools.ui.mortgageFundRate', { rate: LATEST_LPR.fundFirst })}</span>
               <InputNumber
                 value={fundRate.value}
                 min={0}
@@ -131,10 +134,14 @@ export default defineComponent({
               ))}
             </div>
           ) : (
-            <p class="tool-plain__label">请输入贷款金额</p>
+            <p class="tool-plain__label">{t('tools.ui.mortgageEnterAmount')}</p>
           )}
           <p class="tool-plain__label">
-            注：默认利率为 {LATEST_LPR.publishedAt} 公布的 LPR（商贷 {LATEST_LPR.commercial}% / 公积金首套 {LATEST_LPR.fundFirst}%），可手动修改；结果仅供参考。
+            {t('tools.ui.mortgageNote', {
+              date: LATEST_LPR.publishedAt,
+              commercial: LATEST_LPR.commercial,
+              fund: LATEST_LPR.fundFirst,
+            })}
           </p>
         </div>
       </ToolPageShell>

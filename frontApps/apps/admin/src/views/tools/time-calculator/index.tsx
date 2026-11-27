@@ -1,4 +1,5 @@
 import { defineComponent, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Tabs, TabPane } from '@pkg/ui'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -24,6 +25,7 @@ export const routeMeta: RouteMeta = {
 export default defineComponent({
   name: 'ToolsTimeCalculator',
   setup() {
+    const { t } = useI18n()
     const route = useRoute()
     const router = useRouter()
     const active = ref(route.query.tab === 'offset' ? 'offset' : 'diff')
@@ -42,15 +44,12 @@ export default defineComponent({
     )
 
     return () => (
-      <ToolPageShell
-        title="时间计算器"
-        description="计算两个时间之间的间隔（含工作日、周末与法定节假日统计），或在指定时间上加减一段时间，支持天、小时、分钟、秒等单位。"
-      >
+      <ToolPageShell title={t('tools.item.time-calculator.title')} description={t('tools.item.time-calculator.desc')}>
         <Tabs v-model:activeKey={active.value} class="time-calc__tabs">
-          <TabPane key="diff" tab="两个时间之差">
+          <TabPane key="diff" tab={t('tools.ui.timeTabDiff')}>
             <DiffTab />
           </TabPane>
-          <TabPane key="offset" tab="时间加减">
+          <TabPane key="offset" tab={t('tools.ui.timeTabOffset')}>
             <OffsetTab />
           </TabPane>
         </Tabs>
