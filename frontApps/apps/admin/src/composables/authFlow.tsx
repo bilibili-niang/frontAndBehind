@@ -5,6 +5,7 @@ import { $login, $register, $changeOwnPassword } from '@/api'
 import { GITHUB_OAUTH_BASE } from '@/api/github'
 import request from '@/api/request'
 import { useModal } from '@pkg/core'
+import { bridgeT } from '@pkg/utils'
 import { useAuthStore, type UserInfo } from '@/store/auth'
 import { useUserStore } from '@pkg/core'
 import './authFlow.scss'
@@ -91,7 +92,7 @@ function ensureModal() {
   const submit = async () => {
     if (isSubmitting) return // 防止重复提交
     if (!state.userName || !state.password) {
-      message.error('请输入用户名与密码')
+      message.error(bridgeT('auth.login.needAccount', '请输入用户名与密码'))
       return
     }
     try {
@@ -113,7 +114,7 @@ function ensureModal() {
         // 防止重复显示登录成功提示
         if (!hasShownSuccess) {
           hasShownSuccess = true
-          message.success('登录成功')
+          message.success(bridgeT('auth.login.success', '登录成功'))
         }
         // needChangePassword 断链修复（2026-11-19 P2）：md5 老密码登录成功 → 强制改密弹窗
         // （后端 bcrypt 升级机制自 2026-10 就绪，此前前端从未消费该标志）
@@ -123,10 +124,10 @@ function ensureModal() {
         }
         notifyLoginSuccess()
       } else {
-        message.error(res.msg || '登录失败')
+        message.error(res.msg || bridgeT('auth.login.failed', '登录失败'))
       }
     } catch (e: any) {
-      message.error(e?.message || '请求失败')
+      message.error(e?.message || bridgeT('auth.requestFailed', '请求失败'))
     } finally {
       state.loading = false
       isSubmitting = false
@@ -134,7 +135,7 @@ function ensureModal() {
   }
 
   ctrl = useModal({
-    title: '登录',
+    title: bridgeT('auth.login.title', '登录'),
     width: 420,
     rootClassName: 'login-modal',
     afterClose: () => {
@@ -152,7 +153,7 @@ function ensureModal() {
         <div class="login-modal__form">
           {/* name/autocomplete 是浏览器密码管理器的识别信号：缺失时 Chrome 既不自动填充也不弹保存 */}
           <Input
-            label="用户名"
+            label={bridgeT('auth.field.userName', '用户名')}
             hideDetails
             name="username"
             autocomplete="username"
@@ -160,7 +161,7 @@ function ensureModal() {
             onUpdate:modelValue={(v: string) => (state.userName = v)}
           />
           <Input
-            label="密码"
+            label={bridgeT('auth.field.password', '密码')}
             type="password"
             hideDetails
             name="password"
@@ -171,7 +172,7 @@ function ensureModal() {
           {/* 隐形原生提交钮：Enter 触发表单原生提交，Chrome 据此识别登录动作并弹保存 */}
           {/* 本项目 Vue JSX 类型表用全小写 tabindex（camelCase tabIndex 不在 ButtonHTMLAttributes 上） */}
           <button type="submit" class="login-modal__submit-hidden" aria-hidden="true" tabindex={-1} />
-          <div class="login-modal__divider"><span>或</span></div>
+          <div class="login-modal__divider"><span>{bridgeT('auth.login.or', '或')}</span></div>
           {githubEnabled.value && (
             <button
               type="button"
@@ -181,12 +182,12 @@ function ensureModal() {
             <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
               <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
             </svg>
-            使用 GitHub 登录
+            {bridgeT('auth.login.github', '使用 GitHub 登录')}
             </button>
           )}
           <div class="login-modal__footer">
             <Button type="link" size="small" onClick={switchToRegister}>
-              还没有账号？立即注册
+              {bridgeT('auth.login.toRegister', '还没有账号？立即注册')}
             </Button>
           </div>
         </div>
@@ -196,14 +197,14 @@ function ensureModal() {
       <div class="login-modal__actions">
         <Button variant="text"
                 disabled={state.loading}
-                onClick={() => closeLoginModal()}>取消</Button>
+                onClick={() => closeLoginModal()}>{bridgeT('common.cancel', '取消')}</Button>
         <Button color="primary"
                 loading={state.loading}
                 onClick={(e: Event) => {
                   e.preventDefault()
                   e.stopPropagation()
                   submit()
-                }}>登录</Button>
+                }}>{bridgeT('auth.login.submit', '登录')}</Button>
       </div>
     )
   })
@@ -221,19 +222,19 @@ export function ensureRegisterModal() {
     const { email, userName, password, confirmPassword } = registerState
 
     if (!email) {
-      message.error('请输入邮箱')
+      message.error(bridgeT('auth.register.needEmail', '请输入邮箱'))
       return
     }
     if (!userName || userName.length < 2 || userName.length > 10) {
-      message.error('用户名需2-10位')
+      message.error(bridgeT('auth.register.userNameRule', '用户名需2-10位'))
       return
     }
     if (!password || password.length < 6 || password.length > 20) {
-      message.error('密码长度需6-20位')
+      message.error(bridgeT('auth.register.passwordRule', '密码长度需6-20位'))
       return
     }
     if (password !== confirmPassword) {
-      message.error('两次密码输入不一致')
+      message.error(bridgeT('auth.register.mismatch', '两次密码输入不一致'))
       return
     }
 
@@ -242,7 +243,7 @@ export function ensureRegisterModal() {
       registerState.loading = true
       const res = await $register({ userName, email, password })
       if (res.success) {
-        message.success('注册成功，请登录')
+        message.success(bridgeT('auth.register.success', '注册成功，请登录'))
         // 关闭注册弹窗，打开登录弹窗并预填用户名
         ensureRegisterModal()?.close?.()
         registerVisible.value = false
@@ -250,10 +251,10 @@ export function ensureRegisterModal() {
         ensureModal()
         loginVisible.value = true
       } else {
-        message.error(res.msg || '注册失败')
+        message.error(res.msg || bridgeT('auth.register.failed', '注册失败'))
       }
     } catch (e: any) {
-      message.error(e?.message || '注册失败')
+      message.error(e?.message || bridgeT('auth.register.failed', '注册失败'))
     } finally {
       registerState.loading = false
       isSubmitting = false
@@ -269,7 +270,7 @@ export function ensureRegisterModal() {
   }
 
   registerCtrl = useModal({
-    title: '注册账号',
+    title: bridgeT('auth.register.title', '注册账号'),
     width: 420,
     rootClassName: 'register-modal',
     afterClose: () => {
@@ -286,7 +287,7 @@ export function ensureRegisterModal() {
       >
         <div class="login-modal__form">
           <Input
-            label="邮箱"
+            label={bridgeT('auth.field.email', '邮箱')}
             type="email"
             variant="outlined"
             density="comfortable"
@@ -297,7 +298,7 @@ export function ensureRegisterModal() {
             onUpdate:modelValue={(v: string) => (registerState.email = v)}
           />
           <Input
-            label="用户名"
+            label={bridgeT('auth.field.userName', '用户名')}
             variant="outlined"
             density="comfortable"
             hideDetails
@@ -307,7 +308,7 @@ export function ensureRegisterModal() {
             onUpdate:modelValue={(v: string) => (registerState.userName = v)}
           />
           <Input
-            label="密码"
+            label={bridgeT('auth.field.password', '密码')}
             type="password"
             variant="outlined"
             density="comfortable"
@@ -318,7 +319,7 @@ export function ensureRegisterModal() {
             onUpdate:modelValue={(v: string) => (registerState.password = v)}
           />
           <Input
-            label="确认密码"
+            label={bridgeT('auth.field.confirmPassword', '确认密码')}
             type="password"
             variant="outlined"
             density="comfortable"
@@ -332,7 +333,7 @@ export function ensureRegisterModal() {
           <button type="submit" class="login-modal__submit-hidden" aria-hidden="true" tabindex={-1} />
           <div class="login-modal__footer">
             <Button type="link" size="small" onClick={switchToLogin}>
-              已有账号？立即登录
+              {bridgeT('auth.register.toLogin', '已有账号？立即登录')}
             </Button>
           </div>
         </div>
@@ -346,7 +347,7 @@ export function ensureRegisterModal() {
                   ensureRegisterModal()?.close?.()
                   registerVisible.value = false
                 }}>
-          取消
+          {bridgeT('common.cancel', '取消')}
         </Button>
         <Button color="primary"
                 loading={registerState.loading}
@@ -355,7 +356,7 @@ export function ensureRegisterModal() {
                   e.stopPropagation()
                   doRegister()
                 }}>
-          注册
+          {bridgeT('auth.register.submit', '注册')}
         </Button>
       </div>
     )
@@ -423,22 +424,22 @@ function ensureForceChangePasswordModal(userName: string, oldPwd: string) {
   const doChange = async () => {
     const { oldPassword, newPassword, confirmPassword } = forcePwdState
     if (!newPassword || newPassword.length < 6 || newPassword.length > 20) {
-      message.error('新密码长度需6-20位')
+      message.error(bridgeT('auth.forcePwd.lengthRule', '新密码长度需6-20位'))
       return
     }
     if (newPassword !== confirmPassword) {
-      message.error('两次输入的新密码不一致')
+      message.error(bridgeT('auth.forcePwd.mismatch', '两次输入的新密码不一致'))
       return
     }
     if (newPassword === oldPassword) {
-      message.error('新密码不能与当前密码相同')
+      message.error(bridgeT('auth.forcePwd.sameAsOld', '新密码不能与当前密码相同'))
       return
     }
     try {
       forcePwdState.loading = true
       const res = await $changeOwnPassword({ oldPassword, newPassword })
       if (res.success) {
-        message.success('密码已更新（旧密码已升级为安全存储），请重新登录')
+        message.success(bridgeT('auth.forcePwd.success', '密码已更新（旧密码已升级为安全存储），请重新登录'))
         forcePwdCtrl?.close?.()
         forcePwdCtrl = null
         // 密码哈希算法已切换，旧 token 对应的凭证语义已失效——登出强制重登
@@ -448,17 +449,17 @@ function ensureForceChangePasswordModal(userName: string, oldPwd: string) {
         loginVisible.value = true
         pendingUserName.value = userName
       } else {
-        message.error(res.msg || '修改密码失败')
+        message.error(res.msg || bridgeT('auth.forcePwd.failed', '修改密码失败'))
       }
     } catch (e: any) {
-      message.error(e?.message || '修改密码失败')
+      message.error(e?.message || bridgeT('auth.forcePwd.failed', '修改密码失败'))
     } finally {
       forcePwdState.loading = false
     }
   }
 
   forcePwdCtrl = useModal({
-    title: '安全升级：请修改密码',
+    title: bridgeT('auth.forcePwd.title', '安全升级：请修改密码'),
     width: 420,
     closable: false, // 强制改密不可跳过（md5 存量密码必须升级）
     maskClosable: false,
@@ -468,10 +469,10 @@ function ensureForceChangePasswordModal(userName: string, oldPwd: string) {
     content: () => (
       <div class="login-modal__form">
         <p class="login-modal__hint">
-          检测到您的账号仍在使用旧版密码存储，为保障账号安全已自动升级存储方案，请设置新密码后重新登录。
+          {bridgeT('auth.forcePwd.hint', '检测到您的账号仍在使用旧版密码存储，为保障账号安全已自动升级存储方案，请设置新密码后重新登录。')}
         </p>
         <Input
-          label="当前密码"
+          label={bridgeT('auth.field.currentPassword', '当前密码')}
           type="password"
           name="current-password"
           autocomplete="current-password"
@@ -479,16 +480,16 @@ function ensureForceChangePasswordModal(userName: string, oldPwd: string) {
           onUpdate:value={(v: string) => (forcePwdState.oldPassword = v)}
         />
         <Input
-          label="新密码"
+          label={bridgeT('auth.field.newPassword', '新密码')}
           type="password"
           name="new-password"
           autocomplete="new-password"
-          placeholder="6-20 位"
+          placeholder={bridgeT('auth.forcePwd.placeholder', '6-20 位')}
           value={forcePwdState.newPassword}
           onUpdate:value={(v: string) => (forcePwdState.newPassword = v)}
         />
         <Input
-          label="确认新密码"
+          label={bridgeT('auth.field.confirmNewPassword', '确认新密码')}
           type="password"
           name="new-password"
           autocomplete="new-password"
@@ -496,7 +497,7 @@ function ensureForceChangePasswordModal(userName: string, oldPwd: string) {
           onUpdate:value={(v: string) => (forcePwdState.confirmPassword = v)}
         />
         <Button color="primary" loading={forcePwdState.loading} onClick={doChange}>
-          确认修改并重新登录
+          {bridgeT('auth.forcePwd.submit', '确认修改并重新登录')}
         </Button>
       </div>
     )
