@@ -1,0 +1,78 @@
+﻿api.share.listFail	Failed to load resources	リソース一覧の取得に失敗しました	获取资源列表失败
+api.share.detailFail	Failed to load resource detail	リソース詳細の取得に失敗しました	获取资源详情失败
+api.share.forceDeleted	Force-deleted	強制削除しました	已强制删除
+api.share.deleteFail	Failed to delete resource	リソースの削除に失敗しました	删除资源失败
+api.share.aiReviewStartFail	Failed to trigger AI review	AI 識別の開始に失敗しました	触发 AI 识别失败
+api.share.restored	Restored	復元しました	已恢复
+api.share.restoreFail	Failed to restore resource	リソースの復元に失敗しました	恢复资源失败
+api.share.batchStatusFail	Failed to batch-update publish status	公開状態の一括更新に失敗しました	批量更新上架状态失败
+api.share.batchDeleteFail	Failed to batch-delete resources	リソースの一括削除に失敗しました	批量删除资源失败
+api.share.purged	Permanently deleted	完全削除しました	已彻底删除
+api.share.purgeFail	Failed to permanently delete resource	リソースの完全削除に失敗しました	彻底删除资源失败
+api.share.batchPurgeFail	Failed to batch-delete permanently	一括完全削除に失敗しました	批量彻底删除失败
+api.share.batchRestoreFail	Failed to batch-restore resources	リソースの一括復元に失敗しました	批量恢复资源失败
+api.share.tagListFail	Failed to load tags	タグ一覧の取得に失敗しました	获取标签列表失败
+api.share.tagTypeAdded	Tag type added	タグ種別を追加しました	标签类型已新增
+api.share.tagTypeAddFail	Failed to add tag type	タグ種別の追加に失敗しました	新增标签类型失败
+api.share.tagAdded	Tag added	タグを追加しました	标签已新增
+api.share.tagAddFail	Failed to add tag	タグの追加に失敗しました	新增标签失败
+api.share.tagRenamed	Tag renamed	タグ名を変更しました	标签已重命名
+api.share.tagRenameFail	Failed to rename tag	タグ名の変更に失敗しました	重命名标签失败
+api.share.tagDeleted	Tag deleted	タグを削除しました	标签已删除
+api.share.tagDeleteFail	Failed to delete tag	タグの削除に失敗しました	删除标签失败
+api.share.tagsSaved	Resource tags saved	リソースのタグを保存しました	标签已保存
+api.share.tagsSaveFail	Failed to save resource tags	リソースのタグ保存に失敗しました	保存资源标签失败
+api.share.reviewSummaryFail	Failed to load review overview	審査概要の取得に失敗しました	获取审查概览失败
+api.share.reviewListFail	Failed to load review list	審査一覧の取得に失敗しました	获取审查列表失败
+api.share.driveFoldersFail	Failed to load drive folders	ドライブフォルダ一覧の取得に失敗しました	获取网盘文件夹列表失败
+api.share.saveToDriveFail	Failed to start save-to-drive	ドライブへの保存の開始に失敗しました	发起转存失败
+api.share.excelPreviewFail	Failed to parse Excel preview	Excel プレビューの解析に失敗しました	解析 Excel 预览失败
+api.share.excelImportFail	Failed to start Excel import	Excel インポートの開始に失敗しました	发起 Excel 导入失败
+api.share.searchGateGetFail	Failed to load search-gate config	検索ゲート設定の取得に失敗しました	获取搜索闸门配置失败
+api.share.searchGateSaved	Search-gate config saved	検索ゲート設定を保存しました	搜索闸门配置已保存
+api.share.searchGateSaveFail	Failed to save search-gate config	検索ゲート設定の保存に失敗しました	保存搜索闸门配置失败
+api.share.itemListFail	Failed to load items	項目一覧の取得に失敗しました	获取条目列表失败
+api.share.itemDetailFail	Failed to load item detail	項目詳細の取得に失敗しました	获取条目详情失败
+api.share.itemUpdateFail	Failed to update item	項目の更新に失敗しました	更新条目失败
+api.share.itemShown	Shown	表示しました	已显示
+api.share.itemHidden	Hidden	非表示にしました	已隐藏
+api.share.itemStatusFail	Failed to update item status	項目の表示状態更新に失敗しました	更新条目状态失败
+api.share.itemMergeFail	Failed to merge items	項目の統合に失敗しました	合并条目失败
+api.share.itemDeleted	Item deleted	項目を削除しました	条目已删除
+api.share.itemDeleteFail	Failed to delete item	項目の削除に失敗しました	删除条目失败
+api.share.itemUnlinkFail	Failed to unlink resource	リソースの関連付け解除に失敗しました	移除关联资源失败
+api.share.jobLinkCheckFail	Failed to start link check	リンク検出の開始に失敗しました	发起链接检测失败
+api.share.jobTreeRefreshFail	Failed to start file-tree refresh	ファイルツリー更新の開始に失敗しました	发起文件树刷新失败
+api.share.jobFidFillFail	Failed to start fid backfill	fid 補完タスクの開始に失敗しました	发起 fid 补齐任务失败
+api.share.jobTmdbBatchFail	Failed to start batch TMDB enrichment	TMDB 一括スクレイピングの開始に失敗しました	发起 TMDB 批量刮削失败
+api.share.jobSingleEnrichFail	Failed to trigger single enrichment	単一項目のスクレイピングに失敗しました	触发单条刮削失败
+api.share.metaSearchFail	Failed to search media info	メディア情報の検索に失敗しました	搜索影视信息失败
+api.share.metaSearchAllFail	Failed to search all platforms	全プラットフォーム検索に失敗しました	全平台搜索影视信息失败
+api.share.manualBindOk	Manual binding succeeded	手動バインドに成功しました	手动绑定成功
+api.share.manualBindFail	Manual binding failed	手動バインドに失敗しました	手动绑定失败
+api.share.primarySetOk	Set as primary	主バインドに設定しました	已设为主绑定
+api.share.primarySetFail	Failed to set as primary	主バインドの設定に失敗しました	设置主绑定失败
+api.share.customBindOk	Custom binding succeeded	カスタムバインドに成功しました	自定义匹配成功
+api.share.customBindFail	Custom binding failed	カスタムバインドに失敗しました	自定义匹配失败
+api.share.unboundOk	Unbound	バインドを解除しました	已解除绑定
+api.share.unbindFail	Failed to unbind	バインド解除に失敗しました	解除绑定失败
+api.share.jobItemBatchFail	Failed to start batch item enrichment	項目の一括スクレイピング開始に失敗しました	发起条目批量刮削失败
+api.share.playUrlFail	Failed to load playback URL	再生 URL の取得に失敗しました	获取在线播放地址失败
+api.share.quarkConfigFail	Failed to load Quark playback config	Quark 再生設定の取得に失敗しました	获取夸克播放配置失败
+api.share.quarkCookieSaved	Quark playback cookie saved	Quark 再生 cookie を保存しました	夸克播放 cookie 已保存
+api.share.quarkConfigSaveFail	Failed to save Quark playback config	Quark 再生設定の保存に失敗しました	保存夸克播放配置失败
+api.share.statsFail	Failed to load resource stats	リソース統計の取得に失敗しました	获取资源统计失败
+api.share.platformListFail	Failed to load platforms	プラットフォーム一覧の取得に失敗しました	获取平台列表失败
+api.share.homeAggFail	Failed to load home aggregation data	ホーム集計データの取得に失敗しました	获取首页聚合数据失败
+api.share.suggestFail	Failed to load search suggestions	検索候補の取得に失敗しました	获取搜索建议失败
+api.share.worksFail	Failed to load works	作品一覧の取得に失敗しました	获取作品列表失败
+api.share.workVersionsFail	Failed to load work versions	作品バージョンの取得に失敗しました	获取作品版本失败
+api.share.moviesFail	Failed to load movies	映画一覧の取得に失敗しました	获取影片列表失败
+api.share.movieVersionsFail	Failed to load movie versions	映画バージョンの取得に失敗しました	获取影片版本失败
+api.share.rankFail	Failed to load ranking	ランキングの取得に失敗しました	获取榜单失败
+api.share.reportSubmitFail	Failed to submit report	通報の送信に失敗しました	提交投诉失败
+api.share.reportListFail	Failed to load reports	通報一覧の取得に失敗しました	获取投诉列表失败
+api.share.reportHandled	Handled	処理しました	处理成功
+api.share.reportHandleFail	Failed to handle report	通報の処理に失敗しました	处理投诉失败
+api.share.reportBatchHandleFail	Failed to batch-handle reports	通報の一括処理に失敗しました	批量处理投诉失败
+api.share.reportStatsFail	Failed to load report stats	通報統計の取得に失敗しました	获取投诉统计失败

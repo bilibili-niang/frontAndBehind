@@ -1,7 +1,7 @@
 /**
  * Share API — public.ts（2026-10-22 拆分自 index.ts，调用方经 index.ts re-export 零改动）
  */
-import { reqResolve } from "@pkg/utils";
+import { bridgeT, reqResolve } from "@pkg/utils";
 import type { ReqResolveResult, ResponseChain } from "@pkg/utils";
 import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
@@ -40,13 +40,13 @@ export const listShares = (
     })
   ).reqToast({
     showSuccess: false,
-    errorMsg: "获取资源列表失败",
+    errorMsg: bridgeT('api.share.listFail', "获取资源列表失败"),
   });
 
 export const getShareDetail = (id: string): Promise<ResponseChain<ShareItem> | null> =>
   reqResolve(request.get(`/api/share/detail/${id}`)).reqToast({
     showSuccess: false,
-    errorMsg: "获取资源详情失败",
+    errorMsg: bridgeT('api.share.detailFail', "获取资源详情失败"),
   });
 
 /** 浏览上报（公开）：详情页/作品页实测浏览时显式 +1；调用方静默消费（计数失败不打扰用户）——
@@ -59,7 +59,7 @@ export const reportShareView = (id: string): ReqResolveResult<null> =>
 export const getShareStats = (): Promise<ResponseChain<ShareStats> | null> =>
   reqResolve(request.get("/api/share/stats")).reqToast({
     showSuccess: false,
-    errorMsg: "获取资源统计失败",
+    errorMsg: bridgeT('api.share.statsFail', "获取资源统计失败"),
   });
 
 /** 平台筛选选项（公开；库内实际有资源的平台，动态生成筛选下拉） */
@@ -67,7 +67,7 @@ export const getShareStats = (): Promise<ResponseChain<ShareStats> | null> =>
 export const listSharePlatforms = (): Promise<ResponseChain<SharePlatformOption[]> | null> =>
   reqResolve(request.get("/api/share/platforms")).reqToast({
     showSuccess: false,
-    errorMsg: "获取平台列表失败",
+    errorMsg: bridgeT('api.share.platformListFail', "获取平台列表失败"),
   });
 
 /** 落地页聚合数据（公开，2026-09-29 首页提速）：统计+平台条一次拿齐，服务端 5 分钟缓存。
@@ -77,7 +77,7 @@ export const listSharePlatforms = (): Promise<ResponseChain<SharePlatformOption[
 export const getShareLandingSummary = (): Promise<ResponseChain<ShareLandingSummary> | null> =>
   reqResolve(request.get("/api/share/landing-summary")).reqToast({
     showSuccess: false,
-    errorMsg: "获取首页聚合数据失败",
+    errorMsg: bridgeT('api.share.homeAggFail', "获取首页聚合数据失败"),
   });
 
 /** 平台筛选选项（管理端，0925 用户需求：管理列表平台下拉动态化）：
@@ -85,7 +85,7 @@ export const getShareLandingSummary = (): Promise<ResponseChain<ShareLandingSumm
 export const adminListSharePlatforms = (): Promise<ResponseChain<SharePlatformOption[]> | null> =>
   reqResolve(request.get("/api/admin/share/platforms")).reqToast({
     showSuccess: false,
-    errorMsg: "获取平台列表失败",
+    errorMsg: bridgeT('api.share.platformListFail', "获取平台列表失败"),
   });
 
 // ============ R3 作品聚合 / R6 搜索建议 / R7 榜单（2026-09-10） ============
@@ -96,7 +96,7 @@ export const adminListSharePlatforms = (): Promise<ResponseChain<SharePlatformOp
 export const suggestShares = (kw: string): Promise<ResponseChain<ShareSuggestItem[]> | null> =>
   reqResolve(request.get("/api/share/suggest", { params: { kw } })).reqToast({
     showSuccess: false,
-    errorMsg: "获取搜索建议失败",
+    errorMsg: bridgeT('api.share.suggestFail', "获取搜索建议失败"),
   });
 
 /** R3 作品卡片（同 tmdbId 资源的代表行 + 版本计数） */
@@ -114,7 +114,7 @@ export const listWorks = (params: WorkListParams): Promise<ResponseChain<Paginat
     })
   ).reqToast({
     showSuccess: false,
-    errorMsg: "获取作品列表失败",
+    errorMsg: bridgeT('api.share.worksFail', "获取作品列表失败"),
   });
 
 /** R3 作品版本行 */
@@ -124,7 +124,7 @@ export const listWorks = (params: WorkListParams): Promise<ResponseChain<Paginat
 export const getWorkVersions = (tmdbId: number): Promise<ResponseChain<WorkVersions> | null> =>
   reqResolve(request.get(`/api/share/works/${tmdbId}`)).reqToast({
     showSuccess: false,
-    errorMsg: "获取作品版本失败",
+    errorMsg: bridgeT('api.share.workVersionsFail', "获取作品版本失败"),
   });
 
 // ==================== item 化读路径（.docs/09-22 资源item化模型重构 步骤5）====================
@@ -143,7 +143,7 @@ export const listItems = (params: WorkListParams): Promise<ResponseChain<Paginat
     })
   ).reqToast({
     showSuccess: false,
-    errorMsg: "获取影片列表失败",
+    errorMsg: bridgeT('api.share.moviesFail', "获取影片列表失败"),
   });
 
 /** item 组版本行（与 WorkVersion 同构；0924 影片详情版：url/extractCode 供版本卡直跳网盘不下钻） */
@@ -153,7 +153,7 @@ export const listItems = (params: WorkListParams): Promise<ResponseChain<Paginat
 export const getItemVersions = (groupKey: string): Promise<ResponseChain<ItemVersions> | null> =>
   reqResolve(request.get(`/api/share/items/versions/${encodeURIComponent(groupKey)}`)).reqToast({
     showSuccess: false,
-    errorMsg: "获取影片版本失败",
+    errorMsg: bridgeT('api.share.movieVersionsFail', "获取影片版本失败"),
   });
 
 /** 影片版本行·管理端口径（0925）：下架/无树成员可见，status=资源状态（0=上架 1=下架） */
@@ -163,7 +163,7 @@ export const getItemVersions = (groupKey: string): Promise<ResponseChain<ItemVer
 export const adminGetItemVersions = (key: string): Promise<ResponseChain<ItemVersionsAdmin> | null> =>
   reqResolve(request.get(`/api/admin/share/items/versions/${encodeURIComponent(key)}`)).reqToast({
     showSuccess: false,
-    errorMsg: "获取影片版本失败",
+    errorMsg: bridgeT('api.share.movieVersionsFail', "获取影片版本失败"),
   });
 
 /** R7 榜单行 */
@@ -172,6 +172,6 @@ export const adminGetItemVersions = (key: string): Promise<ResponseChain<ItemVer
 export const getShareRank = (type: "hot" | "weekly", limit = 20): Promise<ResponseChain<ShareRankItem[]> | null> =>
   reqResolve(request.get("/api/share/rank", { params: { type, limit } })).reqToast({
     showSuccess: false,
-    errorMsg: "获取榜单失败",
+    errorMsg: bridgeT('api.share.rankFail', "获取榜单失败"),
   });
 

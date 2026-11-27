@@ -1,7 +1,7 @@
 /**
  * Share API — report.ts（2026-10-22 拆分自 index.ts，调用方经 index.ts re-export 零改动）
  */
-import { reqResolve } from "@pkg/utils";
+import { bridgeT, reqResolve } from "@pkg/utils";
 import type { ResponseChain } from "@pkg/utils";
 import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
@@ -27,7 +27,7 @@ export const submitShareReport = (data: {
     request.post("/api/share/report", data, { noToken: true, ignoreLogin: true } as any),
   ).reqToast({
     showSuccess: false,
-    errorMsg: "提交投诉失败",
+    errorMsg: bridgeT('api.share.reportSubmitFail', "提交投诉失败"),
   });
 
 /** 管理端投诉列表 */
@@ -39,7 +39,7 @@ export const adminListShareReports = (params: {
 }): Promise<ResponseChain<PaginationData<ShareReportItem>> | null> =>
   reqResolve(request.get("/api/share/report/list", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "获取投诉列表失败",
+    errorMsg: bridgeT('api.share.reportListFail', "获取投诉列表失败"),
   });
 
 /** 管理端处理投诉（status: 1=已处理 2=已忽略） */
@@ -49,8 +49,8 @@ export const adminHandleShareReport = (data: {
   handleNote?: string;
 }): Promise<ResponseChain<{ affected: number }> | null> =>
   reqResolve(request.post("/api/share/report/handle", data)).reqToast({
-    successMsg: "处理成功",
-    errorMsg: "处理投诉失败",
+    successMsg: bridgeT('api.share.reportHandled', "处理成功"),
+    errorMsg: bridgeT('api.share.reportHandleFail', "处理投诉失败"),
   });
 
 /** 管理端批量处理投诉（status: 1=已处理 2=已忽略；同态/不存在自动跳过） */
@@ -63,7 +63,7 @@ export const adminBatchHandleShareReport = (data: {
     request("/api/share/report/batch-handle", { method: "post", data })
   ).reqToast({
     showSuccess: false,
-    errorMsg: "批量处理投诉失败",
+    errorMsg: bridgeT('api.share.reportBatchHandleFail', "批量处理投诉失败"),
   });
 
 /** 管理端投诉统计（待处理角标） */
@@ -75,6 +75,6 @@ export const getShareReportSummary = (): Promise<ResponseChain<{
 }> | null> =>
   reqResolve(request.get("/api/share/report/summary")).reqToast({
     showSuccess: false,
-    errorMsg: "获取投诉统计失败",
+    errorMsg: bridgeT('api.share.reportStatsFail', "获取投诉统计失败"),
   });
 

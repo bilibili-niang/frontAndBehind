@@ -1,7 +1,7 @@
 /**
  * Share API — itemManage.ts（2026-10-22 拆分自 index.ts，调用方经 index.ts re-export 零改动）
  */
-import { reqResolve } from "@pkg/utils";
+import { bridgeT, reqResolve } from "@pkg/utils";
 import type { ResponseChain } from "@pkg/utils";
 import type { SearchableMetaSource, TmdbMetaSource } from "@pkg/config";
 import request from "@/api/request";
@@ -39,7 +39,7 @@ export const adminListShareItems = (
 ): Promise<ResponseChain<ShareItemAdminListData> | null> =>
   reqResolve(request("/api/admin/share/items", { params })).reqToast({
     showSuccess: false,
-    errorMsg: "获取条目列表失败",
+    errorMsg: bridgeT('api.share.itemListFail', "获取条目列表失败"),
   });
 
 /** 条目详情（含成员资源边） */
@@ -48,7 +48,7 @@ export const adminGetShareItem = (
 ): Promise<ResponseChain<ShareItemAdminDetail> | null> =>
   reqResolve(request(`/api/admin/share/items/${id}`)).reqToast({
     showSuccess: false,
-    errorMsg: "获取条目详情失败",
+    errorMsg: bridgeT('api.share.itemDetailFail', "获取条目详情失败"),
   });
 
 /**
@@ -61,7 +61,7 @@ export const adminUpdateShareItem = (
 ): Promise<ResponseChain<ShareItemAdminRow> | null> =>
   reqResolve(request(`/api/admin/share/items/${id}`, { method: "put", data })).reqToast({
     showSuccess: false,
-    errorMsg: "更新条目失败",
+    errorMsg: bridgeT('api.share.itemUpdateFail', "更新条目失败"),
   });
 
 /** 条目显示/隐藏（status: 0=显示 / 1=隐藏） */
@@ -70,8 +70,8 @@ export const adminSetShareItemStatus = (
   status: number,
 ): Promise<ResponseChain<ShareItemAdminRow> | null> =>
   reqResolve(request(`/api/admin/share/items/${id}/status`, { method: "post", data: { status } })).reqToast({
-    successMsg: `已${status === 0 ? "显示" : "隐藏"}`,
-    errorMsg: "更新条目状态失败",
+    successMsg: bridgeT(status === 0 ? 'api.share.itemShown' : 'api.share.itemHidden'),
+    errorMsg: bridgeT('api.share.itemStatusFail', "更新条目状态失败"),
   });
 
 /** 合并条目：把当前条目的全部资源关联移交给目标条目并删除当前条目 */
@@ -83,14 +83,14 @@ export const adminMergeShareItem = (
     request(`/api/admin/share/items/${id}/merge-into/${targetId}`, { method: "post" }),
   ).reqToast({
     showSuccess: false,
-    errorMsg: "合并条目失败",
+    errorMsg: bridgeT('api.share.itemMergeFail', "合并条目失败"),
   });
 
 /** 删除条目（同时删除全部资源关联边） */
 export const adminDeleteShareItem = (id: string): Promise<ResponseChain<null> | null> =>
   reqResolve(request(`/api/admin/share/items/${id}`, { method: "delete" })).reqToast({
-    successMsg: "条目已删除",
-    errorMsg: "删除条目失败",
+    successMsg: bridgeT('api.share.itemDeleted', "条目已删除"),
+    errorMsg: bridgeT('api.share.itemDeleteFail', "删除条目失败"),
   });
 
 /** 解绑边：移除条目与单条资源的关联；条目再无关联资源时后端一并删除条目 */
@@ -103,6 +103,6 @@ export const adminDeleteShareItemEdge = (
   ).reqToast({
     // 成功不在此弹：单条删除由调用方提示、批量场景由调用方汇总一条，逐条弹会 N+1 刷屏
     showSuccess: false,
-    errorMsg: "移除关联资源失败",
+    errorMsg: bridgeT('api.share.itemUnlinkFail', "移除关联资源失败"),
   });
 
