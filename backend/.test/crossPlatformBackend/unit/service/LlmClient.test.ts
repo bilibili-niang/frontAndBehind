@@ -60,7 +60,7 @@ after(() => {
 })
 
 // ---- 供应商解析补丁：resolveChannel 现读 DB（cron_config），单测就地替换返回值 ----
-const KNOWN_ADAPTERS = ['stepfun', 'glm', 'litellm', 'm3']
+const KNOWN_ADAPTERS = ['stepfun', 'glm', 'litellm', 'm3', 'mimo']
 function providerRecord(adapter: string, isDefault: boolean) {
   return {
     id: `p_${adapter}`,
@@ -149,14 +149,16 @@ function installFakeRequest(mod: { request: unknown }, scenario: Scenario) {
 const okOpenAiBody = (text: string) =>
   JSON.stringify({ choices: [{ message: { content: text }, finish_reason: 'stop' }], usage: { total_tokens: 5 } })
 
-test('① listProviders：四通道注册契约', () => {
+test('① listProviders：五通道注册契约', () => {
   const list = listProviders()
   const ids = list.map((a) => a.id).sort()
-  assert.deepEqual(ids, ['glm', 'litellm', 'm3', 'stepfun'])
+  assert.deepEqual(ids, ['glm', 'litellm', 'm3', 'mimo', 'stepfun'])
   const m3 = list.find((a) => a.id === 'm3')
   assert.equal(m3?.defaultModel, 'MiniMax-M3', 'm3 锁定 MiniMax-M3')
   const stepfun = list.find((a) => a.id === 'stepfun')
   assert.equal(stepfun?.defaultModel, 'step-3.7-flash')
+  const mimo = list.find((a) => a.id === 'mimo')
+  assert.equal(mimo?.defaultModel, 'mimo-v2.6-flash', 'MiMo Token Plan 默认 flash 模型')
 })
 
 test('② resolveChannel：显式 override / 未知标识符 fail fast / 无默认供应商 fail fast', async () => {
@@ -215,7 +217,7 @@ test('④ getAdapterById 纯查找：已知标识符直取 / 未知 fail fast（
   assert.throws(() => getAdapterById('claude'), (err: any) => {
     assert.ok(err instanceof LlmFatalError)
     assert.match(err.message, /未知 LLM provider="claude"/)
-    assert.match(err.message, /stepfun \/ glm \/ litellm \/ m3/, '报错必须列出可用标识符')
+    assert.match(err.message, /stepfun \/ glm \/ mimo \/ litellm \/ m3/, '报错必须列出可用标识符')
     return true
   })
 })
