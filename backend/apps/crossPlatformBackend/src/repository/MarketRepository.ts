@@ -136,7 +136,9 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
   /** 命中基准行情（回填依据：当日 am 用当日快照；pm 用次日照到的当日快照）。
    * symbol 形态归一：DIRECTION_BENCHMARKS 存 secid 请求形态（1.000688 / 2.H30269），
    * 解析层落库是 API 响应的裸代码（000688 / H30269）——两种形态都命中
-   * （2026-11-11 修复：形态不一致导致回填两天 0 命中，11-10 双 skipped 实锤） */
+   * （2026-11-11 修复：形态不一致导致回填两天 0 命中，11-10 双 skipped 实锤）。
+   * 2026-11-30 新增 ETF fallback：原基准（指数）行情缺失时，回退到同方向当日任一 ETF/个股行情
+   * （实锤 bond_dividend_lowvol 基准 H30269 因 eastmoney 源停采，tencent/sina ETF 仍正常更新） */
   async findBenchmarkQuote(tradeDate: string, direction: string, benchmarkSymbol: string) {
     const dotAt = benchmarkSymbol.indexOf('.')
     const bare = dotAt > 0 ? benchmarkSymbol.slice(dotAt + 1) : benchmarkSymbol
@@ -148,7 +150,14 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
       const row = await MarketQuoteDaily.findOne({ where: { tradeDate, direction, symbol } as any })
       if (row) return row
     }
-    return null
+    // ETF fallback：指数行情缺失 → 同方向当日非基准 symbol（ETF/个股）任一行情兜底
+    // （实锤 2026-11-20 起 eastmoney 对 bond_dividend_lowvol 2.H30269 停采，
+    // tencent/sina 的 512890/511260 ETF 仍正常；tech 方向 000688 多源兜底从未触发本 fallback）
+    const fallback = await MarketQuoteDaily.findOne({
+      where: { tradeDate, direction, symbol: { [Op.ne]: bare } } as any,
+      order: [['updatedAt', 'DESC']]
+    })
+    return fallback
   }
 
   /** 待回填研判：am 当日起（含历史补回）、pm 次日起（tradeDate < 今天），且 actual 尚未写入。

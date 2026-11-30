@@ -23,7 +23,7 @@ import { ChatOptions } from '@/service/Llm/llmClient'
 import { getWatchedQuoteContext, getRecentImpactsContext, PROMPT_VERSION, JUDGMENT_CONTINUITY_RULE } from '../utils/marketPromptContext'
 import { extractTargetCodes } from '../utils/eventTargets'
 import { extractJson } from '../utils/extractJson'
-import { isBeijingWeekend } from '../utils/beijingDate'
+import { isBeijingWeekend, todayBeijing, getBeijingHHmm } from '../utils/beijingDate'
 import { sendMail } from '@/service/Report/mailer'
 import { renderEventMail } from '@/service/Market/mailTemplates'
 import CronConfigRepository from '@/repository/CronConfigRepository'
@@ -53,9 +53,7 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
   outputHint: '{ newsCount, analyzed, highImpact, mailed, nonTradingDay }',
   configSchema: [],
   async run(ctx) {
-    // +8h 移位 Date 仅用于 getUTCHours/toISOString 读北京墙钟字符串（合法用法，勿改为直接持久化）
-    const now = new Date(Date.now() + 8 * 3600 * 1000)
-    const dateStr = now.toISOString().slice(0, 10)
+    const dateStr = todayBeijing()
     const todayStart = new Date(`${dateStr}T00:00:00+08:00`)
     const tomorrowStart = new Date(`${dateStr}T00:00:00+08:00`)
     tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1)
@@ -112,7 +110,7 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
         ? watchedQuotes.map(q => `${q.symbol} ${q.symbolName}：${Number(q.changePct) >= 0 ? '+' : ''}${Number(q.changePct).toFixed(2)}%`).join('；')
         : '当日暂无关注标的快照。'
 
-    const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
+    const hhmm = getBeijingHHmm()
 
     // T0-1：补 watched 标的近5日行情序列（quoteOverview 只有当日涨跌，序列走势缺位——治盲判）
     const quoteContext = await getWatchedQuoteContext()

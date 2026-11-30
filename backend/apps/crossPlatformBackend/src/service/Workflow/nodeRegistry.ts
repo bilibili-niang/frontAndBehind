@@ -20,7 +20,6 @@ import { mailSendNode } from './nodes/mailSend'
 import { linkCheckListNode } from './nodes/linkCheckList'
 import { linkCheckProbeNode } from './nodes/linkCheckProbe'
 import { linkCheckSummaryNode } from './nodes/linkCheckSummary'
-import { aiReviewNode } from './nodes/aiReview'
 import { linkCheckNode } from './nodes/linkCheck'
 import { resupplyNode } from './nodes/resupply'
 import { notifyNode } from './nodes/notify'
@@ -86,6 +85,7 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   goldDailyMailNode,
   conditionNode,
   outputNode,
+  // subflow：子工作流调用（实验性，仅调试手动跑过 1 次，无生产 workflow 使用）
   subflowNode,
   llmNode,
   templateNode,
@@ -99,9 +99,9 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   linkCheckListNode,
   linkCheckProbeNode,
   linkCheckSummaryNode,
-  aiReviewNode,
   linkCheckNode,
   resupplyNode,
+  // notify：通用通知（极低频，只在 1 个 workflow 里跑过 3 个 step，该 workflow 已废弃）
   notifyNode,
   resupplyFindNode,
   resupplyOneNode,
@@ -112,6 +112,7 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   treeRefreshOneNode,
   metaEnrichListNode,
   metaEnrichOneNode,
+  // panCrawlSearch：网盘搜索（调试辅助，panCrawlCreateTask/ZombieGuard 高频用但 search 仅 5 次）
   panCrawlSearchNode,
   panCrawlPersistNode,
   quarkDirectUrlWarmNode,

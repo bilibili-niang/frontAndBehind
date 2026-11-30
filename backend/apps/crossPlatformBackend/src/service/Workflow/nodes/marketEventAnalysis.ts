@@ -18,6 +18,7 @@ import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketService from '@/service/Market/MarketService'
 import MarketRepository from '@/repository/MarketRepository'
 import MarketQuoteDaily from '@/schema/market/MarketQuoteDaily'
+import { todayBeijing, getBeijingHHmm } from '../utils/beijingDate'
 import MarketEventImpact from '@/schema/market/MarketEventImpact'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createMarketEventsEventKey } from '@/realtime/eventKey'
@@ -73,10 +74,9 @@ export const marketEventAnalysisNode: NodeExecutor = {
       .join('、')
     const sectorLabels = sub.directions.map(d => d.label ?? d.key).join('、')
 
-    // +8h 移位 Date 仅用于 getUTCHours/toISOString 读北京墙钟字符串（合法用法，勿改为直接持久化）
-    const now = new Date(Date.now() + 8 * 3600 * 1000)
-    const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
-    const dateStr = now.toISOString().slice(0, 10)
+    // 墙钟时间工具收敛自 beijingDate.ts（真源）
+    const hhmm = getBeijingHHmm()
+    const dateStr = todayBeijing()
 
     // T0-1：注入 watched 标的近5日行情上下文（治盲判）；system 外置模板（T0-2 版本化根）
     const quoteContext = await getWatchedQuoteContext()

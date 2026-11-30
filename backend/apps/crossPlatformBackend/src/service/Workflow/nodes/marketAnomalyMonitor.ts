@@ -22,6 +22,7 @@ import { sendMail } from '@/service/Report/mailer'
 import { renderAnomalyMail } from '@/service/Market/mailTemplates'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import MarketService from '@/service/Market/MarketService'
+import { getBeijingHHmm } from '../utils/beijingDate'
 
 const ALERTS_KEY_PREFIX = 'market_anomaly_alerts:'
 
@@ -145,8 +146,7 @@ export const marketAnomalyMonitorNode: NodeExecutor = {
     }
 
     // 发提醒邮件（无异动静默）。2026-11-11：C1 事件上下文注入 + 统一自适应模板
-    const now = new Date(Date.now() + 8 * 3600 * 1000)
-    const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
+    const hhmm = getBeijingHHmm()
 
     // C1：当日 LLM 事件判定（analyzedAt 倒序），为每个异动标的找最近一条关联判定做背景解释
     const todayEvents = (await MarketEventImpact.findAll({
