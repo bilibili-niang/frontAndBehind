@@ -24,6 +24,7 @@ import { createMarketEventsEventKey } from '@/realtime/eventKey'
 import { shouldSendNow } from '@/service/Market/mailGate'
 import { STOCK_EVENT_SYSTEM, getWatchedQuoteContext, getRecentImpactsContext, PROMPT_VERSION } from '../utils/marketPromptContext'
 import { extractTargetCodes } from '../utils/eventTargets'
+import { extractJson } from '../utils/extractJson'
 import { anyTitleSimilar } from '@/utils/textSimilarity'
 import { Op } from 'sequelize'
 
@@ -97,7 +98,7 @@ export const marketEventAnalysisNode: NodeExecutor = {
     let parsed: { impacts?: EventImpact[] }
     try {
       const result = await chatWithCensorshipRetry(options)
-      parsed = JSON.parse(result.text)
+      parsed = extractJson(result.text)
     } catch (e) {
       throw new NodeRunError(`事件关联分析失败：${String((e as any)?.message ?? e).slice(0, 160)}`)
     }
@@ -112,7 +113,8 @@ export const marketEventAnalysisNode: NodeExecutor = {
     if (crossCfg.enabled && impacts.length) {
       try {
         const second = await chatWithCensorshipRetry({ ...options, provider: crossCfg.secondaryProvider })
-        const secondImpacts: EventImpact[] = Array.isArray(JSON.parse(second.text)?.impacts) ? JSON.parse(second.text).impacts : []
+        const secondParsed = extractJson<{ impacts?: unknown }>(second.text)
+        const secondImpacts: EventImpact[] = Array.isArray(secondParsed?.impacts) ? secondParsed.impacts as EventImpact[] : []
         impacts = impacts.map(i => {
           // 标题 bigram Jaccard ≥0.5 任一对命中即同一事件（utils 单源，原内联实现 2026-11-19 收敛）
           const matched = secondImpacts.find(
