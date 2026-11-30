@@ -293,9 +293,12 @@ router.beforeEach(async (to, from, next) => {
     return
   }
 
-  // 3. 角色路由过滤：meta.role 缺失则视为登录即可访问
+  // 3. 权限码优先（需求 §6.4，与 core 守卫 checkRoutePermission 同口径）：
+  //    声明了 meta.permission 的路由按码校验（permission:account 等页面
+  //    同时带 role:'admin' 时以码为准，否则非 admin 拿到码也会被 role 拦到 /403）
+  const requiredPermission = (to.meta as any)?.permission as string | undefined
   const requiredRole = (to.meta as any)?.role as string | string[] | undefined
-  if (!requiredRole) {
+  if (!requiredPermission && !requiredRole) {
     next()
     return
   }
@@ -317,8 +320,11 @@ router.beforeEach(async (to, from, next) => {
     await auth.initPermission()
   }
 
-  // 6. 已登录 + 角色已加载 → 真正校验角色
-  if (!permissionStore.hasRole(requiredRole)) {
+  // 6. 已登录 + 权限已加载 → 真正校验（声明码按码，否则按角色）
+  const denied = requiredPermission
+    ? !permissionStore.hasPermission(requiredPermission)
+    : !permissionStore.hasRole(requiredRole!)
+  if (denied) {
     next({ path: '/403', replace: true })
     return
   }
