@@ -171,6 +171,82 @@ function stepfunOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, mode
   })
 }
 
+/**
+ * 小米 MiMo Token Plan：OpenAI 兼容 /v1/chat/completions，HTTPS 直连。
+ * 2026-11-30 接入替代失效的 StepFun 订阅（HTTP 400 no active step plan subscription）。
+ * Token Plan 中国集群专属 host + tp- 前缀 key；flash 模型性价比高，思考 token 单独计量。
+ */
+const MIMO_API_HOST = process.env.AI_REVIEW_MIMO_HOST || 'token-plan-cn.xiaomimimo.com'
+const MIMO_CHAT_PATH = process.env.AI_REVIEW_MIMO_PATH || '/v1/chat/completions'
+
+/** MiMo：OpenAI 兼容 /chat/completions，HTTPS 直连（外网环境，Token Plan 订阅） */
+function mimoOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string, apiKey: string): Promise<ChatResult> {
+  const body = JSON.stringify({
+    model,
+    max_tokens: maxTokens,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ],
+    stream: false
+  })
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        host: MIMO_API_HOST,
+        port: 443,
+        method: 'POST',
+        path: MIMO_CHAT_PATH,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Length': Buffer.byteLength(body)
+        },
+        timeout: TIMEOUT_MS
+      },
+      (res) => {
+        const chunks: Buffer[] = []
+        res.on('data', (c: Buffer) => chunks.push(c))
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf-8')
+          const status = res.statusCode || 0
+          if (status === 401 || status === 403) {
+            return reject(new LlmFatalError(`MiMo 拒绝(${status})，key/套餐/模型权限问题：${text.slice(0, 300)}`))
+          }
+          if (status === 429) {
+            return reject(new Error(`MiMo 限流(429/套餐额度)：${text.slice(0, 200)}`))
+          }
+          if (status >= 500) {
+            if (CONTENT_REJECTED_PATTERN.test(text)) {
+              return reject(new LlmContentRejectedError(`MiMo 内容拒审(${status})：${text.slice(0, 160)}`))
+            }
+            return reject(new Error(`MiMo 5xx：HTTP ${status} ${text.slice(0, 200)}`))
+          }
+          if (status !== 200) {
+            // 400 且提示 plan/subscription 失效 → 订阅问题，熔断整轮避免反复空跑
+            if (/plan|subscription|quota/i.test(text)) {
+              return reject(new LlmFatalError(`MiMo 套餐不可用(400)：${text.slice(0, 300)}`))
+            }
+            return reject(new Error(`HTTP ${status}：${text.slice(0, 200)}`))
+          }
+          try {
+            const json = JSON.parse(text)
+            const out = json?.choices?.[0]?.message?.content ?? ''
+            if (!out) return reject(emptyContentError(json, 'MiMo'))
+            resolve({ text: out, usage: json?.usage ?? null })
+          } catch {
+            reject(new Error(`响应非 JSON：${text.slice(0, 300)}`))
+          }
+        })
+      }
+    )
+    req.on('timeout', () => req.destroy(new Error('请求超时(60s)')))
+    req.on('error', reject)
+    req.write(body)
+    req.end()
+  })
+}
+
 /** LiteLLM 内网：Anthropic messages 协议走公司 HTTP 代理（公司内网环境） */
 function litellmOnce({ system, user, maxTokens = MAX_TOKENS }: ChatOptions, model: string, apiKey: string): Promise<ChatResult> {
   const body = JSON.stringify({
@@ -322,6 +398,12 @@ const ADAPTERS: Record<string, LlmAdapter> = {
     label: '智谱 GLM（Token Plan）',
     defaultModel: 'glm-4.6',
     chatOnce: glmOnce
+  },
+  mimo: {
+    id: 'mimo',
+    label: '小米 MiMo（Token Plan）',
+    defaultModel: 'mimo-v2.6-flash',
+    chatOnce: mimoOnce
   },
   litellm: {
     id: 'litellm',

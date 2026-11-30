@@ -3,7 +3,7 @@
  *
  * 范式照抄 PanCrawl/search/providerConfigService（2026-11-09）：
  * - providers 数组存 KV `llm_providers`，默认供应商 id 存 KV `llm_default_provider`
- * - 内置 4 条按 llmClient 适配器注册表种子（stepfun/glm/litellm/m3），key 首次从 env 播种
+ * - 内置 5 条按 llmClient 适配器注册表种子（stepfun/glm/mimo/litellm/m3），key 首次从 env 播种
  * - env 播种后即弃：运行时只认 DB（可变配置单一数据源铁律，禁止 env→DB 多级兜底）
  * - key 落库，接口返回统一脱敏（maskApiKey）
  */
@@ -15,7 +15,7 @@ const CONFIG_KEY_PROVIDERS = 'llm_providers'
 const CONFIG_KEY_DEFAULT = 'llm_default_provider'
 
 export interface LlmProviderRecord {
-  /** 与 adapter 同值（一条适配器通道一条记录，内置固定 4 条不可增删） */
+  /** 与 adapter 同值（一条适配器通道一条记录，内置固定 5 条不可增删） */
   id: string
   name: string
   /** llmClient 适配器标识符（stepfun/glm/litellm/m3） */
@@ -40,6 +40,7 @@ export interface LlmProviderInput {
 function seedKeyFromEnv(adapter: string): string {
   if (adapter === 'glm') return process.env.AI_REVIEW_GLM_KEY || ''
   if (adapter === 'stepfun') return process.env.AI_REVIEW_STEPFUN_KEY || ''
+  if (adapter === 'mimo') return process.env.AI_REVIEW_MIMO_KEY || ''
   if (adapter === 'litellm' || adapter === 'm3') return process.env.AI_REVIEW_API_KEY || ''
   return ''
 }
@@ -110,7 +111,7 @@ export class LlmProviderConfigService {
     if (index === -1) {
       throw new Error(`LLM 供应商 ${id} 不存在`)
     }
-    // 内置固定 4 条：adapter/id 不可改（通道语义由适配器注册表锁定），name/apiKey/启停/默认可改
+    // 内置固定 5 条：adapter/id 不可改（通道语义由适配器注册表锁定），name/apiKey/启停/默认可改
     if (input.adapter && input.adapter !== providers[index].adapter) {
       throw new Error('内置供应商的通道（adapter）不可修改')
     }

@@ -560,7 +560,11 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 返回 {title, metaId}（metaId = tmdbMeta.tmdbId JSON 投影）。
    */
   async findTmdbInventoryRows(names: string[], ids: string[], mediaType: string): Promise<Array<{ title: string | null; metaId: string | null }>> {
-    const [rows] = await this.model.sequelize!.query(
+    // QueryTypes.SELECT 下 sequelize.query 直接返回行数组（非默认模式的 [rows, metadata] 元组），
+    // 不可 [rows] 解构——2026-11-19 下沉时误用解构，rows 变成首行对象，
+    // TmdbIngestService.filterByInventory 的 for (const r of rows) 抛「rows is not iterable」，
+    // 生产 TMDB 片单收录自 11-19 起连续失败。
+    const rows = await this.model.sequelize!.query(
       `SELECT title, tmdbMeta->>'$.tmdbId' AS metaId
          FROM share
         WHERE deletedAt IS NULL
@@ -570,7 +574,7 @@ export default class ShareRepository extends BaseRepository<Share> {
                    AND (tmdbMeta->>'$.mediaType' = :mediaType OR tmdbMeta->>'$.mediaType' IS NULL)
                    AND tmdbMeta->>'$.tmdbId' IN (:ids)))`,
       { replacements: { names, ids: ids.length ? ids : ['__none__'], mediaType }, type: QueryTypes.SELECT }
-    ) as [Array<{ title: string | null; metaId: string | null }>]
+    ) as Array<{ title: string | null; metaId: string | null }>
     return rows ?? []
   }
 
