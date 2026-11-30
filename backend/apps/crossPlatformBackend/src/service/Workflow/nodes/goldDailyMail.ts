@@ -13,6 +13,7 @@ import { renderGoldDailyMail } from '@/service/Market/mailTemplates'
 import { ChatOptions } from '@/service/Llm/llmClient'
 import { chatWithCensorshipRetry } from './marketEventAnalysis'
 import { GOLD_EVENT_SYSTEM } from '@/service/Workflow/utils/marketPromptContext'
+import { extractJson } from '../utils/extractJson'
 import GoldService from '@/service/Market/GoldService'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { error } from '@/config/log4j'
@@ -62,7 +63,7 @@ ${titles}
 按 system 规则输出研判 JSON。`
         }
         const result = await chatWithCensorshipRetry(options)
-        const parsed = JSON.parse(result.text)
+        const parsed = extractJson(result.text)
         analyses = (Array.isArray(parsed.impacts) ? parsed.impacts : [])
           .filter(i => i.impact !== 'low')
           .slice(0, 5)

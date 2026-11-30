@@ -7,6 +7,7 @@ import { NodeRunError, requireConfig } from '../types'
 import { chat, chatStream } from '@/service/Llm/llmClient'
 
 import { interpolateText } from '../utils/template'
+import { extractJson } from '../utils/extractJson'
 
 export const llmNode: NodeExecutor = {
   type: 'llm',
@@ -62,7 +63,7 @@ export const llmNode: NodeExecutor = {
     const out: Record<string, any> = { text: result.text, usage: result.usage ?? null }
     if (ctx.config.outputFormat === 'json') {
       try {
-        out.json = JSON.parse(result.text)
+        out.json = extractJson(result.text)
       } catch {
         throw new NodeRunError(
           `输出格式要求 JSON 但模型输出不可解析（前 200 字：${result.text.slice(0, 200)}）——检查提示词约束或改用纯文本`

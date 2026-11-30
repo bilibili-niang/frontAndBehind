@@ -22,6 +22,7 @@ import { NodeRunError } from '../types'
 import { ChatOptions } from '@/service/Llm/llmClient'
 import { getWatchedQuoteContext, getRecentImpactsContext, PROMPT_VERSION, JUDGMENT_CONTINUITY_RULE } from '../utils/marketPromptContext'
 import { extractTargetCodes } from '../utils/eventTargets'
+import { extractJson } from '../utils/extractJson'
 import { isBeijingWeekend } from '../utils/beijingDate'
 import { sendMail } from '@/service/Report/mailer'
 import { renderEventMail } from '@/service/Market/mailTemplates'
@@ -140,7 +141,7 @@ export const marketNewsBatchAnalysisNode: NodeExecutor = {
     let parsed: { impacts?: EventImpact[] }
     try {
       const result = await chatWithCensorshipRetry(options)
-      parsed = JSON.parse(result.text)
+      parsed = extractJson(result.text)
     } catch (e) {
       // LLM 失败批次：不标记已分析、不推进 last_time（下一批窗口自动扩大覆盖重试）
       throw new NodeRunError(`新闻聚合分析失败：${String((e as any)?.message ?? e).slice(0, 160)}`)
