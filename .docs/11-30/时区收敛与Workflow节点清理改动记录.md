@@ -79,8 +79,8 @@
 |---|---|---|
 | **shareOfflineExpire DB 遗留** | 源码已删，但 DB `workflow_run_step` 表仍有 1496 条历史记录引用此 nodeType | 将来做节点管理/清理功能时统一清理 |
 | **linkCheck 四节点合并** | linkCheck / linkCheckProbe / linkCheckList / linkCheckSummary 可合并为一个完整节点 | 等 linkCheck 实际需要再次使用时 |
-| **CRON_ENABLED 常驻** | 后端需 `CRON_ENABLED=true` 常驻，cron scheduler 才会自动回填剩余 2 条 tech 方向 outlook | 部署配置时补上 |
-| **优先级 3 admin 权限验收演练** | 非 admin 角色菜单收敛 + 403 端到端验证 | 单独开任务 |
+| ~~**CRON_ENABLED 常驻**~~ | ✅ 2026-11-30 已带 `CRON_ENABLED=true` 启动，2 条 tech outlook 自动回填完成（55/55 全 filled） | 已完成 |
+| **优先级 3 admin 权限验收演练** | ✅ 2026-11-30 完成后端走查（User 域 8 接口切 permMust + 三探针全过），详见 [.docs/11-18/权限体系重建改动记录.md §7](../11-18/权限体系重建改动记录.md)；剩菜单收敛浏览器活体补验 | 已基本完成 |
 
 ---
 

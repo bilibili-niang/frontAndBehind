@@ -33,7 +33,7 @@ import { userService } from '@/service/UserService'
 import { ctxBody, ResponseCode } from '@/utils'
 import { headerParams, paginationQuery } from '@/controller/common/queryType'
 import { jwtMust } from '@/middleware'
-import { roleMust } from '@/middleware/permission'
+import { permMust } from '@/middleware/permission'
 
 /**
  * 用户控制器
@@ -49,7 +49,7 @@ class UserController {
     summary: '创建用户',
     tags: ['用户'],
   })
-  @middlewares([jwtMust, roleMust('admin')])
+  @middlewares([jwtMust, permMust('user:create')])
   @body(CreateUserReq)
   @responses(CreateUserRes)
   async CreateUser(ctx: Context, args: ParsedArgs<ICreateUserReq>) {
@@ -116,7 +116,7 @@ class UserController {
       query: paginationQuery()
     },
   })
-  @middlewares([jwtMust, roleMust('admin')])
+  @middlewares([jwtMust, permMust('user:list')])
   @responses(UserListRes)
   async getUserList(ctx: Context) {
     try {
@@ -162,7 +162,7 @@ class UserController {
       query: DeleteUserQuery
     }
   })
-  @middlewares([jwtMust, roleMust('admin')])
+  @middlewares([jwtMust, permMust('user:delete')])
   @responses(DeleteUserRes)
   async deleteUser(ctx: Context, args: ParsedArgs<IDeleteUserQuery>) {
     try {
@@ -239,7 +239,7 @@ class UserController {
   })
   @body(UpdateStatusReq)
   @responses(UpdateStatusRes)
-  @middlewares([jwtMust, roleMust('admin')])
+  @middlewares([jwtMust, permMust('user:status')])
   async updateUserStatus(ctx: Context, args: ParsedArgs<IUpdateStatusReq>) {
     try {
       const { id, status } = args.body
@@ -274,7 +274,7 @@ class UserController {
       headers: headerParams()
     }
   })
-  @middlewares([jwtMust, roleMust('admin')])
+  @middlewares([jwtMust, permMust('user:detail')])
   @responses(UserDetailRes)
   async getUserDetail(ctx: Context) {
     try {
@@ -308,7 +308,7 @@ class UserController {
   })
   @body(UpdateUserReq)
   @responses(UpdateUserRes)
-  @middlewares([jwtMust, roleMust('admin')])
+  @middlewares([jwtMust, permMust('user:update')])
   async updateUser(ctx: Context, args: ParsedArgs<IUpdateUserReq>) {
     try {
       const { id } = ctx.params
@@ -344,7 +344,7 @@ class UserController {
   })
   @body(ResetPasswordReq)
   @responses(ResetPasswordRes)
-  @middlewares([jwtMust, roleMust('admin')])
+  @middlewares([jwtMust, permMust('user:password')])
   async resetUserPassword(ctx: Context, args: ParsedArgs<IResetPasswordReq>) {
     try {
       const { id } = ctx.params
@@ -377,7 +377,7 @@ class UserController {
     tags: ['用户']
   })
   @responses(UnbindGithubRes)
-  @middlewares([jwtMust, roleMust('admin')])
+  @middlewares([jwtMust, permMust('user:github-bind')])
   async unbindUserGithub(ctx: Context) {
     try {
       const { id } = ctx.params
