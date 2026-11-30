@@ -8,6 +8,7 @@
  * 仅保留「黄金」品种（白银/铂金不进本需求口径）。
  */
 import { info } from '@/config/log4j'
+import { todayBeijing } from '../../beijingDate'
 
 const CLIST_URL = 'https://push2.eastmoney.com/api/qt/clist/get'
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
@@ -34,8 +35,8 @@ const scale = (v: unknown): number | null => {
   return Number.isFinite(n) && n !== 0 ? n / 100 : null
 }
 
-/** 北京墙钟日期（与 market 域口径一致，不做 UTC 换算） */
-export const todayBeijing = (): string => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+/** 北京墙钟日期（真源 beijingDate.ts，消除分散手写） */
+export { todayBeijing }
 
 export async function fetchSgxGoldQuotes(): Promise<{ quotes: NormalizedGoldQuote[] }> {
   const url = `${CLIST_URL}?pn=1&pz=50&fs=${encodeURIComponent('m:118')}&fields=f12,f14,f2,f3,f4,f18`

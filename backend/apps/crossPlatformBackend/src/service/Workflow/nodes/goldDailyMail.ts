@@ -17,8 +17,7 @@ import { extractJson } from '../utils/extractJson'
 import GoldService from '@/service/Market/GoldService'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { error } from '@/config/log4j'
-
-const todayBeijing = (): string => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+import { todayBeijing, getBeijingHHmm } from '@/service/Workflow/utils/beijingDate'
 
 export const goldDailyMailNode: NodeExecutor = {
   type: 'goldDailyMail',
@@ -44,8 +43,7 @@ export const goldDailyMailNode: NodeExecutor = {
       raw: true
     })) as any[]
 
-    const now = new Date(Date.now() + 8 * 3600 * 1000)
-    const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`
+    const hhmm = getBeijingHHmm()
 
     // M4：当日黄金新闻（关键词过滤全源）+ LLM 消息研判（GOLD_EVENT_SYSTEM，高影响进日报与即时邮件）
     const goldService = new GoldService()

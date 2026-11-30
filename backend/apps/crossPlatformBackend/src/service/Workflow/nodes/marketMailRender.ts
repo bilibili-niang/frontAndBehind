@@ -13,6 +13,7 @@ import { NodeRunError, requireConfig } from '../types'
 import { resolvePath } from '../utils/template'
 import MarketService from '@/service/Market/MarketService'
 import { renderWatchMail } from '@/service/Market/mailTemplates'
+import { todayBeijing, getBeijingHour } from '../utils/beijingDate'
 
 export const marketMailRenderNode: NodeExecutor = {
   type: 'marketMailRender',
@@ -44,7 +45,7 @@ export const marketMailRenderNode: NodeExecutor = {
 
     const directionKey = String(ctx.config.directionKey)
     // auto：#40/#41 同一工作流 09:00/21:00 双时段触发，按北京时间 <15 点判早盘
-    const bjHour = Number(new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(11, 13))
+    const bjHour = getBeijingHour()
     const slot = (String(ctx.config.slot || 'auto') === 'auto' ? (bjHour < 15 ? 'am' : 'pm') : String(ctx.config.slot) === 'pm' ? 'pm' : 'am') as 'am' | 'pm'
     const sub = await new MarketService().getSubscription()
     const dir = sub.directions.find(d => d.key === directionKey)
@@ -54,7 +55,7 @@ export const marketMailRenderNode: NodeExecutor = {
     // C2 昨日命中回顾（空数组 = 板块省略）
     const recap = await new MarketService().yesterdayOutlookRecap()
 
-    const tradeDate = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+    const tradeDate = todayBeijing()
     const { html, subject } = renderWatchMail({
       directionLabel,
       tradeDate,

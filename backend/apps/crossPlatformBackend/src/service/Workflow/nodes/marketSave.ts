@@ -14,7 +14,7 @@ import { sendMail } from '@/service/Report/mailer'
 import { renderOutlookAlertMail } from '@/service/Market/mailTemplates'
 import { shouldSendNow } from '@/service/Market/mailGate'
 import CronConfigRepository from '@/repository/CronConfigRepository'
-import { todayBeijing as beijingToday } from '@/service/Workflow/utils/marketParsers/bankGold/sgx'
+import { getBeijingHour, todayBeijing } from '@/service/Workflow/utils/beijingDate'
 import type { NormalizedNews, NormalizedQuote } from '../utils/marketParsers/normalize'
 
 /**
@@ -24,7 +24,7 @@ import type { NormalizedNews, NormalizedQuote } from '../utils/marketParsers/nor
 export const resolveSlot = (explicit: string, beijingHour?: number): 'am' | 'pm' | null => {
   if (explicit === 'am' || explicit === 'pm') return explicit
   if (explicit !== '') return null
-  const hour = beijingHour ?? new Date(Date.now() + 8 * 3600 * 1000).getUTCHours()
+  const hour = beijingHour ?? getBeijingHour()
   return hour < 15 ? 'am' : 'pm'
 }
 
@@ -117,11 +117,11 @@ export const marketSaveNode: NodeExecutor = {
       let convictionMailed = false
       if (saved.outlook && saved.outlook.conviction === 'high' && outlook && outlook.action !== 'hold') {
         const repo = new CronConfigRepository()
-        const dedupKey = `outlook_alert:${beijingToday()}:${direction}:${slot}`
+        const dedupKey = `outlook_alert:${todayBeijing()}:${direction}:${slot}`
         const already = await repo.getJson<boolean>(dedupKey, false)
         if (!already && (await shouldSendNow('normal'))) {
           const { html, subject } = renderOutlookAlertMail({
-            tradeDate: beijingToday(),
+            tradeDate: todayBeijing(),
             slot: slot as 'am' | 'pm',
             direction,
             action: String(outlook.action),
