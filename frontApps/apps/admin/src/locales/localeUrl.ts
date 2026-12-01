@@ -41,9 +41,20 @@ export const SEO_LOCALES: AppLocale[] = ['zh-CN', 'en-US', 'ja-JP']
 const PREFIX_RE = /^\/(en|ja)(?=\/|$)/
 const ABSOLUTE_URL_RE = /^[a-z][a-z0-9+.-]*:/i
 
-/** 从 URL path 解析语言；无前缀返回 null（继续走 localStorage → navigator 检测链） */
-export function localeFromPath(path: string): AppLocale | null {
-  const match = (path || '').match(PREFIX_RE)
+/**
+ * 从 URL path 解析语言；无前缀返回 null（继续走 localStorage → navigator 检测链）。
+ *
+ * `base` 用于剥离 Vite 部署前缀（生产 '/'、dev '/pkg-admin/'）：
+ * - vue-router 的 route.path 已去 base，调用方不传即可；
+ * - window.location.pathname 含 base，detectLocale 必须显式传入。
+ */
+export function localeFromPath(path: string, base = ''): AppLocale | null {
+  const basePath = String(base || '').replace(/\/+$/, '')
+  let normalized = path || ''
+  if (basePath && (normalized === basePath || normalized.startsWith(`${basePath}/`))) {
+    normalized = normalized.slice(basePath.length) || '/'
+  }
+  const match = normalized.match(PREFIX_RE)
   return match ? PATH_PREFIX_LOCALE[match[1]] : null
 }
 
