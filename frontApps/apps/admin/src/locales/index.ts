@@ -67,7 +67,7 @@ export const i18n = createAppI18n(detectLocale())
  */
 export function detectLocale(): AppLocale {
   if (typeof window === 'undefined') return DEFAULT_LOCALE
-  const fromUrl = localeFromPath(window.location.pathname)
+  const fromUrl = localeFromPath(window.location.pathname, import.meta.env.VITE_APP_PUBLIC_BASE)
   if (fromUrl) return fromUrl
   const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY) as AppLocale | null
   if (saved && SUPPORTED_LOCALES.includes(saved)) return saved
