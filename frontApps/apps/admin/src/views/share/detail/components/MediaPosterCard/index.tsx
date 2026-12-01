@@ -5,6 +5,7 @@ import PosterPlaceholder from "./Placeholder";
 import "./index.scss";
 
 import { tmdbImageUrl } from "@pkg/utils";
+import { useI18n } from "vue-i18n";
 
 // 详情页海报卡：PosterCard 壳 + 影视匹配空态（正在匹配/未匹配/无海报三态文案）；
 // 倾斜参数比列表卡收敛（6/10），卡片视觉与列表完全同源
@@ -17,6 +18,7 @@ export default defineComponent({
     },
   },
   setup(props) {
+    const { t } = useI18n();
     const posterLoadFailed = ref(false);
 
     watch(
@@ -41,16 +43,16 @@ export default defineComponent({
     );
 
     const emptyText = computed(() => {
-      if (!props.tmdbMeta) return "正在匹配影视信息";
-      if (props.tmdbMeta.notFound) return "暂未匹配影视信息";
-      return posterLoadFailed.value ? "海报加载失败" : "暂无影视海报";
+      if (!props.tmdbMeta) return t("sharePublic.card.media.matching");
+      if (props.tmdbMeta.notFound) return t("sharePublic.card.media.notMatched");
+      return posterLoadFailed.value ? t("sharePublic.card.res.posterLoadFail") : t("sharePublic.card.media.noPoster");
     });
 
     return () => (
       <PosterCard
         rootClass="media-poster-card"
         image={hasPoster.value ? posterUrl.value : ""}
-        imageAlt={hasPoster.value ? `${props.tmdbMeta!.title} 海报` : ""}
+        imageAlt={hasPoster.value ? t("sharePublic.card.res.posterAlt", { title: props.tmdbMeta!.title }) : ""}
         aria-live="polite"
         tilt={{ maxTilt: 6, maxShift: 10 }}
         emptyText={emptyText.value}

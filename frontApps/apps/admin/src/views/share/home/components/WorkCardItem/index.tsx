@@ -37,7 +37,7 @@ export default defineComponent({
       <PosterCard
         rootClass="work-card-item"
         image={posterUrl.value}
-        ariaLabel={`查看作品：${props.work.title}，共 ${props.work.versionCount} 个版本`}
+        ariaLabel={t("sharePublic.card.work.workAria", { title: props.work.title, n: props.work.versionCount })}
         role="link"
         tabindex={0}
         onClick={open}
@@ -56,14 +56,14 @@ export default defineComponent({
                   {t("sharePublic.card.work.versionN", { n: props.work.versionCount })}
                 </span>
                 <span class="resource-card__tag resource-card__platform card-info-platform">
-                  {props.work.seasonNumber > 0 ? `第 ${props.work.seasonNumber} 季` : props.work.year ? `${props.work.year} 年` : "作品"}
+                  {props.work.seasonNumber > 0 ? t("sharePublic.card.work.seasonN", { n: props.work.seasonNumber }) : props.work.year ? t("sharePublic.card.work.yearN", { y: props.work.year }) : t("sharePublic.card.work.workTag")}
                 </span>
               </div>
               <h3 class="card-info-title">{props.work.title}</h3>
               {/* 0922 T2.2：评分与大小常显（hover 不再是唯一获知途径）；年份/版本数已在海报角标 */}
               <div class="card-info-meta-line">
                 <span>
-                  {props.work.rating ? `${Number(props.work.rating).toFixed(1)} 分` : "暂无评分"}
+                  {props.work.rating ? t("sharePublic.card.work.scoreN", { v: Number(props.work.rating).toFixed(1) }) : t("sharePublic.card.work.noScore")}
                 </span>
                 {props.work.totalSize != null && <span>{formatBytes(props.work.totalSize)}</span>}
               </div>

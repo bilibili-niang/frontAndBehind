@@ -120,6 +120,9 @@
       },
       "media": {
         "score": "评分 {v}",
+        "matching": "正在匹配影视信息",
+        "notMatched": "暂未匹配影视信息",
+        "noPoster": "暂无影视海报",
         "sourceFrom": "影视资料来自 {source}"
       },
       "access": {
@@ -141,6 +144,10 @@
       "work": {
         "versionN": "{n} 个版本",
         "viewN": "{n} 次浏览",
+        "workAria": "查看作品：{title}，共 {n} 个版本",
+        "seasonN": "第 {n} 季",
+        "noScore": "暂无评分",
+        "workTag": "作品",
         "loading": "正在进入资源分享...",
         "yearN": "{y} 年",
         "scoreN": "{v} 分",
