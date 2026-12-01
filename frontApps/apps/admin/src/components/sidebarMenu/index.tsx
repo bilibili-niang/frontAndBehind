@@ -107,7 +107,7 @@ export default defineComponent({
     }
 
     return () => (
-      <div class="main-sidebar">
+      <div id="main-sidebar" class="main-sidebar">
         <Menu
           items={items.value}
           selectedKeys={selectedKeys.value}

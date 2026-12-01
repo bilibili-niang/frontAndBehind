@@ -59,8 +59,11 @@
 				align-items: center;
 				gap: calc(var(--spacing) * 6);
 				width: 100%;
-				max-width: 1400px;
-				margin: 0 auto;
+				/* 2026-12-01 交互修复：原 margin 0 auto + max-width 1400 让整条顶栏在宽屏居中，
+				 * 折叠按钮被推到屏幕中间、远离它所控制的侧边栏（截图反馈的根源）。
+				 * 改为左对齐，按钮紧贴侧边栏右缘；max-width 仅限制右侧内容过度拉伸。 */
+				max-width: none;
+				margin: 0;
 				padding: 0 calc(var(--spacing) * 6);
 
 				.header-back-btn {
@@ -356,9 +359,18 @@
 }
 
 .topbar-focus-toggle {
+	/* 40×40 热区对齐 WCAG 2.5.5 AAA 目标（桌面端 ≥24px 即可，取 40 与移动端一致） */
+	width: calc(var(--spacing) * 10);
+	height: calc(var(--spacing) * 10);
 	flex-shrink: 0;
 	color: var(--color-text-secondary);
 	transition: color 0.2s cubic-bezier(0.32, 0.72, 0, 1), background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+
+	/* 键盘导航可见焦点环（WCAG 2.4.7 AA） */
+	&:focus-visible {
+		outline: 2px solid var(--ice-color-primary);
+		outline-offset: 2px;
+	}
 }
 
 /* hover 提特异性压过 antd text 按钮默认 hover 色（:where 归零后 .ice-btn 链 0-3-0），

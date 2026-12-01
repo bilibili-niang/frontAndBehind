@@ -10,8 +10,16 @@ import { useUserDropdown } from '@/composables/useUserDropdown'
  */
 export default defineComponent({
   name: 'AppUserDropdown',
-  setup() {
+  props: {
+    // 宿主可追加菜单项（如 MainLayout 的专注模式入口），落地页不传保持原样
+    extraMenuItems: {
+      type: Array as () => { label: string, onClick: () => void, danger?: boolean }[],
+      default: () => []
+    }
+  },
+  setup(props) {
     const { auth, userName, avatar, initials, menuItems } = useUserDropdown()
+    const allMenuItems = () => [...menuItems.value, ...props.extraMenuItems]
 
     return () =>
       auth.isLogin ? (
@@ -19,7 +27,7 @@ export default defineComponent({
           userName={userName.value}
           avatar={avatar.value}
           initials={initials.value}
-          menuItems={menuItems.value}
+          menuItems={allMenuItems()}
           v-slots={{
             infoRight: () => (
               <>
