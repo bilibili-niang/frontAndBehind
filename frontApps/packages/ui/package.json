@@ -26,8 +26,8 @@
     "build-only": "vite build",
 
     "========== 代码质量命令 ==========": "",
-    "type-check": "vue-tsc --build --force",
-    "lint": "eslint . --fix"
+    "type-check": "vue-tsc --noEmit",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js . --fix"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
