@@ -86,6 +86,9 @@
 
 // 筛选下拉独立一行：grid 每行 4 个等宽，超出自动换行（2026-10-17 用户定档）
 .share-home__filters {
+  // flex 子项必须显式撑满，否则按内容固有宽度收缩，选中项变短会连带整行过滤器变窄
+  flex: 1 1 100%;
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ice-spacing-sm);
