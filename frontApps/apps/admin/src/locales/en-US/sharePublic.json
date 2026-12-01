@@ -271,6 +271,36 @@
       "classicGroup": "Site classics",
       "login": "Log in",
       "register": "Sign up"
+    },
+    "homeList": {
+      "searchPlaceholder": "Search resource titles and descriptions...",
+      "allTags": "All tags",
+      "sortLatest": "Newest",
+      "sortViews": "Most viewed",
+      "sortUpdated": "Recently updated",
+      "sortRating": "Highest rated",
+      "emptyWorks": "No works yet"
+    },
+    "rank": {
+      "tabHot": "Trending",
+      "tabWeekly": "New this week",
+      "emptyWeekly": "No new resources this week"
+    },
+    "search": {
+      "placeholder": "Search keywords (title or original title)...",
+      "emptyHint": "Enter a keyword to start searching",
+      "emptyResult": "No resources found for \"{keyword}\""
+    },
+    "work": {
+      "saveModalTitle": "Save resources to Quark drive",
+      "notFound": "Work not found or no versions available",
+      "saveOk": "Saved {n} items to \"{dir}\"",
+      "saveFail": "\"{name}\" failed to save: {msg}",
+      "saveOtherFail": "{n} more items failed",
+      "emptyFolder": "No subfolders",
+      "emptyTree": "No file tree for this resource",
+      "copyExtract": "Copy extract code",
+      "unknownWork": "Unknown work"
     }
   }
 }

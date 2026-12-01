@@ -28,9 +28,9 @@ export const routeMeta: RouteMeta = {
 
 type RankType = "hot" | "weekly";
 
-const TABS: Array<{ key: RankType; label: string }> = [
-  { key: "hot", label: "热度榜" },
-  { key: "weekly", label: "近一周上新" },
+const TABS: Array<{ key: RankType; labelKey: string }> = [
+  { key: "hot", labelKey: "sharePublic.rank.tabHot" },
+  { key: "weekly", labelKey: "sharePublic.rank.tabWeekly" },
 ];
 
 export default defineComponent({
@@ -81,7 +81,7 @@ export default defineComponent({
                 class={["rank-tab", { "is-active": active.value === tab.key }]}
                 onClick={() => switchTab(tab.key)}
               >
-                {tab.label}
+                {t(tab.labelKey)}
               </button>
             ))}
           </div>
@@ -115,16 +115,16 @@ export default defineComponent({
                   <span class="rank-info">
                     <span class="rank-name">{item.title}</span>
                     <span class="rank-meta">
-                      {item.year ? `${item.year} 年 · ` : ""}
+                      {item.year ? `${t("sharePublic.card.work.yearN", { y: item.year })} · ` : ""}
                       {t("sharePublic.card.work.viewN", { n: item.viewCount })}
-                      {item.rating ? ` · ${Number(item.rating).toFixed(1)} 分` : ""}
+                      {item.rating ? ` · ${t("sharePublic.card.work.scoreN", { v: Number(item.rating).toFixed(1) })}` : ""}
                     </span>
                   </span>
                 </li>
               ))}
             </ol>
           ) : (
-            <Empty description={active.value === "weekly" ? "近一周还没有上新资源" : "暂无数据"} />
+            <Empty description={active.value === "weekly" ? t("sharePublic.rank.emptyWeekly") : t("common.noData")} />
           )}
         </div>
       </div>

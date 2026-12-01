@@ -61,7 +61,7 @@ export default defineComponent({
     // 文件数 label：有树时递归现算（realFileCount），无树回退版本行存储值
     const fileCountLabel = computed(() => {
       if (props.tree) return String(realFileCount(props.tree));
-      return props.storedFileCount != null ? String(props.storedFileCount) : "未知";
+      return props.storedFileCount != null ? String(props.storedFileCount) : t("sharePublic.card.unknown");
     });
 
     // 无树原因标注（2026-10-04）：磁力天然无树 / 失效链取不到 / 缺码锁树 / 未探测可补
@@ -126,7 +126,7 @@ export default defineComponent({
             {props.record?.extractCode && (
               <Button class="share-work__copy" onClick={copyExtractCode}>
                 <Icon name={copied.value ? "ok-bold" : "copy"} />
-                {copied.value ? "已复制" : "复制提取码"}
+                {copied.value ? t("sharePublic.card.access.copied") : t("sharePublic.work.copyExtract")}
               </Button>
             )}
             {props.record?.url && (

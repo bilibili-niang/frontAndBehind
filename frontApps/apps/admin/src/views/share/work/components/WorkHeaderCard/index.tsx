@@ -61,7 +61,7 @@ export default defineComponent({
             {posterUrl.value ? (
               <img
                 src={posterUrl.value}
-                alt={`${props.work.title ?? props.work.tmdbTitle ?? "作品"} 海报`}
+                alt={t("sharePublic.card.res.posterAlt", { title: props.work.title ?? props.work.tmdbTitle ?? t("sharePublic.card.work.workTag") })}
                 loading="lazy"
               />
             ) : (
@@ -71,7 +71,7 @@ export default defineComponent({
             )}
           </aside>
           <div class="share-work__head-info">
-            <h1 class="share-work__title">{props.work.title ?? props.work.tmdbTitle ?? "未知作品"}</h1>
+            <h1 class="share-work__title">{props.work.title ?? props.work.tmdbTitle ?? t("sharePublic.work.unknownWork")}</h1>
             <p class="share-work__meta-row">
               {kindLabel.value && (
                 <span class="share-work__kind-chip">{kindLabel.value}</span>
