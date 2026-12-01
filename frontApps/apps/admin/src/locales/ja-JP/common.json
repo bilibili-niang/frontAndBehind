@@ -18,6 +18,10 @@
     "focusExit": "フォーカスモードを終了",
     "focusEnter": "フォーカスモードに入る（トップバーも非表示）；もう一度クリックでサイドバーを復元",
     "focusCollapse": "サイドバーを折りたたむ（左端にホバーで一時表示）",
+    "collapseSidebar": "サイドバーを折りたたむ",
+    "expandSidebar": "サイドバーを展開",
+    "enterFocusMode": "フォーカスモードに入る（トップバー含む、Alt+Shift+F）",
+    "exitFocusMode": "フォーカスモードを終了（Alt+Shift+F）",
     "redirecting": "ページ装修へ移動中...",
     "cronPreset": {
       "everyMinute": "毎分",

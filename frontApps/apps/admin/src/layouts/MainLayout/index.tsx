@@ -55,15 +55,6 @@ export default defineComponent({
         // 切到移动端时退出专注模式：移动端有自己的抽屉交互（两套 UI 互不干扰）
         if (mobileQuery.matches) focusMode.value = false
       }
-      onMounted(() => {
-        mobileQuery.addEventListener('change', onMobileQueryChange)
-        window.addEventListener('resize', syncMobileState)
-      })
-      onBeforeUnmount(() => {
-        mobileQuery.removeEventListener('change', onMobileQueryChange)
-        window.removeEventListener('resize', syncMobileState)
-      })
-
       // 专注模式（0929，桌面端）：收起侧边栏与顶栏，hover 靠近屏幕左缘/顶缘临时滑出。
       // revealTop/revealSide 是「临时展开」位：热区 mouseenter 置位，面板 mouseleave 复位
       const focusMode = ref(false)
@@ -76,8 +67,9 @@ export default defineComponent({
       }
 
       // 侧栏收起模式（2026-11-19）：只收菜单、顶栏保留，hover 左缘浮出。
-      // 与专注模式互斥（三态轮转：默认 → collapsed → 专注）；localStorage 持久化跨会话恢复；
-      // 移动端不生效（走抽屉交互）。revealSide 与专注模式共用同一「临时展开」位。
+      // localStorage 持久化跨会话恢复；移动端不生效（走抽屉交互）。
+      // 2026-12-01 交互修复：专注模式与侧栏收起不再是同一按钮的三态轮转，
+      // 二者独立控制——专注模式走用户菜单/快捷键，侧栏收起走顶栏二态按钮。
       const SIDEBAR_MODE_KEY = 'admin:sidebar-collapsed'
       const collapsedInit = (() => {
         try { return localStorage.getItem(SIDEBAR_MODE_KEY) === '1' } catch { return false }
@@ -88,17 +80,35 @@ export default defineComponent({
         revealSide.value = false
         try { localStorage.setItem(SIDEBAR_MODE_KEY, sidebarCollapsed.value ? '1' : '0') } catch { /* 隐私模式写入失败静默 */ }
       }
-      // 三态轮转入口：默认 → collapsed → 专注 → 默认
-      const cycleSidebarMode = () => {
-        if (!sidebarCollapsed.value && !focusMode.value) {
-          toggleSidebarCollapsed()
-        } else if (sidebarCollapsed.value) {
-          toggleSidebarCollapsed()
-          toggleFocusMode()
-        } else {
-          toggleFocusMode()
+
+      // 专注模式独立入口（2026-12-01）：原三态轮转按钮（默认 → 收起 → 专注 → 默认）
+      // 用户无法预测下一次点击结果，违反竞品共识（展开↔收起二态）。
+      // 现拆为：顶栏按钮只管二态收起；专注模式移到用户下拉菜单 + Alt+Shift+F 快捷键。
+      const enterFocusMode = () => {
+        // 进入专注前确保侧栏处于收起态，退出后维持该态（专注模式本就隐藏侧栏）
+        if (!sidebarCollapsed.value) toggleSidebarCollapsed()
+        if (!focusMode.value) toggleFocusMode()
+      }
+      const exitFocusMode = () => {
+        if (focusMode.value) toggleFocusMode()
+      }
+      const onFocusShortcut = (e: KeyboardEvent) => {
+        if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'f') {
+          e.preventDefault()
+          focusMode.value ? exitFocusMode() : enterFocusMode()
         }
       }
+
+      onMounted(() => {
+        mobileQuery.addEventListener('change', onMobileQueryChange)
+        window.addEventListener('resize', syncMobileState)
+        window.addEventListener('keydown', onFocusShortcut)
+      })
+      onBeforeUnmount(() => {
+        mobileQuery.removeEventListener('change', onMobileQueryChange)
+        window.removeEventListener('resize', syncMobileState)
+        window.removeEventListener('keydown', onFocusShortcut)
+      })
 
       // 进入包含当前子路由的分组时，记录展开状态为 true，后续不随路由切换自动收起
       const ensureActiveGroupExpanded = () => {
@@ -214,25 +224,23 @@ export default defineComponent({
                         }}
                       />
                     )}
-                    {/* 侧栏形态按钮（桌面端）三态轮转：默认 → 收起（顶栏保留，hover 左缘唤出）→ 专注（顶栏同收）→ 默认。
-                        图标用 sprite 实有图标（icon.js 仅 40 枚，原 menu-fold-one/menu-unfold-one 不存在一直渲染空白，
-                        2026-11-19 顺带修复）；提示用外层原生 span 的 title（antd Tooltip 经 UiButton 封装链注入事件后不触发、
-                        AntButton 又会吞 title props，2026-11-10 双实测） */}
+                    {/* 侧栏折叠按钮（桌面端）二态（2026-12-01 交互修复）：展开 ↔ 收起，点击结果完全可预测。
+                        原三态轮转（默认→收起→专注）已拆解：专注模式改走用户菜单/Alt+Shift+F。
+                        图标用 sprite 实有图标；提示用外层原生 span 的 title（antd Tooltip 经 UiButton
+                        封装链注入事件后不触发、AntButton 又会吞 title props，2026-11-10 双实测）。 */}
                     {!pureInterface.value && !isMobile.value && (
                       <span
                         class="topbar-focus-toggle-wrap"
-                        title={t(focusMode.value
-                          ? 'common.focusExit'
-                          : sidebarCollapsed.value
-                            ? 'common.focusEnter'
-                            : 'common.focusCollapse')}
+                        title={t(sidebarCollapsed.value ? 'common.expandSidebar' : 'common.collapseSidebar')}
                       >
                         <Button
                           type="text"
                           class="topbar-focus-toggle"
-                          aria-label={t(focusMode.value ? 'common.focusExit' : sidebarCollapsed.value ? 'common.focusEnter' : 'common.focusCollapse')}
-                          icon={<Icon name={focusMode.value ? 'menu' : sidebarCollapsed.value ? 'right-solid' : 'left'}/>}
-                          onClick={cycleSidebarMode}
+                          aria-label={t(sidebarCollapsed.value ? 'common.expandSidebar' : 'common.collapseSidebar')}
+                          aria-expanded={!sidebarCollapsed.value}
+                          aria-controls="main-sidebar"
+                          icon={<Icon name={sidebarCollapsed.value ? 'right' : 'left'}/>}
+                          onClick={toggleSidebarCollapsed}
                         />
                       </span>
                     )}
@@ -259,7 +267,14 @@ export default defineComponent({
                         {/* 语言切换（.docs/11-25 多语言需求）：三语原生名不随界面翻译 */}
 <LocaleToggle/>
 <MessageBell/>
-                        <AppUserDropdown />
+                        <AppUserDropdown extraMenuItems={[
+                          {
+                            label: t(focusMode.value ? 'common.exitFocusMode' : 'common.enterFocusMode'),
+                            onClick: () => {
+                              focusMode.value ? exitFocusMode() : enterFocusMode()
+                            }
+                          }
+                        ]}/>
                       </div>
                     }
                   </div>

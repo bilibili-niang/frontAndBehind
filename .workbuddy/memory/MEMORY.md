@@ -1,5 +1,8 @@
 # 项目长期备忘（frontAndBehind monorepo）
 
+## 项目路径
+- 仓库根目录：`R:\frontAndBehind`（Windows R 盘）。会话工作区可能被指向别处（如 `C:\Users\icestone\WorkBuddy\<session>` 空目录），**以本路径为准**，勿在 C 盘常见目录瞎找。前端 monorepo 在 `R:\frontAndBehind\frontApps`（pnpm workspace，admin app 在 `apps/admin`，UI 组件库 `@pkg/ui` 在 `packages/ui`）。
+
 ## 工作流约定（用户明确要求，必须遵守）
 
 - **功能完成即提交推送**：用户没有条件人工确认视觉效果/运行产物，每个功能 lint + typecheck 验证通过后，就直接 commit 并 push，不要询问"要不要先人工确认"。方案文档先落 `.docs/`，代码验证后即推。

@@ -18,6 +18,10 @@
     "focusExit": "Exit focus mode",
     "focusEnter": "Enter focus mode (top bar hidden too); click again to restore the sidebar",
     "focusCollapse": "Collapse sidebar (hover near the left edge to reveal it)",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "enterFocusMode": "Enter focus mode (with top bar, Alt+Shift+F)",
+    "exitFocusMode": "Exit focus mode (Alt+Shift+F)",
     "redirecting": "Redirecting to the decoration page...",
     "cronPreset": {
       "everyMinute": "Every minute",
