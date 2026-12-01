@@ -21,12 +21,14 @@ export default defineComponent({
     const releaseLabel = computed(() => {
       if (props.tmdbMeta?.year) return String(props.tmdbMeta.year);
       if (props.tmdbMeta?.releaseDate) return props.tmdbMeta.releaseDate;
-      return "年份未知";
+      return t("sharePublic.card.media.yearUnknown");
     });
 
     const mediaTypeLabel = computed(() => {
-      if (props.tmdbMeta?.mediaType === "game") return "游戏";
-      return props.tmdbMeta?.mediaType === "tv" ? "剧集" : "电影";
+      if (props.tmdbMeta?.mediaType === "game") return t("sharePublic.card.media.typeGame");
+      return props.tmdbMeta?.mediaType === "tv"
+        ? t("sharePublic.card.media.typeTv")
+        : t("sharePublic.card.media.typeMovie");
     });
 
     const sourceLabel = computed(() => {
@@ -44,7 +46,7 @@ export default defineComponent({
                   <p>{props.tmdbMeta.originalTitle}</p>
                 )}
               </div>
-              <div class="media-meta-card__meta" aria-label="影片元数据">
+              <div class="media-meta-card__meta" aria-label={t("sharePublic.card.media.metaAria")}>
                 <Tag>{releaseLabel.value}</Tag>
                 {!props.hideMediaTypeTag && <Tag>{mediaTypeLabel.value}</Tag>}
                 {props.tmdbMeta.voteAverage !== null && (
@@ -66,8 +68,8 @@ export default defineComponent({
           <div class="media-meta-card__empty-content">
             <p>
               {props.tmdbMeta?.notFound
-                ? "暂无匹配的影视信息"
-                : "正在匹配影视资料"}
+                ? t("sharePublic.card.media.notMatched")
+                : t("sharePublic.card.media.matching")}
             </p>
           </div>
         )}

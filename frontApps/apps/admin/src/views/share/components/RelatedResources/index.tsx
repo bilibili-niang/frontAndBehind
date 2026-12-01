@@ -99,7 +99,7 @@ export default defineComponent({
       if (!loading.value && list.value.length === 0) return null;
 
       return (
-        <section class="related-resources" aria-label="相关资源">
+        <section class="related-resources" aria-label={t("sharePublic.card.related.title")}>
           <div class="related-resources__header">
             <h2 class="related-resources__title">{t("sharePublic.card.related.title")}</h2>
             {tagName.value && (

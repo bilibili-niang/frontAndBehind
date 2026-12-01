@@ -1,5 +1,6 @@
 import { message } from "@pkg/ui";
 import { useModal } from "@pkg/core";
+import { bridgeT } from "@pkg/utils";
 import { adminGetFilePlayUrl } from "@/api/share";
 import { getPlayProgress } from "@/api/playHistory";
 import { useAuthStore } from "@/store/auth";
@@ -55,14 +56,14 @@ export function useQuarkPlay() {
     meta?: { videoTitle?: string; posterPath?: string | null; platform?: string },
   ) => {
     if (!item.fid) {
-      message.error("该文件缺少平台文件 ID（树缓存过旧），请先刷新文件树");
+      message.error(bridgeT("sharePublic.card.play.missingFid"));
       return;
     }
     // 局部常量收窄 fid（闭包内对参数属性的收窄会失效，VideoPlayModal 的 history.fid 要求 string）
     const fid = item.fid;
     const prefetched = takeFreshPrefetch(`${shareId}:${fid}`);
     if (!prefetched) {
-      message.loading({ key: "share-play-url", content: "正在获取播放地址…", duration: 0 });
+      message.loading({ key: "share-play-url", content: bridgeT("sharePublic.card.play.fetchingUrl"), duration: 0 });
     }
     try {
       const [res, progress] = await Promise.all([
@@ -77,7 +78,7 @@ export function useQuarkPlay() {
       if (!data) return;
       const initialPosition = progress?.getData()?.position ?? 0;
       playModal = useModal({
-        title: "在线播放",
+        title: bridgeT("sharePublic.card.onlinePlay"),
         width: 960,
         // 移动端全屏播放（ui-modal-fullscreen）：窄屏或手机横屏（高度 ≤500 的横屏即手机），
         // 桌面保持 960 常规弹窗（UseModalOptions 的键名是驼峰 fullScreen）

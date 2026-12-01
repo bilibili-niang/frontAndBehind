@@ -174,7 +174,7 @@ function buildItems(root: any, works: ContentWork[]): ContentItem[] {
       if (!item.partLabel) continue;
       const seen = (labelCount.get(item.partLabel) ?? 0) + 1;
       labelCount.set(item.partLabel, seen);
-      if (seen > 1) item.versionSuffix = `版本${seen}`;
+      if (seen > 1) item.versionSuffix = bridgeT("sharePublic.card.list.versionN", { n: seen });
     }
     return items;
   };
@@ -279,8 +279,8 @@ const ContentRow = defineComponent({
                 <button
                   type="button"
                   class="share-detail__content-play"
-                  aria-label={`在线播放 ${item.name}`}
-                  title="在线播放"
+                  aria-label={bridgeT("sharePublic.card.list.playAria", { name: item.name })}
+                  title={bridgeT("sharePublic.card.onlinePlay")}
                   onMouseenter={() => props.onPlayPrefetch?.(item)}
                   onPointerdown={() => props.onPlayPrefetch?.(item)}
                   onClick={() => props.onPlayFile!(item)}
@@ -296,7 +296,7 @@ const ContentRow = defineComponent({
                 <img
                   class="share-detail__content-work-poster"
                   src={tmdbImageUrl(work.posterPath) ?? ""}
-                  alt={`${work.title} 海报`}
+                  alt={bridgeT("sharePublic.card.res.posterAlt", { title: work.title })}
                   loading="lazy"
                 />
               ) : (
@@ -423,7 +423,7 @@ export default defineComponent({
         <div class="share-detail__section-heading">
           <span>{bridgeT("sharePublic.card.list.contentTitle")}</span>
           <button type="button" class="share-detail__content-raw-toggle" onClick={() => (showRawTree.value = !showRawTree.value)}>
-            {showRawTree.value ? "收起原始树视图" : "原始树视图"}
+            {showRawTree.value ? bridgeT("sharePublic.card.list.rawTreeHide") : bridgeT("sharePublic.card.list.rawTree")}
           </button>
         </div>
         {!props.tree ? (

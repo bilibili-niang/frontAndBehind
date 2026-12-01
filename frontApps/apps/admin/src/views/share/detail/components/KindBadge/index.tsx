@@ -1,8 +1,9 @@
-import { defineComponent, PropType } from "vue";
+import { defineComponent, computed, PropType } from "vue";
 import type { ResourceKind } from "../../utils";
+import { bridgeT } from "@pkg/utils";
 import "./index.scss";
 
-/** 类型徽章文案（与 utils 的 KIND_TAG_NAMES 新增类型时同步登记） */
+/** 类型徽章文案 key（与 utils 的 KIND_TAG_NAMES 新增类型时同步登记）；中文原文作桥未注册时的兜底 */
 const KIND_LABEL: Record<ResourceKind, string> = {
   game: "游戏资源",
   film: "影片资源",
@@ -12,6 +13,8 @@ const KIND_LABEL: Record<ResourceKind, string> = {
   course: "课程资源",
   software: "软件资源",
 };
+
+const kindLabelKey = (kind: ResourceKind) => `sharePublic.card.kind.${kind}`;
 
 /** 手绘线性图标（24 viewBox / stroke currentColor），随徽章底色取字色 */
 const KindGlyph = defineComponent({
@@ -94,10 +97,11 @@ export default defineComponent({
     kind: { type: String as PropType<ResourceKind>, required: true },
   },
   setup(props) {
+    const label = computed(() => bridgeT(kindLabelKey(props.kind), KIND_LABEL[props.kind]));
     return () => (
       <span class="kind-badge">
         <KindGlyph kind={props.kind} />
-        {KIND_LABEL[props.kind]}
+        {label.value}
       </span>
     );
   },
