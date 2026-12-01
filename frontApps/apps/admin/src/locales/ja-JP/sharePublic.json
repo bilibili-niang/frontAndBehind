@@ -41,6 +41,39 @@
       "worksCount": "{n} 作品"
     },
     "card": {
+      "res": {
+        "linkStatus": {
+          "unchecked": "未確認",
+          "valid": "リンク有効",
+          "invalid": "リンク失効",
+          "error": "確認エラー"
+        },
+        "time": {
+          "recent": "最近の収録",
+          "today": "本日収録",
+          "daysAgo": "{n} 日前に収録"
+        },
+        "viewDetail": "詳細を見る",
+        "tgChannel": "TG チャンネル",
+        "extractCode": "抽出コード {code}",
+        "viewResourceAria": "リソースを見る：{title}",
+        "posterAlt": "{title} のポスター",
+        "posterLoadFail": "ポスターを読み込めませんでした",
+        "platform": {
+          "ALIYUN": "Alibaba Cloud Drive",
+          "QUARK": "Quark",
+          "BAIDU": "Baidu ネットディスク",
+          "PAN_115": "115",
+          "LANZOU": "Lanzou",
+          "PAN_123": "123 Pan",
+          "TIANYI": "Ctyun",
+          "CMCC": "モバイルクラウド",
+          "MAGNET": "マグネット",
+          "ONEDRIVE": "OneDrive",
+          "GOOGLE": "GDrive",
+          "OTHER": "その他"
+        }
+      },
       "detailTitle": "リソース詳細",
       "fTitle": "タイトル",
       "fPlatform": "プラットフォーム",

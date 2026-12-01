@@ -41,6 +41,39 @@
       "worksCount": "{n} works"
     },
     "card": {
+      "res": {
+        "linkStatus": {
+          "unchecked": "Not checked",
+          "valid": "Link valid",
+          "invalid": "Link expired",
+          "error": "Check failed"
+        },
+        "time": {
+          "recent": "Recently added",
+          "today": "Added today",
+          "daysAgo": "Added {n} days ago"
+        },
+        "viewDetail": "View details",
+        "tgChannel": "TG channel",
+        "extractCode": "Code {code}",
+        "viewResourceAria": "View resource: {title}",
+        "posterAlt": "{title} poster",
+        "posterLoadFail": "Poster failed to load",
+        "platform": {
+          "ALIYUN": "Alibaba Cloud Drive",
+          "QUARK": "Quark",
+          "BAIDU": "Baidu Netdisk",
+          "PAN_115": "115",
+          "LANZOU": "Lanzou",
+          "PAN_123": "123 Pan",
+          "TIANYI": "Ctyun",
+          "CMCC": "Mobile Cloud",
+          "MAGNET": "Magnet",
+          "ONEDRIVE": "OneDrive",
+          "GOOGLE": "GDrive",
+          "OTHER": "Other"
+        }
+      },
       "detailTitle": "Share detail",
       "fTitle": "Title",
       "fPlatform": "Platform",
