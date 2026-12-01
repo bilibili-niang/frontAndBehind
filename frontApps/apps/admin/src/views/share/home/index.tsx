@@ -133,8 +133,8 @@ export default defineComponent({
     // 标签筛选下拉（单选；空值=不过滤）。首项空值选项承载「全部标签」文案：
     // Select 初始值为 ""，没有匹配选项时显示空白而非 placeholder，与其他筛选下拉同模式
     const TAG_OPTIONS = computed(() => [
-      { label: "全部标签", value: "" },
-      ...tagList.value.map((tag) => ({ label: tag.name, value: tag.id })),
+      { label: "全部标签", labelKey: "sharePublic.homeList.allTags", value: "" },
+      ...tagList.value.map((tag) => ({ label: tag.name, labelKey: "", value: tag.id })),
     ]);
     const selectedTagId = ref("");
     const handleTagChange = async (tagId?: string) => {
@@ -143,10 +143,10 @@ export default defineComponent({
     };
 
     const SORT_OPTIONS = [
-      { label: "最新收录", value: "createdAt" },
-      { label: "浏览最多", value: "viewCount" },
-      { label: "最近更新", value: "updatedAt" },
-      { label: "评分最高", value: "rating" },
+      { label: "最新收录", labelKey: "sharePublic.homeList.sortLatest", value: "createdAt" },
+      { label: "浏览最多", labelKey: "sharePublic.homeList.sortViews", value: "viewCount" },
+      { label: "最近更新", labelKey: "sharePublic.homeList.sortUpdated", value: "updatedAt" },
+      { label: "评分最高", labelKey: "sharePublic.homeList.sortRating", value: "rating" },
     ];
 
     // R5 TMDB 元数据筛选（genre 白名单/年代区间映射 yearFrom-yearTo）
@@ -360,7 +360,7 @@ export default defineComponent({
               <Input
                 class="share-home__search-input"
                 v-model={keyword.value}
-                placeholder="搜索资源标题、描述..."
+                placeholder={t("sharePublic.homeList.searchPlaceholder")}
                 size={isNarrowViewport.value ? "middle" : "large"}
                 onPressEnter={handleSearch}
               />
@@ -381,13 +381,13 @@ export default defineComponent({
                 v-model={selectedPlatform.value}
                 options={translateOptions(platformOptions.value, t)}
                 size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder="全部平台"
+                placeholder={t("dict.platformAll")}
                 onChange={handlePlatformChange}
               />
               <Select
                 class="share-home__sort-select"
                 v-model={selectedSort.value}
-                options={SORT_OPTIONS}
+                options={translateOptions(SORT_OPTIONS, t)}
                 size={isNarrowViewport.value ? "middle" : "large"}
                 onChange={handleSortChange}
               />
@@ -421,9 +421,9 @@ export default defineComponent({
                 <Select
                   class="share-home__tag-select"
                   v-model={selectedTagId.value}
-                  options={TAG_OPTIONS.value}
+                  options={translateOptions(TAG_OPTIONS.value, t)}
                   size={isNarrowViewport.value ? "middle" : "large"}
-                  placeholder="全部标签"
+                  placeholder={t("sharePublic.homeList.allTags")}
                   allowClear
                   onChange={handleTagChange}
                 />
@@ -439,7 +439,7 @@ export default defineComponent({
               {renderSkeletons()}
             </div>
           ) : works.value.length === 0 ? (
-            <Empty description="暂无作品" />
+            <Empty description={t("sharePublic.homeList.emptyWorks")} />
           ) : (
             <>
               {worksTotal.value > 0 && (

@@ -26,7 +26,7 @@ export default defineComponent({
     // 路径栈（不含根目录；fid='0' 为根）。最近使用只存 {fid,name}，跳转后路径栈为单层
     const pathStack = ref<RecentDir[]>([])
     const currentFid = computed(() => pathStack.value[pathStack.value.length - 1]?.fid ?? '0')
-    const currentName = computed(() => pathStack.value[pathStack.value.length - 1]?.name ?? '根目录')
+    const currentName = computed(() => pathStack.value[pathStack.value.length - 1]?.name ?? t("sharePublic.card.quark.rootDir"))
     const folders = ref<QuarkFolderItem[]>([])
     const foldersLoading = ref(false)
     const recentDirs = ref<RecentDir[]>(loadRecentDirs())
@@ -125,12 +125,12 @@ export default defineComponent({
           if (okItems.length) {
             rememberRecentDir({ fid: currentFid.value, name: currentName.value })
             recentDirs.value = loadRecentDirs()
-            message.success(`已保存 ${okItems.length} 项到「${currentName.value}」`)
+            message.success(t("sharePublic.work.saveOk", { n: okItems.length, dir: currentName.value }))
           }
           for (const fail of failItems.slice(0, 3)) {
-            message.error(`「${fail.name}」保存失败：${fail.message || '未知错误'}`)
+            message.error(t("sharePublic.work.saveFail", { name: fail.name, msg: fail.message || t("sharePublic.card.unknown") }))
           }
-          if (failItems.length > 3) message.error(`另有 ${failItems.length - 3} 项失败`)
+          if (failItems.length > 3) message.error(t("sharePublic.work.saveOtherFail", { n: failItems.length - 3 }))
           props.onClose()
         }
         // 发起失败 toast 已由 api 层统一提示（resolve null），这里只流程退出
@@ -177,7 +177,7 @@ export default defineComponent({
             {foldersLoading.value ? (
               <div class="quark-save-modal__loading"><Spin /></div>
             ) : folders.value.length === 0 ? (
-              <Empty description="暂无子文件夹" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+              <Empty description={t("sharePublic.work.emptyFolder")} image={Empty.PRESENTED_IMAGE_SIMPLE} />
             ) : (
               folders.value.map(folder => (
                 <button
@@ -197,7 +197,7 @@ export default defineComponent({
           <div class="quark-save-modal__tree-body">
             {treeRoot.value
               ? (treeRoot.value.children ?? []).map((child, i) => renderNode(child, `node-${i}`, 0))
-              : <Empty description="该资源尚无文件树" image={Empty.PRESENTED_IMAGE_SIMPLE} />}
+              : <Empty description={t("sharePublic.work.emptyTree")} image={Empty.PRESENTED_IMAGE_SIMPLE} />}
           </div>
         </div>
         <div class="quark-save-modal__footer">

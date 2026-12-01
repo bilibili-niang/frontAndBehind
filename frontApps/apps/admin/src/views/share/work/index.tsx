@@ -313,7 +313,7 @@ export default defineComponent({
       const record = selectedRecord.value;
       if (!record) return;
       modalHost.open({
-        title: "保存资源到夸克网盘",
+        title: t("sharePublic.work.saveModalTitle"),
         width: 860,
         content: (close) => <QuarkSaveModal record={record} onClose={close} />
       });
@@ -386,7 +386,7 @@ export default defineComponent({
             <LandingHeader />
             {/* 空态容器负责整页居中；Empty 根上不能套 flex（会把插画/文案/按钮拆成横排） */}
             <div class="share-work__empty">
-              <Empty description="作品不存在或暂无可用版本">
+              <Empty description={t("sharePublic.work.notFound")}>
                 <Button type="primary" onClick={() => void router.push("/share/home")}>
                   {bridgeT("sharePublic.detail.backHome")}
                 </Button>

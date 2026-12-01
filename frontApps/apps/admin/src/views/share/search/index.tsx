@@ -105,7 +105,7 @@ export default defineComponent({
         <div class="share-search__bar">
           <Input
             v-model={keyword.value}
-            placeholder="输入关键词搜索（支持中文名/外文原名）..."
+            placeholder={t("sharePublic.search.placeholder")}
             size="large"
             onPressEnter={handleSearch}
             onFocus={() => window.clearTimeout(blurTimer)}
@@ -124,7 +124,7 @@ export default defineComponent({
                 >
                   <span class="share-search__suggest-name">{item.title}</span>
                   <span class="share-search__suggest-meta">
-                    {item.year ? `${item.year} 年 · ` : ''}{item.platform}
+                    {item.year ? `${t("sharePublic.card.work.yearN", { y: item.year })} · ` : ''}{item.platform}
                   </span>
                 </li>
               ))}
@@ -133,11 +133,11 @@ export default defineComponent({
         </div>
 
         {!hasSearched.value ? (
-          <Empty description="输入关键词开始搜索" class="share-search__hint-empty" />
+          <Empty description={t("sharePublic.search.emptyHint")} class="share-search__hint-empty" />
         ) : (
           <Spin spinning={store.loading}>
             {store.list.length === 0
-              ? <Empty description={`未找到"${keyword.value}"相关资源`} />
+              ? <Empty description={t("sharePublic.search.emptyResult", { keyword: keyword.value })} />
               : <>
                   <div class="share-search__count">{t("sharePublic.card.search.totalCount", { n: store.total })}</div>
                   <div class="share-search__grid">

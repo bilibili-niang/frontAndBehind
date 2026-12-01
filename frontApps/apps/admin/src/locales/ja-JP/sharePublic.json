@@ -271,6 +271,36 @@
       "classicGroup": "定番サイト",
       "login": "ログイン",
       "register": "新規登録"
+    },
+    "homeList": {
+      "searchPlaceholder": "リソース名・説明を検索...",
+      "allTags": "すべてのタグ",
+      "sortLatest": "新着順",
+      "sortViews": "閲覧数順",
+      "sortUpdated": "更新日順",
+      "sortRating": "評価順",
+      "emptyWorks": "作品がありません"
+    },
+    "rank": {
+      "tabHot": "人気ランキング",
+      "tabWeekly": "今週の新着",
+      "emptyWeekly": "今週は新着リソースがありません"
+    },
+    "search": {
+      "placeholder": "キーワードで検索（邦題/原題対応）...",
+      "emptyHint": "キーワードを入力して検索",
+      "emptyResult": "\"{keyword}\" に関連するリソースが見つかりません"
+    },
+    "work": {
+      "saveModalTitle": "リソースを夸克ネットワークドライブに保存",
+      "notFound": "作品が存在しない、または利用可能なバージョンがありません",
+      "saveOk": "{n} 件を「{dir}」に保存しました",
+      "saveFail": "「{name}」の保存に失敗：{msg}",
+      "saveOtherFail": "他 {n} 件が失敗しました",
+      "emptyFolder": "サブフォルダがありません",
+      "emptyTree": "このリソースにはファイルツリーがありません",
+      "copyExtract": "抽出コードをコピー",
+      "unknownWork": "不明な作品"
     }
   }
 }
