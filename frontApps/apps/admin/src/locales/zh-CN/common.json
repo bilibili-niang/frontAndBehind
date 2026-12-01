@@ -68,6 +68,14 @@
       "empty": "暂无消息，任务开始与完成的通知会出现在这里",
       "loadMore": "加载更多",
       "noMore": "没有更多了"
+    },
+    "themeToggle": {
+      "toastDark": "已切换深色模式",
+      "toastLight": "已切换浅色模式",
+      "switchToLight": "切换为浅色模式",
+      "switchToDark": "切换为深色模式",
+      "colorTitle": "主题色",
+      "switchColor": "切换主题色"
     }
   },
   "lang": {

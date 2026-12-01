@@ -197,7 +197,7 @@ export default defineComponent({
             <img class="blog-comments__avatar" src={myAvatar()} alt="" />
           ) : (
             <div class="blog-comments__avatar blog-comments__avatar--placeholder">
-              {(authStore.userInfo?.userName || "游")[0]}
+              {(authStore.userInfo?.userName || t('blog.commentUi.avatarFallback'))[0]}
             </div>
           )}
           <Input

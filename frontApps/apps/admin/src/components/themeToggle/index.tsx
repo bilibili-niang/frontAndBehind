@@ -5,6 +5,7 @@
  * compact 档：渲染 antd small 小开关（landing 头部等窄空间场景）
  */
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { message, Switch, ThemeSwitch } from '@pkg/ui'
 import { applyTheme } from '@/composables/theme'
 import './style.scss'
@@ -16,6 +17,7 @@ export default defineComponent({
     compact: { type: Boolean, default: false }
   },
   setup(props) {
+    const { t } = useI18n()
     /**
      * 初始从 DOM 读取,确保下拉菜单首次打开时开关状态与实际主题一致
      */
@@ -39,11 +41,11 @@ export default defineComponent({
     const onChange = (checked: string | number | boolean): void => {
       const mode: 'dark' | 'light' = checked ? 'dark' : 'light'
       applyTheme(mode)
-      message.success(mode === 'dark' ? '已切换深色模式' : '已切换浅色模式')
+      message.success(mode === 'dark' ? t('common.themeToggle.toastDark') : t('common.themeToggle.toastLight'))
     }
 
     return () => props.compact ? (
-      <div class="theme-toggle" title={isDark.value ? '切换为浅色模式' : '切换为深色模式'}>
+      <div class="theme-toggle" title={isDark.value ? t('common.themeToggle.switchToLight') : t('common.themeToggle.switchToDark')}>
         <Switch
           size="small"
           checked={isDark.value}
@@ -51,7 +53,7 @@ export default defineComponent({
         />
       </div>
     ) : (
-      <div class="theme-toggle" title={isDark.value ? '切换为浅色模式' : '切换为深色模式'}>
+      <div class="theme-toggle" title={isDark.value ? t('common.themeToggle.switchToLight') : t('common.themeToggle.switchToDark')}>
         <ThemeSwitch
           size="small"
           checked={isDark.value}

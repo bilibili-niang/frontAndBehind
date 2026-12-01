@@ -1167,6 +1167,11 @@
       "mdPreview": "预览",
       "wifiSsidPlaceholder": "如 zandian-5g",
       "copiedBase64": "已复制 Base64 URL"
+    },
+    "uiShell": {
+      "portalName": "工具箱",
+      "backAria": "返回{label}",
+      "megaNavAria": "工具箱导航"
     }
   }
 }

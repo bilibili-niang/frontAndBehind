@@ -1167,6 +1167,11 @@
       "mdPreview": "Preview",
       "wifiSsidPlaceholder": "e.g. zandian-5g",
       "copiedBase64": "Base64 URL copied"
+    },
+    "uiShell": {
+      "portalName": "Tools",
+      "backAria": "Back to {label}",
+      "megaNavAria": "Tools navigation"
     }
   }
 }

@@ -582,6 +582,12 @@
       "selectedNth": "已选第 {n} 项",
       "selectThis": "选择此项",
       "currentTitle": "当前匹配"
+    },
+    "tagModal": {
+      "title": "编辑标签",
+      "save": "保存",
+      "lockHint": "「{tag}」为爬取资源默认类型，不可取消",
+      "lockTitle": "爬取资源默认类型，不可取消"
     }
   }
 }

@@ -7,6 +7,7 @@
  * - 样式沿用页面级 index.scss 的 share-resource-actions__tag-* 类名（父组件已引入），不新建 scss
  */
 import { computed, defineComponent, ref, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Modal } from '@pkg/ui'
 import {
   getShareTagTypes,
@@ -23,6 +24,7 @@ export default defineComponent({
   },
   emits: ['saved'],
   setup(props, { emit, expose }) {
+    const { t } = useI18n()
     const visible = ref(false)
     const savingTags = ref(false)
     const tagTypes = ref<ShareTagTypeItem[]>([])
@@ -67,10 +69,10 @@ export default defineComponent({
     return () => (
       <Modal
         open={visible.value}
-        title="编辑标签"
+        title={t('shareAdmin.tagModal.title')}
         width={560}
-        okText="保存"
-        cancelText="取消"
+        okText={t('shareAdmin.tagModal.save')}
+        cancelText={t('core.confirm.cancel')}
         confirmLoading={savingTags.value}
         onOk={saveTags}
         onCancel={() => (visible.value = false)}
@@ -78,7 +80,7 @@ export default defineComponent({
         <div class="share-resource-actions__tag-groups">
           {isCrawlSource.value && (
             <p class="share-resource-actions__tag-lock-hint">
-              「网盘资源」为爬取资源默认类型，不可取消
+              {t('shareAdmin.tagModal.lockHint', { tag: '网盘资源' })}
             </p>
           )}
           {tagTypes.value.map(type => (
@@ -99,7 +101,7 @@ export default defineComponent({
                         }
                       ]}
                       disabled={locked}
-                      title={locked ? '爬取资源默认类型，不可取消' : undefined}
+                      title={locked ? t('shareAdmin.tagModal.lockTitle') : undefined}
                       onClick={() => toggleTag(tag)}
                     >
                       {tag.name}
