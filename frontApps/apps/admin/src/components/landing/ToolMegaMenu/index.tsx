@@ -118,7 +118,7 @@ export default defineComponent({
         </button>
 
         {openedOnce.value ? (
-          <div class="tool-mega__panel" role="menu" aria-label="工具箱导航">
+          <div class="tool-mega__panel" role="menu" aria-label={t('tools.uiShell.megaNavAria')}>
             {props.classicItems.length ? (
               <div class="tool-mega__classic">
                 {props.classicItems.map((item) => (

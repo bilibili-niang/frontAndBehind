@@ -582,6 +582,12 @@
       "selectedNth": "Selected as #{n}",
       "selectThis": "Select this item",
       "currentTitle": "Current matches"
+    },
+    "tagModal": {
+      "title": "Edit tags",
+      "save": "Save",
+      "lockHint": "\"{tag}\" is the default type for crawled resources and cannot be removed",
+      "lockTitle": "Default type for crawled resources, cannot be removed"
     }
   }
 }

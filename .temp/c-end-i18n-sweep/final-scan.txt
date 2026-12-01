@@ -1,0 +1,135 @@
+src/views/share/components/ContentList/index.tsx:  const m = /(?:^|[^a-z0-9])(?:S|Season\s*|第)(\d{1,3})(?:季|部)?(?=$|[^a-z0-9])/i.exec(name);
+src/views/share/components/ContentList/index.tsx:        if (!chain || chain.length < 2) return; // 根层文件无需展开
+src/views/share/components/RelatedResources/index.tsx:              {/* 卡片直接作为 grid item（与 HotResourcesSection 同构）：
+src/views/share/components/RelatedResources/index.tsx:                  包一层 div 会停下 blockification，a.card-wrap 保持 inline 致 aspect-ratio 失效 */}
+src/views/share/detail/components/KindBadge/index.tsx:  game: "游戏资源",
+src/views/share/detail/components/KindBadge/index.tsx:  film: "影片资源",
+src/views/share/detail/components/KindBadge/index.tsx:  tv: "剧集资源",
+src/views/share/detail/components/KindBadge/index.tsx:  anime: "动漫资源",
+src/views/share/detail/components/KindBadge/index.tsx:  book: "图书资源",
+src/views/share/detail/components/KindBadge/index.tsx:  course: "课程资源",
+src/views/share/detail/components/KindBadge/index.tsx:  software: "软件资源",
+src/views/share/detail/components/MediaPosterCard/Placeholder.tsx:        {/* 海报框 */}
+src/views/share/detail/components/MediaPosterCard/Placeholder.tsx:        {/* 海报内空虚线 */}
+src/views/share/detail/components/MediaPosterCard/Placeholder.tsx:        {/* 小黑：举着海报下沿，只露出上半身 */}
+src/views/share/detail/components/MediaPosterCard/Placeholder.tsx:        {/* 白点眼 */}
+src/views/share/detail/components/MediaPosterCard/Placeholder.tsx:        {/* 细胳膊：双手扒着海报下沿 */}
+src/views/share/detail/components/MediaPosterCard/Placeholder.tsx:        {/* 地面短线 */}
+src/views/share/detail/components/ShareReportModal/index.tsx:              {/* @pkg/ui 的 Input 封装无 TextArea 静态子组件，多行走 type="textarea"（封装层转 AntInput.TextArea） */}
+src/views/share/detail/index.tsx:  title: "分享详情",
+src/views/share/detail/index.tsx:            {/* 空态容器负责整页居中；Empty 根上不能套 flex（会把插画/文案/按钮拆成横排） */}
+src/views/share/detail/index.tsx:                {/* 元数据 + 收录详情合并为一个信息卡（两段虚线分隔，2026-09-19 布局合并） */}
+src/views/share/detail/index.tsx:              {/* 内容清单（0922 T1.3）：文件树条目平铺 + 部号/集号徽章 + evidence 命中影视信息；
+src/views/share/detail/index.tsx:                  替代原「包含作品」works 聚合卡（聚合只认 TMDB 命中的部，未命中的条目对用户不存在） */}
+src/views/share/detail/index.tsx:              {/* 相关资源（2026-11-20 收录优化②）：同标签资源内链，给长尾详情页补可抓取图谱 */}
+src/views/share/home/components/WorkCardItem/index.tsx:              {/* 0922 T2.2：评分与大小常显（hover 不再是唯一获知途径）；年份/版本数已在海报角标 */}
+src/views/share/home/components/WorkCardItem/index.tsx:                  {/* 2026-10-24 用户需求：hover 层「查看全部版本」文字 → 该作品收录的网盘平台 icon 组 */}
+src/views/share/home/index.tsx:  title: "资源分享",
+src/views/share/home/index.tsx:  description: "攒点工具资源分享社区：影视、剧集、动漫、游戏、书籍等网盘资源聚合，多平台多版本按影片聚合浏览。",
+src/views/share/home/index.tsx:  keywords: ["网盘资源", "资源分享", "影视资源", "剧集", "动漫", "游戏", "夸克", "百度网盘", "阿里云盘"],
+src/views/share/home/index.tsx:    const platformOptions = ref([{ value: "", label: "全部平台", labelKey: "dict.platformAll" }]);
+src/views/share/home/index.tsx:          { value: "", label: "全部平台", labelKey: "dict.platformAll" },
+src/views/share/home/index.tsx:      { label: "全部标签", labelKey: "sharePublic.homeList.allTags", value: "" },
+src/views/share/home/index.tsx:      { label: "最新收录", labelKey: "sharePublic.homeList.sortLatest", value: "createdAt" },
+src/views/share/home/index.tsx:      { label: "浏览最多", labelKey: "sharePublic.homeList.sortViews", value: "viewCount" },
+src/views/share/home/index.tsx:      { label: "最近更新", labelKey: "sharePublic.homeList.sortUpdated", value: "updatedAt" },
+src/views/share/home/index.tsx:      { label: "评分最高", labelKey: "sharePublic.homeList.sortRating", value: "rating" },
+src/views/share/home/index.tsx:      { label: "全部国家/地区", value: "", labelKey: "shareAdmin.filter.countryAll" },
+src/views/share/home/index.tsx:            {/* 输入框 + 搜索按钮编组：按钮永远同行贴着输入框，不被下拉挤到下一行 */}
+src/views/share/home/index.tsx:              {/* Button 的 size 联合无 "middle"（antd Button 默认档 default 即 32px 中等高度，与 middle 视觉一致） */}
+src/views/share/home/index.tsx:            {/* 筛选下拉独立一行（flex-wrap：过窄时自动换行） */}
+src/views/share/home/index.tsx:              {/* R5 TMDB 元数据筛选：类型 + 年代 */}
+src/views/share/home/index.tsx:              {/* 标签筛选（单选） */}
+src/views/share/home/index.tsx:        {/* 作品聚合视图（唯一列表）：点卡片进入作品详情页 */}
+src/views/share/home/index.tsx:              {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转与条/页切换 */}
+src/views/share/index.tsx:  title: '资源分享',
+src/views/share/rank/index.tsx:  title: "榜单",
+src/views/share/rank/index.tsx:  description: "攒点工具资源热度榜单：按浏览热度与更新时间排序的优质网盘资源排行，每日更新。",
+src/views/share/rank/index.tsx:  keywords: ["资源榜单", "网盘排行", "热门资源", "资源分享", "热度榜"],
+src/views/share/search/index.tsx:  title: '搜索',
+src/views/share/useQuarkPlay.tsx:      if (!res?.isSuccess()) return; // 失败 toast 已由 reqToast 统一提示
+src/views/share/work/components/ResourceDetailCard/index.tsx:          {/* 固定高度容器：加载/空态/树三种状态渲染在同一容器内，切换选中不抖动 */}
+src/views/share/work/components/VersionGrid/index.tsx:              {/* 0924 选中式：卡不再跳转/外跳，点击仅选中，明细与文件树在下方展示 */}
+src/views/share/work/components/VersionGrid/index.tsx:              {/* 管理端口径（0925）：下架版本在组内可见可管理，左上角状态徽章 */}
+src/views/share/work/components/VersionGrid/index.tsx:              {/* 多季合集资源覆盖标识 */}
+src/views/share/work/components/WorkHeaderCard/index.tsx:            {/* 影片详情（0924）：TMDB 简介直接展示在头部 */}
+src/views/share/work/index.tsx:  title: "作品详情",
+src/views/share/work/index.tsx:            {/* 空态容器负责整页居中；Empty 根上不能套 flex（会把插画/文案/按钮拆成横排） */}
+src/views/share/work/index.tsx:            {/* 选中资源明细（0924）：影片在该资源内的信息 + 资源文件树；0925 管理员操作组挂在明细与文件树之间 */}
+src/views/share/work/index.tsx:            {/* 相关资源（2026-11-20 收录优化②）：以选中版本为锚拉同标签资源内链。
+src/views/share/work/index.tsx:                作品页版本行是精简集不带 tags，故由组件自拉详情取标签 */}
+src/views/landing/index.tsx:          threshold: 0.5, // 需要 50% 进入视口
+src/views/landing/index.tsx:  title: '首页',
+src/views/history/index.tsx:  title: "播放历史",
+src/views/history/index.tsx:      const zh = fileName.match(/第\s*(\d{1,4})\s*集/);
+src/views/history/index.tsx:          {/* 全局未完成置顶：独立接口，与时间线分页解耦；文案复用既有 resume/remaining 键，三语零新增 */}
+src/views/history/index.tsx:                            {/* lazyLoad 非标准属性无任何懒加载效果，改用 HTML 标准 loading="lazy" 使意图真正生效 */}
+src/views/history/index.tsx:                            {/* 同作品多集：集数条只在本日期组内聚合，跨天仍分属不同时间线节点 */}
+src/views/history/index.tsx:                              {/* 卡片整体可点：删除按钮需阻止冒泡，否则点删除会顺带新开详情页 */}
+src/views/history/index.tsx:                          {/* 新开页角标独立于标题，卡片任意位置 hover 都能看到（触屏常显） */}
+src/views/blog/detail/components/CommentSection/index.tsx:        {/* 发表框 */}
+src/views/blog/detail/components/CommentSection/index.tsx:        {/* 顶层评论 */}
+src/views/blog/detail/components/CommentSection/index.tsx:                {/* 回复内联输入框 */}
+src/views/blog/detail/index.tsx:  title: "文章详情",
+src/views/blog/detail/index.tsx:                {/* 左：正文 */}
+src/views/blog/detail/index.tsx:                  {/* 文末互动栏 */}
+src/views/blog/detail/index.tsx:                  {/* 正文尾部相关文章 */}
+src/views/blog/detail/index.tsx:                  {/* 评论区 */}
+src/views/blog/detail/index.tsx:                {/* 右：sticky 边栏 */}
+src/views/blog/detail/index.tsx:            {/* 悬浮点赞球（滚过标题后出现；登录守卫同互动栏） */}
+src/views/blog/edit/index.tsx:  title: '写文章',
+src/views/blog/index.tsx:  title: '文章',
+src/views/blog/index.tsx:  description: '攒点工具官方博客：产品动态、使用教程与资源榜单解读。',
+src/views/blog/index.tsx:  keywords: ['博客', '文章', '攒点工具', 'zandian', '网盘资源'],
+src/views/blog/index.tsx:    const activeSort = ref('') // ''=推荐（时间倒序，与最新同源，保留掘金 tab 形态）
+src/views/blog/index.tsx:          {/* tab 栏：sticky 吸顶（对齐掘金） */}
+src/views/blog/index.tsx:            {/* 左：文章流 */}
+src/views/blog/index.tsx:            {/* 右：边栏（搜索 / 热门榜 / 标签云） */}
+src/views/blog/manage/index.tsx:  title: '文章管理',
+src/components/car3d/three/CarModel.tsx:    return () => null // 3D组件不需要渲染任何DOM
+src/components/car3d/three/EnvironmentMap.tsx:    return () => null // 3D组件不需要渲染任何DOM
+src/components/car3d/three/HotspotMarker.tsx:    return () => null // 3D组件不需要渲染任何DOM
+src/components/car3d/three/ParticleSystem.tsx:    return () => null // 3D组件不需要渲染任何DOM
+src/components/car3d/ui/ControlPanel.tsx:        {/* 浮动内容面板 */}
+src/components/car3d/ui/ControlPanel.tsx:        {/* 工具栏 */}
+src/components/car3d/ui/SpecCard.tsx:            {/* 尺寸参数 */}
+src/components/car3d/ui/SpecCard.tsx:            {/* 性能参数 */}
+src/components/car3d/ui/SpecCard.tsx:            {/* 电池参数（电动车） */}
+src/components/car3d/ui/SpecCard.tsx:            {/* 内饰配置 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 头顶循环箭头 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 小黑：黑色实心身体（轮廓微歪手绘感） */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 白点眼 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 细胳膊上举指箭头 + 细腿 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 小黑踩在大平台上 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 双臂平举托着左右两块小平台 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 大平台 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 大放大镜：镜内一节断开的链接 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 镜柄由小黑握着 */}
+src/components/landing/bottom-reveal-icons.tsx:        {/* 小黑 */}
+src/components/landing/FooterSection.tsx:        {/* 回到顶部按钮 */}
+src/components/landing/HeroSection.tsx:          {/* 首帧即渲染骨架占位（不再等接口回来才插 DOM）。刻意不接 data-animate：
+src/components/landing/HeroSection.tsx:              landing 的 IntersectionObserver 在 dev/慢主线下触发可延迟数秒,占位 loading
+src/components/landing/HeroSection.tsx:              必须立即可见,不能陪跑入场动画（原数字后插 DOM 时代因此禁止接,同理保留） */}
+src/components/landing/HotResourcesSection.tsx:              {/* 卡片直接作为 grid item（与 share-home 同构）：包一层 div 会停下
+src/components/landing/HotResourcesSection.tsx:                  blockification，a.card-wrap 保持 inline 导致 aspect-ratio 失效、卡片塌高 */}
+src/components/landing/LandingHeader.tsx:            {/* 工具 hover 大卡片（ToolMegaMenu，注册表驱动 FR-A10~A14） */}
+src/components/landing/LandingHeader.tsx:            {/* 语言切换（.docs/11-25 多语言需求）：三语原生名不随界面翻译 */}
+src/components/landing/LandingHeader.tsx:            {/* 消息盒子铃铛（0925 用户需求：所有页面 header 展示）——登录后可见，任务回执按人投递 */}
+src/components/landing/LandingHeader.tsx:        {/* Mobile menu overlay（Transition 驱动进出场，避免瞬现瞬消失） */}
+src/components/localeToggle/index.tsx:  { value: 'zh-CN', label: '简体中文' },
+src/components/localeToggle/index.tsx:  { value: 'ja-JP', label: '日本語' },
+src/components/localeToggle/index.tsx:        locale.value === 'zh-CN' ? '切换语言' : locale.value === 'en-US' ? 'Switch language' : '言語切替'
+src/components/MessageBell/index.tsx:        if (wfRunCache[jobId] !== undefined) return; // undefined=未加载；失败置 null 后不再重复请求
+src/components/ShareResourceActions/index.tsx:      { source: 'douban', label: '豆瓣', desc: tr('shareAdmin.actions.metaDoubanDesc') },
+src/components/ShareResourceActions/TagEditModal/index.tsx:    const isTagLocked = (tag: ShareTagItem) => isCrawlSource.value && tag.name === '网盘资源'
+src/components/themeColorPicker/index.tsx:                    {/* 静态色板：颜色迁 style.scss 的 per-key 类，不走行内样式 */}
+src/components/themeColorPicker/index.tsx:          {/* 当前色是运行时动态值：CSS 变量注入，规则本体在 style.scss */}
+src/components/TmdbManualMatchModal/index.tsx:            {/* 当前匹配：detail 由本组件加载下发，边操作状态在子组件，变更经 changed 回流刷新 */}
+src/components/TmdbManualMatchModal/index.tsx:            {/* 模式切换：搜索匹配 / 自定义信息 */}
+src/components/TmdbManualMatchModal/index.tsx:                {/* 搜索区域：一次搜全部平台，来源以 Tag 区分；不预填资源标题（标题常与内容无关） */}
+src/components/TmdbManualMatchModal/index.tsx:                {/* 来源 Tag 行：有结果的来源展示红点，点击切换查看 */}
+src/components/TmdbManualMatchModal/index.tsx:                {/* 搜索结果列表（当前来源，多选：按选择顺序编号，首位=主匹配） */}
+src/components/TmdbManualMatchModal/index.tsx:            {/* 自定义信息表单（实例常驻保草稿，visible 控制挂载，等价原条件渲染） */}
+src/components/TmdbManualMatchModal/index.tsx:          {/* 右栏：资源文件树（匹配依据；数据复用 adminDetail 的 fileTree） */}
+src/components/TmdbManualMatchModal/index.tsx:        {/* 绑定后清理误配关联（0926）：默认开启；多选时语义=保留选中集合、移除其它 */}
+src/components/TmdbManualMatchModal/index.tsx:        {/* 底部按钮 */}

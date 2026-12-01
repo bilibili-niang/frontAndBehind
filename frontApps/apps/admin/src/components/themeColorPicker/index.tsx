@@ -1,4 +1,5 @@
 import { defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Popover } from '@pkg/ui'
 import { colorThemes } from '@pkg/config'
 import { getPrimaryColor, setPrimaryColor } from '@pkg/utils'
@@ -7,6 +8,7 @@ import './style.scss'
 export default defineComponent({
   name: 'ThemeColorPicker',
   setup() {
+    const { t } = useI18n()
     const currentColor = ref(getPrimaryColor())
 
     const syncFromDom = () => {
@@ -30,7 +32,7 @@ export default defineComponent({
         v-slots={{
           content: () => (
             <div class="theme-color-picker">
-              <div class="theme-color-picker__title">主题色</div>
+              <div class="theme-color-picker__title">{t('common.themeToggle.colorTitle')}</div>
               <div class="theme-color-picker__grid">
                 {colorThemes.map((c) => (
                   <button
@@ -51,7 +53,7 @@ export default defineComponent({
           ),
         }}
       >
-        <button class="theme-color-picker__trigger" title="切换主题色">
+        <button class="theme-color-picker__trigger" title={t('common.themeToggle.switchColor')}>
           {/* 当前色是运行时动态值：CSS 变量注入，规则本体在 style.scss */}
           <span
             class="theme-color-picker__preview"

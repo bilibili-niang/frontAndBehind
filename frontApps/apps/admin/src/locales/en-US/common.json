@@ -68,6 +68,14 @@
       "empty": "No messages yet. Task start and finish notifications will appear here.",
       "loadMore": "Load more",
       "noMore": "No more"
+    },
+    "themeToggle": {
+      "toastDark": "Dark mode enabled",
+      "toastLight": "Light mode enabled",
+      "switchToLight": "Switch to light mode",
+      "switchToDark": "Switch to dark mode",
+      "colorTitle": "Theme color",
+      "switchColor": "Change theme color"
     }
   },
   "lang": {

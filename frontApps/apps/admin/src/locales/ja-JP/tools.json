@@ -1167,6 +1167,11 @@
       "mdPreview": "プレビュー",
       "wifiSsidPlaceholder": "例：zandian-5g",
       "copiedBase64": "Base64 URL をコピーしました"
+    },
+    "uiShell": {
+      "portalName": "ツールボックス",
+      "backAria": "{label}に戻る",
+      "megaNavAria": "ツールナビゲーション"
     }
   }
 }

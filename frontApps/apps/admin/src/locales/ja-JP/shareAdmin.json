@@ -582,6 +582,12 @@
       "selectedNth": "{n} 番目に選択済み",
       "selectThis": "この項目を選択",
       "currentTitle": "現在の一致結果"
+    },
+    "tagModal": {
+      "title": "タグを編集",
+      "save": "保存する",
+      "lockHint": "「{tag}」はクロールリソースの既定タイプで、解除できません",
+      "lockTitle": "クロールリソースの既定タイプのため解除できません"
     }
   }
 }

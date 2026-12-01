@@ -1,4 +1,5 @@
-import { defineComponent } from 'vue'
+import { computed, defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ThemeToggle from '@/components/themeToggle'
 import ThemeColorPicker from '@/components/themeColorPicker'
@@ -15,10 +16,13 @@ export default defineComponent({
     title: { type: String, required: true },
     description: { type: String, default: '' },
     backTo: { type: String, default: '/tools' },
-    backLabel: { type: String, default: '工具箱' }
+    backLabel: { type: String, default: '' }
   },
   setup(props, { slots }) {
     const router = useRouter()
+    const { t } = useI18n()
+    // prop 默认值不随语言切换响应：留空时在组件内回退到翻译后的工具箱名
+    const backLabel = computed(() => props.backLabel || t('tools.uiShell.portalName'))
     const goBack = () => {
       if (router.currentRoute.value.path === props.backTo) {
         window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -29,8 +33,8 @@ export default defineComponent({
     return () => (
       <div class="tool-shell">
         <header class="tool-shell__header">
-          <button class="tool-shell__back" onClick={goBack} aria-label={`返回${props.backLabel}`}>
-            ← {props.backLabel}
+          <button class="tool-shell__back" onClick={goBack} aria-label={t('tools.uiShell.backAria', { label: backLabel.value })}>
+            ← {backLabel.value}
           </button>
           <div class="tool-shell__actions">
             <ThemeToggle />
