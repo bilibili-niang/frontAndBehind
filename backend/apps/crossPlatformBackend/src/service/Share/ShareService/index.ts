@@ -689,9 +689,13 @@ export default class ShareService {
       (parts[0] === 'e' && parts.length >= 5) ||
       (parts[0] === 'e' && parts.length === 4 && !/^[a-z]+$/.test(parts[2])) || // 旧 4 段：第 3 段是数字 id
       (parts[0] === 't' && parts.length >= 4)
+    // 旧 3 段影片键 e:<source>:<id>（历史收藏 URL）：本身已是影片键形态、无季段可剥——
+    // 不走剥段探测（剥会退化成 e:tmdb 超短前缀，0924 脏匹配），直接落到下方 legacy 影片键探测。
+    // 迁移完成后旧行已不存在、probeAsWorkKey 不再命中，此路是旧 3 段 URL 的唯一活路径。
+    const isLegacyWorkKey = parts[0] === 'e' && parts.length === 3
     const stripped = isFullGroupKey ? workKeyOfGroupKey(groupKey) : null
-    if (!stripped || stripped === groupKey) return null
-    const probeStripped = await ShareItem.findOne({
+    if (!isLegacyWorkKey && (!stripped || stripped === groupKey)) return null
+    const probeStripped = stripped === null ? null : await ShareItem.findOne({
       where: { groupKey: { [Op.like]: `${stripped.replace(/[\\%_]/g, '\\$&')}:%` }, status: 0 },
       attributes: ['id'],
       raw: true

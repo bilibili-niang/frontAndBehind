@@ -1,0 +1,301 @@
+{
+  "createdAt": "2026-12-01T05:53:30.557Z",
+  "pairs": [
+    {
+      "keep": "389a7456f37e4f2eab0987c69d3fe44a",
+      "drop": "1625900dffb441089d095dbf6ac5de85",
+      "work": "欢迎来龙餐馆 tmdb:movie:1391021"
+    },
+    {
+      "keep": "7bec9965bb1f491498b715ed67cd325b",
+      "drop": "ee308c12e2bd4d86bb2c68547493023b",
+      "work": "沧元图 youku:tv:366235521"
+    }
+  ],
+  "items": [
+    {
+      "id": "1625900dffb441089d095dbf6ac5de85",
+      "groupKey": "e:tmdb:1391021:0",
+      "title": "欢迎来龙餐馆",
+      "kind": "movie",
+      "seasonNumber": 0,
+      "externalSource": "tmdb",
+      "externalId": "1391021",
+      "matchStatus": "matched",
+      "matchConfidence": 0.9,
+      "verifiedAt": null,
+      "originalTitle": "欢迎来龙餐馆",
+      "year": 2026,
+      "releaseDate": "2026-08-08",
+      "posterPath": "/2OJX7udqqpk5c82pXXdL2hnny0D.jpg",
+      "overview": "根据真实事件改编。徐福为养家还债远赴中东，在当地结识大堂经理马俊生。两人以地道中国风味招揽食客，令龙餐馆生意兴隆。然而战争爆发，平静生活被打破，他们将如何面对命运的变故？",
+      "voteAverage": 8.9,
+      "genres": [
+        "剧情",
+        "战争"
+      ],
+      "extraMeta": null,
+      "status": 0,
+      "createdAt": "2026-11-27T09:32:30.000Z",
+      "updatedAt": "2026-11-27T09:32:30.000Z",
+      "originCountries": null
+    },
+    {
+      "id": "389a7456f37e4f2eab0987c69d3fe44a",
+      "groupKey": "e:tmdb:movie:1391021:0",
+      "title": "欢迎来龙餐馆",
+      "kind": "movie",
+      "seasonNumber": 0,
+      "externalSource": "tmdb",
+      "externalId": "1391021",
+      "matchStatus": "matched",
+      "matchConfidence": 0.9,
+      "verifiedAt": null,
+      "originalTitle": "欢迎来龙餐馆",
+      "year": 2026,
+      "releaseDate": "2026-08-08",
+      "posterPath": "/2OJX7udqqpk5c82pXXdL2hnny0D.jpg",
+      "overview": "徐福为养家还债远赴中东中餐馆当厨师，在当地结识了大堂经理马俊生。他们以地道中国风味广招八方来客，龙餐馆声名鹊起。然而随着战争爆发，当地形势急转直下，没有人能够独善其身，徐福和马俊生也不例外，他们的命运将何去何从？战火中的龙餐馆又将如何维系？",
+      "voteAverage": 8.8,
+      "genres": [
+        "剧情",
+        "战争"
+      ],
+      "extraMeta": null,
+      "status": 0,
+      "createdAt": "2026-10-14T12:23:28.000Z",
+      "updatedAt": "2026-11-27T09:17:38.000Z",
+      "originCountries": null
+    },
+    {
+      "id": "7bec9965bb1f491498b715ed67cd325b",
+      "groupKey": "e:youku:tv:366235521:0",
+      "title": "沧元图",
+      "kind": "tv",
+      "seasonNumber": 0,
+      "externalSource": "youku",
+      "externalId": "366235521",
+      "matchStatus": "matched",
+      "matchConfidence": 0.9,
+      "verifiedAt": null,
+      "originalTitle": null,
+      "year": 2023,
+      "releaseDate": null,
+      "posterPath": "http://r1.ykimg.com/052600006AED34721425BD13D6E22B53",
+      "overview": "2023 · 动漫 · 中国",
+      "voteAverage": null,
+      "genres": [],
+      "extraMeta": null,
+      "status": 0,
+      "createdAt": "2026-11-29T13:32:32.000Z",
+      "updatedAt": "2026-11-29T13:32:32.000Z",
+      "originCountries": null
+    },
+    {
+      "id": "ee308c12e2bd4d86bb2c68547493023b",
+      "groupKey": "e:youku:366235521:0",
+      "title": "沧元图",
+      "kind": "tv",
+      "seasonNumber": 0,
+      "externalSource": "youku",
+      "externalId": "366235521",
+      "matchStatus": "matched",
+      "matchConfidence": 0.9,
+      "verifiedAt": null,
+      "originalTitle": null,
+      "year": 2023,
+      "releaseDate": null,
+      "posterPath": "http://r1.ykimg.com/052600006A753AA733752B14619DE025",
+      "overview": "2023 · 动漫 · 中国",
+      "voteAverage": null,
+      "genres": [],
+      "extraMeta": null,
+      "status": 0,
+      "createdAt": "2026-10-16T03:03:13.000Z",
+      "updatedAt": "2026-10-16T03:03:13.000Z",
+      "originCountries": null
+    }
+  ],
+  "edges": [
+    {
+      "id": "3196763321cb4ba59239f43bfe04b4cb",
+      "itemId": "1625900dffb441089d095dbf6ac5de85",
+      "shareId": "53dcc5d9df774f11b8478699774e3ea1",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-27T09:32:30.000Z",
+      "updatedAt": "2026-11-27T09:32:30.000Z"
+    },
+    {
+      "id": "842a49985d1749e38a9ea3746a9de03c",
+      "itemId": "1625900dffb441089d095dbf6ac5de85",
+      "shareId": "e22d6288785b484c862f78f09863b70f",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-27T09:32:32.000Z",
+      "updatedAt": "2026-11-27T09:32:32.000Z"
+    },
+    {
+      "id": "aa39f43a9b4b46bbba1e5c8b36afa4cb",
+      "itemId": "389a7456f37e4f2eab0987c69d3fe44a",
+      "shareId": "23078d8f2d2945b99966b6ff6d11e787",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-10-14T12:23:30.000Z",
+      "updatedAt": "2026-10-14T12:23:30.000Z"
+    },
+    {
+      "id": "e5a83c3dee934fcdaba656f5cb97cfe2",
+      "itemId": "389a7456f37e4f2eab0987c69d3fe44a",
+      "shareId": "2d6eabd70ae644a092c6028cc96057f7",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-27T05:57:08.000Z",
+      "updatedAt": "2026-11-27T05:57:08.000Z"
+    },
+    {
+      "id": "3028b7838a564166bac36b9073cb417e",
+      "itemId": "389a7456f37e4f2eab0987c69d3fe44a",
+      "shareId": "49f5520822e04ddab42fed7839cd7b26",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-10-14T12:23:37.000Z",
+      "updatedAt": "2026-10-14T12:23:37.000Z"
+    },
+    {
+      "id": "6c43bb5e30554f949aff5000468b610c",
+      "itemId": "389a7456f37e4f2eab0987c69d3fe44a",
+      "shareId": "6839b5f31a144f21a81e1181e52a9077",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-27T14:16:29.000Z",
+      "updatedAt": "2026-11-27T14:16:29.000Z"
+    },
+    {
+      "id": "53a29895201e43779b3587070e811cf9",
+      "itemId": "389a7456f37e4f2eab0987c69d3fe44a",
+      "shareId": "69a916b4751a492484f8e7c1518f6f3c",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-27T14:16:49.000Z",
+      "updatedAt": "2026-11-27T14:16:49.000Z"
+    },
+    {
+      "id": "1eb1b74843b742ea8afedbdf65f65b92",
+      "itemId": "389a7456f37e4f2eab0987c69d3fe44a",
+      "shareId": "ec4c66f20a4e4642a3c0afe4ff5af2fe",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-10-14T12:23:28.000Z",
+      "updatedAt": "2026-10-14T12:23:28.000Z"
+    },
+    {
+      "id": "bb4964a49bc241e79a1a6c821055e599",
+      "itemId": "389a7456f37e4f2eab0987c69d3fe44a",
+      "shareId": "fa8ca974558e4eb9bfa82107c68128d4",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-27T14:16:27.000Z",
+      "updatedAt": "2026-11-27T14:16:27.000Z"
+    },
+    {
+      "id": "c7a5b3817bf04d40980ce7c7e78c8603",
+      "itemId": "7bec9965bb1f491498b715ed67cd325b",
+      "shareId": "6391c672bca24dc9981e7889e469eed6",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-29T13:32:32.000Z",
+      "updatedAt": "2026-11-29T13:32:32.000Z"
+    },
+    {
+      "id": "12b288957c254d37b4aa6651aead605a",
+      "itemId": "ee308c12e2bd4d86bb2c68547493023b",
+      "shareId": "2c0607a8cf374e7abb42606815ee07f2",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-10-16T03:03:14.000Z",
+      "updatedAt": "2026-10-16T03:03:14.000Z"
+    },
+    {
+      "id": "094d288134894188a2dc026cee6adfb9",
+      "itemId": "ee308c12e2bd4d86bb2c68547493023b",
+      "shareId": "4d5c9ff0e5ba4a2d9fc5a52dd80dd031",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-27T05:32:59.000Z",
+      "updatedAt": "2026-11-27T05:32:59.000Z"
+    },
+    {
+      "id": "41544d689fa949cd912dd14240e3feb2",
+      "itemId": "ee308c12e2bd4d86bb2c68547493023b",
+      "shareId": "60d97a3b342741999ec08c4edc4f9827",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-13T13:41:23.000Z",
+      "updatedAt": "2026-11-13T13:41:23.000Z"
+    },
+    {
+      "id": "333625290c69472e8cd5976463a5e71c",
+      "itemId": "ee308c12e2bd4d86bb2c68547493023b",
+      "shareId": "87b499ea40ab45deabb3f7579d035380",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-10-16T03:03:13.000Z",
+      "updatedAt": "2026-10-16T03:03:13.000Z"
+    },
+    {
+      "id": "9522176ef016408a8e201fd6b8c6569f",
+      "itemId": "ee308c12e2bd4d86bb2c68547493023b",
+      "shareId": "a1dcb9093f684640a5f189a89cc8f85e",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-13T17:39:04.000Z",
+      "updatedAt": "2026-11-13T17:39:04.000Z"
+    },
+    {
+      "id": "97827c0ee2a04d6fb066f19ee024ca36",
+      "itemId": "ee308c12e2bd4d86bb2c68547493023b",
+      "shareId": "c75eeb69592f4474b0f530b7eb4e0602",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-14T13:32:31.000Z",
+      "updatedAt": "2026-11-14T13:32:31.000Z"
+    },
+    {
+      "id": "aecc511f7e0541969036367417e84341",
+      "itemId": "ee308c12e2bd4d86bb2c68547493023b",
+      "shareId": "dfea102687934114aa0cdcbd005aaa0a",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-11-20T05:32:30.000Z",
+      "updatedAt": "2026-11-20T05:32:30.000Z"
+    },
+    {
+      "id": "5756749048cb4e26b9e0de89af376ef0",
+      "itemId": "ee308c12e2bd4d86bb2c68547493023b",
+      "shareId": "f04015438d40478b9bad54a9ccec29f6",
+      "evidence": null,
+      "contentConfidence": null,
+      "status": 0,
+      "createdAt": "2026-10-16T03:03:14.000Z",
+      "updatedAt": "2026-10-16T03:03:14.000Z"
+    }
+  ]
+}
