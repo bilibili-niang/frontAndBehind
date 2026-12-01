@@ -1,0 +1,56 @@
+- generic
+  - banner
+    - generic [ref=e1] clickable [cursor:pointer]
+      - StaticText "攒点工具"
+    - navigation
+      - button "简历" [ref=e6]
+      - button "AI 测试" [ref=e7]
+      - button "网盘分享" [ref=e8]
+      - button "文章" [ref=e9]
+      - button "工具▾" [expanded=false, ref=e19]
+        - StaticText "工具▾"
+    - generic [ref=e10] clickable [cursor:pointer]
+      - generic
+        - combobox [ref=e21] hint="id:rc_select_0"
+        - generic
+          - StaticText "简体中文"
+    - generic [ref=e2] clickable [cursor:pointer]
+      - switch [checked=false, ref=e11]
+    - button "切换主题色" [ref=e3]
+    - button "登录" [ref=e4]
+    - button "注 册" [ref=e5]
+  - generic
+    - generic
+      - textbox "搜索资源标题、描述..." [ref=e20]
+    - button "搜 索" [ref=e12]
+    - generic [ref=e13] clickable [cursor:pointer]
+      - generic
+        - combobox [ref=e22] hint="id:rc_select_1"
+        - generic
+          - StaticText "全部平台"
+    - generic [ref=e14] clickable [cursor:pointer]
+      - generic
+        - combobox [ref=e23] hint="id:rc_select_2"
+        - generic
+          - StaticText "最新收录"
+    - generic [ref=e15] clickable [cursor:pointer]
+      - generic
+        - combobox [ref=e24] hint="id:rc_select_3"
+        - generic
+          - StaticText "全部"
+    - generic [ref=e16] clickable [cursor:pointer]
+      - generic
+        - combobox [ref=e25] hint="id:rc_select_4"
+        - generic
+          - StaticText "全部国家/地区"
+    - generic [ref=e17] clickable [cursor:pointer]
+      - generic
+        - combobox [ref=e26] hint="id:rc_select_5"
+        - generic
+          - StaticText "全部年份"
+    - generic [ref=e18] clickable [cursor:pointer]
+      - generic
+        - combobox [ref=e27] hint="id:rc_select_6"
+        - generic
+          - StaticText "全部标签"
+  - generic

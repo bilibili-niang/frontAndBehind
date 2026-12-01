@@ -1,0 +1,27 @@
+- generic "攒点工具" [ref=e1] clickable [cursor:pointer]
+- button "简历" [ref=e6]
+- button "AI 测试" [ref=e7]
+- button "网盘分享" [ref=e8]
+- button "文章" [ref=e9]
+- button "工具▾" [expanded=false, ref=e19]
+- generic "简体中文" [ref=e10] clickable [cursor:pointer]
+  - combobox [ref=e21] hint="id:rc_select_0"
+- generic [ref=e2] clickable [cursor:pointer]
+  - switch [checked=false, ref=e11]
+- button "切换主题色" [ref=e3]
+- button "登录" [ref=e4]
+- button "注 册" [ref=e5]
+- textbox "搜索资源标题、描述..." [ref=e20]
+- button "搜 索" [ref=e12]
+- generic "全部平台" [ref=e13] clickable [cursor:pointer]
+  - combobox [ref=e22] hint="id:rc_select_1"
+- generic "最新收录" [ref=e14] clickable [cursor:pointer]
+  - combobox [ref=e23] hint="id:rc_select_2"
+- generic "全部" [ref=e15] clickable [cursor:pointer]
+  - combobox [ref=e24] hint="id:rc_select_3"
+- generic "全部国家/地区" [ref=e16] clickable [cursor:pointer]
+  - combobox [ref=e25] hint="id:rc_select_4"
+- generic "全部年份" [ref=e17] clickable [cursor:pointer]
+  - combobox [ref=e26] hint="id:rc_select_5"
+- generic "全部标签" [ref=e18] clickable [cursor:pointer]
+  - combobox [ref=e27] hint="id:rc_select_6"
