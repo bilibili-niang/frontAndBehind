@@ -83,7 +83,7 @@ export default defineComponent({
                 v-model:value={form.reason}
                 rows={5}
                 maxlength={REASON_MAX}
-                placeholder="请说明侵权情况（10~500 字），例如：你是权利人、被侵犯的具体权益、相关证明材料说明等"
+                placeholder={t("sharePublic.card.report.reasonPlaceholder")}
               />
               <span
                 class={[
@@ -102,7 +102,7 @@ export default defineComponent({
                 id="share-report-contact"
                 v-model:value={form.contact}
                 maxlength={100}
-                placeholder="手机号 / 邮箱 / 微信号，便于我们向你反馈处理结果"
+                placeholder={t("sharePublic.card.report.contactPlaceholder")}
               />
             </div>
             <p class="share-report__tip">{t("sharePublic.card.report.tip")}</p>

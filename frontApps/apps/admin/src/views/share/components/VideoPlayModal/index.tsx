@@ -1,4 +1,5 @@
 import { defineComponent, onBeforeUnmount, onMounted, ref, type PropType } from "vue";
+import { useI18n } from "vue-i18n";
 // artplayer 5.x 起样式内置于 JS（包 exports 无 css 文件），无需单独引入样式
 import Artplayer, { type Option } from "artplayer";
 import { reportPlayProgress } from "@/api/playHistory";
@@ -26,6 +27,7 @@ export default defineComponent({
     initialPosition: { type: Number, default: 0 },
   },
   setup(props) {
+    const { t } = useI18n();
     const containerRef = ref<HTMLDivElement | null>(null);
     const error = ref("");
     let art: Artplayer | null = null;
@@ -92,7 +94,7 @@ export default defineComponent({
         if (props.initialPosition && props.initialPosition > 30) {
           art!.currentTime = props.initialPosition;
           import("@pkg/ui").then(({ message }) =>
-            message.info("已恢复到上次观看进度"),
+            message.info(t("sharePublic.card.play.restored")),
           );
         }
       });
@@ -108,7 +110,7 @@ export default defineComponent({
         }
         art?.destroy(false);
         art = null;
-        error.value = `视频加载失败（错误码 ${code}），请稍后重试`;
+        error.value = t("sharePublic.card.play.loadFail", { code });
       });
 
       art.on("video:timeupdate", () => onTimeUpdate(video));

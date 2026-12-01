@@ -140,7 +140,7 @@ export default defineComponent({
     // 成功只给按钮内联反馈（ResourceAccessCard 内部），失败才全局提示
     const copyText = async (value: string): Promise<boolean> => {
       const ok = await writeClipboard(value);
-      if (!ok) message.error("复制失败，请手动复制");
+      if (!ok) message.error(t("sharePublic.detail.copyFail"));
       return ok;
     };
 
@@ -152,7 +152,7 @@ export default defineComponent({
     let reportModal: { close?: () => void } | null = null;
     const openReportModal = () => {
       reportModal = useModal({
-        title: "投诉侵权",
+        title: t("sharePublic.card.access.report"),
         width: 520,
         content: () => (
           <ShareReportModal
@@ -182,7 +182,7 @@ export default defineComponent({
     };
     const handleResume = () => {
       if (!resumeFid.value) return;
-      handlePlayFile({ fid: resumeFid.value, name: resumeName.value || "继续播放" });
+      handlePlayFile({ fid: resumeFid.value, name: resumeName.value || t("sharePublic.detail.resumePlay") });
     };
 
     // 文件树在线播放（夸克 cookie 链路）：与作品页共用 composable
@@ -228,7 +228,7 @@ export default defineComponent({
             <LandingHeader />
             {/* 空态容器负责整页居中；Empty 根上不能套 flex（会把插画/文案/按钮拆成横排） */}
             <div class="share-detail__loading">
-              <Empty description="分享不存在或已下架">
+              <Empty description={t("sharePublic.detail.emptyNotFound")}>
                 <Button type="primary" onClick={() => router.push("/share/home")}>
                   {t("sharePublic.detail.backHome")}
                 </Button>
@@ -259,8 +259,8 @@ export default defineComponent({
             {(share.deletedAt || share.status !== SHARE_STATUS.ONLINE) && (
               <div class="share-detail__admin-notice">
                 {share.deletedAt
-                  ? "该资源已删除（软删），当前仅管理员可见"
-                  : "该资源已下架，当前仅管理员可见"}
+                  ? t("sharePublic.detail.adminOnlyDeleted")
+                  : t("sharePublic.detail.adminOnlyOffline")}
               </div>
             )}
             <header class="share-detail__header">
@@ -372,7 +372,7 @@ export default defineComponent({
                       <div class="share-detail__archive-item">
                         <dt>{t("sharePublic.detail.createdBy")}</dt>
                         <dd>
-                          {share.sourceType === "crawl" ? "自动收录" : "人工收录"}
+                          {share.sourceType === "crawl" ? t("sharePublic.detail.sourceCrawl") : t("sharePublic.detail.sourceManual")}
                         </dd>
                       </div>
                       <div class="share-detail__archive-item">

@@ -34,7 +34,13 @@
       "createdAt": "収録日時",
       "createdBy": "収録方法",
       "viewCount": "閲覧回数",
-      "probedAt": "構造プローブ"
+      "probedAt": "構造プローブ",
+      "copyFail": "コピーに失敗しました。手動でコピーしてください",
+      "emptyNotFound": "シェアが存在しないか削除されました",
+      "adminOnlyDeleted": "このリソースは削除済み（ソフトデリート）です。現在は管理者のみ閲覧できます",
+      "adminOnlyOffline": "このリソースは公開停止中です。現在は管理者のみ閲覧できます",
+      "sourceCrawl": "自動収集",
+      "sourceManual": "手動収集"
     },
     "home": {
       "search": "検索",
@@ -111,7 +117,11 @@
         "treeEmpty": "ディレクトリ構造は未取得。リンクは通常どおり利用可。",
         "treeStats": "{total} 項目 · {files} ファイル",
         "treeNotice": "階層過多のため一部のみ表示。",
-        "treeBlank": "ディレクトリは空です。"
+        "treeBlank": "ディレクトリは空です。",
+        "versionN": "バージョン {n}",
+        "playAria": "{name} をオンライン再生",
+        "rawTree": "生ツリー表示",
+        "rawTreeHide": "生ツリー表示を隠す"
       },
       "moreBtn": "もっと見る",
       "related": {
@@ -123,11 +133,19 @@
         "matching": "映画情報を照合中…",
         "notMatched": "映画情報が未照合です",
         "noPoster": "ポスターなし",
-        "sourceFrom": "映画データ出所：{source}"
+        "sourceFrom": "映画データ出所：{source}",
+        "yearUnknown": "年不明",
+        "typeGame": "ゲーム",
+        "typeTv": "TVドラマ",
+        "typeMovie": "映画",
+        "metaAria": "作品メタデータ"
       },
       "access": {
         "report": "権利侵害を通報",
-        "noCode": "抽出コードなし。開いた後はドライブ画面の案内に従ってください"
+        "noCode": "抽出コードなし。開いた後はドライブ画面の案内に従ってください",
+        "copied": "コピー済み ✓",
+        "copyLink": "リンクをコピー",
+        "clickCopy": "クリックでコピー"
       },
       "report": {
         "doneTitle": "通報を送信しました",
@@ -139,7 +157,9 @@
         "reasonCount": "{n}/{max}（最低 {min} 字）",
         "contactLabel": "連絡先（任意）",
         "tip": "虚偽の通報は法的責任を問われる場合があります。正直に記入してください",
-        "submit": "通報を送信"
+        "submit": "通報を送信",
+        "reasonPlaceholder": "侵害の状況をご説明ください（10〜500字）。例：権利者であること、侵害された具体的な権利、証明資料など",
+        "contactPlaceholder": "電話番号 / メール / WeChat ID（処理結果のご連絡用）"
       },
       "work": {
         "versionN": "バージョン {n}",
@@ -172,6 +192,21 @@
         "allVersions": "全バージョン",
         "tip": "クリックで詳細とファイルツリーを表示",
         "offline": "非公開"
+      },
+      "kind": {
+        "game": "ゲーム",
+        "film": "映画",
+        "tv": "TVドラマ",
+        "anime": "アニメ",
+        "book": "書籍",
+        "course": "コース",
+        "software": "ソフトウェア"
+      },
+      "play": {
+        "restored": "前回の視聴位置に復元しました",
+        "loadFail": "動画の読み込みに失敗しました（エラー {code}）。後でもう一度お試しください",
+        "missingFid": "プラットフォームのファイル ID がありません（ツリーキャッシュが古い）。先にファイルツリーを更新してください",
+        "fetchingUrl": "再生URLを取得中…"
       }
     },
     "public": {

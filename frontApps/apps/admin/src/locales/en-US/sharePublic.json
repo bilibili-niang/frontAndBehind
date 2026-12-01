@@ -34,7 +34,13 @@
       "createdAt": "Indexed at",
       "createdBy": "Source",
       "viewCount": "Views",
-      "probedAt": "Tree probed"
+      "probedAt": "Tree probed",
+      "copyFail": "Copy failed, please copy manually",
+      "emptyNotFound": "Share not found or has been removed",
+      "adminOnlyDeleted": "This resource was deleted (soft delete); only admins can see it now",
+      "adminOnlyOffline": "This resource is offline; only admins can see it now",
+      "sourceCrawl": "Auto-collected",
+      "sourceManual": "Manually added"
     },
     "home": {
       "search": "Search",
@@ -111,7 +117,11 @@
         "treeEmpty": "Directory structure not fetched yet; links still work.",
         "treeStats": "{total} items · {files} files",
         "treeNotice": "Tree too deep or too large — showing part of it.",
-        "treeBlank": "Directory is empty."
+        "treeBlank": "Directory is empty.",
+        "versionN": "Version {n}",
+        "playAria": "Play {name} online",
+        "rawTree": "Raw tree view",
+        "rawTreeHide": "Hide raw tree view"
       },
       "moreBtn": "Load more",
       "related": {
@@ -123,11 +133,19 @@
         "matching": "Matching movie info…",
         "notMatched": "Movie info not matched yet",
         "noPoster": "No media poster",
-        "sourceFrom": "Media data from {source}"
+        "sourceFrom": "Media data from {source}",
+        "yearUnknown": "Year unknown",
+        "typeGame": "Game",
+        "typeTv": "TV Series",
+        "typeMovie": "Movie",
+        "metaAria": "Media metadata"
       },
       "access": {
         "report": "Report abuse",
-        "noCode": "No extract code; follow the drive page after opening"
+        "noCode": "No extract code; follow the drive page after opening",
+        "copied": "Copied ✓",
+        "copyLink": "Copy link",
+        "clickCopy": "Click to copy"
       },
       "report": {
         "doneTitle": "Report submitted",
@@ -139,7 +157,9 @@
         "reasonCount": "{n}/{max} (min {min} chars)",
         "contactLabel": "Contact (optional)",
         "tip": "False reports may carry legal liability — please be truthful",
-        "submit": "Submit report"
+        "submit": "Submit report",
+        "reasonPlaceholder": "Describe the infringement (10-500 chars): your rights, the specific interests infringed, supporting materials",
+        "contactPlaceholder": "Phone / Email / WeChat ID, so we can send you the result"
       },
       "work": {
         "versionN": "{n} versions",
@@ -172,6 +192,21 @@
         "allVersions": "All versions",
         "tip": "Click to view resource detail & file tree",
         "offline": "Offline"
+      },
+      "kind": {
+        "game": "Game",
+        "film": "Movie",
+        "tv": "TV Series",
+        "anime": "Anime",
+        "book": "Book",
+        "course": "Course",
+        "software": "Software"
+      },
+      "play": {
+        "restored": "Restored to your last watched position",
+        "loadFail": "Video failed to load (error {code}), please retry later",
+        "missingFid": "Missing platform file ID (stale tree cache); refresh the file tree first",
+        "fetchingUrl": "Fetching playback URL…"
       }
     },
     "public": {
@@ -203,39 +238,39 @@
       "related": "Related articles",
       "toc": "Contents"
     },
-  "landing": {
-    "eyebrow": "Zandian · Cloud Drive Resource Community",
-    "titlePre": "Find cloud drive resources — just come to ",
-    "titleAccent": "Zandian",
-    "titlePost": " and you're all set",
-    "subtitle": "Curated resources from major cloud drives, real-time link checks, one-click downloads",
-    "searchPlaceholder": "Search movies, series, ebooks…",
-    "searchAria": "Search cloud drive resources",
-    "searchBtn": "Search",
-    "platformLoadingAria": "Loading platforms…",
-    "statLoadingAria": "Loading stats…",
-    "statShares": "Resources indexed",
-    "statPlatforms": "Cloud platforms covered",
-    "statMovies": "Movie entries matched",
-    "hotTitle": "Random picks",
-    "hotDesc": "A fresh batch on every visit, with live link checks",
-    "hotEmpty": "Resources being curated — check back soon",
-    "viewAll": "View all resources →",
-    "cta1Title": "Always growing",
-    "cta1Desc": "Daily crawl pipeline adds new resources",
-    "cta2Title": "Multi-platform",
-    "cta2Desc": "Aliyun, Quark, Baidu and more in one place",
-    "cta3Title": "Link checks",
-    "cta3Desc": "Real-time link health, dead links flagged automatically",
-    "ctaTitle": "Find resources — start with Zandian",
-    "ctaDesc": "Browse freely — no sign-up needed, resources keep growing, dead links auto-flagged",
-    "ctaBrowse": "Browse resources",
-    "ctaSignup": "Create account",
-    "backTop": "Back to top",
-    "mobileMenu": "Menu",
-    "classicGroup": "Site classics",
-    "login": "Log in",
-    "register": "Sign up"
-  }
+    "landing": {
+      "eyebrow": "Zandian · Cloud Drive Resource Community",
+      "titlePre": "Find cloud drive resources — just come to ",
+      "titleAccent": "Zandian",
+      "titlePost": " and you're all set",
+      "subtitle": "Curated resources from major cloud drives, real-time link checks, one-click downloads",
+      "searchPlaceholder": "Search movies, series, ebooks…",
+      "searchAria": "Search cloud drive resources",
+      "searchBtn": "Search",
+      "platformLoadingAria": "Loading platforms…",
+      "statLoadingAria": "Loading stats…",
+      "statShares": "Resources indexed",
+      "statPlatforms": "Cloud platforms covered",
+      "statMovies": "Movie entries matched",
+      "hotTitle": "Random picks",
+      "hotDesc": "A fresh batch on every visit, with live link checks",
+      "hotEmpty": "Resources being curated — check back soon",
+      "viewAll": "View all resources →",
+      "cta1Title": "Always growing",
+      "cta1Desc": "Daily crawl pipeline adds new resources",
+      "cta2Title": "Multi-platform",
+      "cta2Desc": "Aliyun, Quark, Baidu and more in one place",
+      "cta3Title": "Link checks",
+      "cta3Desc": "Real-time link health, dead links flagged automatically",
+      "ctaTitle": "Find resources — start with Zandian",
+      "ctaDesc": "Browse freely — no sign-up needed, resources keep growing, dead links auto-flagged",
+      "ctaBrowse": "Browse resources",
+      "ctaSignup": "Create account",
+      "backTop": "Back to top",
+      "mobileMenu": "Menu",
+      "classicGroup": "Site classics",
+      "login": "Log in",
+      "register": "Sign up"
+    }
   }
 }

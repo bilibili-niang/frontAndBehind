@@ -52,7 +52,7 @@ export default defineComponent({
             class="share-access-card__copy"
             onClick={() => copy(props.share.url, "link")}
           >
-            {copiedField.value === "link" ? "已复制 ✓" : "复制链接"}
+            {copiedField.value === "link" ? t("sharePublic.card.access.copied") : t("sharePublic.card.access.copyLink")}
           </Button>
           {props.onReport && (
             <Button
@@ -82,7 +82,7 @@ export default defineComponent({
               {props.share.extractCode}
             </code>
             <span class="share-access-card__code-hint">
-              {copiedField.value === "code" ? "已复制 ✓" : "点击复制"}
+              {copiedField.value === "code" ? t("sharePublic.card.access.copied") : t("sharePublic.card.access.clickCopy")}
             </span>
           </button>
         ) : (
