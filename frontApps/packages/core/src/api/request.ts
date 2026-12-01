@@ -14,6 +14,9 @@ export type ResponsePaginationData<Record> = ResponseBody<PaginationData<Record>
 
 declare module 'axios' {
   export interface AxiosRequestConfig {
+    /** 不要求登录（不触发登录弹窗）——三配置与 apps/admin/src/api/request.ts 同名增补同口径（AGENTS §17.7），
+     *  此前本文件漏声明 ignoreLogin，core 自有调用方（如 api/resume 的免登录端点）独立 typecheck 必报 TS2769 */
+    ignoreLogin?: boolean
     /** 不携带 Blade-Auth Token */
     noToken?: boolean
     /** 静默处理 401，不弹登录框、不重定向（用于启动时验证 token 等场景） */
