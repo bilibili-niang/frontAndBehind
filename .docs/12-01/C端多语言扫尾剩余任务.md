@@ -3,7 +3,7 @@
 > 日期：2026-12-01
 > 承接：`.docs/11-26/多语言剩余任务.md`（主线 P0~P5 已全完成，本文是其后 C 端零星漏翻的扫尾清单）
 > 关联：`.docs/12-01/资源卡片多语言改动记录.md`（今日 ResourceCard/PosterCard/WorkCardItem/MediaPosterCard 批次）
-> 状态：**批 1 已完成（9 文件 + 32 键×3 语，eslint 0）；批 2/批 3 未开始**
+> 状态：**已实施——批 1/批 2/批 3 全部完成并推送；三语扫尾收官，全量门禁全绿**
 
 ---
 
@@ -16,7 +16,7 @@ cd frontApps/apps/admin
 grep -rP "[\x{4e00}-\x{9fa5}]" src/views/share src/views/landing src/views/history src/views/blog src/components --include="*.tsx" \
   | grep -vP ":\s*(//|\*|/\*)" | grep -vP "\bt\(|bridgeT\(|coreT\("
 # 结果 202 行 / 46 文件 → 逐条判定：约 130 处保留，约 65 处真待翻 / 25 文件
-# 原始清单已存 .temp/c-end-i18n-sweep/raw-scan.txt（随任务提交）
+# 原始 raw-scan.txt 在工作区未找到；收官后重新扫描留存 .temp/c-end-i18n-sweep/final-scan.txt（135 行，随任务提交）
 ```
 
 **判定规则**（沿用多语言文档铁律）：
@@ -55,11 +55,11 @@ grep -rP "[\x{4e00}-\x{9fa5}]" src/views/share src/views/landing src/views/histo
 | `share/useQuarkPlay.tsx` | composable → bridgeT（铁律 4）：missingFid / fetchingUrl / 弹窗 title 复用 card.onlinePlay |
 | `components/ContentList` | 5 处 bridgeT：versionN 插值 / playAria / title 复用 onlinePlay / posterAlt 复用 / 树视图切换 |
 
-**门禁现状**：批 1 九文件 eslint exit 0；三语 JSON parse OK + CRLF 保持。⚠️ `node .test/i18n-translation-quality.test.mjs` 从 apps/admin 跑报 MODULE_NOT_FOUND（脚本位置/依赖待查，续作先 `ls .test/` 确认实际路径）。
+**门禁现状**：批 1 九文件 eslint exit 0；三语 JSON parse OK + CRLF 保持。译文质量门禁脚本在**仓库根 `.test/`**（不在 apps/admin/.test），从仓库根执行 `node .test/i18n-translation-quality.test.mjs` 即可；从 apps/admin 直接跑会 MODULE_NOT_FOUND。
 
 ---
 
-## 3. 批 2 剩余（首页/榜单/搜索/作品页，未开始）
+## 3. 批 2 已完成（首页/榜单/搜索/作品页，commit `d762dc4f`）
 
 行尾全 CRLF；改前先探 `grep "\r"`（铁律 2）与 i18n 现状（`grep "useI18n\|bridgeT"`）。
 
@@ -75,7 +75,7 @@ grep -rP "[\x{4e00}-\x{9fa5}]" src/views/share src/views/landing src/views/histo
 | `work/components/VersionGrid` | 0（全是注释，可从清单划掉） | |
 | `share/index.tsx` / `landing/index.tsx` / `history/index.tsx` | 仅 routeMeta title + 注释/正则 → **基本全保留**，history 的 `/第N集/` 正则保留 | |
 
-## 4. 批 3 剩余（blog 残留 + 全局组件，未开始）
+## 4. 批 3 已完成（blog 残留 + 全局组件，commit `593a61e5`）
 
 | 文件 | 待翻处 | 备注 |
 |---|---|---|
@@ -90,15 +90,16 @@ grep -rP "[\x{4e00}-\x{9fa5}]" src/views/share src/views/landing src/views/histo
 | `components/localeToggle` | 0：语言原生名 + 三语手工分支已完成态 → **保留** | |
 | `components/MessageBell` / `car3d/**` / `landing/**` 注释 | 全是注释 → **保留** | |
 
-## 5. 收尾门禁（全部批完后必跑）
+## 5. 收尾门禁（全部批完，2026-12-01 实测全绿）
 
 ```bash
 cd frontApps
 # 1) 改动文件 eslint（逐批）
 pnpm --filter @pkg/admin exec eslint <改动文件列表>
 # 2) 三语 JSON 合法（54 文件）
-# 3) 译文质量门禁（先修 MODULE_NOT_FOUND：确认脚本实际路径）
-node apps/admin/.test/i18n-translation-quality.test.mjs
+# 3) 译文质量门禁：脚本在仓库根，不在 apps/admin/.test
+#    从仓库根执行：
+node .test/i18n-translation-quality.test.mjs
 # 4) JSXText 禁令应持续为 0
 pnpm --filter @pkg/admin exec eslint "src/views/**/*.tsx" "src/components/**/*.tsx" --ext .tsx
 # 5) typecheck 零错误基线
@@ -106,13 +107,15 @@ pnpm --filter @pkg/admin adminFront:typecheck
 ```
 
 - 浏览器活体：按 12-01 批次同款约束（公司环境不开前端），以静态门禁替代。
-- **新键必须程序化验证存在**（多语言铁律 7）；JSON 值内英文双引号必须转义。
+- **实测结果**：逐批 eslint exit 0；全量 JSXText 禁令 eslint exit 0；54 份三语 JSON 全部 parse OK；译文质量门禁 PASS（ja `shareAdmin.tagModal.save` 同形词首次被拦，改「保存する」后通过）；typecheck 0 错误。
+- **新键程序化验证**：批 1 63 键、批 2 59 键（`dict.platform.` 为动态拼接误报）、批 3 29 键均三语存在；JSON 值内英文双引号已转义。
 
-## 6. 收尾登记（做完后）
+## 6. 收尾登记（已完成）
 
-1. 更新 `.docs/11-26/多语言剩余任务.md` §0 或本文状态行（勾掉批 2/3）
-2. 提交：只 stage 本任务文件（tsx + 三语 JSON + 本文 + `.temp/c-end-i18n-sweep/` 需 `git add -f`）；commit 中文主题行；push 前 `git fetch` 防竞态
-3. 原始扫描 `.temp/c-end-i18n-sweep/raw-scan.txt` 保留作台账
+1. ✅ 本文状态行勾掉批 2/3；主线 `.docs/11-26/多语言剩余任务.md` §0 P0~P5 早已完成，扫尾批次不另改主线
+2. ✅ 三个主题 commit 分别推送，均只 stage 本任务文件；`.temp/c-end-i18n-sweep/` 被 gitignore，脚本与台账用 `git add -f` 随任务提交；每次 push 前 `git fetch` 确认远端 0 落后
+3. ✅ 提交链：`a85836a4`（批 1）→ `d762dc4f`（批 2）→ `593a61e5`（批 3）→ 本文状态更新
+4. ✅ 台账：`.temp/c-end-i18n-sweep/final-scan.txt`（收官后 135 行保留项，主要为 routeMeta/注释/比较键/品牌名）
 
 ## 7. 执行铁律速引（详见多语言文档 §4）
 
