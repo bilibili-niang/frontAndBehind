@@ -1,6 +1,6 @@
 import { computed, defineComponent, type PropType } from "vue";
 import PosterCard from "../poster-card";
-import { tmdbImageUrl } from "@pkg/utils";
+import { tmdbImageUrl, bridgeT } from "@pkg/utils";
 import { LINK_STATUS, PLATFORM_LABELS_CARD as PLATFORM_LABELS } from "@pkg/config";
 
 const PLATFORM_CLASSES: Record<string, string> = {
@@ -24,25 +24,35 @@ const LINK_STATUS_CLASSES: Record<number, string> = {
   [LINK_STATUS.ERROR]: "resource-card__status--error",
 };
 
-const LINK_STATUS_LABELS: Record<number, string> = {
-  [LINK_STATUS.UNCHECKED]: "待检测",
-  [LINK_STATUS.VALID]: "链接有效",
-  [LINK_STATUS.INVALID]: "链接已失效",
-  [LINK_STATUS.ERROR]: "检测异常",
+/**
+ * 链接状态文案：key + 中文兜底（.docs/11-25/admin多语言需求.md）。
+ * 包内组件无组件实例上下文依赖，走 i18nBridge；中文仅在宿主未注册翻译桥时兜底。
+ */
+const LINK_STATUS_TEXT: Record<number, { key: string; fallback: string }> = {
+  [LINK_STATUS.UNCHECKED]: { key: "sharePublic.card.res.linkStatus.unchecked", fallback: "待检测" },
+  [LINK_STATUS.VALID]: { key: "sharePublic.card.res.linkStatus.valid", fallback: "链接有效" },
+  [LINK_STATUS.INVALID]: { key: "sharePublic.card.res.linkStatus.invalid", fallback: "链接已失效" },
+  [LINK_STATUS.ERROR]: { key: "sharePublic.card.res.linkStatus.error", fallback: "检测异常" },
 };
 
+/** 收录时间文案 key + 兜底（绝对日期为纯数字，无需翻译） */
+const TIME_RECENT = { key: "sharePublic.card.res.time.recent", fallback: "最近收录" };
+const TIME_TODAY = { key: "sharePublic.card.res.time.today", fallback: "今日收录" };
+const TIME_DAYS_AGO = { key: "sharePublic.card.res.time.daysAgo", fallback: "{n} 天前收录" };
+
 function formatResourceTime(value?: string): string {
-  if (!value) return "最近收录";
+  if (!value) return bridgeT(TIME_RECENT.key, TIME_RECENT.fallback);
 
   const time = new Date(value);
-  if (Number.isNaN(time.getTime())) return "最近收录";
+  if (Number.isNaN(time.getTime())) return bridgeT(TIME_RECENT.key, TIME_RECENT.fallback);
 
   const days = Math.max(
     0,
     Math.floor((Date.now() - time.getTime()) / 86400000),
   );
-  if (days === 0) return "今日收录";
-  if (days < 30) return `${days} 天前收录`;
+  if (days === 0) return bridgeT(TIME_TODAY.key, TIME_TODAY.fallback);
+  if (days < 30)
+    return bridgeT(TIME_DAYS_AGO.key, TIME_DAYS_AGO.fallback, { n: days });
   return `${time.getFullYear()}-${String(time.getMonth() + 1).padStart(2, "0")}`;
 }
 
@@ -93,10 +103,10 @@ export default defineComponent({
       type: String,
       default: "",
     },
-    /** 底部动作文案（默认「查看详情」；外链卡传「打开链接」） */
+    /** 底部动作文案（留空回退「查看详情」；外链卡传「打开链接」，需已注册 i18n 时传 key 对应文案） */
     actionLabel: {
       type: String,
-      default: "查看详情",
+      default: "",
     },
     /** 展示提取码标签（影片详情页版本卡：不再下钻，提取码直接上卡） */
     showExtractCode: {
@@ -114,9 +124,15 @@ export default defineComponent({
       () =>
         PLATFORM_CLASSES[props.item.platform] || "resource-card--platform-other",
     );
-    const platformLabel = computed(
-      () => PLATFORM_LABELS[props.item.platform] || props.item.platform,
-    );
+    // 平台标签走卡片层 i18n key（zh-CN 值与 PLATFORM_META.short 逐字一致，视觉零变化）；
+    // 不动 @pkg/config 共享常量，避免影响 admin 后台与前后端 parity 校验
+    const platformLabel = computed(() => {
+      const platform = props.item.platform;
+      return bridgeT(
+        `sharePublic.card.res.platform.${platform}`,
+        PLATFORM_LABELS[platform] || platform,
+      );
+    });
     const linkStatus = computed(
       () => props.item.linkStatus ?? LINK_STATUS.UNCHECKED,
     );
@@ -125,9 +141,11 @@ export default defineComponent({
         LINK_STATUS_CLASSES[linkStatus.value] ||
         "resource-card__status--unchecked",
     );
-    const statusLabel = computed(
-      () => LINK_STATUS_LABELS[linkStatus.value] || "待检测",
-    );
+    const statusLabel = computed(() => {
+      const text =
+        LINK_STATUS_TEXT[linkStatus.value] ?? LINK_STATUS_TEXT[LINK_STATUS.UNCHECKED];
+      return bridgeT(text.key, text.fallback);
+    });
     // 收录时间语义 = 首次入库时间（createdAt）；updatedAt 会被链接复检等副作用刷新，不能代表收录
     const resourceTime = computed(() => formatResourceTime(props.item.createdAt));
     const posterUrl = computed(() => {
@@ -138,20 +156,53 @@ export default defineComponent({
     // 0922 T2.2：评分/大小常显段（无值不渲染，避免空段占位）
     const ratingLabel = computed(() => {
       const vote = props.item.tmdbMeta?.voteAverage;
-      return vote != null && Number(vote) > 0 ? `${Number(vote).toFixed(1)} 分` : null;
+      return vote != null && Number(vote) > 0
+        ? bridgeT("sharePublic.card.list.scoreN", "{v} 分", {
+            v: Number(vote).toFixed(1),
+          })
+        : null;
     });
     const sizeLabel = computed(
       () => formatBytes(props.item.fileTree?.totalSize ?? props.item.totalSize),
     );
     const hasMetaLine = computed(() => Boolean(ratingLabel.value || sizeLabel.value));
+    // 卡片文案统一由 computed 取值：i18n 的 t 在同步 effect 中会滞后一拍，
+    // computed 惰性求值才读到已切换的 locale（见 .temp/card-i18n/i18n-reactivity.mjs）
+    const sourceLabel = computed(() =>
+      bridgeT("sharePublic.card.res.tgChannel", "TG 频道"),
+    );
+    const extractCodeLabel = computed(() =>
+      props.item.extractCode
+        ? bridgeT("sharePublic.card.res.extractCode", "提取码 {code}", {
+            code: props.item.extractCode,
+          })
+        : null,
+    );
+    const viewsLabel = computed(() =>
+      bridgeT("sharePublic.card.work.viewN", "{n} 次浏览", { n: props.item.viewCount }),
+    );
+    const actionText = computed(
+      () =>
+        props.actionLabel || bridgeT("sharePublic.card.res.viewDetail", "查看详情"),
+    );
+    const imageAlt = computed(() =>
+      bridgeT("sharePublic.card.res.posterAlt", "{title} 海报", {
+        title: props.item.title,
+      }),
+    );
+    const ariaLabel = computed(() =>
+      bridgeT("sharePublic.card.res.viewResourceAria", "查看资源：{title}", {
+        title: props.item.title,
+      }),
+    );
 
     return () => (
       <PosterCard
         image={posterUrl.value ?? undefined}
-        imageAlt={`${props.item.title} 海报`}
+        imageAlt={imageAlt.value}
         to={props.href ? "" : props.to}
         href={props.href}
-        ariaLabel={`查看资源：${props.item.title}`}
+        ariaLabel={ariaLabel.value}
         seen={props.seen}
         rootClass={{
           [platformClass.value]: true,
@@ -177,11 +228,11 @@ export default defineComponent({
                   {platformLabel.value}
                 </span>
                 {props.item.source === "telegram" && (
-                  <span class="resource-card__source resource-card__tag card-info-source">TG 频道</span>
+                  <span class="resource-card__source resource-card__tag card-info-source">{sourceLabel.value}</span>
                 )}
-                {props.showExtractCode && props.item.extractCode && (
+                {props.showExtractCode && extractCodeLabel.value && (
                   <span class="resource-card__tag card-info-code">
-                    提取码 {props.item.extractCode}
+                    {extractCodeLabel.value}
                   </span>
                 )}
               </div>
@@ -195,10 +246,10 @@ export default defineComponent({
               <div class="card-info-secondary">
                 <div class="card-info-meta">
                   <span>{resourceTime.value}</span>
-                  <span>{props.item.viewCount} 次浏览</span>
+                  <span>{viewsLabel.value}</span>
                 </div>
                 <div class="card-info-footer">
-                  <span class="card-info-action">{props.actionLabel}</span>
+                  <span class="card-info-action">{actionText.value}</span>
                 </div>
               </div>
             </>

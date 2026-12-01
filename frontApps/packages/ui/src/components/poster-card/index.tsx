@@ -1,5 +1,6 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
 import { RouterLink } from "vue-router";
+import { bridgeT } from "@pkg/utils";
 import { useCardTilt } from "../../composables/use-card-tilt";
 import EmptyImage from "../empty/Image";
 import "../resource-card/index.scss";
@@ -41,7 +42,8 @@ export default defineComponent({
       type: Object as PropType<{ maxTilt?: number; maxShift?: number }>,
       default: () => ({}),
     },
-    emptyText: { type: String, default: "暂无海报" },
+    /** 空态文案（留空回退「暂无海报」，走 i18n；可用 empty slot 覆盖） */
+    emptyText: { type: String, default: "" },
     /** 懒加载（进入视口 200px 余量才发起加载）；首屏外长列表体验优化，默认开 */
     lazy: { type: Boolean, default: true },
   },
@@ -110,6 +112,16 @@ export default defineComponent({
       return "ready";
     });
 
+    // 空态/失败文案经 computed 取值（i18n 的 t 在同步 effect 中滞后一拍，见 resource-card 注释）
+    const emptyFallback = computed(
+      () =>
+        props.emptyText ||
+        bridgeT("sharePublic.card.list.noPoster", "暂无海报"),
+    );
+    const loadFailText = computed(() =>
+      bridgeT("sharePublic.card.res.posterLoadFail", "海报加载失败"),
+    );
+
     const renderBg = () => (
       <div
         class={[
@@ -129,7 +141,7 @@ export default defineComponent({
             <div class="card-bg__fallback">
               <EmptyImage small />
               <span class="card-bg__fallback-text">
-                {bgState.value === "failed" ? "海报加载失败" : props.emptyText}
+                {bgState.value === "failed" ? loadFailText.value : emptyFallback.value}
               </span>
             </div>
           ))}

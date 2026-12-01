@@ -41,6 +41,39 @@
       "worksCount": "共 {n} 部作品"
     },
     "card": {
+      "res": {
+        "linkStatus": {
+          "unchecked": "待检测",
+          "valid": "链接有效",
+          "invalid": "链接已失效",
+          "error": "检测异常"
+        },
+        "time": {
+          "recent": "最近收录",
+          "today": "今日收录",
+          "daysAgo": "{n} 天前收录"
+        },
+        "viewDetail": "查看详情",
+        "tgChannel": "TG 频道",
+        "extractCode": "提取码 {code}",
+        "viewResourceAria": "查看资源：{title}",
+        "posterAlt": "{title} 海报",
+        "posterLoadFail": "海报加载失败",
+        "platform": {
+          "ALIYUN": "阿里云盘",
+          "QUARK": "夸克",
+          "BAIDU": "百度网盘",
+          "PAN_115": "115",
+          "LANZOU": "蓝奏云",
+          "PAN_123": "123 盘",
+          "TIANYI": "天翼",
+          "CMCC": "移动云",
+          "MAGNET": "磁力",
+          "ONEDRIVE": "OneDrive",
+          "GOOGLE": "GDrive",
+          "OTHER": "其他"
+        }
+      },
       "detailTitle": "资源详情",
       "fTitle": "资源标题",
       "fPlatform": "平台",
