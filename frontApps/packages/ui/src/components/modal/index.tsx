@@ -164,6 +164,15 @@ Modal.open = (options: ModalOpenProps) => {
 
   function render(props: ModalProps) {
     const vm = createVNode(Wrapper, { ...props })
+    // 弹窗内容以裸 render 挂到 body 下的独立容器，脱离主应用树：vnode.appContext 为空时，
+    // 组件实例退化到 emptyAppContext（app 为 null），内容组件 useI18n() 读取
+    // appContext.app.__VUE_I18N_SYMBOL__ 即空指针崩溃（TypeError: Cannot read properties of
+    // null；资源详情 / 条目成员资源等弹窗内容空白即此因）。与 app.mount 同源做法：渲染前从
+    // 挂载容器取回主应用 appContext 回填，弹窗内 i18n / inject / 全局组件与指令恢复可用。
+    const hostApp = (document.getElementById('app') as any)?.__vue_app__
+    if (hostApp?._context) {
+      vm.appContext = hostApp._context
+    }
     vueRender(vm, container as any)
     return vm
   }
