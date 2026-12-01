@@ -120,6 +120,9 @@
       },
       "media": {
         "score": "Score {v}",
+        "matching": "Matching movie info…",
+        "notMatched": "Movie info not matched yet",
+        "noPoster": "No media poster",
         "sourceFrom": "Media data from {source}"
       },
       "access": {
@@ -141,6 +144,10 @@
       "work": {
         "versionN": "{n} versions",
         "viewN": "{n} views",
+        "workAria": "View work: {title}, {n} versions",
+        "seasonN": "Season {n}",
+        "noScore": "No rating",
+        "workTag": "Work",
         "loading": "Entering share...",
         "yearN": "{y}",
         "scoreN": "{v} pts",

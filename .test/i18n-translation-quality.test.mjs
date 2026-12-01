@@ -58,7 +58,7 @@ const WHITELIST = {
     'shareAdmin.item.save', 'shareAdmin.edge.normal', 'shareAdmin.verb.action',
     'shareAdmin.excel.parsing', 'shareAdmin.excel.skipEmpty',
     'shareAdmin.matchModal.kindComic', 'shareAdmin.matchModal.primaryShort',
-    'sharePublic.card.work.yearN', 'sharePublic.card.quark.recent', 'sharePublic.card.quark.save',
+    'sharePublic.card.work.yearN', 'sharePublic.card.work.workTag', 'sharePublic.card.quark.recent', 'sharePublic.card.quark.save',
     'tools.ui.mortgagePeriods', 'tools.ui.mortgageCurrency', 'tools.ui.timeUnitSecond',
     'tools.ui.loremParagraphs', 'tools.ui.statLines', 'tools.ui.statParagraphs',
     'tools.ui.traditional', 'tools.ui.tokenCount', 'tools.ui.tokenDigits',

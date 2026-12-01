@@ -120,6 +120,9 @@
       },
       "media": {
         "score": "スコア {v}",
+        "matching": "映画情報を照合中…",
+        "notMatched": "映画情報が未照合です",
+        "noPoster": "ポスターなし",
         "sourceFrom": "映画データ出所：{source}"
       },
       "access": {
@@ -141,6 +144,10 @@
       "work": {
         "versionN": "バージョン {n}",
         "viewN": "閲覧 {n} 回",
+        "workAria": "作品を見る：{title}、全 {n} バージョン",
+        "seasonN": "第 {n} 期",
+        "noScore": "評価なし",
+        "workTag": "作品",
         "loading": "リソース共有へ移動中...",
         "yearN": "{y} 年",
         "scoreN": "{v} 点",
