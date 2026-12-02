@@ -36,7 +36,8 @@ export function cleanBookQuery(title: string): string {
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
     .replace(/\s+/gu, ' ')
     .trim()
-  return cleaned || raw.trim()
+  // 清洗后无有效字符 → 返回空串（调用方据此记 no_query / 跳过），绝不把格式噪声原文当书名
+  return cleaned
 }
 
 /** 兼容别名：治本改动初版导出名，与 cleanBookQuery 同一实现（无重复正则） */
