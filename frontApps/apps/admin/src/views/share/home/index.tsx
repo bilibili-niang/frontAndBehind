@@ -59,10 +59,45 @@ interface ListSnapshot {
   platforms: { value: string; label: string; labelKey: string }[];
 }
 
+function clearListSnapshotStorage() {
+  try {
+    sessionStorage.removeItem(LIST_SNAPSHOT_KEY);
+  } catch {
+    // 隐私模式/禁用存储时静默降级：快照只是加速手段，不能阻断页面
+  }
+}
+
 function readListSnapshot(): ListSnapshot | null {
-  const raw = sessionStorage.getItem(LIST_SNAPSHOT_KEY);
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(LIST_SNAPSHOT_KEY);
+  } catch {
+    return null;
+  }
   if (!raw) return null;
-  const snapshot = JSON.parse(raw) as ListSnapshot;
+  let snapshot: ListSnapshot;
+  try {
+    snapshot = JSON.parse(raw) as ListSnapshot;
+  } catch {
+    clearListSnapshotStorage();
+    return null;
+  }
+  // 结构校验：解析成功但被旧版本/扩展写坏的快照同样不能在 setup 里水合，
+  // 否则 keyword/works/tags 等字段 undefined 会直接让整页初始化失败。
+  const valid =
+    !!snapshot &&
+    typeof snapshot === "object" &&
+    Number.isFinite(snapshot.savedAt) &&
+    Number.isFinite(snapshot.page) &&
+    Number.isFinite(snapshot.worksTotal) &&
+    Number.isFinite(snapshot.pageSize) &&
+    Array.isArray(snapshot.works) &&
+    Array.isArray(snapshot.tags) &&
+    Array.isArray(snapshot.platforms);
+  if (!valid) {
+    clearListSnapshotStorage();
+    return null;
+  }
   if (Date.now() - snapshot.savedAt > LIST_SNAPSHOT_TTL) return null;
   return snapshot;
 }
@@ -240,11 +275,14 @@ export default defineComponent({
         tags: tagList.value,
         platforms: platformOptions.value,
       };
-      sessionStorage.setItem(LIST_SNAPSHOT_KEY, JSON.stringify(snapshot));
+      try {
+        sessionStorage.setItem(LIST_SNAPSHOT_KEY, JSON.stringify(snapshot));
+      } catch {
+        // 配额溢出/隐私模式写入失败不能阻断路由离开
+      }
     };
 
-    const clearListSnapshot = () =>
-      sessionStorage.removeItem(LIST_SNAPSHOT_KEY);
+    const clearListSnapshot = () => clearListSnapshotStorage();
 
     onBeforeRouteLeave((to) => {
       // 作品卡进 /share/work/:tmdbId、卡片兜底进 /share/detail/:id 保留现场；其他离开目标清除
