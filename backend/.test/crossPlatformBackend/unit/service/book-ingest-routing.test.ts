@@ -2,7 +2,7 @@
  * 电子书入库分流单测（2026-12-02 电子书误走 TMDB 致无封面修复）
  *
  * 覆盖两层：
- *   1. inferBookByTitle/cleanBookQueryTitle 纯函数（保守形态判定 + 搜索词清洗）
+ *   1. isBookLikeTitle/cleanBookQuery 纯函数（保守形态判定 + 搜索词清洗，供存量脚本复用）
  *   2. MetaEnrichService.enrichForIngest 真实分流——用假 Provider 替换注册表，
  *      证明书籍标题走 googlebooks/douban 且 TMDB 零调用，影视标题仍只走 TMDB。
  *
@@ -16,6 +16,8 @@ import { providers, type MetaProvider, type SearchableMetaSource } from '@/servi
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import {
   metaEnrichService,
+  isBookLikeTitle,
+  cleanBookQuery,
   inferBookByTitle,
   cleanBookQueryTitle,
   classifyTree
@@ -106,46 +108,51 @@ function bookTree(): FileTreeNode {
   }
 }
 
-describe('inferBookByTitle 保守形态判定', () => {
+describe('isBookLikeTitle 保守形态判定', () => {
+  it('共享 helper 命名约定：旧导出名是新导出名的同一实现（禁两份正则）', () => {
+    assert.equal(inferBookByTitle, isBookLikeTitle)
+    assert.equal(cleanBookQueryTitle, cleanBookQuery)
+  })
+
   it('书名号 + epub → true', () => {
-    assert.equal(inferBookByTitle('《无情月球》(epub)'), true)
+    assert.equal(isBookLikeTitle('《无情月球》(epub)'), true)
   })
 
   it('书名号 + 多格式后缀 → true（生产失败样本）', () => {
-    assert.equal(inferBookByTitle('《无情月球》（azw3+epub+mobi+pdf)'), true)
-    assert.equal(inferBookByTitle('《马铃薯的全球史》（azw3+epub+mobi+pdf)'), true)
+    assert.equal(isBookLikeTitle('《无情月球》（azw3+epub+mobi+pdf)'), true)
+    assert.equal(isBookLikeTitle('《马铃薯的全球史》（azw3+epub+mobi+pdf)'), true)
   })
 
   it('书名号 + txt → true', () => {
-    assert.equal(inferBookByTitle('《思虑与风险》.txt'), true)
+    assert.equal(isBookLikeTitle('《思虑与风险》.txt'), true)
   })
 
   it('书名号但无格式标记 → false', () => {
-    assert.equal(inferBookByTitle('《星际穿越》'), false)
+    assert.equal(isBookLikeTitle('《星际穿越》'), false)
   })
 
   it('普通影视名/带画质后缀 → false', () => {
-    assert.equal(inferBookByTitle('星际穿越 1080p 蓝光'), false)
-    assert.equal(inferBookByTitle('《星际穿越》4K 国英双语'), false)
+    assert.equal(isBookLikeTitle('星际穿越 1080p 蓝光'), false)
+    assert.equal(isBookLikeTitle('《星际穿越》4K 国英双语'), false)
   })
 
   it('口径说明：纯 epub 后缀无书名号 → false（宁漏勿误，靠文件树兜底）', () => {
-    assert.equal(inferBookByTitle('无情月球.epub'), false)
+    assert.equal(isBookLikeTitle('无情月球.epub'), false)
   })
 
   it('空输入不抛错', () => {
-    assert.equal(inferBookByTitle(''), false)
+    assert.equal(isBookLikeTitle(''), false)
   })
 })
 
-describe('cleanBookQueryTitle 搜索词清洗', () => {
+describe('cleanBookQuery 搜索词清洗', () => {
   it('剥书名号与格式尾巴，得到干净书名', () => {
-    assert.equal(cleanBookQueryTitle('《无情月球》（azw3+epub+mobi+pdf)'), '无情月球')
-    assert.equal(cleanBookQueryTitle('《愤怒的天才》.mobi'), '愤怒的天才')
+    assert.equal(cleanBookQuery('《无情月球》（azw3+epub+mobi+pdf)'), '无情月球')
+    assert.equal(cleanBookQuery('《愤怒的天才》.mobi'), '愤怒的天才')
   })
 
   it('无噪声标题原样保留', () => {
-    assert.equal(cleanBookQueryTitle('无情月球'), '无情月球')
+    assert.equal(cleanBookQuery('无情月球'), '无情月球')
   })
 })
 
