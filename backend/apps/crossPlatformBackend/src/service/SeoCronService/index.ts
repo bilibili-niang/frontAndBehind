@@ -291,7 +291,9 @@ export class SeoCronService {
     siteGroups: Array<{ siteBase: string; urls: string[] }>
   ): Promise<CronPushSummary> {
     const start = Date.now()
+    /** 对外汇总：按引擎合并，避免双站点把「成功引擎数」的分母翻倍 */
     const results: EnginePushResult[] = []
+    const byEngine = new Map<SeoEngine, EnginePushResult>()
     let totalUrls = 0
 
     // 逐站点 × 逐引擎串行（避免瞬时高并发）
@@ -299,7 +301,15 @@ export class SeoCronService {
       totalUrls += group.urls.length
       for (const engine of engines) {
         const result = await this.pushToEngine(engine, group.urls, group.siteBase)
-        results.push(result)
+        const merged = byEngine.get(engine)
+        if (!merged) {
+          byEngine.set(engine, { ...result })
+        } else {
+          merged.ok += result.ok
+          merged.fail += result.fail
+          merged.durationMs += result.durationMs
+          if (result.error && !merged.error) merged.error = result.error
+        }
 
         // 落库日志（日志落库失败不影响推送主流程）
         try {
@@ -321,6 +331,7 @@ export class SeoCronService {
       }
     }
 
+    results.push(...byEngine.values())
     return {
       totalUrls,
       engines: results,
