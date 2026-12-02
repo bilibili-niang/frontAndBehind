@@ -1,5 +1,6 @@
 // 日期时间格式转换内核（W2 date-converter，纯函数）
 // 支持输入：日期字符串 / 秒级时间戳 / 毫秒级时间戳 / MongoDB ObjectId / Excel 序列
+import { bridgeT } from '@pkg/utils'
 import dayjs from 'dayjs'
 
 export const DATETIME_FORMAT = 'YYYY-MM-DD HH:mm:ss'
@@ -23,7 +24,7 @@ export interface DateConversionResult {
   weekday: string
 }
 
-const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const WEEKDAYS = ['tools.ui.utils.date.wd0', 'tools.ui.utils.date.wd1', 'tools.ui.utils.date.wd2', 'tools.ui.utils.date.wd3', 'tools.ui.utils.date.wd4', 'tools.ui.utils.date.wd5', 'tools.ui.utils.date.wd6']
 
 // Excel 序列走纯日历序数（Date.UTC 拼装本地日历字段）：绕开 1900 年前 LMT 历史时区偏移
 const EXCEL_EPOCH_DAY = 25569 // 1970-01-01 的 Excel 序列（1900 纪元，含假 2/29 修正）
@@ -52,7 +53,7 @@ const fromExcelSerial = (serial: number): dayjs.Dayjs => {
  */
 export function convertDateTime(input: string, now = dayjs()): DateConversionResult {
   const trimmed = input.trim()
-  if (!trimmed) throw new Error('请输入内容')
+  if (!trimmed) throw new Error(bridgeT('tools.ui.utils.date.needContent'))
 
   let d: dayjs.Dayjs
   let inputKind: string
@@ -63,21 +64,21 @@ export function convertDateTime(input: string, now = dayjs()): DateConversionRes
     inputKind = 'MongoDB ObjectId'
   } else if (/^-?\d{13,}$/.test(trimmed)) {
     d = dayjs(Number(trimmed))
-    inputKind = '毫秒时间戳'
+    inputKind = bridgeT('tools.ui.utils.date.kindMs')
   } else if (/^-?\d{10}$/.test(trimmed)) {
     d = dayjs.unix(Number(trimmed))
-    inputKind = '秒时间戳'
+    inputKind = bridgeT('tools.ui.utils.date.kindSec')
   } else if (/^\d+(\.\d+)?$/.test(trimmed)) {
     d = fromExcelSerial(Number(trimmed))
-    inputKind = 'Excel 日期序列'
+    inputKind = bridgeT('tools.ui.utils.date.kindExcel')
   } else {
     const parsed = dayjs(trimmed)
-    if (!parsed.isValid()) throw new Error('无法识别的日期格式')
+    if (!parsed.isValid()) throw new Error(bridgeT('tools.ui.utils.date.badFormat'))
     d = parsed
-    inputKind = '日期字符串'
+    inputKind = bridgeT('tools.ui.utils.date.kindStr')
   }
 
-  if (!d.isValid()) throw new Error('无法识别的日期格式')
+  if (!d.isValid()) throw new Error(bridgeT('tools.ui.utils.date.badFormat'))
 
   return {
     inputKind,
@@ -90,7 +91,7 @@ export function convertDateTime(input: string, now = dayjs()): DateConversionRes
     timestampMillis: d.valueOf(),
     objectId: toObjectId(d.valueOf()),
     excelSerial: toExcelSerial(d),
-    weekday: WEEKDAYS[d.day()]
+    weekday: bridgeT(WEEKDAYS[d.day()])
   }
 }
 

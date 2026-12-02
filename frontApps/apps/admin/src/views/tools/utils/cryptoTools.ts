@@ -1,4 +1,5 @@
 // 加密工具内核（W5 encryption / rsa / otp / password-strength 共用，纯函数/纯 WebCrypto）
+import { bridgeT } from '@pkg/utils'
 import { base64ToBytes, bytesToBase64 } from './binary'
 
 // —— AES-GCM 对称加解密（WebCrypto：PBKDF2 派生 + AES-GCM，随机盐与 IV）—— //
@@ -20,8 +21,8 @@ async function deriveAesKey(password: string, salt: Uint8Array): Promise<CryptoK
 
 /** 加密输出格式：v1.<salt>.<iv>.<密文>（均 base64，自包含可解密） */
 export async function aesEncrypt(plaintext: string, password: string): Promise<string> {
-  if (!plaintext) throw new Error('请输入明文')
-  if (!password) throw new Error('请输入密钥')
+  if (!plaintext) throw new Error(bridgeT('tools.ui.utils.crypto.needPlain'))
+  if (!password) throw new Error(bridgeT('tools.ui.utils.crypto.needKey'))
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const key = await deriveAesKey(password, salt)
@@ -33,8 +34,8 @@ export async function aesEncrypt(plaintext: string, password: string): Promise<s
 
 export async function aesDecrypt(payload: string, password: string): Promise<string> {
   const parts = payload.trim().split('.')
-  if (parts.length !== 4 || parts[0] !== 'v1') throw new Error('密文格式不符（应为 v1.salt.iv.cipher）')
-  if (!password) throw new Error('请输入密钥')
+  if (parts.length !== 4 || parts[0] !== 'v1') throw new Error(bridgeT('tools.ui.utils.crypto.badFormat'))
+  if (!password) throw new Error(bridgeT('tools.ui.utils.crypto.needKey'))
   const salt = base64ToBytes(parts[1])
   const iv = base64ToBytes(parts[2])
   const cipher = base64ToBytes(parts[3])
@@ -43,7 +44,7 @@ export async function aesDecrypt(payload: string, password: string): Promise<str
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource }, key, cipher as BufferSource)
     return decoder.decode(plain)
   } catch {
-    throw new Error('解密失败：密钥错误或密文损坏')
+    throw new Error(bridgeT('tools.ui.utils.crypto.decryptFail'))
   }
 }
 
@@ -84,7 +85,7 @@ export function base32Decode(input: string): Uint8Array {
   const out: number[] = []
   for (const ch of clean) {
     const idx = BASE32_ALPHABET.indexOf(ch)
-    if (idx === -1) throw new Error(`非法 base32 字符：${ch}`)
+    if (idx === -1) throw new Error(bridgeT('tools.ui.utils.crypto.badBase32', { ch }))
     value = (value << 5) | idx
     bits += 5
     if (bits >= 8) {
@@ -150,16 +151,16 @@ export interface PasswordStrength {
 
 export function analyzePasswordStrength(password: string): PasswordStrength {
   const issues: string[] = []
-  if (!password) return { score: 0, entropyBits: 0, label: '未输入', issues: ['请输入密码'] }
-  if (COMMON_PASSWORDS.has(password.toLowerCase())) issues.push('常见弱密码')
-  if (password.length < 8) issues.push('长度不足 8 位')
-  if (/^\d+$/.test(password)) issues.push('纯数字')
-  if (/^[a-z]+$/.test(password)) issues.push('纯小写字母')
-  if (/(.)\1{2,}/.test(password)) issues.push('含连续重复字符')
+  if (!password) return { score: 0, entropyBits: 0, label: bridgeT('tools.ui.utils.crypto.pwdEmpty'), issues: [bridgeT('tools.ui.utils.crypto.pwdNeedPwd')] }
+  if (COMMON_PASSWORDS.has(password.toLowerCase())) issues.push(bridgeT('tools.ui.utils.crypto.pwdCommon'))
+  if (password.length < 8) issues.push(bridgeT('tools.ui.utils.crypto.pwdShort'))
+  if (/^\d+$/.test(password)) issues.push(bridgeT('tools.ui.utils.crypto.pwdAllDigits'))
+  if (/^[a-z]+$/.test(password)) issues.push(bridgeT('tools.ui.utils.crypto.pwdAllLower'))
+  if (/(.)\1{2,}/.test(password)) issues.push(bridgeT('tools.ui.utils.crypto.pwdRepeat'))
   if (KEYBOARD_ROWS.some((row) => password.toLowerCase().includes(row.slice(0, 4)) || password.toLowerCase().includes(row.slice(-4)))) {
-    issues.push('含键盘序列')
+    issues.push(bridgeT('tools.ui.utils.crypto.pwdKeyboard'))
   }
-  if (/(19|20)\d{2}/.test(password)) issues.push('含年份')
+  if (/(19|20)\d{2}/.test(password)) issues.push(bridgeT('tools.ui.utils.crypto.pwdYear'))
 
   // 字符集熵
   let pool = 0
@@ -177,8 +178,8 @@ export function analyzePasswordStrength(password: string): PasswordStrength {
   else score = 4
   if (issues.length >= 3 && score > 1) score = (score - 1) as PasswordStrength['score']
 
-  const labels = ['很弱', '弱', '一般', '强', '很强']
-  return { score, entropyBits, label: labels[score], issues }
+  const labels = ['tools.ui.utils.crypto.st1', 'tools.ui.utils.crypto.st2', 'tools.ui.utils.crypto.st3', 'tools.ui.utils.crypto.st4', 'tools.ui.utils.crypto.st5']
+  return { score, entropyBits, label: bridgeT(labels[score]), issues }
 }
 
 /** 生成强密码（大小写+数字+符号，crypto 随机拒绝采样） */

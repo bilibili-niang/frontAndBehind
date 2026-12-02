@@ -1166,7 +1166,140 @@
       "mdPrintPdf": "Print as PDF",
       "mdPreview": "Preview",
       "wifiSsidPlaceholder": "e.g. zandian-5g",
-      "copiedBase64": "Base64 URL copied"
+      "copiedBase64": "Base64 URL copied",
+      "utils": {
+        "color": {
+          "badHex": "Not a valid HEX color (e.g. #4f6ef7)",
+          "badRgb": "Not a valid RGB color (e.g. rgb(79, 110, 247))",
+          "rgbRange": "RGB components must be between 0 and 255",
+          "badHsl": "Not a valid HSL color"
+        },
+        "crypto": {
+          "needPlain": "Please enter plaintext",
+          "needKey": "Please enter a key",
+          "badFormat": "Invalid ciphertext format (expected v1.salt.iv.cipher)",
+          "decryptFail": "Decryption failed: wrong key or corrupted ciphertext",
+          "badBase32": "Invalid base32 character: {ch}",
+          "pwdEmpty": "Not entered",
+          "pwdNeedPwd": "Please enter a password",
+          "pwdCommon": "Common weak password",
+          "pwdShort": "Fewer than 8 characters",
+          "pwdAllDigits": "Digits only",
+          "pwdAllLower": "Lowercase letters only",
+          "pwdRepeat": "Contains repeated characters",
+          "pwdKeyboard": "Contains a keyboard sequence",
+          "pwdYear": "Contains a year",
+          "st1": "Very weak",
+          "st2": "Weak",
+          "st3": "Fair",
+          "st4": "Strong",
+          "st5": "Very strong"
+        },
+        "date": {
+          "needContent": "Please enter content",
+          "kindMs": "Millisecond timestamp",
+          "kindSec": "Second timestamp",
+          "kindExcel": "Excel date serial",
+          "badFormat": "Unrecognized date format",
+          "kindStr": "Date string",
+          "wd0": "Sunday",
+          "wd1": "Monday",
+          "wd2": "Tuesday",
+          "wd3": "Wednesday",
+          "wd4": "Thursday",
+          "wd5": "Friday",
+          "wd6": "Saturday"
+        },
+        "finance": {
+          "badBirth": "Invalid date of birth",
+          "birthFuture": "Date of birth is in the future",
+          "dDays": "{n} days",
+          "dHours": "{n} hours",
+          "dMins": "{n} minutes",
+          "donePositive": "Completed count must be greater than 0",
+          "totalLtDone": "Total count cannot be less than completed count"
+        },
+        "format": {
+          "needDocker": "Please enter a docker run command",
+          "paramMissing": "Missing value for parameter {p}",
+          "networkWarn": "--network {n} must be declared under top-level networks in compose; kept as-is",
+          "interactiveWarn": "Interactive flag {t} is usually omitted in compose",
+          "rmSkipped": "--rm omitted (compose down removes the container)",
+          "noImage": "No image name found",
+          "badRestart": "Unsupported restart policy: {p} (valid values: no / always / unless-stopped / on-failure[:N])"
+        },
+        "ip": {
+          "v4FourSeg": "IPv4 must have four dot-separated octets",
+          "badField": "Invalid field: {f}",
+          "fieldRange": "Field out of range: {f}",
+          "cidrRange": "Prefix length must be between 0 and 32",
+          "badMask": "Not a valid contiguous subnet mask",
+          "tooBig": "Range too large: more than 100,000 blocks",
+          "badHexPrefix": "Prefix must be hex bytes (e.g. aa:bb:cc)",
+          "prefixMax6": "Prefix cannot exceed 6 bytes",
+          "macSixSeg": "MAC must have six hex segments",
+          "macBadByte": "MAC contains an invalid byte"
+        },
+        "json": {
+          "objArray": "JSON must be an array of objects (or wrapped as { data: [...] })",
+          "noParseable": "No parsable data rows",
+          "noData": "No data rows",
+          "noMdTable": "No Markdown table found (header + separator row required)",
+          "noColumn": "Table has no columns",
+          "jwtSegs": "JWT must have three dot-separated segments",
+          "segDecode": "Segment decode failed: {msg}"
+        },
+        "math": {
+          "badNumber": "Invalid number: {s}",
+          "badChar": "Unrecognized character: {c}",
+          "unknownIdent": "Unknown identifier: {n}",
+          "parenMismatch": "Unbalanced parentheses",
+          "unknownFn": "Unknown function: {n}",
+          "fnArgMissing": "Function {n} is missing arguments",
+          "fnOverflow": "Function {n} result overflow",
+          "incomplete": "Incomplete expression",
+          "divZero": "Division by zero",
+          "unknownOp": "Unknown operator: {o}",
+          "needExpr": "Please enter an expression"
+        },
+        "qr": {
+          "needSsid": "Please enter the network name (SSID)",
+          "needWifiPwd": "Please enter a password or select no password",
+          "needName": "Please enter a name"
+        },
+        "security": {
+          "needCharset": "Select at least one character set"
+        },
+        "text": {
+          "tooLongLines": "Text is too long (more than 3,000 lines on one side); split it before comparing",
+          "intRange": "Only integers from 1 to 3999 are supported",
+          "badRoman": "Not a valid Roman numeral",
+          "radixRange": "Radix must be between 2 and 36",
+          "badNum": "Not a valid number",
+          "badRadixNumber": "Not a valid base-{r} number",
+          "badBinGroup": "Invalid binary group: {g}"
+        },
+        "case": {
+          "upper": "UPPERCASE",
+          "lower": "lowercase",
+          "camel": "camelCase",
+          "pascal": "PascalCase",
+          "snake": "snake_case",
+          "kebab": "kebab-case",
+          "constant": "CONSTANT_CASE",
+          "title": "Title Case"
+        },
+        "base": {
+          "radixN": "Base {r}"
+        },
+        "ua": {
+          "unknownBrowser": "Unknown",
+          "unknownOs": "Unknown",
+          "desktop": "Desktop",
+          "tablet": "Tablet",
+          "mobile": "Mobile"
+        }
+      }
     },
     "uiShell": {
       "portalName": "Tools",

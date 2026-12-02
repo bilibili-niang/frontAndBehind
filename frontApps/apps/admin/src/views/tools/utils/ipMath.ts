@@ -3,14 +3,16 @@
 // —— IPv4 基础 —— //
 
 /** 点分十进制 → 32 位无符号整数；非法抛错 */
+import { bridgeT } from '@pkg/utils'
+
 export function parseIpv4(text: string): number {
   const parts = text.trim().split('.')
-  if (parts.length !== 4) throw new Error('IPv4 需为四段点分十进制')
+  if (parts.length !== 4) throw new Error(bridgeT('tools.ui.utils.ip.v4FourSeg'))
   let value = 0
   for (const part of parts) {
-    if (!/^\d{1,3}$/.test(part)) throw new Error(`非法字段：${part}`)
+    if (!/^\d{1,3}$/.test(part)) throw new Error(bridgeT('tools.ui.utils.ip.badField', { f: part }))
     const n = Number(part)
-    if (n > 255) throw new Error(`字段超范围：${part}`)
+    if (n > 255) throw new Error(bridgeT('tools.ui.utils.ip.fieldRange', { f: part }))
     value = value * 256 + n
   }
   return value >>> 0
@@ -22,7 +24,7 @@ export function formatIpv4(value: number): string {
 
 /** 前缀长度（0~32）→ 掩码；非法抛错 */
 export function cidrToMask(cidr: number): number {
-  if (!Number.isInteger(cidr) || cidr < 0 || cidr > 32) throw new Error('前缀长度需在 0~32')
+  if (!Number.isInteger(cidr) || cidr < 0 || cidr > 32) throw new Error(bridgeT('tools.ui.utils.ip.cidrRange'))
   if (cidr === 0) return 0
   return (0xffffffff << (32 - cidr)) >>> 0
 }
@@ -35,7 +37,7 @@ export function maskToCidr(mask: number): number {
     cidr += 1
     rest = (rest << 1) >>> 0
   }
-  if (cidrToMask(cidr) !== mask) throw new Error('不是合法的连续掩码')
+  if (cidrToMask(cidr) !== mask) throw new Error(bridgeT('tools.ui.utils.ip.badMask'))
   return cidr
 }
 
@@ -89,7 +91,7 @@ export function parseCidrNotation(text: string): { ip: string; cidr: number } {
     const [ip, suffix] = trimmed.split('/')
     const cidr = Number(suffix)
     if (!/^\d{1,2}$/.test(suffix) || !Number.isInteger(cidr) || cidr < 0 || cidr > 32) {
-      throw new Error('前缀长度需在 0~32')
+      throw new Error(bridgeT('tools.ui.utils.ip.cidrRange'))
     }
     return { ip, cidr }
   }
@@ -121,7 +123,7 @@ export function rangeToCidrs(startText: string, endText: string): { cidrs: strin
     }
     cidrs.push(`${formatIpv4(current)}/${prefix}`)
     current += blockSize
-    if (cidrs.length > 100000) throw new Error('范围过大，结果超过 10 万块')
+    if (cidrs.length > 100000) throw new Error(bridgeT('tools.ui.utils.ip.tooBig'))
   }
   return { cidrs, total: end - start + 1 }
 }
@@ -168,9 +170,9 @@ export function generateMacAddresses(options: MacOptions, randomByte: () => numb
     ? options.prefix.split(/[:\s-]+/).filter(Boolean).map((seg) => Number.parseInt(seg, 16))
     : []
   if (prefixBytes.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) {
-    throw new Error('前缀需为十六进制字节（如 aa:bb:cc）')
+    throw new Error(bridgeT('tools.ui.utils.ip.badHexPrefix'))
   }
-  if (prefixBytes.length > 6) throw new Error('前缀最多 6 字节')
+  if (prefixBytes.length > 6) throw new Error(bridgeT('tools.ui.utils.ip.prefixMax6'))
   return Array.from({ length: options.count }, () => {
     const bytes = [
       ...prefixBytes,
@@ -194,9 +196,9 @@ export interface UlaInfo {
 
 export function macToIpv6Ula(macText: string): UlaInfo {
   const parts = macText.trim().split(/[:\s-]+/).filter(Boolean)
-  if (parts.length !== 6) throw new Error('MAC 需为六段十六进制')
+  if (parts.length !== 6) throw new Error(bridgeT('tools.ui.utils.ip.macSixSeg'))
   const bytes = parts.map((seg) => Number.parseInt(seg, 16))
-  if (bytes.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) throw new Error('MAC 含非法字节')
+  if (bytes.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) throw new Error(bridgeT('tools.ui.utils.ip.macBadByte'))
   // EUI-64：中缝插 ff:fe，首字节翻转 bit1（U/L 位）
   const eui = [bytes[0] ^ 0x02, bytes[1], bytes[2], 0xff, 0xfe, bytes[3], bytes[4], bytes[5]]
   const interfaceId = eui.map((b) => b.toString(16).padStart(2, '0')).join(':')

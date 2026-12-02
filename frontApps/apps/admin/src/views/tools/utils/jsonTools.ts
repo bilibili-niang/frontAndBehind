@@ -1,4 +1,5 @@
 // JSON 系工具内核（W2 json-diff / json-to-csv / jwt-parser 等共用，纯函数）
+import { bridgeT } from '@pkg/utils'
 import { base64ToBytes } from './binary'
 import { splitMarkdownRow } from './markdownTable'
 
@@ -93,7 +94,7 @@ export function jsonToCsv(input: string): string {
       }
     }
   }
-  if (!columns.length) throw new Error('JSON 需为对象数组（或 { data: [...] } 包装）')
+  if (!columns.length) throw new Error(bridgeT('tools.ui.utils.json.objArray'))
 
   const lines = [columns.map(escapeCsvCell).join(',')]
   for (const record of records) {
@@ -140,7 +141,7 @@ export function parseCsv(input: string): Record<string, string>[] {
   }
   record.push(field)
   if (record.length > 1 || record[0] !== '') records.push(record)
-  if (!records.length) throw new Error('没有可解析的数据行')
+  if (!records.length) throw new Error(bridgeT('tools.ui.utils.json.noParseable'))
 
   const [header, ...dataRows] = records
   return dataRows.map((row) => Object.fromEntries(header.map((col, idx) => [col, row[idx] ?? ''])))
@@ -148,7 +149,7 @@ export function parseCsv(input: string): Record<string, string>[] {
 
 /** 对象数组 → Markdown 表格 */
 export function recordsToMarkdownTable(records: Record<string, string>[]): string {
-  if (!records.length) throw new Error('没有数据行')
+  if (!records.length) throw new Error(bridgeT('tools.ui.utils.json.noData'))
   const columns = Object.keys(records[0])
   const lines = [
     `| ${columns.join(' | ')} |`,
@@ -164,7 +165,7 @@ export function markdownTableToRecords(input: string): Record<string, string>[] 
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l.startsWith('|') && l.endsWith('|') && l.length > 1)
-  if (lines.length < 2) throw new Error('未找到 Markdown 表格（需表头 + 分隔行）')
+  if (lines.length < 2) throw new Error(bridgeT('tools.ui.utils.json.noMdTable'))
   // 切分共用 splitMarkdownRow：处理 \| 转义，含竖线的单元格不再被错拆（内核见 utils/markdownTable.ts）
   const header = splitMarkdownRow(lines[0])
   // 跳过分隔行（第二行全是 ---/:--- 等）
@@ -179,7 +180,7 @@ export function markdownTableToRecords(input: string): Record<string, string>[] 
 export function markdownTableToCsv(input: string): string {
   const records = markdownTableToRecords(input)
   const columns = Object.keys(records[0] ?? {})
-  if (!columns.length) throw new Error('表格没有列')
+  if (!columns.length) throw new Error(bridgeT('tools.ui.utils.json.noColumn'))
   return [
     columns.map(escapeCsvCell).join(','),
     ...records.map((row) => columns.map((col) => escapeCsvCell(row[col])).join(','))
@@ -203,7 +204,7 @@ const base64UrlDecode = (input: string): string => {
 /** JWT 三段解析（不校验签名）；格式非法抛错 */
 export function parseJwt(token: string): JwtPayload {
   const parts = token.trim().split('.')
-  if (parts.length !== 3 || parts.some((p) => !p)) throw new Error('JWT 需为三段点分结构')
+  if (parts.length !== 3 || parts.some((p) => !p)) throw new Error(bridgeT('tools.ui.utils.json.jwtSegs'))
   try {
     return {
       header: JSON.parse(base64UrlDecode(parts[0])),
@@ -211,7 +212,7 @@ export function parseJwt(token: string): JwtPayload {
       signature: parts[2]
     }
   } catch (e) {
-    throw new Error(`段解码失败：${(e as Error).message}`)
+    throw new Error(bridgeT('tools.ui.utils.json.segDecode', { msg: (e as Error).message }))
   }
 }
 

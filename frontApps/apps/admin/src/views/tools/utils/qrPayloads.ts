@@ -1,5 +1,7 @@
 // 二维码 payload 内核（W4 wifi-qrcode-generator）：各场景转标准 payload 字符串，纯函数
 
+import { bridgeT } from '@pkg/utils'
+
 export interface WifiQrInput {
   ssid: string
   password: string
@@ -13,8 +15,8 @@ const escapeWifi = (value: string): string => value.replace(/([\\;,:"])/g, '\\$1
 
 /** WiFi 配置 → WIFI: 标准二维码 payload（扫码直连） */
 export function buildWifiPayload(input: WifiQrInput): string {
-  if (!input.ssid.trim()) throw new Error('请填写网络名称（SSID）')
-  if (input.encryption !== 'nopass' && !input.password) throw new Error('请填写密码或选择无密码')
+  if (!input.ssid.trim()) throw new Error(bridgeT('tools.ui.utils.qr.needSsid'))
+  if (input.encryption !== 'nopass' && !input.password) throw new Error(bridgeT('tools.ui.utils.qr.needWifiPwd'))
   const parts = [
     `T:${input.encryption}`,
     `S:${escapeWifi(input.ssid)}`,
@@ -34,7 +36,7 @@ export interface VCardInput {
 }
 
 export function buildVCardPayload(input: VCardInput): string {
-  if (!input.name.trim()) throw new Error('请填写姓名')
+  if (!input.name.trim()) throw new Error(bridgeT('tools.ui.utils.qr.needName'))
   const lines = ['BEGIN:VCARD', 'VERSION:3.0', `FN:${input.name}`, `N:${input.name};;;`]
   if (input.phone) lines.push(`TEL;TYPE=CELL:${input.phone}`)
   if (input.email) lines.push(`EMAIL:${input.email}`)

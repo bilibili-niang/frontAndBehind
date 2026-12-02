@@ -1166,7 +1166,140 @@
       "mdPrintPdf": "PDF に印刷",
       "mdPreview": "プレビュー",
       "wifiSsidPlaceholder": "例：zandian-5g",
-      "copiedBase64": "Base64 URL をコピーしました"
+      "copiedBase64": "Base64 URL をコピーしました",
+      "utils": {
+        "color": {
+          "badHex": "正しい HEX カラーではありません（例：#4f6ef7）",
+          "badRgb": "正しい RGB カラーではありません（例：rgb(79, 110, 247)）",
+          "rgbRange": "RGB の各成分は 0〜255 の範囲で指定してください",
+          "badHsl": "正しい HSL カラーではありません"
+        },
+        "crypto": {
+          "needPlain": "平文を入力してください",
+          "needKey": "鍵を入力してください",
+          "badFormat": "暗号文の形式が正しくありません（v1.salt.iv.cipher が必要です）",
+          "decryptFail": "復号に失敗しました：鍵が違うか暗号文が破損しています",
+          "badBase32": "不正な base32 文字：{ch}",
+          "pwdEmpty": "未入力",
+          "pwdNeedPwd": "パスワードを入力してください",
+          "pwdCommon": "よく使われる弱いパスワード",
+          "pwdShort": "8 文字未満",
+          "pwdAllDigits": "数字のみ",
+          "pwdAllLower": "小文字のみ",
+          "pwdRepeat": "同じ文字が連続しています",
+          "pwdKeyboard": "キーボード配列の並びを含んでいます",
+          "pwdYear": "年号を含んでいます",
+          "st1": "非常に弱い",
+          "st2": "弱い",
+          "st3": "普通",
+          "st4": "強い",
+          "st5": "非常に強い"
+        },
+        "date": {
+          "needContent": "内容を入力してください",
+          "kindMs": "ミリ秒タイムスタンプ",
+          "kindSec": "秒タイムスタンプ",
+          "kindExcel": "Excel 日付シリアル",
+          "badFormat": "日付形式を認識できません",
+          "kindStr": "日付文字列",
+          "wd0": "日曜日",
+          "wd1": "月曜日",
+          "wd2": "火曜日",
+          "wd3": "水曜日",
+          "wd4": "木曜日",
+          "wd5": "金曜日",
+          "wd6": "土曜日"
+        },
+        "finance": {
+          "badBirth": "生年月日が正しくありません",
+          "birthFuture": "生年月日が未来の日付です",
+          "dDays": "{n} 日",
+          "dHours": "{n} 時間",
+          "dMins": "{n} 分",
+          "donePositive": "完了数は 0 より大きくしてください",
+          "totalLtDone": "合計数は完了数より小さくできません"
+        },
+        "format": {
+          "needDocker": "docker run コマンドを入力してください",
+          "paramMissing": "パラメータ {p} の値がありません",
+          "networkWarn": "--network {n} は compose のトップレベル networks で宣言する必要があります（そのまま保持しました）",
+          "interactiveWarn": "対話オプション {t} は compose では通常省略されます",
+          "rmSkipped": "--rm は省略しました（compose down でコンテナを破棄します）",
+          "noImage": "イメージ名が見つかりません",
+          "badRestart": "restart ポリシー {p} は未対応です（有効値：no / always / unless-stopped / on-failure[:N]）"
+        },
+        "ip": {
+          "v4FourSeg": "IPv4 は 4 つのドット区切りオクテットで入力してください",
+          "badField": "不正なフィールド：{f}",
+          "fieldRange": "フィールドが範囲外です：{f}",
+          "cidrRange": "プレフィックス長は 0〜32 の範囲で指定してください",
+          "badMask": "正しい連続サブネットマスクではありません",
+          "tooBig": "範囲が広すぎます（10 万ブロックを超えています）",
+          "badHexPrefix": "プレフィックスは 16 進バイトで指定してください（例：aa:bb:cc）",
+          "prefixMax6": "プレフィックスは最大 6 バイトです",
+          "macSixSeg": "MAC は 6 つの 16 進セグメントで入力してください",
+          "macBadByte": "MAC に不正なバイトが含まれています"
+        },
+        "json": {
+          "objArray": "JSON はオブジェクトの配列（または { data: [...] } 形式）にしてください",
+          "noParseable": "解析できるデータ行がありません",
+          "noData": "データ行がありません",
+          "noMdTable": "Markdown テーブルが見つかりません（ヘッダーと区切り行が必要です）",
+          "noColumn": "テーブルに列がありません",
+          "jwtSegs": "JWT は 3 つのドット区切りセグメントが必要です",
+          "segDecode": "セグメントのデコードに失敗しました：{msg}"
+        },
+        "math": {
+          "badNumber": "不正な数値：{s}",
+          "badChar": "認識できない文字：{c}",
+          "unknownIdent": "未知の識別子：{n}",
+          "parenMismatch": "括弧が対応していません",
+          "unknownFn": "未知の関数：{n}",
+          "fnArgMissing": "関数 {n} の引数が不足しています",
+          "fnOverflow": "関数 {n} の計算結果がオーバーフローしました",
+          "incomplete": "式が不完全です",
+          "divZero": "0 で除算しています",
+          "unknownOp": "未知の演算子：{o}",
+          "needExpr": "式を入力してください"
+        },
+        "qr": {
+          "needSsid": "ネットワーク名（SSID）を入力してください",
+          "needWifiPwd": "パスワードを入力するか「パスワードなし」を選択してください",
+          "needName": "名前を入力してください"
+        },
+        "security": {
+          "needCharset": "少なくとも 1 つの文字セットを選択してください"
+        },
+        "text": {
+          "tooLongLines": "テキストが長すぎます（片側 3000 行超）。分割してから比較してください",
+          "intRange": "1〜3999 の整数のみ対応しています",
+          "badRoman": "正しいローマ数字ではありません",
+          "radixRange": "基数は 2〜36 の範囲で指定してください",
+          "badNum": "正しい数値ではありません",
+          "badRadixNumber": "{r} 進数として正しくありません",
+          "badBinGroup": "不正な 2 進グループ：{g}"
+        },
+        "case": {
+          "upper": "大文字",
+          "lower": "小文字",
+          "camel": "キャメルケース camelCase",
+          "pascal": "パスカルケース PascalCase",
+          "snake": "スネークケース snake_case",
+          "kebab": "ケバブケース kebab-case",
+          "constant": "定数 CONSTANT_CASE",
+          "title": "タイトルケース Title Case"
+        },
+        "base": {
+          "radixN": "{r} 進数"
+        },
+        "ua": {
+          "unknownBrowser": "不明",
+          "unknownOs": "不明",
+          "desktop": "デスクトップ",
+          "tablet": "タブレット",
+          "mobile": "モバイル"
+        }
+      }
     },
     "uiShell": {
       "portalName": "ツールボックス",
