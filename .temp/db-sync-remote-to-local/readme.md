@@ -84,3 +84,4 @@ npx tsx ../../../.temp/db-sync-remote-to-local/sync-incremental.mts --force --re
   - 坑3：`reopen()` 曾漏重建 `lConn` 导致全表级联失败；压缩协议偶发 `packets out of order` 连接悬挂 → 加 90s 流卡死看门狗
 - ⚠️ ~~待办~~ 已闭环：2026-11-24 11:4x 服务器 122.51.117.18 整机不可达约 40 分钟；12:23 恢复后执行 `--force --rebuild=workflow_run_step`，50 表增量追平 46,352 行 + 1 表重建，6m24s 完成，无删除漂移，本地库重新对齐生产
 - 2026-11-25：增量实测通过（51 表 5m40s，更新 2,166 行 + workflow_run_step 全量 50,956 行，无删除漂移）；同日修复空水位坑——状态表水位为 `''` 时 `WHERE updatedAt >= ''` 被 MySQL 拒绝（Incorrect DATETIME value），曾致 5 张空表逐个「增量失败转全量」走异常回退路径；修复后空水位改走计数播种分支，播种不出（0 行表 MAX 为空）直接按全量计划，不再走异常回退
+- 2026-12-02：全量覆盖中途断网，`share`/`workflow_run_step` 卡死（全量脚本无看门狗）；杀进程后用 `--only=share,workflow_run_step --rebuild=...` 精确重建两表（8m49s），再跑全库增量追平（51/51 成功，45 表计数全等、6 表生产持续写入多 3~13 行、无删除漂移）。结论：断网后不要重跑全量，用增量脚本按表重建 + 全库增量追平。覆盖前备份 `backup-local-before-sync-2026-12-02.sql`（814 MB）。
