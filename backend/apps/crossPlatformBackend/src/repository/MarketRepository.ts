@@ -492,9 +492,18 @@ export default class MarketRepository extends BaseRepository<MarketQuoteDaily> {
         [byDirection, String(r.direction ?? 'unknown')]
       ] as const) {
         const b = bucket[key] ?? bucketOf()
+        // raw:true 下 MySQL TINYINT(1) 出来是数字 1/0（偶发为 '1'/'0'），严格
+        // r.hit === true/false 永远不命中；未回填行（null）也不应计入 total。
+        const hitValue =
+          r.hit === true || r.hit === 1 || r.hit === '1'
+            ? true
+            : r.hit === false || r.hit === 0 || r.hit === '0'
+              ? false
+              : null
+        if (hitValue === null) continue
         b.total += 1
-        if (r.hit === true) b.hitCount += 1
-        else if (r.hit === false) b.missCount += 1
+        if (hitValue) b.hitCount += 1
+        else b.missCount += 1
         bucket[key] = b
       }
     }
