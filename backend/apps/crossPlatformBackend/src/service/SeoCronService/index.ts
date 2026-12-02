@@ -1,5 +1,5 @@
 import ShareRepository from '@/repository/ShareRepository'
-import { STATIC_PATHS } from '@/service/Share/SeoSitemapService'
+import { SEO_SHARE_DETAIL_LIMIT, STATIC_PATHS } from '@/service/Share/SeoSitemapService'
 import { SeoRepository, type PushLogQuery } from '@/repository/SeoRepository'
 import { warn } from '@/config/log4j'
 import {
@@ -115,10 +115,10 @@ export class SeoCronService {
     }
 
     // 3. 资源详情页全量（2026-10-22 扩全量推送：此前只推 3 条静态页，
-    //    3.7 万资源详情从未进推送；口径对齐 sitemap 的 listSitemapShares，limit 放大到 50000）
+    //    3.7 万资源详情从未进推送；与 sitemap 共用同一上限常量，避免两侧口径再次漂移）
     const detailPaths: string[] = []
     try {
-      const shares = await new ShareRepository().listSitemapShares(50000)
+      const shares = await new ShareRepository().listSitemapShares(SEO_SHARE_DETAIL_LIMIT)
       detailPaths.push(...shares.map((r) => `/share/detail/${r.id}`))
     } catch (err) {
       warn('[seo] Failed to fetch share detail URLs:', err)
