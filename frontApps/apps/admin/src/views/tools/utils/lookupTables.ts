@@ -1,29 +1,30 @@
 // 查询类内核（W5 iban / phone / mac-lookup 共用，纯函数）
+import { bridgeT } from '@pkg/utils'
 
 // —— IBAN（ISO 13616：格式 + mod-97 校验）—— //
 
 /** 国家代码 → 总长度与格式提示（主流国家） */
 const IBAN_LENGTHS: Record<string, { length: number; hint: string }> = {
-  AD: { length: 24, hint: '安道尔' }, AE: { length: 23, hint: '阿联酋' }, AL: { length: 28, hint: '阿尔巴尼亚' },
-  AT: { length: 20, hint: '奥地利' }, AU: { length: 0, hint: '澳大利亚不用 IBAN' },
-  BA: { length: 20, hint: '波黑' }, BE: { length: 16, hint: '比利时' }, BG: { length: 22, hint: '保加利亚' },
-  BR: { length: 29, hint: '巴西' }, CH: { length: 21, hint: '瑞士' }, CY: { length: 28, hint: '塞浦路斯' },
-  CZ: { length: 24, hint: '捷克' }, DE: { length: 22, hint: '德国' }, DK: { length: 18, hint: '丹麦' },
-  EE: { length: 20, hint: '爱沙尼亚' }, ES: { length: 24, hint: '西班牙' }, FI: { length: 18, hint: '芬兰' },
-  FR: { length: 27, hint: '法国' }, GB: { length: 22, hint: '英国' }, GE: { length: 22, hint: '格鲁吉亚' },
-  GR: { length: 27, hint: '希腊' }, HR: { length: 21, hint: '克罗地亚' }, HU: { length: 28, hint: '匈牙利' },
-  IE: { length: 22, hint: '爱尔兰' }, IL: { length: 23, hint: '以色列' }, IS: { length: 26, hint: '冰岛' },
-  IT: { length: 27, hint: '意大利' }, JO: { length: 30, hint: '约旦' }, KW: { length: 30, hint: '科威特' },
-  KZ: { length: 20, hint: '哈萨克斯坦' }, LB: { length: 28, hint: '黎巴嫩' }, LI: { length: 21, hint: '列支敦士登' },
-  LT: { length: 20, hint: '立陶宛' }, LU: { length: 20, hint: '卢森堡' }, LV: { length: 21, hint: '拉脱维亚' },
-  MC: { length: 27, hint: '摩纳哥' }, MD: { length: 24, hint: '摩尔多瓦' }, ME: { length: 22, hint: '黑山' },
-  MK: { length: 19, hint: '北马其顿' }, MT: { length: 31, hint: '马耳他' }, MU: { length: 30, hint: '毛里求斯' },
-  NL: { length: 18, hint: '荷兰' }, NO: { length: 15, hint: '挪威' }, PK: { length: 24, hint: '巴基斯坦' },
-  PL: { length: 28, hint: '波兰' }, PT: { length: 25, hint: '葡萄牙' }, QA: { length: 29, hint: '卡塔尔' },
-  RO: { length: 24, hint: '罗马尼亚' }, RS: { length: 22, hint: '塞尔维亚' }, SA: { length: 24, hint: '沙特' },
-  SE: { length: 24, hint: '瑞典' }, SI: { length: 19, hint: '斯洛文尼亚' }, SK: { length: 24, hint: '斯洛伐克' },
-  SM: { length: 27, hint: '圣马力诺' }, TN: { length: 24, hint: '突尼斯' }, TR: { length: 26, hint: '土耳其' },
-  UA: { length: 29, hint: '乌克兰' }, VA: { length: 22, hint: '梵蒂冈' }
+  AD: { length: 24, hint: 'tools.ui.utils.iban.country.AD' }, AE: { length: 23, hint: 'tools.ui.utils.iban.country.AE' }, AL: { length: 28, hint: 'tools.ui.utils.iban.country.AL' },
+  AT: { length: 20, hint: 'tools.ui.utils.iban.country.AT' }, AU: { length: 0, hint: 'tools.ui.utils.iban.country.AU' },
+  BA: { length: 20, hint: 'tools.ui.utils.iban.country.BA' }, BE: { length: 16, hint: 'tools.ui.utils.iban.country.BE' }, BG: { length: 22, hint: 'tools.ui.utils.iban.country.BG' },
+  BR: { length: 29, hint: 'tools.ui.utils.iban.country.BR' }, CH: { length: 21, hint: 'tools.ui.utils.iban.country.CH' }, CY: { length: 28, hint: 'tools.ui.utils.iban.country.CY' },
+  CZ: { length: 24, hint: 'tools.ui.utils.iban.country.CZ' }, DE: { length: 22, hint: 'tools.ui.utils.iban.country.DE' }, DK: { length: 18, hint: 'tools.ui.utils.iban.country.DK' },
+  EE: { length: 20, hint: 'tools.ui.utils.iban.country.EE' }, ES: { length: 24, hint: 'tools.ui.utils.iban.country.ES' }, FI: { length: 18, hint: 'tools.ui.utils.iban.country.FI' },
+  FR: { length: 27, hint: 'tools.ui.utils.iban.country.FR' }, GB: { length: 22, hint: 'tools.ui.utils.iban.country.GB' }, GE: { length: 22, hint: 'tools.ui.utils.iban.country.GE' },
+  GR: { length: 27, hint: 'tools.ui.utils.iban.country.GR' }, HR: { length: 21, hint: 'tools.ui.utils.iban.country.HR' }, HU: { length: 28, hint: 'tools.ui.utils.iban.country.HU' },
+  IE: { length: 22, hint: 'tools.ui.utils.iban.country.IE' }, IL: { length: 23, hint: 'tools.ui.utils.iban.country.IL' }, IS: { length: 26, hint: 'tools.ui.utils.iban.country.IS' },
+  IT: { length: 27, hint: 'tools.ui.utils.iban.country.IT' }, JO: { length: 30, hint: 'tools.ui.utils.iban.country.JO' }, KW: { length: 30, hint: 'tools.ui.utils.iban.country.KW' },
+  KZ: { length: 20, hint: 'tools.ui.utils.iban.country.KZ' }, LB: { length: 28, hint: 'tools.ui.utils.iban.country.LB' }, LI: { length: 21, hint: 'tools.ui.utils.iban.country.LI' },
+  LT: { length: 20, hint: 'tools.ui.utils.iban.country.LT' }, LU: { length: 20, hint: 'tools.ui.utils.iban.country.LU' }, LV: { length: 21, hint: 'tools.ui.utils.iban.country.LV' },
+  MC: { length: 27, hint: 'tools.ui.utils.iban.country.MC' }, MD: { length: 24, hint: 'tools.ui.utils.iban.country.MD' }, ME: { length: 22, hint: 'tools.ui.utils.iban.country.ME' },
+  MK: { length: 19, hint: 'tools.ui.utils.iban.country.MK' }, MT: { length: 31, hint: 'tools.ui.utils.iban.country.MT' }, MU: { length: 30, hint: 'tools.ui.utils.iban.country.MU' },
+  NL: { length: 18, hint: 'tools.ui.utils.iban.country.NL' }, NO: { length: 15, hint: 'tools.ui.utils.iban.country.NO' }, PK: { length: 24, hint: 'tools.ui.utils.iban.country.PK' },
+  PL: { length: 28, hint: 'tools.ui.utils.iban.country.PL' }, PT: { length: 25, hint: 'tools.ui.utils.iban.country.PT' }, QA: { length: 29, hint: 'tools.ui.utils.iban.country.QA' },
+  RO: { length: 24, hint: 'tools.ui.utils.iban.country.RO' }, RS: { length: 22, hint: 'tools.ui.utils.iban.country.RS' }, SA: { length: 24, hint: 'tools.ui.utils.iban.country.SA' },
+  SE: { length: 24, hint: 'tools.ui.utils.iban.country.SE' }, SI: { length: 19, hint: 'tools.ui.utils.iban.country.SI' }, SK: { length: 24, hint: 'tools.ui.utils.iban.country.SK' },
+  SM: { length: 27, hint: 'tools.ui.utils.iban.country.SM' }, TN: { length: 24, hint: 'tools.ui.utils.iban.country.TN' }, TR: { length: 26, hint: 'tools.ui.utils.iban.country.TR' },
+  UA: { length: 29, hint: 'tools.ui.utils.iban.country.UA' }, VA: { length: 22, hint: 'tools.ui.utils.iban.country.VA' }
 }
 
 export interface IbanResult {
@@ -60,17 +61,19 @@ export function validateIban(input: string): IbanResult {
     return rest === 1
   })()
 
-  if (!/^[A-Z]{2}/.test(compact)) issues.push('开头需为两位国家代码')
-  else if (!spec) issues.push(`未收录的国家代码 ${countryCode}`)
-  else if (!lengthOk) issues.push(`${spec.hint} IBAN 应为 ${spec.length} 位（当前 ${compact.length} 位）`)
-  if (!mod97Ok) issues.push('mod-97 校验未通过（校验位或账号有误）')
+  if (!/^[A-Z]{2}/.test(compact)) issues.push(bridgeT('tools.ui.utils.iban.badCountryCode'))
+  else if (!spec) issues.push(bridgeT('tools.ui.utils.iban.unknownCountry', { code: countryCode }))
+  else if (!lengthOk) issues.push(bridgeT('tools.ui.utils.iban.lengthMismatch', {
+    name: bridgeT(spec.hint), len: spec.length, actual: compact.length
+  }))
+  if (!mod97Ok) issues.push(bridgeT('tools.ui.utils.iban.mod97Fail'))
 
   const formatted = compact.replace(/(.{4})/g, '$1 ').trim()
   return {
     valid: issues.length === 0,
     formatted,
     countryCode,
-    countryName: spec?.hint ?? '未知',
+    countryName: spec ? bridgeT(spec.hint) : bridgeT('tools.ui.utils.common.unknown'),
     checkDigits: compact.slice(2, 4),
     lengthOk,
     mod97Ok,
@@ -93,31 +96,31 @@ export interface PhoneResult {
 }
 
 const CALLING_CODES: { code: string; name: string; length: number }[] = [
-  { code: '86', name: '中国', length: 11 },
-  { code: '852', name: '中国香港', length: 8 },
-  { code: '853', name: '中国澳门', length: 8 },
-  { code: '886', name: '中国台湾', length: 9 },
-  { code: '1', name: '美国/加拿大', length: 10 },
-  { code: '44', name: '英国', length: 10 },
-  { code: '81', name: '日本', length: 10 },
-  { code: '82', name: '韩国', length: 10 },
-  { code: '49', name: '德国', length: 10 },
-  { code: '33', name: '法国', length: 9 },
-  { code: '61', name: '澳大利亚', length: 9 },
-  { code: '65', name: '新加坡', length: 8 },
-  { code: '60', name: '马来西亚', length: 9 },
-  { code: '66', name: '泰国', length: 9 },
-  { code: '91', name: '印度', length: 10 },
-  { code: '7', name: '俄罗斯/哈萨克斯坦', length: 10 }
+  { code: '86', name: 'tools.ui.utils.phone.country.86', length: 11 },
+  { code: '852', name: 'tools.ui.utils.phone.country.852', length: 8 },
+  { code: '853', name: 'tools.ui.utils.phone.country.853', length: 8 },
+  { code: '886', name: 'tools.ui.utils.phone.country.886', length: 9 },
+  { code: '1', name: 'tools.ui.utils.phone.country.1', length: 10 },
+  { code: '44', name: 'tools.ui.utils.phone.country.44', length: 10 },
+  { code: '81', name: 'tools.ui.utils.phone.country.81', length: 10 },
+  { code: '82', name: 'tools.ui.utils.phone.country.82', length: 10 },
+  { code: '49', name: 'tools.ui.utils.phone.country.49', length: 10 },
+  { code: '33', name: 'tools.ui.utils.phone.country.33', length: 9 },
+  { code: '61', name: 'tools.ui.utils.phone.country.61', length: 9 },
+  { code: '65', name: 'tools.ui.utils.phone.country.65', length: 8 },
+  { code: '60', name: 'tools.ui.utils.phone.country.60', length: 9 },
+  { code: '66', name: 'tools.ui.utils.phone.country.66', length: 9 },
+  { code: '91', name: 'tools.ui.utils.phone.country.91', length: 10 },
+  { code: '7', name: 'tools.ui.utils.phone.country.7', length: 10 }
 ]
 
 /** 中国号段 → 运营商（传统号段近似；携号转网后仅作参考） */
 function chineseCarrier(national: string): string {
   if (!/^1\d{10}$/.test(national)) return ''
-  if (/^1(3[4-9]|5[0-2]|8[2-4]|9[5-9])/.test(national)) return '中国移动（参考）'
-  if (/^1(3[0-2]|4[5-9]|5[5-6]|7[3-6]|8[5-6]|9[1-4]|6[6-7])/.test(national)) return '中国联通（参考）'
-  if (/^1(33|49|53|7[0-2]|8[01]|9[0])/.test(national)) return '中国电信（参考）'
-  return '未知号段'
+  if (/^1(3[4-9]|5[0-2]|8[2-4]|9[5-9])/.test(national)) return bridgeT('tools.ui.utils.phone.carrierMobile')
+  if (/^1(3[0-2]|4[5-9]|5[5-6]|7[3-6]|8[5-6]|9[1-4]|6[6-7])/.test(national)) return bridgeT('tools.ui.utils.phone.carrierUnicom')
+  if (/^1(33|49|53|7[0-2]|8[01]|9[0])/.test(national)) return bridgeT('tools.ui.utils.phone.carrierTelecom')
+  return bridgeT('tools.ui.utils.phone.carrierUnknown')
 }
 
 export function parsePhone(input: string): PhoneResult {
@@ -125,16 +128,16 @@ export function parsePhone(input: string): PhoneResult {
   const issues: string[] = []
   let rest = digits
   let countryCallingCode = '86'
-  let countryName = '中国'
+  let countryName = bridgeT('tools.ui.utils.phone.defaultCountry')
 
   if (digits.startsWith('+')) {
     rest = digits.slice(1)
     const matched = CALLING_CODES.find((c) => rest.startsWith(c.code))
     if (!matched) {
-      issues.push('未识别的国家区号')
+      issues.push(bridgeT('tools.ui.utils.phone.unknownCode'))
     } else {
       countryCallingCode = matched.code
-      countryName = matched.name
+      countryName = bridgeT(matched.name)
       rest = rest.slice(matched.code.length)
     }
   } else if (digits.startsWith('00')) {
@@ -142,7 +145,7 @@ export function parsePhone(input: string): PhoneResult {
     const matched = CALLING_CODES.find((c) => rest.startsWith(c.code))
     if (matched) {
       countryCallingCode = matched.code
-      countryName = matched.name
+      countryName = bridgeT(matched.name)
       rest = rest.slice(matched.code.length)
     }
   }
@@ -150,7 +153,9 @@ export function parsePhone(input: string): PhoneResult {
   const nationalNumber = rest
   const spec = CALLING_CODES.find((c) => c.code === countryCallingCode)
   const possible = /^0*[1-9]\d{5,12}$/.test(nationalNumber) && (!spec || nationalNumber.length === spec.length)
-  if (!possible) issues.push(spec ? `${countryName}号码应为 ${spec.length} 位（当前 ${nationalNumber.length} 位）` : '号码位数可疑')
+  if (!possible) issues.push(spec
+    ? bridgeT('tools.ui.utils.phone.lengthMismatch', { name: countryName, len: spec.length, actual: nationalNumber.length })
+    : bridgeT('tools.ui.utils.phone.suspiciousLength'))
 
   const formattedNational = countryCallingCode === '86' && nationalNumber.length === 11
     ? `${nationalNumber.slice(0, 3)} ${nationalNumber.slice(3, 7)} ${nationalNumber.slice(7)}`
@@ -195,12 +200,12 @@ const OUI_TABLE: Record<string, string> = {
   'F8:DB:88': 'Dell Inc.',
   '18:03:73': 'Dell Inc.',
   '00:1E:C9': 'Dell Inc.',
-  '00:0D:87': 'Quanta Computer（代工）',
-  '00:24:E8': 'Quanta Computer（代工）',
-  '54:BF:64': 'Quanta Computer（代工）',
-  '00:0B:97': 'Foxconn / Hon Hai（代工）',
-  '4C:CC:6A': 'Foxconn / Hon Hai（代工）',
-  '8C:16:45': 'Foxconn / Hon Hai（代工）',
+  '00:0D:87': 'Quanta Computer|oemQuanta',
+  '00:24:E8': 'Quanta Computer|oemQuanta',
+  '54:BF:64': 'Quanta Computer|oemQuanta',
+  '00:0B:97': 'Foxconn / Hon Hai|oemFoxconn',
+  '4C:CC:6A': 'Foxconn / Hon Hai|oemFoxconn',
+  '8C:16:45': 'Foxconn / Hon Hai|oemFoxconn',
   '00:1F:1F': 'HUAWEI TECHNOLOGIES CO.,LTD',
   '28:6E:D4': 'Huawei Device Co., Ltd.',
   '54:25:EA': 'Huawei Device Co., Ltd.',
@@ -237,18 +242,24 @@ export interface MacLookupResult {
 /** MAC → OUI 厂商（表为常见前缀精选，非 IEEE 全量） */
 export function lookupMacVendor(mac: string): MacLookupResult {
   const parts = mac.trim().split(/[-:\s]+/).filter(Boolean)
-  if (parts.length < 3) throw new Error('MAC 需至少含前 3 段（如 8C:BE:BE 或 8C-BE-BE）')
+  if (parts.length < 3) throw new Error(bridgeT('tools.ui.utils.mac.tooShort'))
   const bytes = parts.map((p) => Number.parseInt(p, 16))
   if (bytes.slice(0, 3).some((b) => !Number.isInteger(b) || b < 0 || b > 255)) {
-    throw new Error('MAC 含非法十六进制段')
+    throw new Error(bridgeT('tools.ui.utils.mac.badHexSegment'))
   }
   const oui = bytes.slice(0, 3).map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join(':')
-  const vendor = OUI_TABLE[oui] ?? null
+  const rawVendor = OUI_TABLE[oui] ?? null
+  // OUI 表内英文厂商名后的 |oemXxx 标记表示「（代工）」后缀，运行时按当前语言翻译
+  const vendor = rawVendor
+    ? rawVendor.includes('|')
+      ? `${rawVendor.split('|')[0]}（${bridgeT(`tools.ui.utils.mac.${rawVendor.split('|')[1]}`)}）`
+      : rawVendor
+    : null
   return {
     oui,
     vendor,
     note: vendor
-      ? '本表为常见厂商前缀精选；携号转网式的前缀转移以 IEEE 官方数据为准'
-      : '未命中精选表（不代表未知厂商），完整数据见 IEEE OUI 公告'
+      ? bridgeT('tools.ui.utils.mac.tableNote')
+      : bridgeT('tools.ui.utils.mac.notFound')
   }
 }

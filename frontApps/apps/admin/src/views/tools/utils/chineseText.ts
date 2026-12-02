@@ -1,5 +1,6 @@
 // 中文特色文本内核（W3 amount-to-words / martian-text / simplified-traditional 共用，纯函数）
 // 注：简繁映射为精选高频字表（未收录字原样保留）；严肃排版请用专业转换服务
+import { bridgeT } from '@pkg/utils'
 
 // —— 人民币金额大写（央行《支付结算办法》规范）—— //
 
@@ -15,9 +16,9 @@ const GROUP_UNITS = ['', '万', '亿', '万亿']
  */
 export function amountToChineseWords(amount: string): string {
   const value = Number(amount.replace(/[,，\s]/g, ''))
-  if (!Number.isFinite(value)) throw new Error('不是合法金额')
-  if (value < 0) throw new Error('金额需为非负数')
-  if (value >= 1e16) throw new Error('金额超出范围（万亿级以内）')
+  if (!Number.isFinite(value)) throw new Error(bridgeT('tools.ui.utils.chinese.badAmount'))
+  if (value < 0) throw new Error(bridgeT('tools.ui.utils.chinese.negativeAmount'))
+  if (value >= 1e16) throw new Error(bridgeT('tools.ui.utils.chinese.amountOverflow'))
 
   // 分为单位避免浮点误差
   const cents = Math.round(value * 100)

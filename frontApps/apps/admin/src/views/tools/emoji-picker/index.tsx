@@ -25,13 +25,16 @@ export default defineComponent({
     const activeGroup = ref('')
     const selected = ref<EmojiEntry | null>(null)
 
-    const groups = computed(() => ['', ...EMOJI_GROUPS.map((g) => g.group)])
+    const groups = computed(() => [
+      { key: '', label: '' },
+      ...EMOJI_GROUPS.map((g) => ({ key: g.group, label: t(g.group) }))
+    ])
 
     const filtered = computed(() => {
       const q = query.value.trim().toLowerCase()
       return EMOJI_GROUPS.filter((g) => !activeGroup.value || g.group === activeGroup.value)
         .map((g) => ({
-          group: g.group,
+          group: t(g.group),
           items: g.items.filter(
             (item) => !q || item.name.includes(q) || item.keywords.toLowerCase().includes(q) || item.emoji === q
           )
@@ -55,12 +58,12 @@ export default defineComponent({
           <div class="tool-plain__controls">
             {groups.value.map((group) => (
               <Tag
-                key={group}
-                color={activeGroup.value === group ? 'blue' : undefined}
+                key={group.key}
+                color={activeGroup.value === group.key ? 'blue' : undefined}
                 class="emoji-pane__tag"
-                onClick={() => (activeGroup.value = group)}
+                onClick={() => (activeGroup.value = group.key)}
               >
-                {group || t('tools.ui.emojiAll')}
+                {group.label || t('tools.ui.emojiAll')}
               </Tag>
             ))}
           </div>

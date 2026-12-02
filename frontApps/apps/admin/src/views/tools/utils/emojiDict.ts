@@ -8,13 +8,14 @@ export interface EmojiEntry {
 }
 
 export interface EmojiGroup {
+  /** i18n key（消费方用 t() 渲染） */
   group: string
   items: EmojiEntry[]
 }
 
 export const EMOJI_GROUPS: EmojiGroup[] = [
   {
-    group: '表情',
+    group: 'tools.ui.utils.emoji.group.face',
     items: [
       { emoji: '😀', name: 'grinning', keywords: '开心 大笑' },
       { emoji: '😄', name: 'smile', keywords: '笑 高兴' },
@@ -49,7 +50,7 @@ export const EMOJI_GROUPS: EmojiGroup[] = [
     ]
   },
   {
-    group: '手势与人物',
+    group: 'tools.ui.utils.emoji.group.people',
     items: [
       { emoji: '👍', name: 'thumbs up', keywords: '赞 好' },
       { emoji: '👎', name: 'thumbs down', keywords: '踩 不好' },
@@ -74,7 +75,7 @@ export const EMOJI_GROUPS: EmojiGroup[] = [
     ]
   },
   {
-    group: '动物与自然',
+    group: 'tools.ui.utils.emoji.group.nature',
     items: [
       { emoji: '🐶', name: 'dog', keywords: '狗 汪' },
       { emoji: '🐱', name: 'cat', keywords: '猫 喵' },
@@ -105,7 +106,7 @@ export const EMOJI_GROUPS: EmojiGroup[] = [
     ]
   },
   {
-    group: '食物',
+    group: 'tools.ui.utils.emoji.group.food',
     items: [
       { emoji: '🍎', name: 'apple', keywords: '苹果' },
       { emoji: '🍌', name: 'banana', keywords: '香蕉' },
@@ -130,7 +131,7 @@ export const EMOJI_GROUPS: EmojiGroup[] = [
     ]
   },
   {
-    group: '活动与物品',
+    group: 'tools.ui.utils.emoji.group.activity',
     items: [
       { emoji: '⚽', name: 'soccer', keywords: '足球' },
       { emoji: '🏀', name: 'basketball', keywords: '篮球' },
@@ -157,7 +158,7 @@ export const EMOJI_GROUPS: EmojiGroup[] = [
     ]
   },
   {
-    group: '符号',
+    group: 'tools.ui.utils.emoji.group.symbol',
     items: [
       { emoji: '❤️', name: 'red heart', keywords: '爱 心' },
       { emoji: '🧡', name: 'orange heart', keywords: '橙心' },
