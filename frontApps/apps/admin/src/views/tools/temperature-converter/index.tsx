@@ -43,7 +43,7 @@ export default defineComponent({
           <div class="temp-pane__grid">
             {TEMPERATURE_SCALES.map((scale) => (
               <div key={scale.key} class="temp-pane__field">
-                <span class="temp-pane__label">{scale.name}</span>
+                <span class="temp-pane__label">{t(scale.nameKey)}</span>
                 <Input
                   value={displayOf(scale.key)}
                   placeholder={isValid.value ? '' : t('tools.ui.valuePlaceholder')}

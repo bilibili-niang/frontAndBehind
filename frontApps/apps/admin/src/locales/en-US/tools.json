@@ -1418,6 +1418,80 @@
           "notFound": "Not found in the selection (does not mean unknown vendor); see IEEE OUI announcements",
           "oemQuanta": "OEM",
           "oemFoxconn": "OEM"
+        },
+        "unit": {
+          "group": {
+            "length": "Length",
+            "mass": "Mass",
+            "area": "Area",
+            "energy": "Energy"
+          },
+          "base": {
+            "length": "meter",
+            "mass": "kilogram",
+            "area": "square meter",
+            "energy": "joule"
+          },
+          "length": {
+            "nm": "Nanometer (nm)",
+            "um": "Micrometer (μm)",
+            "mm": "Millimeter (mm)",
+            "cm": "Centimeter (cm)",
+            "dm": "Decimeter (dm)",
+            "m": "Meter (m)",
+            "km": "Kilometer (km)",
+            "in": "Inch (in)",
+            "ft": "Foot (ft)",
+            "yd": "Yard (yd)",
+            "mi": "Mile (mi)",
+            "nmi": "Nautical mile (nmi)",
+            "li": "Chinese li (市里)",
+            "zhang": "Chinese zhang (市丈)",
+            "chi": "Chinese chi (市尺)",
+            "cun": "Chinese cun (市寸)"
+          },
+          "mass": {
+            "mg": "Milligram (mg)",
+            "g": "Gram (g)",
+            "kg": "Kilogram (kg)",
+            "t": "Ton (t)",
+            "oz": "Ounce (oz)",
+            "lb": "Pound (lb)",
+            "jin": "Chinese jin (市斤)",
+            "liang": "Chinese liang (市两)",
+            "qian": "Chinese qian (市钱)",
+            "ct": "Carat (ct)"
+          },
+          "area": {
+            "mm2": "Square millimeter (mm²)",
+            "cm2": "Square centimeter (cm²)",
+            "m2": "Square meter (m²)",
+            "ha": "Hectare (ha)",
+            "km2": "Square kilometer (km²)",
+            "in2": "Square inch (in²)",
+            "ft2": "Square foot (ft²)",
+            "mu": "Chinese mu (市亩)",
+            "acre": "Acre (acre)"
+          },
+          "energy": {
+            "j": "Joule (J)",
+            "kj": "Kilojoule (kJ)",
+            "cal": "Calorie (cal)",
+            "kcal": "Kilocalorie (kcal)",
+            "wh": "Watt-hour (Wh)",
+            "kwh": "Kilowatt-hour (kWh)",
+            "btu": "British thermal unit (BTU)",
+            "ftlb": "Foot-pound (ft·lb)"
+          }
+        },
+        "temp": {
+          "c": "Celsius (°C)",
+          "f": "Fahrenheit (°F)",
+          "k": "Kelvin (K)",
+          "r": "Rankine (°R)",
+          "de": "Delisle (°De)",
+          "n": "Newton (°N)",
+          "re": "Réaumur (°Ré)"
         }
       }
     },
