@@ -35,9 +35,12 @@ export default defineComponent({
       return EMOJI_GROUPS.filter((g) => !activeGroup.value || g.group === activeGroup.value)
         .map((g) => ({
           group: t(g.group),
-          items: g.items.filter(
-            (item) => !q || item.name.includes(q) || item.keywords.toLowerCase().includes(q) || item.emoji === q
-          )
+          items: g.items.filter((item) => {
+            if (!q) return true
+            if (item.name.toLowerCase().includes(q) || item.emoji === q) return true
+            // 关键词存 i18n key，按当前语言翻译后匹配（英文/日文用户也能搜到）
+            return item.keywordsKeys.some((key) => t(key).toLowerCase().includes(q))
+          })
         }))
         .filter((g) => g.items.length > 0)
     })
