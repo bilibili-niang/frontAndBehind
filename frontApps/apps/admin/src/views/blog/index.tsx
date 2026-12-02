@@ -158,11 +158,13 @@ export default defineComponent({
 
     onMounted(async () => {
       void loadPage(true)
+      // 滚动监听属于列表核心交互，必须在 await 之前绑定：辅助接口失败/挂起时
+      // 无限滚动仍可用，且 onBeforeUnmount 能对称移除，避免卸载后补绑造成泄漏。
+      pageRef.value?.addEventListener('scroll', onPageScroll, { passive: true })
       const [cats, tags, hot] = await Promise.all([getBlogCategories(), getBlogTagCloud({ limit: 30 }), getBlogHotList(10)])
       if (cats?.isSuccess()) categories.value = cats.getData() ?? []
       if (tags?.isSuccess()) tagCloud.value = tags.getData() ?? []
       if (hot?.isSuccess()) hotList.value = hot.getData() ?? []
-      pageRef.value?.addEventListener('scroll', onPageScroll, { passive: true })
     })
     onBeforeUnmount(() => pageRef.value?.removeEventListener('scroll', onPageScroll))
 
