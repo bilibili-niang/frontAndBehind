@@ -193,7 +193,7 @@
 
 - 问题 3 的全量多语 sitemap 原始 XML 实测约 182MB，直接写 `cron_config.configValue`（MEDIUMTEXT 16MB）会静默失败；已改为 sitemap index + 6 个分卷，分卷 gzip 后单份约 0.02~1.7MB，兼容历史明文快照。
 - 问题 5 的新计数口径稳定为 39,595；旧 Set 口径对混合映射资源会多算兜底键（39,919 且顺序敏感），属于顺带修正，不是回归。
-- 前端全量 `vue-tsc` 仍有一处**与本轮无关**的既存错误：`src/views/tools/case-converter/index.tsx:38` 缺 `label` 属性；本轮改动的三个前端文件 ESLint 均通过，且类型检查输出中不含它们。
+- 前端全量 `vue-tsc` 原有的一处**与本轮无关**的既存错误（`src/views/tools/case-converter/index.tsx:38` 缺 `label`）已单独修复推送（见 `894c65b5`）；当前全量类型检查通过。
 - 所有修复均按主题独立提交并推送，工作区其他会话的改动未触碰。
 
 ## 四、修复记录（每项验证通过后单独提交并推送）
@@ -209,6 +209,7 @@
 | `bff5834c` | 条目管理页 `matchMedia` 具名 handler + 卸载移除 | ESLint 通过；前端类型检查仅剩无关既存错误 |
 | `21e0648b` | 资源广场 sessionStorage 解析/结构校验/写入全链路容错 | ESLint 通过；坏快照自动清除并回退正常请求 |
 | `a472e5a4` | 博客列表滚动监听提前到 `await` 之前 | ESLint 通过；卸载清理仍对称 |
+| `894c65b5` | 大小写转换器适配 `CASE_MODES.labelKey`（i18n 改造遗留类型错误） | 全量 `vue-tsc` 通过；Select 选项同步译文化 |
 
 **误报剔除**：原第 7 条「share 管理页竞态」经复核为误报——`frontApps/packages/core/src/components/search-table/index.tsx:300,352` 已有 `requestSeq` 递增与过期响应丢弃守卫，页面无需自行处理，故未改代码并从清单移除。
 
@@ -217,5 +218,9 @@
 - [x] _backend：投诉 status 筛选、命中率分桶、sitemap 收录、SEO 汇总、作品列表性能、僵尸守卫_ 全部修复并推送。
 - [x] _frontend：条目管理监听、资源广场快照容错、博客滚动监听时序_ 全部修复并推送。
 - [x] 每项补最小回归测试（后端）/ ESLint 自检（前端）；后端 typecheck 全部通过。
-- [ ] 另立任务处理既存前端类型错误 `case-converter/index.tsx:38`（与本轮无关，来自其他会话改动）。
-- [ ] sitemap 分卷上线后到搜索引擎控制台提交新的 index URL（`https://<site>/api/sitemap.xml`）。
+- [x] 另立任务处理既存前端类型错误 `case-converter/index.tsx:38`（已单独提交 `894c65b5`，全量 typecheck 恢复通过）。
+- [ ] **运维侧（代码侧无法代做）**：新代码生产部署、sitemap 分卷快照刷新后，到 Google Search Console / Bing Webmaster Tools 提交新的 sitemap index URL，并移除旧的单文件 sitemap 提交：
+  - `https://www.fight4beauty.com/api/sitemap.xml`
+  - `https://zandian.fight4beauty.com/api/sitemap.xml`
+  - index 返回 `<sitemapindex>` 与 6 个 `<loc>`（`/api/sitemap.xml/1` ~ `/6`）；控制台只需提交 index，分卷会被自动发现，但需在「站点地图」页确认 6 个分卷均被成功抓取、无 404。
+  - 提交前验证：`curl -s https://<site>/api/sitemap.xml | head -c 300` 应看到 `<sitemapindex>`；旧的 `/api/sitemap.xml` 已不再返回单文件全量 XML。
