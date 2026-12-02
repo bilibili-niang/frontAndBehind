@@ -84,6 +84,36 @@ export function classifyTree(tree: FileTreeNode | null | undefined): TreeKind {
   return 'unknown'
 }
 
+/** 电子书格式标记（与书名号组合是入库标题的强信号，防把影视误判成书） */
+const EBOOK_FORMAT_RE = /azw3|epub|mobi|pdf|azw|djvu|txt/i
+const EBOOK_FORMAT_TOKEN_RE = /\b(?:azw3|epub|mobi|pdf|azw|djvu|txt)\b/gi
+const EBOOK_FORMAT_GROUP_RE = /[（(][^）)]*\b(?:azw3|epub|mobi|pdf|azw|djvu|txt)\b[^）)]*[）)]?/gi
+
+/**
+ * 标题形态判定电子书：必须同时命中书名号《》与电子书格式标记。
+ * 保守策略（宁漏勿误）：不加「全集/丛书」等弱信号，避免影视资源误判成书走错源。
+ */
+export function inferBookByTitle(title: string): boolean {
+  const text = String(title ?? '')
+  return /《[^》]+》/u.test(text) && EBOOK_FORMAT_RE.test(text)
+}
+
+/**
+ * 书籍搜索词清洗：去书名号、剥「（azw3+epub+mobi+pdf）」格式尾巴与散落格式标记，
+ * 让 Google Books/豆瓣拿到干净书名（原样送必 miss）。
+ */
+export function cleanBookQueryTitle(title: string): string {
+  const raw = String(title ?? '')
+  const cleaned = raw
+    .replace(/[《》]/gu, ' ')
+    .replace(EBOOK_FORMAT_GROUP_RE, ' ')
+    .replace(EBOOK_FORMAT_TOKEN_RE, ' ')
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .replace(/\s+/gu, ' ')
+    .trim()
+  return cleaned || raw.trim()
+}
+
 /** 树/标题是否含日文（Bangumi 路由强信号） */
 function hasJapaneseSignal(tree: FileTreeNode | null | undefined, title: string): boolean {
   if (JAPANESE_RE.test(title || '')) return true
@@ -289,6 +319,40 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
     const notFoundMeta = this.buildNotFoundMeta(cleanTitle)
     await this.writeBack(id, notFoundMeta)
     return { outcome: 'not_found', source: null, metaTitle: null, reason: NOT_FOUND_RETRY_NOTE }
+  }
+
+  /**
+   * 入库兜底富化分流（2026-12-02 电子书误走 TMDB 修复）：
+   * 书名号+电子书格式形态 / 文档主导文件树 → googlebooks → douban 多源刮削；
+   * 影视仍走 TMDB enrichByTitle（行为不变）。单源异常吞掉继续下一源，
+   * 全源查无写 notFound 占位（与 enrichByTitle 同形态），绝不阻塞 share 入库。
+   */
+  async enrichForIngest(
+    keyword: string,
+    tree: FileTreeNode | null = null
+  ): Promise<{
+    meta: TmdbMetaColumn
+    route: 'book' | 'tmdb'
+    source: SearchableMetaSource | null
+  }> {
+    if (!inferBookByTitle(keyword) && classifyTree(tree) !== 'book') {
+      const meta = await tmdbMetaService.enrichByTitle(keyword)
+      return { meta, route: 'tmdb', source: meta.notFound ? null : 'tmdb' }
+    }
+
+    const query = cleanBookQueryTitle(keyword)
+    for (const source of ['googlebooks', 'douban'] as const) {
+      try {
+        const meta = await this.searchAndFetch(source, query)
+        if (meta) {
+          detailOnlyLogger.trace(`${this.logTag} 入库书籍刮削命中: ${source} query=${query}`)
+          return { meta, route: 'book', source }
+        }
+      } catch (err: any) {
+        detailOnlyLogger.warn(`${this.logTag} 入库书籍刮削源 ${source} 异常跳过: ${err?.message?.slice(0, 80)}`)
+      }
+    }
+    return { meta: this.buildNotFoundMeta(keyword), route: 'book', source: null }
   }
 
   /** 单源搜索取首个结果详情；无结果返回 null（区别于异常上抛） */
