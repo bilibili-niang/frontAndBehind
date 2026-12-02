@@ -16,12 +16,14 @@ import { providers, type MetaProvider, type SearchableMetaSource } from '@/servi
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import {
   metaEnrichService,
-  isBookLikeTitle,
-  cleanBookQuery,
+  isBookLikeTitle as indexIsBookLikeTitle,
+  cleanBookQuery as indexCleanBookQuery,
   inferBookByTitle,
   cleanBookQueryTitle,
   classifyTree
 } from '@/service/Share/MetaEnrichService'
+// 存量脚本走轻量纯函数路径（不触发 index.ts 的 Sequelize 依赖图）
+import { isBookLikeTitle, cleanBookQuery } from '@/service/Share/MetaEnrichService/bookTitle'
 import type { FileTreeNode, TmdbMetaColumn } from '@/schema/share/Share'
 
 const originalProviders = { ...providers }
@@ -109,7 +111,9 @@ function bookTree(): FileTreeNode {
 }
 
 describe('isBookLikeTitle 保守形态判定', () => {
-  it('共享 helper 命名约定：旧导出名是新导出名的同一实现（禁两份正则）', () => {
+  it('共享 helper 命名约定：轻量模块 / index 再导出 / 旧别名是同一实现（禁两份正则）', () => {
+    assert.equal(indexIsBookLikeTitle, isBookLikeTitle)
+    assert.equal(indexCleanBookQuery, cleanBookQuery)
     assert.equal(inferBookByTitle, isBookLikeTitle)
     assert.equal(cleanBookQueryTitle, cleanBookQuery)
   })
