@@ -158,6 +158,10 @@ describe('cleanBookQuery 搜索词清洗', () => {
   it('无噪声标题原样保留', () => {
     assert.equal(cleanBookQuery('无情月球'), '无情月球')
   })
+
+  it('清洗后无有效字符返回空串（供存量脚本 no_query 守卫，不回退原始噪声）', () => {
+    assert.equal(cleanBookQuery('《》.epub'), '')
+  })
 })
 
 describe('enrichForIngest 入库分流', () => {
