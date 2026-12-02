@@ -424,6 +424,7 @@ class AiReviewService {
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
                 // works 逐作品 TMDB 富化：识别名 → tmdbId/年份/海报，作品页聚合靠它
                 result.franchiseTitle = share.tmdbMeta?.title ?? null
+                result.fallbackTitle = share.title || ''
                 result.treeKind = treeKind
                 await enrichWorks(result, treeKind)
                 // item 化双写（.docs/09-22 步骤4）：识别产物落 share_item（读路径切换后旧 map 边停写）
@@ -480,6 +481,7 @@ class AiReviewService {
                 // enrichWorks → syncShareItems 写 share_item（item 化后不再挂 map 边）。
                 // ⚠️ AI 永不写 tmdbMeta（见文件头边界说明）
                 result.franchiseTitle = share.tmdbMeta?.title ?? null
+                result.fallbackTitle = share.title || ''
                 result.treeKind = treeKind
                 await enrichWorks(result, treeKind)
                 const worksCount = Array.isArray(result.works) ? result.works.length : 0
