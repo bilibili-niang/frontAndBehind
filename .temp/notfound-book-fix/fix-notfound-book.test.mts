@@ -104,6 +104,15 @@ describe('query 清洗与行级守卫', () => {
     assert.deepEqual(params, ['a', 'b'])
     assert.match(sql, /LOWER\(s\.title\) REGEXP/ig)
   })
+
+  it('DISTINCT 下 ORDER BY 字段必须来自 SELECT list（防 ER_FIELD_IN_ORDER_NOT_SELECT）', () => {
+    const { sql } = buildTargetSql([])
+    const selectList = sql.match(/SELECT DISTINCT ([\s\S]*?)\s+FROM /)?.[1] ?? ''
+    assert.match(selectList, /CAST\(jt\.m->>'\$\.retrievedAt' AS CHAR\) AS retrievedAt/)
+    assert.match(sql, /ORDER BY retrievedAt ASC$/)
+    // ORDER BY 不得再出现裸 JSON 表达式（与 SELECT list 不同即被 MySQL 8.4 拒绝）
+    assert.doesNotMatch(sql.split('ORDER BY')[1] ?? '', /jt\.m->>/)
+  })
 })
 
 describe('命中判定与 guardFirstHitByTitle', () => {

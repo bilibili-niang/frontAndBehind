@@ -2,7 +2,7 @@
 
 > 规格：`.docs/12-02/存量notFound修复脚本设计.md`
 > 目录按 team-lead 指定放在 `.temp/notfound-book-fix/`（规格 §4.2 示例写的是 `.temp/ai-name-recognition/`，此处按主理人口径执行）。
-> **当前生产库网络不通（122.51.117.18:23303），只完成代码与单测准备，未执行 dry-run，更未真实写回。**
+> **本目录只提供代码与验证工具；真实 dry-run/写回由 team-lead 在网络连通后执行，工程师侧未连生产库。**
 
 ## 文件
 
@@ -10,7 +10,8 @@
 |---|---|
 | `core.mts` | 纯逻辑 + 依赖注入：判定/清洗（复用治本 helper）、三 outcome 分流、守卫、SQL/参数生成、CLI/连接守卫。零生产库依赖，可单测 |
 | `fix-notfound-book.mts` | 入口：CLI、本地 initDatabase、生产 mysql2 双连接自检、逐条处理 + 事务写回 + 进度文件 |
-| `fix-notfound-book.test.mts` | 21 个纯内存单测（mock provider，零生产库/零网络） |
+| `fix-notfound-book.test.mts` | 26 个纯内存单测（mock provider，零生产库/零网络） |
+| `sql-check.mts` | 全量 SQL 本地验证器：13 条 SQL 逐条 EXPLAIN + 只读 SELECT（零写入，仅连 127.0.0.1） |
 
 ## 运行（在 `backend/apps/crossPlatformBackend` 下）
 
@@ -60,7 +61,16 @@ npx cross-env NODE_ENV=test dotenv -e .env -- tsx --test ../../../.temp/notfound
 
 21/21 通过：清洗与行级守卫、三 outcome 分流（含 partial/熔断/无 query）、相似度守卫、写回字段（含 not_found 不动 status）、CLI 互斥、连接边界、断点续跑、连续失败暂停。
 
-## 尚未执行的验收项（等网络恢复）
+## SQL 全量验证（本地 MySQL，零写入）
+
+```bash
+cd backend/apps/crossPlatformBackend
+npx cross-env NODE_ENV=test dotenv -e .env -- tsx ../../../.temp/notfound-book-fix/sql-check.mts
+```
+
+13 条 SQL（2 条计数、2 条捞数、3 条 UPDATE、2 条 INSERT/upsert、2 条 DELETE、2 条入口只读 SELECT）逐条 EXPLAIN + 只读实跑，并校验占位符个数与参数个数一致。已实测全部通过。
+
+## 尚未执行的验收项（由 team-lead 执行）
 
 - §5.1 provider 连通探针（写本地缓存属预期）。
 - §5.2 dry-run 20 条抽检（人工抽查 5 条：query 去《》与后缀簇、候选 mediaType=book、相似度、outcome 分布）。

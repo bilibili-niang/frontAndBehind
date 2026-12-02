@@ -309,13 +309,15 @@ const WHERE_BOOK = ` AND LOWER(s.title) REGEXP '《[^》]+》'
    AND LOWER(s.title) REGEXP '(azw3|epub|mobi|pdf|azw|djvu|txt)'`
 
 export function buildTargetSql(onlyIds: string[]): { sql: string; params: any[] } {
-  let sql = `SELECT DISTINCT s.id,s.title,s.platform,s.tmdbMeta,s.metaMatchStatus,s.manualMatch,s.aiReviewStatus,s.sourceType, jt.m->>'$.retrievedAt' AS retrievedAt ${WHERE_BASE}${WHERE_BOOK}`
+  let sql = `SELECT DISTINCT s.id,s.title,s.platform,s.tmdbMeta,s.metaMatchStatus,s.manualMatch,s.aiReviewStatus,s.sourceType, CAST(jt.m->>'$.retrievedAt' AS CHAR) AS retrievedAt ${WHERE_BASE}${WHERE_BOOK}`
   const params: any[] = []
   if (onlyIds.length) {
     sql += ` AND s.id IN (${onlyIds.map(() => '?').join(',')})`
     params.push(...onlyIds)
   }
-  sql += ` ORDER BY CAST(jt.m->>'$.retrievedAt' AS CHAR) ASC`
+  // DISTINCT 下 ORDER BY 必须用 SELECT list 里的同一表达式（别名最稳），
+  // 否则 MySQL 8.4 报 ER_FIELD_IN_ORDER_NOT_SELECT
+  sql += ` ORDER BY retrievedAt ASC`
   return { sql, params }
 }
 
