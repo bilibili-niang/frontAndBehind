@@ -20,7 +20,7 @@ export default defineComponent({
     const fromKey = ref(group.value.units[Math.floor(group.value.units.length / 2)].key)
     const toKey = ref(group.value.units[group.value.units.length - 1].key)
 
-    const options = computed(() => group.value.units.map((u) => ({ label: u.name, value: u.key })))
+    const options = computed(() => group.value.units.map((u) => ({ label: t(u.nameKey), value: u.key })))
     const numericValue = computed(() => Number(valueText.value))
 
     const isValid = computed(() => valueText.value.trim() !== '' && Number.isFinite(numericValue.value))
@@ -39,8 +39,14 @@ export default defineComponent({
       return String(Number(v.toPrecision(precision)))
     }
 
-    const fromName = computed(() => group.value.units.find((u) => u.key === fromKey.value)?.name ?? '')
-    const toName = computed(() => group.value.units.find((u) => u.key === toKey.value)?.name ?? '')
+    const fromName = computed(() => {
+      const key = group.value.units.find((u) => u.key === fromKey.value)?.nameKey
+      return key ? t(key) : ''
+    })
+    const toName = computed(() => {
+      const key = group.value.units.find((u) => u.key === toKey.value)?.nameKey
+      return key ? t(key) : ''
+    })
 
     const resultText = computed(() =>
       isValid.value ? `${formatValue(result.value)} ${toName.value}` : '—'
@@ -102,7 +108,7 @@ export default defineComponent({
         <div class="tool-plain__divider" />
         <div class="tool-plain__result">
           <span class="tool-plain__label">
-            {t('tools.ui.allUnits', { title: group.value.title, base: group.value.baseLabel })}
+            {t('tools.ui.allUnits', { title: t(group.value.titleKey), base: t(group.value.baseLabelKey) })}
           </span>
           <div class="unit-pane__grid">
             {group.value.units.map((u) => (
@@ -112,12 +118,12 @@ export default defineComponent({
                 disabled={!isValid.value}
                 onClick={() =>
                   copyText(
-                    `${formatValue(convertUnit(numericValue.value, group.value, fromKey.value, u.key))} ${u.name}`,
-                    t('tools.ui.copiedUnit', { name: u.name })
+                    `${formatValue(convertUnit(numericValue.value, group.value, fromKey.value, u.key))} ${t(u.nameKey)}`,
+                    t('tools.ui.copiedUnit', { name: t(u.nameKey) })
                   )
                 }
               >
-                <span class="unit-pane__row-name">{u.name}</span>
+                <span class="unit-pane__row-name">{t(u.nameKey)}</span>
                 <span class="unit-pane__row-value">
                   {isValid.value ? formatValue(convertUnit(numericValue.value, group.value, fromKey.value, u.key)) : '—'}
                 </span>
