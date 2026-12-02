@@ -241,13 +241,15 @@ export default class ShareRepository extends BaseRepository<Share> {
         ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
       }),
       order: order === 'createdAt' ? [['createdAt', 'DESC'], ['id', 'ASC']] : [['viewCount', 'DESC'], ['id', 'ASC']],
-      attributes: {
-        include: [
-          // 2026-10-04 生成列化：读真列替代 fileTree JSON 全列解析
-          [Sequelize.literal('`treeFileCount`'), 'fileCountPath'],
-          [Sequelize.literal('`treeTotalSize`'), 'totalSizePath']
-        ]
-      },
+      // 2026-12-02：显式瘦列。旧写法 attributes.include 等价 SELECT *，
+      // 在 4.2 万行上按 viewCount 排序会把 fileTree/aiReviewResult 大 JSON 塞进 filesort，
+      // 直接触发 MySQL「Out of sort memory」使 /api/share/works 500。卡片实际只用下列 10 列。
+      attributes: [
+        'id', 'title', 'platform', 'extractCode', 'linkStatus', 'linkCheckedAt', 'viewCount', 'createdAt',
+        // 2026-10-04 生成列化：读真列替代 fileTree JSON 全列解析
+        [Sequelize.literal('`treeFileCount`'), 'fileCountPath'],
+        [Sequelize.literal('`treeTotalSize`'), 'totalSizePath']
+      ],
       ...(limit != null ? { limit } : {}),
       ...(offset != null && offset > 0 ? { offset } : {})
     } as any)
@@ -349,38 +351,43 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   /**
    * 作品总数（快路径）：资源按其映射影片 tmdbId 分组（多作品资源计多组），无映射以资源 id 兜底。
-   * schema 查询两段：map 全量边（shareId+filmId）→ film 表只取 tmdbId → JS 去重计数（万级内毫秒级）。
+   *
+   * 2026-12-02 性能优化：旧实现先把 4.2 万条合规 share.id 拉进 Node，再分两批查 map/film 做 Set 去重，
+   * 每次作品列表请求都要重复全量扫描（实测 0.4~0.56s）。改为两条 SQL 聚合：
+   * ① COUNT(DISTINCT valid tmdbId)  ② 无有效映射的资源条数（每条以资源 id 兜底）。
+   * 口径与旧 JS 版一致：film 软删/tmdbId<=0 视为无效映射，回退到资源 id。
    */
   async countWorkGroups(filters: { platform?: string; ids?: string[] }): Promise<number> {
-    const shares = await this.model.findAll({
-      where: await this.buildPublicScopeWhere({
-        ...(filters.platform ? { platform: filters.platform } : {}),
-        ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
-      }),
-      attributes: ['id']
-    } as any)
-    if (!shares.length) return 0
-    const shareIds = shares.map((s) => s.get({ plain: true }).id as string)
-    const maps = await ShareFilmMap.findAll({ where: { shareId: { [Op.in]: shareIds } }, attributes: ['shareId', 'filmId'] })
-    if (!maps.length) return shareIds.length
-    const films = await ShareFilm.findAll({
-      where: { id: { [Op.in]: [...new Set(maps.map((m) => m.filmId))] }, deletedAt: null as any },
-      attributes: ['id', 'tmdbId']
+    const where = await this.buildPublicScopeWhere({
+      ...(filters.platform ? { platform: filters.platform } : {}),
+      ...(filters.ids && filters.ids.length > 0 ? { id: { [Op.in]: filters.ids } } : {})
     })
-    const tmdbById = new Map(films.map((f) => {
-      const p = f.get({ plain: true }) as any
-      return [p.id as string, Number(p.tmdbId)]
-    }))
-    const keys = new Set<string>()
-    for (const id of shareIds) keys.add('id-' + id)
-    for (const m of maps) {
-      const plain = m.get({ plain: true }) as any
-      const tid = tmdbById.get(plain.filmId)
-      // film 已删（soft delete）时边退回资源 id 键，与 findWorkFilmsByShares 的缺席语义一致
-      keys.delete('id-' + plain.shareId)
-      keys.add(tid != null && tid > 0 ? String(tid) : 'id-' + plain.shareId)
-    }
-    return keys.size
+    // 复用 Sequelize 的 where 生成器，避免手写 SQL 条件与公开口径闸门漂移；
+    // 生成的条件已对字面量转义，不再额外绑定 replacements。
+    const queryGenerator = (this.model.sequelize as any).getQueryInterface().queryGenerator
+    const scopeSql = queryGenerator.getWhereConditions(where, 'share', this.model, {}) as string
+    const validMapJoin = `
+      JOIN share_film_map m ON m.shareId = \`share\`.\`id\`
+      JOIN share_film f ON f.id = m.\`filmId\` AND f.\`deletedAt\` IS NULL AND f.\`tmdbId\` > 0`
+    const [mapped, fallback] = await Promise.all([
+      (this.model.sequelize as any).query(
+        `SELECT COUNT(DISTINCT f.\`tmdbId\`) AS c
+           FROM share AS \`share\` ${validMapJoin}
+          WHERE ${scopeSql} AND \`share\`.\`deletedAt\` IS NULL`,
+        { type: QueryTypes.SELECT }
+      ) as Array<{ c: string | number }>,
+      (this.model.sequelize as any).query(
+        `SELECT COUNT(*) AS c
+           FROM share AS \`share\`
+          WHERE ${scopeSql} AND \`share\`.\`deletedAt\` IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM share_film_map m
+              JOIN share_film f ON f.id = m.\`filmId\` AND f.\`deletedAt\` IS NULL AND f.\`tmdbId\` > 0
+              WHERE m.\`shareId\` = \`share\`.\`id\`)`,
+        { type: QueryTypes.SELECT }
+      ) as Array<{ c: string | number }>
+    ])
+    return Number(mapped?.[0]?.c ?? 0) + Number(fallback?.[0]?.c ?? 0)
   }
 
   /** 作品头元数据（三级模型口径）：该 tmdbId 的影片行（含季 0 整剧行），季升序 */
