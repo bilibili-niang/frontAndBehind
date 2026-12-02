@@ -65,15 +65,22 @@ export class ShareReportService {
   async list(params: {
     current: number
     size: number
-    status?: number
+    status?: number | string | null
     keyword?: string
   }) {
     const current = normalizePage(params.current, 1)
     const size = normalizePage(params.size, 20, 100)
 
     const where: Record<string | symbol, unknown> = {}
-    if (typeof params.status === 'number') {
-      where.status = params.status
+    // HTTP query 的值恒为字符串（'0'/'1'/'2'），不能直接用 typeof === 'number' 判断，
+    // 否则管理端按状态筛选会被静默忽略。统一在这里做数字收敛 + 值域校验。
+    const rawStatus = params.status
+    if (rawStatus !== undefined && rawStatus !== null && rawStatus !== '') {
+      const status = Number(rawStatus)
+      if (!Number.isInteger(status) || !Object.values(REPORT_STATUS).includes(status as never)) {
+        throw new BusinessError('投诉状态非法', 400)
+      }
+      where.status = status
     }
     if (params.keyword?.trim()) {
       const kw = params.keyword.trim()
