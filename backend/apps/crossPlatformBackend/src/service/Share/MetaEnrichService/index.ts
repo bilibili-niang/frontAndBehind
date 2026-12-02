@@ -23,6 +23,12 @@ import { metaMatchStatusOf } from '@/schema/share/Share'
 import { detailOnlyLogger } from '@/config/log4j'
 import { createShareMetaEnrichEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobState } from '../shared/SequentialItemJob'
+import { isBookLikeTitle, cleanBookQuery } from './bookTitle'
+
+// 书籍形态判定/查询清洗的纯函数实现在独立模块（零 DB/网络依赖）；
+// 存量脚本可直接 import '@/service/Share/MetaEnrichService/bookTitle' 轻量路径，
+// 不经本文件的 Sequelize / ShareRepository 依赖图。此处再导出保持既有调用方兼容。
+export { isBookLikeTitle, cleanBookQuery, inferBookByTitle, cleanBookQueryTitle } from './bookTitle'
 
 /** 树内容类型 */
 type TreeKind = 'book' | 'video' | 'unknown'
@@ -83,43 +89,6 @@ export function classifyTree(tree: FileTreeNode | null | undefined): TreeKind {
   if (counts.video / total >= 0.3) return 'video'
   return 'unknown'
 }
-
-/** 电子书格式标记（与书名号组合是入库标题的强信号，防把影视误判成书） */
-const EBOOK_FORMAT_RE = /azw3|epub|mobi|pdf|azw|djvu|txt/i
-const EBOOK_FORMAT_TOKEN_RE = /\b(?:azw3|epub|mobi|pdf|azw|djvu|txt)\b/gi
-const EBOOK_FORMAT_GROUP_RE = /[（(][^）)]*\b(?:azw3|epub|mobi|pdf|azw|djvu|txt)\b[^）)]*[）)]?/gi
-
-/**
- * 标题形态判定电子书（存量修复脚本与入库路径共享口径）：必须同时命中书名号《》与电子书格式标记。
- * 保守策略（宁漏勿误）：不加「全集/丛书」等弱信号，避免影视资源误判成书走错源。
- * 纯函数，不依赖 DB/网络。
- */
-export function isBookLikeTitle(title: string): boolean {
-  const text = String(title ?? '')
-  return /《[^》]+》/u.test(text) && EBOOK_FORMAT_RE.test(text)
-}
-
-/** 兼容别名：治本改动初版导出名，与 isBookLikeTitle 同一实现（无重复正则） */
-export const inferBookByTitle = isBookLikeTitle
-
-/**
- * 书籍搜索词清洗（存量修复脚本与入库路径共享口径）：去书名号、剥「（azw3+epub+mobi+pdf）」
- * 格式尾巴与散落格式标记，产出可送 Google Books/豆瓣的干净 query。纯函数，不依赖 DB/网络。
- */
-export function cleanBookQuery(title: string): string {
-  const raw = String(title ?? '')
-  const cleaned = raw
-    .replace(/[《》]/gu, ' ')
-    .replace(EBOOK_FORMAT_GROUP_RE, ' ')
-    .replace(EBOOK_FORMAT_TOKEN_RE, ' ')
-    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
-    .replace(/\s+/gu, ' ')
-    .trim()
-  return cleaned || raw.trim()
-}
-
-/** 兼容别名：治本改动初版导出名，与 cleanBookQuery 同一实现（无重复正则） */
-export const cleanBookQueryTitle = cleanBookQuery
 
 /** 树/标题是否含日文（Bangumi 路由强信号） */
 function hasJapaneseSignal(tree: FileTreeNode | null | undefined, title: string): boolean {
