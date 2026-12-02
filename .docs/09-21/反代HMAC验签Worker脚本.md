@@ -78,7 +78,8 @@ rawg-proxy、bgm-proxy 同样操作。三个 Worker 用**同一份代码**——
  *     gbooks.fight4beauty.com/*
  *     rawg.fight4beauty.com/*
  *     bgm.fight4beauty.com/*
- *   同份脚本贴三个 Worker 即可，host 分流是自动的。
+ *     tg.fight4beauty.com/*
+ *   同份脚本贴四个 Worker 即可，host 分流是自动的。
  *
  * 验签约定：
  *   signing_input = METHOD|pathname|sortedQuery|tsMs
@@ -95,6 +96,8 @@ const HOST_UPSTREAM = {
   'bgm.fight4beauty.com':    'https://api.bgm.tv',
   // §5.2 落地（2026-09-21）：bangumi 海报域 lain（图片 CDN，绑同 bgm-proxy Worker）
   'lain.fight4beauty.com':   'https://lain.bgm.tv',
+  // TG 频道镜像（2026-10-11 手工补过一次但未同步模板；2026-12-02 加固版重部署再次丢失导致 P0-1 400，现固化进模板）
+  'tg.fight4beauty.com':     'https://t.me',
 };
 const SIGNATURE_WINDOW_MS = 5 * 60 * 1000;
 /** 公开图片域：浏览器 <img> 直连（无签名头）且上游为无配额公开 CDN——跳过验签（§5.2） */
