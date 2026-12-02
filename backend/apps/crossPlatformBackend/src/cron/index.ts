@@ -187,16 +187,17 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     enabled: false
   },
   {
-    // AI 资源审查（0922 T6.1）：engine=code 纯规则零成本（works 富化除外），默认停用——
-    // 管理员确认后一键开启；engine=llm 走 LLM 网关（计费通道）按需在任务配置里切
+    // AI 资源审查（0922 T6.1）：2026-12-02 起启用 LLM 引擎（engine=llm）——
+    // 新 prompt 识别作品名 + normalizeWorkQueryTitle 清洗，修复特殊符号文件名识别失真。
+    // 旧默认 engine=code / enabled=false 已弃用；seed 幂等，存量任务需在 cron_job 表同步改。
     name: 'AI 资源审查（内置）',
     type: 'aiReview',
-    description: '按文件树自动识别资源分类/类型/内容清单并挂作品边，结果写回 share.aiReview* 三列；engine=code 纯规则零成本，llm 走 LLM 网关',
+    description: '按文件树自动识别资源分类/类型/内容清单并挂作品边，结果写回 share.aiReview* 三列；engine=llm 走 LLM 网关（计费通道）',
     scheduleType: 'interval',
     intervalValue: 6,
     intervalUnit: 'hour',
-    config: { engine: 'code', limit: 20 },
-    enabled: false
+    config: { engine: 'llm', limit: 20, apply: true, intervalMs: 1000 },
+    enabled: true
   },
   {
     // 资源刮削（2026-10-10，aliyunpanshare 导入配套）：文件树识别内容类型 → 路由多源

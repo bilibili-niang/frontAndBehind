@@ -140,7 +140,15 @@ export default class TmdbFollowService {
   /** 单部剧集追更检查：TMDB 最新集数 vs 本地文件树进度，有新集则搜同平台资源入库 */
   async checkOne(candidate: TvFollowCandidate): Promise<TvFollowItemResult> {
     const base = { shareId: candidate.id, title: candidate.tmdbTitle }
-    const detail = await tmdbMetaService.tmdbGet(`/3/tv/${candidate.tmdbId}`, { language: 'zh-CN' })
+    // 2026-12-02：TMDB 单次请求 15s 超时曾抛穿整批导致工作流 failed（12-01 run #17237）。
+    // 网络抖动属单条可恢复故障：记 checkedAt 后跳过本条，不让一条拖垮整轮；下一轮排序会继续处理。
+    let detail: any
+    try {
+      detail = await tmdbMetaService.tmdbGet(`/3/tv/${candidate.tmdbId}`, { language: 'zh-CN' })
+    } catch (e: any) {
+      await this.markChecked(candidate.id)
+      return { ...base, hasNew: false, ok: false, detail: `TMDB 查询失败，跳过本条: ${String(e?.message || e).slice(0, 120)}` }
+    }
 
     // 已完结剧不再追更：记检查时间后长期跳过（每轮排序会把它排到最后）
     if (detail && detail.in_production === false) {
@@ -205,10 +213,15 @@ export default class TmdbFollowService {
     }
     for (const candidate of candidates) {
       report.attempted += 1
-      const item = await this.checkOne(candidate)
-      if (item.hasNew) report.withNewEpisodes += 1
-      if (item.ok && item.hasNew) report.succeeded += 1
-      report.items.push(item)
+      try {
+        const item = await this.checkOne(candidate)
+        if (item.hasNew) report.withNewEpisodes += 1
+        if (item.ok && item.hasNew) report.succeeded += 1
+        report.items.push(item)
+      } catch (e: any) {
+        // 兜底：任何未预期的单条异常都只记入报告，不让整批工作流失败
+        report.items.push({ shareId: candidate.id, title: candidate.tmdbTitle, hasNew: false, ok: false, detail: `单条追更异常: ${String(e?.message || e).slice(0, 120)}` })
+      }
     }
     logInfo(`[TmdbFollowService] 本轮追更完成: 检查 ${report.attempted}，发现新集 ${report.withNewEpisodes}，收录成功 ${report.succeeded}`)
     return report
