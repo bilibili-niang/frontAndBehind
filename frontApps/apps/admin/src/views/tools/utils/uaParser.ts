@@ -1,6 +1,8 @@
 // UA 解析内核（W4 user-agent-parser）：手写常见浏览器/引擎/系统识别，纯函数
 // 覆盖主流：Chrome/Edge/Firefox/Safari/Opera/移动端浏览器 与 Win/macOS/iOS/Android/Linux/鸿蒙
 
+import { bridgeT } from '@pkg/utils'
+
 export interface UaInfo {
   browser: string
   browserVersion: string
@@ -8,7 +10,8 @@ export interface UaInfo {
   engineVersion: string
   os: string
   osVersion: string
-  deviceType: '桌面' | '手机' | '平板'
+  // 运行期 bridgeT 翻译（桌面/手机/平板），故为 string；品牌浏览器名（QQ/UC/小米/华为）保留原文
+  deviceType: string
   deviceModel: string
 }
 
@@ -44,7 +47,7 @@ const firstMatch = (ua: string, re: RegExp): string => {
 export function parseUserAgent(ua: string): UaInfo {
   const trimmed = ua.trim()
 
-  let browser = '未知'
+  let browser = bridgeT('tools.ui.utils.ua.unknownBrowser')
   let browserVersion = ''
   let engine = ''
   for (const rule of BROWSER_RULES) {
@@ -67,7 +70,7 @@ export function parseUserAgent(ua: string): UaInfo {
   }
 
   // 系统
-  let os = '未知'
+  let os = bridgeT('tools.ui.utils.ua.unknownOs')
   let osVersion = ''
   if (/Windows NT ([\d.]+)/.test(trimmed)) {
     os = 'Windows'
@@ -95,13 +98,13 @@ export function parseUserAgent(ua: string): UaInfo {
   }
 
   // 设备类型与型号
-  let deviceType: UaInfo['deviceType'] = '桌面'
+  let deviceType: UaInfo['deviceType'] = bridgeT('tools.ui.utils.ua.desktop')
   let deviceModel = ''
   if (/iPad|Tablet|PlayBook|Silk/.test(trimmed) || (/Android/.test(trimmed) && !/Mobile/.test(trimmed))) {
-    deviceType = '平板'
+    deviceType = bridgeT('tools.ui.utils.ua.tablet')
     deviceModel = firstMatch(trimmed, /(iPad[\d,]*)/)
   } else if (/Mobi|iPhone|Android.*Mobile|Windows Phone/.test(trimmed)) {
-    deviceType = '手机'
+    deviceType = bridgeT('tools.ui.utils.ua.mobile')
     deviceModel = firstMatch(trimmed, /(iPhone[\d,]*)/) || firstMatch(trimmed, /(HMNOTE[^;)]*|Redmi[^;)]*|HUAWEI[^;)]*|Mi [\d]+[^;)]*)/i).trim()
   }
 

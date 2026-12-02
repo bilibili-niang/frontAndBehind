@@ -1,5 +1,7 @@
 // 颜色格式互转内核（W2 color-converter，纯函数）：HEX / RGB / HSL
 
+import { bridgeT } from '@pkg/utils'
+
 export interface RgbColor {
   r: number
   g: number
@@ -20,7 +22,7 @@ export function hexToRgb(hex: string): RgbColor {
   const full = normalized.length === 3
     ? normalized.split('').map((ch) => ch + ch).join('')
     : normalized
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) throw new Error('不是合法的 HEX 颜色（示例：#4f6ef7）')
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) throw new Error(bridgeT('tools.ui.utils.color.badHex'))
   return {
     r: Number.parseInt(full.slice(0, 2), 16),
     g: Number.parseInt(full.slice(2, 4), 16),
@@ -34,9 +36,9 @@ export const rgbToHex = ({ r, g, b }: RgbColor): string =>
 /** 'rgb(79, 110, 247)' / '79,110,247' → RGB */
 export function parseRgb(text: string): RgbColor {
   const match = text.trim().match(/^rgba?\(\s*(\d+)\s*[,\s]\s*(\d+)\s*[,\s]\s*(\d+)/i)
-  if (!match) throw new Error('不是合法的 RGB 颜色（示例：rgb(79, 110, 247)）')
+  if (!match) throw new Error(bridgeT('tools.ui.utils.color.badRgb'))
   const color = { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]) }
-  if (color.r > 255 || color.g > 255 || color.b > 255) throw new Error('RGB 分量需在 0~255')
+  if (color.r > 255 || color.g > 255 || color.b > 255) throw new Error(bridgeT('tools.ui.utils.color.rgbRange'))
   return color
 }
 
@@ -84,7 +86,7 @@ export function parseColorToAll(text: string): {
   }
   if (/^hsla?\(/i.test(trimmed)) {
     const match = trimmed.match(/^hsla?\(\s*(\d+)[,\s]+(\d+)%?[,\s]+(\d+)%?/i)
-    if (!match) throw new Error('不是合法的 HSL 颜色')
+    if (!match) throw new Error(bridgeT('tools.ui.utils.color.badHsl'))
     const hsl = { h: Number(match[1]), s: Number(match[2]), l: Number(match[3]) }
     const rgbRaw = hslToRgb(hsl)
     return { hex: rgbToHex(rgbRaw), rgb: formatRgb(rgbRaw), hsl: formatHsl(hsl), rgbRaw }

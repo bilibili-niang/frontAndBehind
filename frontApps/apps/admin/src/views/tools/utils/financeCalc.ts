@@ -1,4 +1,5 @@
 // 金融与生活计算内核（W2 mortgage/life/eta/percentage 工具共用，纯函数）
+import { bridgeT } from '@pkg/utils'
 import dayjs from 'dayjs'
 
 // —— 房贷 —— //
@@ -111,10 +112,10 @@ export interface LifeStats {
 
 export function calculateLife(birth: string, lifeExpectancy: number, gender: 'male' | 'female', now = dayjs()): LifeStats {
   const birthDate = dayjs(birth)
-  if (!birthDate.isValid()) throw new Error('出生日期不合法')
+  if (!birthDate.isValid()) throw new Error(bridgeT('tools.ui.utils.finance.badBirth'))
 
   const livedDays = now.diff(birthDate, 'day')
-  if (livedDays < 0) throw new Error('出生日期晚于今天')
+  if (livedDays < 0) throw new Error(bridgeT('tools.ui.utils.finance.birthFuture'))
   const totalDays = Math.round(lifeExpectancy * 365.2425)
   const progressPercent = Number(((livedDays / totalDays) * 100).toFixed(1))
   const remainDays = Math.max(0, totalDays - livedDays)
@@ -182,16 +183,16 @@ export function formatDuration(minutes: number): string {
   const hours = Math.floor((total % 1440) / 60)
   const mins = total % 60
   const parts: string[] = []
-  if (days) parts.push(`${days} 天`)
-  if (hours) parts.push(`${hours} 小时`)
-  if (mins || !parts.length) parts.push(`${mins} 分钟`)
+  if (days) parts.push(bridgeT('tools.ui.utils.finance.dDays', { n: days }))
+  if (hours) parts.push(bridgeT('tools.ui.utils.finance.dHours', { n: hours }))
+  if (mins || !parts.length) parts.push(bridgeT('tools.ui.utils.finance.dMins', { n: mins }))
   return parts.join(' ')
 }
 
 export function calculateEta(input: EtaInput, now = dayjs()): EtaResult {
   const { doneCount, spentMinutes, totalCount } = input
-  if (doneCount <= 0) throw new Error('已完成数量需大于 0')
-  if (totalCount < doneCount) throw new Error('总数量不能小于已完成数量')
+  if (doneCount <= 0) throw new Error(bridgeT('tools.ui.utils.finance.donePositive'))
+  if (totalCount < doneCount) throw new Error(bridgeT('tools.ui.utils.finance.totalLtDone'))
   const perTaskMinutes = spentMinutes / doneCount
   const totalMinutes = perTaskMinutes * totalCount
   const remainMinutes = perTaskMinutes * (totalCount - doneCount)

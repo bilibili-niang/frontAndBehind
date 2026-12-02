@@ -1,6 +1,8 @@
 // 数学表达式求值内核（W2 math-evaluator，纯函数）
 // tokenizer + shunting-yard + RPN 求值；支持四则/幂/取余/括号/函数/常量，三角函数为角度制
 
+import { bridgeT } from '@pkg/utils'
+
 type Token =
   | { type: 'number'; value: number }
   | { type: 'identifier'; name: string }
@@ -55,7 +57,7 @@ function tokenize(input: string): Token[] {
         while (j < input.length && isDigit(input[j])) j += 1
       }
       const value = Number(input.slice(i, j))
-      if (!Number.isFinite(value)) throw new Error(`非法数字：${input.slice(i, j)}`)
+      if (!Number.isFinite(value)) throw new Error(bridgeT('tools.ui.utils.math.badNumber', { s: input.slice(i, j) }))
       tokens.push({ type: 'number', value })
       i = j
       continue
@@ -87,7 +89,7 @@ function tokenize(input: string): Token[] {
       i += 1
       continue
     }
-    throw new Error(`无法识别的字符：${ch}`)
+    throw new Error(bridgeT('tools.ui.utils.math.badChar', { c: ch }))
   }
   return tokens
 }
@@ -109,7 +111,7 @@ function toRpn(tokens: Token[]): Token[] {
         } else if (token.name in CONSTANTS) {
           output.push({ type: 'number', value: CONSTANTS[token.name] })
         } else {
-          throw new Error(`未知标识符：${token.name}`)
+          throw new Error(bridgeT('tools.ui.utils.math.unknownIdent', { n: token.name }))
         }
         break
       case 'operator': {
@@ -136,13 +138,13 @@ function toRpn(tokens: Token[]): Token[] {
         while (stack.length > 0 && stack[stack.length - 1].type !== 'leftParen') {
           output.push(stack.pop() as Token)
         }
-        if (stack.length === 0) throw new Error('括号不匹配')
+        if (stack.length === 0) throw new Error(bridgeT('tools.ui.utils.math.parenMismatch'))
         break
       case 'rightParen':
         while (stack.length > 0 && stack[stack.length - 1].type !== 'leftParen') {
           output.push(stack.pop() as Token)
         }
-        if (stack.length === 0) throw new Error('括号不匹配')
+        if (stack.length === 0) throw new Error(bridgeT('tools.ui.utils.math.parenMismatch'))
         stack.pop() // 弹出左括号
         if (stack.length > 0 && stack[stack.length - 1].type === 'identifier') {
           output.push(stack.pop() as Token)
@@ -153,7 +155,7 @@ function toRpn(tokens: Token[]): Token[] {
   }
   while (stack.length > 0) {
     const top = stack.pop() as Token
-    if (top.type === 'leftParen') throw new Error('括号不匹配')
+    if (top.type === 'leftParen') throw new Error(bridgeT('tools.ui.utils.math.parenMismatch'))
     output.push(top)
   }
   return output
@@ -166,48 +168,48 @@ function evalRpn(rpn: Token[]): number {
       stack.push(token.value)
     } else if (token.type === 'identifier') {
       const fn = FUNCTIONS[token.name]
-      if (!fn) throw new Error(`未知函数：${token.name}`)
+      if (!fn) throw new Error(bridgeT('tools.ui.utils.math.unknownFn', { n: token.name }))
       // 全部函数固定 2 参（min/max）或 1 参
       const arity = token.name === 'min' || token.name === 'max' ? 2 : 1
-      if (stack.length < arity) throw new Error(`函数 ${token.name} 缺少参数`)
+      if (stack.length < arity) throw new Error(bridgeT('tools.ui.utils.math.fnArgMissing', { n: token.name }))
       const args = stack.splice(stack.length - arity, arity)
       const value = fn(...args)
-      if (!Number.isFinite(value)) throw new Error(`函数 ${token.name} 计算结果溢出`)
+      if (!Number.isFinite(value)) throw new Error(bridgeT('tools.ui.utils.math.fnOverflow', { n: token.name }))
       stack.push(value)
     } else if (token.type === 'operator') {
       if (token.name === 'u-') {
         const a = stack.pop()
-        if (a === undefined) throw new Error('表达式不完整')
+        if (a === undefined) throw new Error(bridgeT('tools.ui.utils.math.incomplete'))
         stack.push(-a)
         continue
       }
       const b = stack.pop()
       const a = stack.pop()
-      if (a === undefined || b === undefined) throw new Error('表达式不完整')
+      if (a === undefined || b === undefined) throw new Error(bridgeT('tools.ui.utils.math.incomplete'))
       switch (token.name) {
         case '+': stack.push(a + b); break
         case '-': stack.push(a - b); break
         case '*': stack.push(a * b); break
         case '/':
-          if (b === 0) throw new Error('除数为 0')
+          if (b === 0) throw new Error(bridgeT('tools.ui.utils.math.divZero'))
           stack.push(a / b)
           break
         case '%':
-          if (b === 0) throw new Error('除数为 0')
+          if (b === 0) throw new Error(bridgeT('tools.ui.utils.math.divZero'))
           stack.push(a % b)
           break
         case '^': stack.push(a ** b); break
-        default: throw new Error(`未知运算符：${token.name}`)
+        default: throw new Error(bridgeT('tools.ui.utils.math.unknownOp', { o: token.name }))
       }
     }
   }
-  if (stack.length !== 1) throw new Error('表达式不完整')
+  if (stack.length !== 1) throw new Error(bridgeT('tools.ui.utils.math.incomplete'))
   return stack[0]
 }
 
 /** 求值主入口；非法表达式抛 Error（message 可直接展示） */
 export function evaluateExpression(input: string): number {
   const trimmed = input.trim()
-  if (!trimmed) throw new Error('请输入表达式')
+  if (!trimmed) throw new Error(bridgeT('tools.ui.utils.math.needExpr'))
   return evalRpn(toRpn(tokenize(trimmed)))
 }

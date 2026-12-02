@@ -3,6 +3,8 @@
 
 // —— 随机令牌 —— //
 
+import { bridgeT } from '@pkg/utils'
+
 export interface TokenCharset {
   digits: boolean
   lowercase: boolean
@@ -21,7 +23,7 @@ export function buildTokenAlphabet(charset: TokenCharset): string {
   if (charset.lowercase) alphabet += TOKEN_LOWER
   if (charset.uppercase) alphabet += TOKEN_UPPER
   if (charset.symbols) alphabet += TOKEN_SYMBOLS
-  if (!alphabet) throw new Error('至少选择一种字符集')
+  if (!alphabet) throw new Error(bridgeT('tools.ui.utils.security.needCharset'))
   return alphabet
 }
 

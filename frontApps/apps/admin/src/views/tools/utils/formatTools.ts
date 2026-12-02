@@ -1,4 +1,5 @@
 // SQL 格式化 + docker run → compose 内核（W5 sql-prettify / docker 转换，纯函数）
+import { bridgeT } from '@pkg/utils'
 import { dump as yamlDump } from 'js-yaml'
 
 // —— SQL 轻量格式化 —— //
@@ -84,7 +85,7 @@ interface ServiceConfig {
 /** 解析 docker run 参数（支持 -p/-v/-e/--name/-d/--restart/--network/-u/-w/--privileged/-h/--add-host/-l/command 位置参数） */
 export function dockerRunToCompose(input: string): DockerRunParseResult {
   const text = input.trim().replace(/^docker\s+run\s+/, '')
-  if (!text) throw new Error('请输入 docker run 命令')
+  if (!text) throw new Error(bridgeT('tools.ui.utils.format.needDocker'))
   const warnings: string[] = []
 
   const tokens = text.match(/"[^"]*"|'[^']*'|\S+/g) ?? []
@@ -103,7 +104,7 @@ export function dockerRunToCompose(input: string): DockerRunParseResult {
 
   const next = (): string => {
     i += 1
-    if (i >= tokens.length) throw new Error(`参数 ${tokens[i - 1]} 缺少值`)
+    if (i >= tokens.length) throw new Error(bridgeT('tools.ui.utils.format.paramMissing', { p: tokens[i - 1] }))
     return tokens[i].replace(/^["']|["']$/g, '')
   }
 
@@ -128,7 +129,7 @@ export function dockerRunToCompose(input: string): DockerRunParseResult {
       case '--network': {
         const network = next()
         if (network === 'host') config.network_mode = 'host'
-        else warnings.push(`--network ${network} 需在 compose 顶层 networks 声明，已尝试保留`)
+        else warnings.push(bridgeT('tools.ui.utils.format.networkWarn', { n: network }))
         config.network_mode = config.network_mode ?? network
         break
       }
@@ -146,13 +147,13 @@ export function dockerRunToCompose(input: string): DockerRunParseResult {
       case '--entrypoint': config.entrypoint = next(); break
       case '-it':
       case '-i':
-      case '-t': warnings.push(`交互参数 ${token} 在 compose 场景通常省略`); break
-      case '--rm': warnings.push('--rm 已省略（compose down 即回收）'); break
+      case '-t': warnings.push(bridgeT('tools.ui.utils.format.interactiveWarn', { t: token })); break
+      case '--rm': warnings.push(bridgeT('tools.ui.utils.format.rmSkipped')); break
       default: args.push(token)
     }
   }
 
-  if (!args.length) throw new Error('未找到镜像名')
+  if (!args.length) throw new Error(bridgeT('tools.ui.utils.format.noImage'))
   config.image = args[0]
   if (args.length > 1) command = args.slice(1)
 
@@ -179,7 +180,7 @@ function mapRestart(policy: string): string {
   if (policy === 'no' || policy === 'always' || policy === 'unless-stopped' || /^on-failure(:\d+)?$/.test(policy)) {
     return policy
   }
-  throw new Error(`不支持的 restart 策略：${policy}（合法值：no / always / unless-stopped / on-failure[:N]）`)
+  throw new Error(bridgeT('tools.ui.utils.format.badRestart', { p: policy }))
 }
 
 // —— OG meta 标签生成 —— //

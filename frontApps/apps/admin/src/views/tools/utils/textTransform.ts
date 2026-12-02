@@ -1,4 +1,5 @@
 // 文本与编码转换内核（W2 base64/url/roman/base/list 工具共用，纯函数）
+import { bridgeT } from '@pkg/utils'
 import { base64ToBytes, bytesToBase64 } from './binary'
 
 // —— Base64（Unicode 安全：字节循环内核收敛于 utils/binary.ts）——
@@ -26,7 +27,7 @@ const ROMAN_VALUES: [number, string][] = [
 
 export function numberToRoman(num: number): string {
   if (!Number.isInteger(num) || num < 1 || num > 3999) {
-    throw new Error('仅支持 1~3999 的整数')
+    throw new Error(bridgeT('tools.ui.utils.text.intRange'))
   }
   let rest = num
   let result = ''
@@ -41,7 +42,7 @@ export function numberToRoman(num: number): string {
 
 export function romanToNumber(roman: string): number {
   const normalized = roman.trim().toUpperCase()
-  if (!/^[MDCLXVI]+$/.test(normalized)) throw new Error('不是合法的罗马数字')
+  if (!/^[MDCLXVI]+$/.test(normalized)) throw new Error(bridgeT('tools.ui.utils.text.badRoman'))
   let i = 0
   let result = 0
   for (const [value, symbol] of ROMAN_VALUES) {
@@ -52,7 +53,7 @@ export function romanToNumber(roman: string): number {
   }
   // 严格校验：往返一致才认可（防 IIII/IM 这类畸形输入静默给出错值）
   if (i !== normalized.length || numberToRoman(result) !== normalized) {
-    throw new Error('不是合法的罗马数字')
+    throw new Error(bridgeT('tools.ui.utils.text.badRoman'))
   }
   return result
 }
@@ -61,23 +62,23 @@ export function romanToNumber(roman: string): number {
 
 export function convertBase(input: string, fromRadix: number, toRadix: number): string {
   const radixValid = (r: number) => Number.isInteger(r) && r >= 2 && r <= 36
-  if (!radixValid(fromRadix) || !radixValid(toRadix)) throw new Error('进制范围 2~36')
+  if (!radixValid(fromRadix) || !radixValid(toRadix)) throw new Error(bridgeT('tools.ui.utils.text.radixRange'))
   const normalized = input.trim().toLowerCase().replace(/^0[xbo]/, '')
   if (!normalized || !normalized.startsWith('-') && /[+-]/.test(normalized)) {
-    throw new Error('不是合法数字')
+    throw new Error(bridgeT('tools.ui.utils.text.badNum'))
   }
   // parseInt 宽松截断（'123abc'→123、'7.5'→7，且从不抛错）：结果序列化回原进制比对，
   // 不一致即拒绝（防静默错值；比对前剥前导零/负零，先例 romanToNumber 往返校验）
   const num = Number.parseInt(normalized, fromRadix)
-  if (!Number.isFinite(num)) throw new Error(`不是合法的 ${fromRadix} 进制数`)
+  if (!Number.isFinite(num)) throw new Error(bridgeT('tools.ui.utils.text.badRadixNumber', { r: fromRadix }))
   const canonical = normalized.replace(/^(-?)0+(?=\d)/, '$1').replace(/^-0$/, '0')
-  if (num.toString(fromRadix) !== canonical) throw new Error(`不是合法的 ${fromRadix} 进制数`)
+  if (num.toString(fromRadix) !== canonical) throw new Error(bridgeT('tools.ui.utils.text.badRadixNumber', { r: fromRadix }))
   return num.toString(toRadix).toUpperCase()
 }
 
 /** 常用进制一键输出（2/8/10/16） */
 export function commonBases(input: string, fromRadix: number): { label: string; value: string }[] {
-  return [2, 8, 10, 16].map((r) => ({ label: `${r} 进制`, value: convertBase(input, fromRadix, r) }))
+  return [2, 8, 10, 16].map((r) => ({ label: bridgeT('tools.ui.utils.base.radixN', { r }), value: convertBase(input, fromRadix, r) }))
 }
 
 // —— 列表行处理（list-converter）——
@@ -157,15 +158,15 @@ export function convertCase(input: string, mode: CaseMode): string {
   }
 }
 
-export const CASE_MODES: { value: CaseMode; label: string }[] = [
-  { value: 'upper', label: '全大写' },
-  { value: 'lower', label: '全小写' },
-  { value: 'camel', label: '小驼峰 camelCase' },
-  { value: 'pascal', label: '大驼峰 PascalCase' },
-  { value: 'snake', label: '下划线 snake_case' },
-  { value: 'kebab', label: '短横线 kebab-case' },
-  { value: 'constant', label: '常量 CONSTANT_CASE' },
-  { value: 'title', label: '标题 Title Case' }
+export const CASE_MODES: { value: CaseMode; labelKey: string }[] = [
+  { value: 'upper', labelKey: 'tools.ui.utils.case.upper' },
+  { value: 'lower', labelKey: 'tools.ui.utils.case.lower' },
+  { value: 'camel', labelKey: 'tools.ui.utils.case.camel' },
+  { value: 'pascal', labelKey: 'tools.ui.utils.case.pascal' },
+  { value: 'snake', labelKey: 'tools.ui.utils.case.snake' },
+  { value: 'kebab', labelKey: 'tools.ui.utils.case.kebab' },
+  { value: 'constant', labelKey: 'tools.ui.utils.case.constant' },
+  { value: 'title', labelKey: 'tools.ui.utils.case.title' }
 ]
 
 // —— 文本 ↔ 二进制（UTF-8 字节流，8 位组空格分隔）—— //
@@ -178,7 +179,7 @@ export function binaryToText(input: string): string {
   const groups = input.trim().split(/\s+/).filter(Boolean)
   const bytes = new Uint8Array(groups.length)
   for (let i = 0; i < groups.length; i += 1) {
-    if (!/^[01]{1,8}$/.test(groups[i])) throw new Error(`非法二进制组：${groups[i]}`)
+    if (!/^[01]{1,8}$/.test(groups[i])) throw new Error(bridgeT('tools.ui.utils.text.badBinGroup', { g: groups[i] }))
     bytes[i] = Number.parseInt(groups[i], 2)
   }
   return new TextDecoder().decode(bytes)

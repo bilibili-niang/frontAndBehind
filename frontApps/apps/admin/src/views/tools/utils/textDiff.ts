@@ -1,6 +1,8 @@
 // 文本行级 diff 内核（W2 text-diff，纯函数）
 // 算法：经典 LCS 动态规划（O(n·m)），工具页输入规模（千行级）内即时返回
 
+import { bridgeT } from '@pkg/utils'
+
 export interface DiffRow {
   kind: 'same' | 'added' | 'removed'
   text: string
@@ -16,7 +18,7 @@ export function diffLines(leftText: string, rightText: string): DiffRow[] {
   const left = toLines(leftText)
   const right = toLines(rightText)
   if (left.length > 3000 || right.length > 3000) {
-    throw new Error('文本过长（单侧超过 3000 行），请拆分后比较')
+    throw new Error(bridgeT('tools.ui.utils.text.tooLongLines'))
   }
 
   // LCS 长度表
