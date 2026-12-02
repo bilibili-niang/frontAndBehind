@@ -184,7 +184,9 @@ export default defineComponent({
                   {
                     dataIndex: 'name',
                     title: t('market.ui.col.name'),
-                    minWidth: 160,
+                    // 固定宽度而非 minWidth：本表其余列均为固定 width，minWidth 会让本列成为
+                    // 唯一弹性列吸收宽屏剩余空间（2026-12-02 视觉反馈「名称列太宽」）
+                    width: 140,
                     customRender: ({ record }: { record: MarketSymbol }) => record.name || '-'
                   },
                   {
