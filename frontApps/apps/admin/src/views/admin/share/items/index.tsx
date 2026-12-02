@@ -15,7 +15,7 @@
  * - DELETE /api/admin/share/items/:id/edges/:shareId        解绑边（条目无关联时一并删除条目）
  */
 
-import { defineComponent, ref, computed } from 'vue'
+import { defineComponent, ref, computed, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button, Input, Tag, message } from '@pkg/ui'
 import { useModal, useSearchTable, useTableAction, formatDate } from '@pkg/core'
@@ -68,7 +68,10 @@ export default defineComponent({
     // 移动端视口（标题列固定左侧 + 收窄用；matchMedia 监听横竖屏/拉窗切换）
     const mobileMq = window.matchMedia('(max-width: 768px)')
     const isMobileViewport = ref(mobileMq.matches)
-    mobileMq.addEventListener('change', (e) => { isMobileViewport.value = e.matches })
+    const handleMobileMqChange = (e: MediaQueryListEvent) => { isMobileViewport.value = e.matches }
+    mobileMq.addEventListener('change', handleMobileMqChange)
+    // 条目管理页未走 keepAlive，每次进出都会重新 setup；不移除监听会累积旧实例闭包
+    onBeforeUnmount(() => mobileMq.removeEventListener('change', handleMobileMqChange))
 
     // ========== 显示/隐藏切换（调 status 接口后刷新；非破坏性操作无需二次确认） ==========
     const handleToggleStatus = async (record: ShareItemAdminRow) => {
