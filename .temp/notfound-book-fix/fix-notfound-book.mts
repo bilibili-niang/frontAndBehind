@@ -27,7 +27,8 @@ import {
   parseCliArgs, isEligibleBookRow, resolveBookMeta, parseJson, deriveMetaMatchStatus,
   refreshRetrievedAt, buildItemBase, itemUpsertSql, buildShareUpdateSql, buildRetrievedAtUpdateSql,
   buildEdgeUpsertSql, buildRebindSql, buildTargetSql, COUNT_POOL_SQL, COUNT_TARGET_SQL,
-  loadDoneIds, shouldPause, assertProdLocalDistinct, type BookSource, type ProviderLike, type ResolveResult
+  loadDoneIds, shouldPause, assertProdLocalDistinct, assertCandidatePoolCount, MIN_CANDIDATE_POOL,
+  type BookSource, type ProviderLike, type ResolveResult
 } from './core.mts'
 
 const appDir = process.cwd()
@@ -204,10 +205,8 @@ async function main(): Promise<void> {
     const [targetCount]: any[] = await conn.query(COUNT_TARGET_SQL)
     const pool = Number(poolCount[0]?.n ?? 0)
     const target = Number(targetCount[0]?.n ?? 0)
-    emit(`全量 notFound 池 ${pool} 条（预期约 12070，偏差 >30% 强制退出）｜书类强信号 ${target} 条`)
-    if (pool < 12070 * 0.7 || pool > 12070 * 1.3) {
-      throw new Error(`数量级自检失败：全量 notFound=${pool}，预期 12070±30%`)
-    }
+    emit(`候选池 ${pool} 条（下限 ${MIN_CANDIDATE_POOL}）｜书类强信号 ${target} 条（仅展示，不参与自检）`)
+    assertCandidatePoolCount(pool)
 
     const { sql, params } = buildTargetSql(opts.onlyIds)
     const [rows]: any[] = await conn.query(sql, params)

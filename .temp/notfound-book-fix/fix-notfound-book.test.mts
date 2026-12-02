@@ -12,7 +12,7 @@ import {
   prepareBookQuery, isEligibleBookRow, isBookHitMeta, acceptBookCandidate, resolveBookMeta,
   parseJson, deriveMetaMatchStatus, refreshRetrievedAt, buildItemBase, itemUpsertSql, buildShareUpdateSql,
   buildRetrievedAtUpdateSql, buildEdgeUpsertSql, buildRebindSql, buildTargetSql,
-  parseCliArgs, assertProdLocalDistinct, loadDoneIds, shouldPause,
+  parseCliArgs, assertProdLocalDistinct, assertCandidatePoolCount, loadDoneIds, shouldPause,
   type ProviderLike, type BookSource
 } from './core.mts'
 import { guardBeforeInit } from './fix-notfound-book.mts'
@@ -279,6 +279,13 @@ describe('CLI 与连接安全', () => {
   it('连续失败 10 条自动暂停', () => {
     assert.equal(shouldPause(9), false)
     assert.equal(shouldPause(10), true)
+  })
+
+  it('候选池自检按候选池口径：811 条放行，0/NaN 抛错（不再用 12070 全量口径）', () => {
+    assert.doesNotThrow(() => assertCandidatePoolCount(811))
+    assert.doesNotThrow(() => assertCandidatePoolCount(257))
+    assert.throws(() => assertCandidatePoolCount(0), /候选池数量级自检失败/)
+    assert.throws(() => assertCandidatePoolCount(Number.NaN), /候选池数量级自检失败/)
   })
 })
 

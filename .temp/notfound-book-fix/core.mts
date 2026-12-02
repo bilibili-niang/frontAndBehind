@@ -324,6 +324,17 @@ export const COUNT_POOL_SQL = `SELECT COUNT(DISTINCT s.id) AS n ${WHERE_BASE}`
 /** 书类目标计数（信息展示，不用 12k 阈值卡它） */
 export const COUNT_TARGET_SQL = `SELECT COUNT(DISTINCT s.id) AS n ${WHERE_BASE}${WHERE_BOOK}`
 
+/**
+ * 候选池数量级下限：COUNT_POOL_SQL 带 8 个过滤条件（实际约 811 条），
+ * 不能用「全量 notFound 12070±30%」口径卡它；只防 SQL 写错导致 0 条空跑。
+ */
+export const MIN_CANDIDATE_POOL = 100
+export function assertCandidatePoolCount(pool: number): void {
+  if (!Number.isFinite(pool) || pool < MIN_CANDIDATE_POOL) {
+    throw new Error(`候选池数量级自检失败：pool=${pool}，预期至少 ${MIN_CANDIDATE_POOL} 条（防 SQL 写错空跑）`)
+  }
+}
+
 /** CLI 解析：dry-run / force 互斥，必须显式指定其一 */
 export function parseCliArgs(argv: string[]): CliOptions {
   const arg = (name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=')
