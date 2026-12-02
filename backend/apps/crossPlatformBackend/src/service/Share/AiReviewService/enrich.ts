@@ -37,6 +37,45 @@ function baseWorkItem(w: Record<string, any>): Record<string, any> {
   }
 }
 
+/**
+ * 作品识别名 → 外部搜索查询词（2026-12-02 特殊符号识别失真治理）
+ *
+ * 背景：LLM 输出的 works.title 常是带装饰符/防爬插入字母/零宽字符/扩展名的文件名原文，
+ * 直接送 TMDB 必 miss。此处统一做三件事：
+ *   1. 删零宽与格式字符（ U+200B~U+200F / U+2060 / U+FEFF）：必须删除而非替换为空格，
+ *      否则「纸\u200B钞\u200D屋」会被切成 3 个 token，bigram 相似度断崖下降。
+ *   2. 复用 PanCrawl 验证过的 cleanName 剥画质/季集/装饰符/汉字间插入字母。
+ *   3. 清洗结果过短（汉字<2 且无≥4 位拉丁词）时用分享标题兜底——比如文件名「Zte五 4K.mp4」
+ *      清洗后只剩「zte五」，但分享标题「抓特务」是准确片名。
+ * 原始 queryTitle 仍由调用方保留，用于「第N部 / ：副标题 / 季」等模式提取。
+ */
+export function normalizeWorkQueryTitle(raw: string, fallback = ''): string {
+  const stripFormat = (s: string) => String(s ?? '').replace(/[\u200B-\u200F\u2060\uFEFF]/gu, '')
+  // cleanName 的防爬规则会剥掉「汉字间单个拉丁字母」，对「哆啦A梦」这类合法片名是误伤；
+  // 用重复字母占位穿过清洗，结束后还原（2026-12-02 真实未识别样本发现）。
+  const protect = (s: string) => stripFormat(s).replace(/哆啦A梦/giu, '哆啦AAA梦')
+  const restore = (s: string) => s.replace(/哆啦aaa梦/giu, '哆啦A梦')
+  // cleanName 把装饰符替换成空格（「鬼灭★之刃」→「鬼灭 之刃」），汉字间空白要粘回去
+  const joinHan = (s: string) => s.replace(/(?<=\p{Script=Han})\s+(?=\p{Script=Han})/gu, '')
+  const refine = (s: string) => restore(
+    joinHan(cleanName(protect(s)))
+      .replace(/(?:字幕)?文本$/u, '')
+      .replace(/\s*v\d[\d\s.]*$/iu, '')
+      .trim()
+  )
+  const cleaned = refine(raw)
+  const fb = refine(fallback)
+  const hanCount = (s: string) => s.match(/[\p{Script=Han}]/gu)?.length ?? 0
+  const fallbackHasHan = hanCount(fb) >= 2
+  // 有中文兜底时，纯拉丁清洗结果（zhua hdr 60 / zte五 只剩一个汉字）一律视为弱信号，
+  // 避免把画质参数/拼音噪声当片名；无中文兜底时才接受拉丁片名。
+  const hasSignal = (s: string) => hanCount(s) >= 2 || (!fallbackHasHan && /[A-Za-z]{4,}/u.test(s))
+  if (hasSignal(cleaned)) return cleaned
+  if (hasSignal(fb)) return fb
+  // 纯符号标题清洗后为空：返回空串让调用方按未找到处理，绝不能把符号原文当搜索词
+  return cleaned || fb
+}
+
 /** TMDB 未命中项：完整字段结构 + notFound 标记（与 tmdbMeta 的 notFound 语义一致） */
 function notFoundWork(w: Record<string, any>): Record<string, any> {
   const mediaType = normalizeMediaType(w.kind)
@@ -173,24 +212,27 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
         queryTitle = next
       }
       queryTitle = queryTitle.trim() || w.title
+      // 分享标题兜底：works.title 可能是带符号的脏文件名，清洗后信号不足时用 share.title 搜外部源
+      const fallbackTitle = String((result as any).fallbackTitle ?? '')
       // M5-3（提链准入）：game 不再混入 TMDB（游戏不在 TMDB 库，历史上必 miss → 伪 ID 占位），
       // 改走 RAWG 首选命中——正外部 ID 直写 tmdbId 成真实游戏行；未命中按未找到落库，
       // 由 FilmService 伪 ID 收窄规则决定不建边（影视/游戏域必须正 ID）
       if (normalizeMediaType(w.kind) === 'game') {
         let hit: { externalId: number; title: string; originalTitle: string | null; releaseDate: string | null; year: number | null; posterPath: string | null; overview: string; voteAverage: number | null; genres: string[] } | null = null
+        const gameSearchTitle = normalizeWorkQueryTitle(queryTitle, fallbackTitle)
         try {
           // 0922 T5.2：RAWG 搜索持久缓存（同标题重复刮削直接读库）
-          const dbKey = metaCacheKeys.query(queryTitle)
+          const dbKey = metaCacheKeys.query(gameSearchTitle)
           const dbHit = await metaCacheService.get('game', dbKey)
           const r: any = dbHit && Array.isArray((dbHit as any).results)
             ? (dbHit as any)
-            : await gameProvider.search(queryTitle, 'game' as any, 1)
+            : await gameProvider.search(gameSearchTitle, 'game' as any, 1)
           if (!dbHit) void metaCacheService.put('game', dbKey, 'game', { results: r?.results ?? [] } as any)
           const first = r.results?.[0] ?? null
           // 首选命中相似度守卫：RAWG 对泛化/引流标题可能错配（0920 dry-run 误配教训），dice 或包含关系过线才认
           if (first) {
             const a = cleanName(first.title)
-            const b = cleanName(queryTitle)
+            const b = cleanName(gameSearchTitle)
             if (a && b && (dice(a, b) >= 0.3 || a.includes(b) || b.includes(a))) hit = first
           }
         } catch {
@@ -239,14 +281,17 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
         const colonIdx = queryTitle.search(/[：:]/)
         if (colonIdx > 1) queryTitle = queryTitle.slice(0, colonIdx).trim()
       }
-      const meta0: any = await tmdbMetaService.enrichByTitle(queryTitle)
+      // 特殊符号治理：搜索词统一走净化（去零宽 + cleanName + 分享标题兜底），
+      // queryTitle 仍保留原文形态供第N部/季/副标题等模式提取使用
+      const searchTitle = normalizeWorkQueryTitle(queryTitle, fallbackTitle)
+      const meta0: any = await tmdbMetaService.enrichByTitle(searchTitle)
       let meta = meta0
       // 系列名前缀重试（M5 回填实战）：合集资源的单元标题常是相对部名（「第6部：万罚朝中」，
       // 系列名只在根标题），直搜必 miss——主搜失败且标题不含系列名时按序号换算重搜：
       // ①「系列名+数字」（电锯惊魂6，TMDB 只认紧凑形态）②「系列名+副题」③「系列名+原查询」
       const franchiseTitle = String(result.franchiseTitle ?? '').trim()
       if ((!meta || meta.tmdbId === 0) && franchiseTitle) {
-        const fq = cleanName(queryTitle)
+        const fq = cleanName(searchTitle)
         if (!fq.includes(cleanName(franchiseTitle))) {
           const candidates: string[] = []
           const pm = queryTitle.match(/第\s*([0-9一二三四五六七八九十百两]+)\s*[部季]/)
@@ -256,7 +301,7 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
           if (subtitle && subtitle !== queryTitle) candidates.push(`${franchiseTitle} ${subtitle}`)
           candidates.push(`${franchiseTitle} ${queryTitle}`)
           for (const cand of candidates) {
-            const metaF: any = await tmdbMetaService.enrichByTitle(cand)
+            const metaF: any = await tmdbMetaService.enrichByTitle(normalizeWorkQueryTitle(cand, fallbackTitle))
             if (metaF && metaF.tmdbId > 0) {
               meta = metaF
               break
@@ -273,10 +318,10 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
           .replace(/season\s*\d+/gi, ' ')
           .replace(/\s{2,}/g, ' ')
           .trim()
-        if (stripped && stripped !== queryTitle) meta = await tmdbMetaService.enrichByTitle(stripped)
+        if (stripped && stripped !== queryTitle) meta = await tmdbMetaService.enrichByTitle(normalizeWorkQueryTitle(stripped, fallbackTitle))
         if ((!meta || meta.tmdbId === 0) && queryTitle.includes(' ')) {
           const head = queryTitle.split(/\s+/)[0]
-          if (head.length >= 2 && head !== queryTitle) meta = await tmdbMetaService.enrichByTitle(head)
+          if (head.length >= 2 && head !== queryTitle) meta = await tmdbMetaService.enrichByTitle(normalizeWorkQueryTitle(head, fallbackTitle))
         }
       }
       if (meta && meta.tmdbId > 0) {

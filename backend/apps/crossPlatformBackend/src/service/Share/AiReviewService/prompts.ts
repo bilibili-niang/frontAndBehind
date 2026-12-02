@@ -35,7 +35,7 @@ const OUTPUT_SCHEMA = `{
   "legalEvidence": ["依据的文件/目录名"],
   "works": [
     {
-      "title": "媒体单元名（取文件夹/文件名原文，如 第6部：万罚朝中.2009.mp4）",
+      "title": "识别出的作品名（忽略装饰符与画质噪声，保留部号/季号/年份，如 第6部：万罚朝中 2009）",
       "kind": "movie|tv|game|book|software|course|music|other",
       "seasonNumber": 0,
       "confidence": 0,
@@ -74,7 +74,7 @@ export function buildSystemPrompt(): string {
 
 ## 审查 4：内容识别（works）
 从文件树识别媒体单元：一个文件夹/文件 = 一项（works 元素）。每项给出：
-- title：单元名原文（文件夹/文件名，保留部号/季号信息）
+- title：识别出的作品名（保留部号/季号/年份信息）。必须忽略：装饰符与防爬插入字符（★☆丨〓●◆♪~·、汉字间插入的无意义字母、零宽字符）、画质/编码/组名/扩展名噪声（4K、2160p、x265、REMUX、Build.1、-WiKi、.mp4/.mkv 等）、与片名无关的前后缀。原文路径放 evidence.paths，不要放进 title。
 - kind：movie/tv/game/book/software/course/music/other（按扩展名与命名判断）
 - seasonNumber：剧集季号（1 起；电影/非剧集填 0）
 - confidence：0~1（命名明确的 0.9+，猜测的 0.6 左右）

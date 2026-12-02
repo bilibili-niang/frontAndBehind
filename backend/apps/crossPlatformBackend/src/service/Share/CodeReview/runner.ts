@@ -54,6 +54,8 @@ class CodeReviewRunner {
 
     // M5 回填：系列名传给富化（单元标题为相对部名时用「系列名+标题」重搜 TMDB）
     result.franchiseTitle = meta?.title ?? null
+    // 2026-12-02 特殊符号治理：works.title 信号不足时用分享标题兜底搜外部源
+    result.fallbackTitle = share.title || ''
     // 0926 误配治理：树形态硬约束（游戏树的 movie/tv 单元改走 RAWG 路由，防同名影视误配）
     const treeKind = detectTreeContentKind(tree)
     result.treeKind = treeKind
