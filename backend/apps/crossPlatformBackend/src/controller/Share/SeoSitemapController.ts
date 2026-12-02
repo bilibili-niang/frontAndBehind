@@ -7,7 +7,7 @@
  */
 import { Context } from 'koa'
 import { routeConfig } from 'koa-swagger-decorator'
-import { getSitemapXml } from '@/service/Share/SeoSitemapService'
+import { getSitemapPartXml, getSitemapXml } from '@/service/Share/SeoSitemapService'
 
 class SeoSitemapController {
   @routeConfig({
@@ -25,6 +25,19 @@ class SeoSitemapController {
       ctx.type = 'application/xml; charset=utf-8'
       ctx.body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
     }
+  }
+
+  @routeConfig({
+    method: 'get',
+    path: '/sitemap.xml/:part',
+    summary: 'sitemap.xml 分卷（公开）：由 sitemap index 引用，单卷 ≤ 5 万 URL',
+    tags: ['资源分享']
+  })
+  async sitemapPart(ctx: Context) {
+    ctx.type = 'application/xml; charset=utf-8'
+    const part = Number((ctx.params as any)?.part)
+    const xml = await getSitemapPartXml(ctx.host, part).catch(() => null)
+    ctx.body = xml ?? '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
   }
 }
 
