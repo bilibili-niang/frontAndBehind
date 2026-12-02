@@ -17,17 +17,7 @@ export const panCrawlZombieGuardNode: NodeExecutor = {
   configSchema: [],
   async run(ctx) {
     void ctx
-    const runningTasks = await panCrawlService.listTasks({ status: 'running', current: 1, size: 1 })
-    if (runningTasks.records.length === 0) return { canRun: true }
-    const running = runningTasks.records[0] as any
-    const staleMs = Date.now() - new Date(running.updatedAt).getTime()
-    if (staleMs > ZOMBIE_STALE_MS) {
-      await panCrawlService.failZombieTask(
-        running.id,
-        `僵尸任务兜底：超过 ${ZOMBIE_STALE_MS / 60000} 分钟无进度更新（最后更新 ${new Date(running.updatedAt).toISOString()}）`
-      )
-      return { canRun: true, runningId: running.id }
-    }
-    return { canRun: false, runningId: running.id }
+    // 与 cron job 共用同一守卫实现：遍历全部 running 任务，避免只检查第一条导致僵尸漏回收。
+    return panCrawlService.guardZombie(ZOMBIE_STALE_MS)
   }
 }

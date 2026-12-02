@@ -674,21 +674,31 @@ export default class PanCrawlService {
 
   /**
    * 爬取僵尸守卫（2026-10-22 自 PanCrawlJob 下沉，cron job 与工作流节点共用）：
-   * 有 running 任务时——超时僵尸标失败并放行（canRun=true）；活任务在跑则拦截（canRun=false）。
+   * 遍历**全部** running 任务——逐条判僵尸并标失败；只要还有任一活任务在跑就拦截（canRun=false）。
+   * 2026-12-02 修复：旧实现只看第一条 running，首条活/第二条僵尸时会永久阻塞自动爬取。
    */
   async guardZombie(staleMsThreshold = 10 * 60 * 1000): Promise<{ canRun: boolean; runningId?: string }> {
-    const runningTasks = await this.listTasks({ status: 'running', current: 1, size: 1 })
-    if (runningTasks.records.length === 0) return { canRun: true }
-    const running = runningTasks.records[0] as any
-    const staleMs = Date.now() - new Date(running.updatedAt).getTime()
-    if (staleMs > staleMsThreshold) {
-      await this.failZombieTask(
-        running.id,
-        `僵尸任务兜底：超过 ${staleMsThreshold / 60000} 分钟无进度更新（最后更新 ${new Date(running.updatedAt).toISOString()}）`
-      )
-      return { canRun: true, runningId: running.id }
+    const pageSize = 200
+    let current = 1
+    let liveTask: any = null
+    while (true) {
+      const page = await this.listTasks({ status: 'running', current, size: pageSize })
+      if (!page.records.length) break
+      for (const task of page.records as any[]) {
+        const staleMs = Date.now() - new Date(task.updatedAt).getTime()
+        if (staleMs > staleMsThreshold) {
+          await this.failZombieTask(
+            task.id,
+            `僵尸任务兜底：超过 ${staleMsThreshold / 60000} 分钟无进度更新（最后更新 ${new Date(task.updatedAt).toISOString()}）`
+          )
+        } else if (!liveTask) {
+          liveTask = task
+        }
+      }
+      if (current * pageSize >= page.total) break
+      current += 1
     }
-    return { canRun: false, runningId: running.id }
+    return liveTask ? { canRun: false, runningId: liveTask.id } : { canRun: true }
   }
 
   /** 将超时无进度的僵尸任务标记为失败（由 PanCrawlJob 调度兜底触发） */
