@@ -35,7 +35,7 @@ export default defineComponent({
 
     const all = computed(() =>
       CASE_MODES.map((m) => ({
-        label: m.label,
+        label: t(m.labelKey),
         value: input.value.trim() ? convertCase(input.value, m.value) : ''
       }))
     )
@@ -55,7 +55,7 @@ export default defineComponent({
               <span class="tool-plain__label">{t('tools.ui.caseSingleMode')}</span>
               <Select
                 value={mode.value}
-                options={CASE_MODES}
+                options={CASE_MODES.map((m) => ({ label: t(m.labelKey), value: m.value }))}
                 class="unit-pane__select"
                 onChange={(v: CaseMode) => (mode.value = v)}
               />
