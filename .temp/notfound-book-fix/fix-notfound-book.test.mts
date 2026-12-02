@@ -15,6 +15,7 @@ import {
   parseCliArgs, assertProdLocalDistinct, loadDoneIds, shouldPause,
   type ProviderLike, type BookSource
 } from './core.mts'
+import { guardBeforeInit } from './fix-notfound-book.mts'
 
 function bookMeta(title = '无情月球', source: BookSource = 'googlebooks') {
   return {
@@ -278,5 +279,58 @@ describe('CLI 与连接安全', () => {
   it('连续失败 10 条自动暂停', () => {
     assert.equal(shouldPause(9), false)
     assert.equal(shouldPause(10), true)
+  })
+})
+
+describe('连接自检必须先于 initDatabase（QA P1）', () => {
+  const prod = { host: '122.51.117.18', port: 23303, database: 'admin_project' }
+  const local = { host: '127.0.0.1', port: 3306, database: 'admin_project_test' }
+
+  it('local 误指生产地址：断言在 initDatabase 之前失败，零初始化且退出码非 0', async () => {
+    const order: string[] = []
+    await assert.rejects(
+      guardBeforeInit({
+        readLocal: () => ({ ...prod }), // .env 被误配成生产地址
+        readProd: () => ({ ...prod }),
+        emitLine: (line) => order.push(line),
+        initialize: async () => { order.push('INIT_DATABASE_CALLED') },
+        exitWith: (code) => { throw new Error(`EXIT_${code}`) }
+      }),
+      /EXIT_2/
+    )
+    assert.equal(order.includes('INIT_DATABASE_CALLED'), false, '断言失败后绝不能调用 initDatabase')
+    assert.ok(order.some(l => l.includes('连接自检失败')), '必须打印拦截原因')
+    assert.ok(order.some(l => l.includes('未执行 initDatabase')), '必须明示未初始化')
+  })
+
+  it('两端相同也必须在 initDatabase 之前拦截', async () => {
+    let initCalls = 0
+    await assert.rejects(
+      guardBeforeInit({
+        readLocal: () => ({ ...local, database: prod.database, host: prod.host, port: prod.port }),
+        readProd: () => ({ ...prod }),
+        emitLine: () => {},
+        initialize: async () => { initCalls++ },
+        exitWith: (code) => { throw new Error(`EXIT_${code}`) }
+      }),
+      /EXIT_2/
+    )
+    assert.equal(initCalls, 0)
+  })
+
+  it('自检通过才调用 initDatabase，且两端连接在初始化前已打印', async () => {
+    const order: string[] = []
+    await guardBeforeInit({
+      readLocal: () => ({ ...local }),
+      readProd: () => ({ ...prod }),
+      emitLine: (line) => order.push(line),
+      initialize: async () => { order.push('INIT_DATABASE_CALLED') },
+      exitWith: (code) => { throw new Error(`EXIT_${code}`) }
+    })
+    const initAt = order.indexOf('INIT_DATABASE_CALLED')
+    assert.ok(initAt >= 0)
+    assert.ok(order.some((l, i) => i < initAt && l.includes('本地库（sequelize/provider）')))
+    assert.ok(order.some((l, i) => i < initAt && l.includes('生产库（独立 mysql2）')))
+    assert.equal(process.env.DB_DROP_UNREGISTERED, 'false')
   })
 })

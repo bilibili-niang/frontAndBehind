@@ -31,7 +31,7 @@ npx cross-env NODE_ENV=test dotenv -e .env -- tsx ../../../.temp/notfound-book-f
 
 ## 安全边界
 
-1. **双连接**：生产 `share` 读写走独立 `mysql2/promise`，参数只读 `.env.development`（密码不打印）；`initDatabase()` 只连本地回环库（`.env`），且显式 `DB_DROP_UNREGISTERED=false`。启动打印两连接 host/port/database 并断言本地 ≠ 生产、本地必须回环地址，否则拒绝启动。
+1. **双连接**：生产 `share` 读写走独立 `mysql2/promise`，参数只读 `.env.development`（密码不打印）；`initDatabase()` 只连本地回环库（`.env`），且显式 `DB_DROP_UNREGISTERED=false`。启动顺序硬要求：**读两端配置 → 打印 host/port/database（不含密码）→ 断言本地回环且两端不同 → 才 `initDatabase()` → 才建立 mysql2 生产连接**；断言失败 exit 2，绝不出现「先污染生产再被拦截」。
 2. **范围**：仅 `tmdbId=0 + notFound=true + mediaType='movie' + source='tmdb'` 且标题命中 `inferBookByTitle`（书名号+电子书格式）的书类；排除 `deletedAt`、`manualMatch`、`aiReviewStatus='offline_illegal'`、`sourceType<>'crawl'`。影视 notFound 本期不纳入，JS 侧再用同一 helper 二次复核。
 3. **共享口径**：判定与 query 清洗直接 import `MetaEnrichService/bookTitle`（治本抽出的纯函数模块），**不复制正则**；**禁止调用** `MetaEnrichService.enrichForIngest` / `writeBack`（会写本地 sequelize 库）。
 4. **SQL 坑**：MySQL 8.4 上 `JSON_TABLE` 放 `EXISTS` 相关子查询恒 0，故用逗号 JOIN + `DISTINCT`。启动打印全量 notFound 池计数（预期 12070±30%，超出直接退出）与书类目标计数。

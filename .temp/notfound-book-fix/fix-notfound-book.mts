@@ -18,6 +18,7 @@
  */
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync, appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 
 import { initDatabase } from '../../backend/apps/crossPlatformBackend/src/utils/database-check'
@@ -41,7 +42,7 @@ function envVal(file: string, key: string): string {
   return ''
 }
 
-interface DbCfg { host: string; port: number; database: string }
+export interface DbCfg { host: string; port: number; database: string }
 function readDbCfg(file: string, fromEnv: boolean): DbCfg {
   const rawHost = fromEnv ? String(process.env.DATABASE_HOST ?? '') : envVal(file, 'DATABASE_HOST')
   const hostPort = rawHost.match(/^([^:]+):(\d+)$/)
@@ -141,6 +142,38 @@ async function writeNotFound(conn: any, share: any, originalMeta: any, now: stri
   }
 }
 
+export interface InitGuardDeps {
+  readLocal: () => DbCfg
+  readProd: () => DbCfg & Record<string, any>
+  emitLine: (line: string) => void
+  initialize: () => Promise<void>
+  /** 生产入口传 process.exit；测试传抛异常桩以证明未继续初始化 */
+  exitWith?: (code: number) => never
+}
+
+/**
+ * 连接防呆：顺序必须是 读配置 → 打印两端 → 断言本地回环/两端不同 → 才 initDatabase。
+ * initDatabase 会 sequelize.sync() + 灌基础数据，若 .env 误指生产必须先拦住，
+ * 绝不能出现「先污染生产再被断言拦截」。
+ */
+export async function guardBeforeInit(deps: InitGuardDeps): Promise<{ local: DbCfg; prod: DbCfg & Record<string, any> }> {
+  const prod = deps.readProd()
+  const local = deps.readLocal()
+  deps.emitLine(`本地库（sequelize/provider）：${local.host}:${local.port}/${local.database}`)
+  deps.emitLine(`生产库（独立 mysql2）：${prod.host}:${prod.port}/${prod.database}`)
+  try {
+    assertProdLocalDistinct(local, prod)
+  } catch (e: any) {
+    deps.emitLine(`连接自检失败：${String(e?.message ?? e)}；未执行 initDatabase，进程即将退出`)
+    if (deps.exitWith) deps.exitWith(2)
+    throw e
+  }
+  // initDatabase 恒指本地：显式关掉未注册表清理，避免本地库结构被改
+  process.env.DB_DROP_UNREGISTERED = 'false'
+  await deps.initialize()
+  return { local, prod }
+}
+
 async function main(): Promise<void> {
   if (opts.error) {
     console.error(opts.error)
@@ -148,21 +181,22 @@ async function main(): Promise<void> {
     return
   }
 
-  // initDatabase 恒指本地：显式关掉未注册表清理，避免本地库结构被改
-  process.env.DB_DROP_UNREGISTERED = 'false'
-  await initDatabase()
-
-  const prodEnvFile = path.join(appDir, '.env.development')
-  const prod = {
-    ...readDbCfg(prodEnvFile, false),
-    user: envVal(prodEnvFile, 'USER_NAME') || 'root',
-    password: envVal(prodEnvFile, 'DATABASE_PASSWORD'),
-    charset: 'utf8mb4'
-  }
-  const local = readDbCfg('', true)
-  emit(`本地库（sequelize/provider）：${local.host}:${local.port}/${local.database}`)
-  emit(`生产库（独立 mysql2）：${prod.host}:${prod.port}/${prod.database}`)
-  assertProdLocalDistinct(local, prod)
+  // 顺序硬要求：读配置 → 打印 → 断言 → initDatabase → 生产 mysql2 连接
+  const { prod } = await guardBeforeInit({
+    readLocal: () => readDbCfg('', true),
+    readProd: () => {
+      const prodEnvFile = path.join(appDir, '.env.development')
+      return {
+        ...readDbCfg(prodEnvFile, false),
+        user: envVal(prodEnvFile, 'USER_NAME') || 'root',
+        password: envVal(prodEnvFile, 'DATABASE_PASSWORD'),
+        charset: 'utf8mb4'
+      }
+    },
+    emitLine: emit,
+    initialize: () => initDatabase(),
+    exitWith: (code) => process.exit(code)
+  })
 
   const conn = await mysql.createConnection(prod)
   try {
@@ -276,4 +310,7 @@ async function main(): Promise<void> {
   }
 }
 
-await main()
+// 仅在入口文件被直接执行时启动；被单测 import 时不跑 main（不连库、不写库）
+const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : ''
+const selfPath = path.resolve(fileURLToPath(import.meta.url))
+if (invokedPath === selfPath) await main()
