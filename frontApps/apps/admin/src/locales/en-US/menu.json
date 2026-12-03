@@ -23,7 +23,8 @@
         "tag": "Tags",
         "report": "Takedown Reports"
       },
-      "shareHealth": "Link Health"
+      "shareHealth": "Link Health",
+      "activeUser": "Real-user activity"
     },
     "market": {
       "title": "Market Intel",

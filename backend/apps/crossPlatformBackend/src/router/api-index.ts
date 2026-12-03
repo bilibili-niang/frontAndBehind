@@ -30,6 +30,7 @@ import marketRouter from './market'
 import llmRouter from './llm'
 import quizRouter from './quiz'
 import authGithubRouter from './auth-github'
+import activeUserRouter from './active-user'
 
 const apiRouter = new Router({ prefix: '/api' })
 
@@ -64,7 +65,8 @@ const routers = [
   marketRouter,
   llmRouter,
   quizRouter,
-  authGithubRouter
+  authGithubRouter,
+  activeUserRouter
 ]
 
 routers.forEach(router => {
