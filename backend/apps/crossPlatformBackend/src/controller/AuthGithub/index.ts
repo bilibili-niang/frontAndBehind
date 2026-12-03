@@ -20,6 +20,7 @@ import { jwtMust, roleMust } from '@/middleware'
 import { info, error as logError } from '@/config/log4j'
 import User from '@/schema/user/index'
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import { resolveFrontOrigin } from './frontOrigins'
 
 const cronConfigRepo = new CronConfigRepository()
 
@@ -56,23 +57,7 @@ const takeState = (state: string): { userId?: string; syncProfile?: boolean; fro
   return payload
 }
 
-/** 回跳前端来源白名单：仅放行已配置 frontendBase 的 origin 与本地开发（localhost/127.0.0.1）。
- *  front 参数若不校验会被构造成任意 origin，授权完成后票据将 302 外带（open redirect 漏洞）。
- *  origin 白名单校验通过后返回完整 URL（含 path）——绑定场景要落回发起页（如 /setting/profile）
- *  而非首页，错误提示才能原地弹出；登录场景前端只传 origin，行为不变（落首页）。
- *  非法/不在白名单 → 返回 undefined（回退 frontendBase）。 */
-const resolveFrontOrigin = (conf: GithubOauthConfig, front?: unknown): string | undefined => {
-  if (typeof front !== 'string' || !front) return undefined
-  try {
-    const url = new URL(front)
-    const origin = url.origin
-    const baseOrigin = conf.frontendBase ? new URL(conf.frontendBase).origin : ''
-    if (origin === baseOrigin || url.hostname === 'localhost' || url.hostname === '127.0.0.1') return url.href
-  } catch {
-    return undefined
-  }
-  return undefined
-}
+/** 回跳来源白名单见 ./frontOrigins（2026-12-03 抽出为多生产域纯函数，便于单测）。 */
 const saveTicket = (ticket: string, payload: { token: string; userInfo: object }): Map<string, { token: string; userInfo: object; expires: number }> =>
   ticketStore.set(ticket, { ...payload, expires: Date.now() + 5 * 60_000 })
 const takeTicket = (ticket: string): { token: string; userInfo: object } | null => {
