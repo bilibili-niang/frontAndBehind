@@ -13,6 +13,7 @@ import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS, TREE_CAPABLE_PLATFORMS } from '@/config/shareEnums'
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
+import { buildKeywordCondition } from '@/service/Share/ShareService/query'
 import { getShareSearchGates } from '@/service/Share/shared/searchGates'
 import type { PublicScopeGates } from '@/service/Share/shared/searchGates'
 
@@ -692,10 +693,17 @@ export default class ShareRepository extends BaseRepository<Share> {
     }
   }
 
-  /** R6 搜索建议行：标题 LIKE，热度优先。2026-11-19 闸门变异步读取 */
+  /**
+   * R6 搜索建议行：标题匹配，热度优先。2026-11-19 闸门变异步读取。
+   * 2026-12-03：长词走 ngram FULLTEXT（suggest 防抖高频，避免每字符一次全表扫），
+   * 单字符降级 LIKE（ngram token_size=2 无法成词）。语义与管理端列表搜索一致。
+   */
   async findSuggestRows(keyword: string, limit = 10) {
+    const cond = buildKeywordCondition(keyword)
+    const extra: Record<string | symbol, unknown> =
+      cond[Op.and] ? { [Op.and]: cond[Op.and] } : cond[Op.or] ? { [Op.or]: cond[Op.or] } : {}
     return this.model.findAll({
-      where: await this.buildPublicScopeWhere({ title: { [Op.like]: `%${keyword}%` } }),
+      where: await this.buildPublicScopeWhere(extra),
       order: [['viewCount', 'DESC'], ['id', 'ASC']],
       limit
     })
