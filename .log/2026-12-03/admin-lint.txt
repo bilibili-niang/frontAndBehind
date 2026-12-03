@@ -1,0 +1,11 @@
+
+> @pkg/admin@0.1.0 adminFront:lint P:\frontAndBehind\frontApps\apps\admin
+> eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore
+
+
+P:\frontAndBehind\frontApps\apps\admin\src\views\admin\activeUser\index.tsx
+  87:41  error  JSX 中文文本需走 i18n（t/bridgeT，消息域见 locales/），见 .docs/11-25/admin多语言需求.md  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+ ELIFECYCLE  Command failed with exit code 1.

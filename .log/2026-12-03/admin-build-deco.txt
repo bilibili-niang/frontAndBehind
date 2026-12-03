@@ -1,0 +1,636 @@
+
+> frontApps@1.0.0 adminFront:build:prod P:\frontAndBehind\frontApps
+> pnpm --filter @pkg/admin adminFront:build
+
+
+> @pkg/admin@0.1.0 adminFront:build P:\frontAndBehind\frontApps\apps\admin
+> vite build
+
+[vite.config] ⚠️  跳过 prerender：Chromium 未安装（设置 PUPPETEER_EXECUTABLE_PATH 指向本地 Chrome，或在 Vercel 环境构建）
+===========================================
+项目名称 @pkg/admin
+NODE_ENV： production
+构建目标 production
+环境变量 {
+  VITE_APP_SCENE: 'admin',
+  VITE_APP_PROXY_TARGET: '',
+  VITE_APP_BASE_API: 'https://api.fight4beauty.com',
+  VITE_APP_REQUEST_BASE_URL: ''
+}
+===========================================
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+DEPRECATION WARNING [global-builtin]: Global built-in functions are deprecated and will be removed in Dart Sass 3.0.0.
+Use map.get instead.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+    ╷
+143 │     background: linear-gradient(135deg, #{map-get($colors, start)}, #{map-get($colors, end)});
+    │                                           ^^^^^^^^^^^^^^^^^^^^^^^
+    ╵
+    file:///P:/frontAndBehind/frontApps/packages/ui/src/components/buttonEffect/index.scss 143:43  root stylesheet
+
+DEPRECATION WARNING [global-builtin]: Global built-in functions are deprecated and will be removed in Dart Sass 3.0.0.
+Use map.get instead.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+    ╷
+143 │     background: linear-gradient(135deg, #{map-get($colors, start)}, #{map-get($colors, end)});
+    │                                                                       ^^^^^^^^^^^^^^^^^^^^^
+    ╵
+    file:///P:/frontAndBehind/frontApps/packages/ui/src/components/buttonEffect/index.scss 143:71  root stylesheet
+
+DEPRECATION WARNING [global-builtin]: Global built-in functions are deprecated and will be removed in Dart Sass 3.0.0.
+Use list.nth instead.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+    ╷
+330 │     color: hsl(nth($symbol-hues, $i), 62%, 42%);
+    │                ^^^^^^^^^^^^^^^^^^^^^
+    ╵
+    file:///P:/frontAndBehind/frontApps/apps/admin/src/views/market/events/index.scss 330:16  root stylesheet
+
+[32m✓[39m 7587 modules transformed.
+../../node_modules/.pnpm/lottie-web@5.13.0/node_modules/lottie-web/build/player/lottie.js (14422:32): Use of eval in "../../node_modules/.pnpm/lottie-web@5.13.0/node_modules/lottie-web/build/player/lottie.js" is strongly discouraged as it poses security risks and may cause issues with minification.
+rendering chunks...
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/image/render.tsx is dynamically imported by P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/image/index.tsx but also statically imported by P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/image-modal/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/swiper/render.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/image-modal/render.tsx is dynamically imported by P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/image-modal/index.ts but also statically imported by P:/frontAndBehind/frontApps/packages/decoration/lib.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/title/render.tsx is dynamically imported by P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/title/index.ts but also statically imported by P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/images-side-slide/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/images-side-slide/render.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/sub-title/render.tsx is dynamically imported by P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/sub-title/index.tsx but also statically imported by P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/jump-card/render.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/image/render.tsx is dynamically imported by P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/image/index.tsx but also statically imported by P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/image-modal/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/swiper/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/page/launch-page/render.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/packages/core/src/router/index.ts is dynamically imported by P:/frontAndBehind/frontApps/packages/core/src/components/layouts/basic-layout/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/stores/app.ts, P:/frontAndBehind/frontApps/packages/core/src/stores/basic-layout.ts, P:/frontAndBehind/frontApps/packages/core/src/stores/user.ts but also statically imported by P:/frontAndBehind/frontApps/packages/core/lib.ts, P:/frontAndBehind/frontApps/packages/core/src/components/layouts/basic-layout/index.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/packages/ui/src/lib.ts is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/views/share/components/VideoPlayModal/index.tsx, P:/frontAndBehind/frontApps/packages/utils/src/dataProcessing.tsx, P:/frontAndBehind/frontApps/packages/utils/src/dataProcessing.tsx, P:/frontAndBehind/frontApps/packages/utils/src/requestResponseProcess.ts, P:/frontAndBehind/frontApps/packages/utils/src/text.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/components/MessageBell/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/ShareResourceActions/TagEditModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/ShareResourceActions/aiReview.ts, P:/frontAndBehind/frontApps/apps/admin/src/components/ShareResourceActions/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/TmdbManualMatchModal/components/CurrentMatchPanel/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/TmdbManualMatchModal/components/CustomBindForm/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/TmdbManualMatchModal/components/MetaResultList/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/TmdbManualMatchModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/appUserDropdown/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/landing/BottomRevealSection.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/landing/HotResourcesSection.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/landing/LandingHeader.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/landing/ToolMegaMenu/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/localeToggle/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/sidebarMenu/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/themeColorPicker/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/components/themeToggle/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/composables/authFlow.tsx, P:/frontAndBehind/frontApps/apps/admin/src/composables/car3d/useCarModel.ts, P:/frontAndBehind/frontApps/apps/admin/src/composables/useConfirmAction.tsx, P:/frontAndBehind/frontApps/apps/admin/src/composables/useGithubCallback.ts, P:/frontAndBehind/frontApps/apps/admin/src/composables/useShareAsyncJob.ts, P:/frontAndBehind/frontApps/apps/admin/src/composables/useShareDetail.tsx, P:/frontAndBehind/frontApps/apps/admin/src/layouts/MainLayout/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/activeUser/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/components/BatchSelection/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/components/ShareDetailModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/items/components/ItemEdgesModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/items/components/ItemEditModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/items/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/list/columns.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/list/components/ExcelImportModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/list/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/list/useBatchActions.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/list/useShareJobs.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/pan-crawl/catalog.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/pan-crawl/components/TaskForm.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/pan-crawl/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/report/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/review/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/tag/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/admin/shareHealth/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/ai-quiz/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/blog/detail/components/CommentSection/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/blog/detail/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/blog/edit/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/blog/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/blog/manage/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/error/403/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/error/404.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/history/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/holiday/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/home/login/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/components/SymbolDetailModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/components/SymbolTrendPopover/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/events/components/EventDetailModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/events/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/gold/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/news/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/outlook/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/quotes/components/QuoteChart.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/quotes/components/SourceCompare.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/quotes/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/settings/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/symbols/components/SymbolAddModal.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/symbols/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/watch/catalog.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/market/watch/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/quiz/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/setting/llm-provider/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/setting/profile/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/setting/quark-play/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/setting/search-gates/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/setting/search-provider/components/SearchProviderForm.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/setting/search-provider/components/SearchProviderManager.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/components/LoadMore/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/components/RelatedResources/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/detail/components/MediaMetaCard/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/detail/components/MediaPosterCard/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/detail/components/ResourceAccessCard/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/detail/components/ShareReportModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/detail/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/home/components/WorkCardItem/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/home/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/rank/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/search/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/useQuarkPlay.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/work/components/QuarkSaveModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/work/components/ResourceDetailCard/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/work/components/VersionGrid/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/work/components/WorkHeaderCard/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/work/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/amount-to-words/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ascii-text-drawer/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/base-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/base64-file-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/base64-string-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/basic-auth-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/bcrypt/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/benchmark-builder/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/bip39-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/camera-recorder/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/case-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/chmod-calculator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/chronometer/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/color-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/components/ContentMemoShell/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/components/TransformPane/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/components/UnitConverterPane/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/crontab-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/csv-tools/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/currency-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/data-masker/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/date-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/docker-run-to-docker-compose-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/email-normalizer/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/emoji-picker/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/encryption/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/eta-calculator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/hash-text/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/hmac-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/html-entities/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/html-wysiwyg-editor/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/iban-validator-and-parser/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/image-compressor/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ipv4-address-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ipv4-range-expander/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ipv4-subnet-calculator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ipv6-ula-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-diff/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-prettify/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/jwt-parser/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/keycode-info/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/life-calculator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/list-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/local-ip-address/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/lorem-ipsum-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/mac-address-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/mac-address-lookup/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/markdown-to-html/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/martian-text-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/math-evaluator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/mortgage-calculator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/numeronym-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/og-meta-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/otp-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/password-strength-analyser/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/pdf-signature-checker/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/percentage-calculator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/phone-parser-and-formatter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/qr-code-reader/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/qrcode-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/random-port-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/regex-tester/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/roman-numeral-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/rsa-key-pair-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/safelink-decoder/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/simplified-traditional-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/slugify-string/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/sql-prettify/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/string-obfuscator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/svg-placeholder-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/temperature-converter/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-diff/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-statistics/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-to-binary/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-to-unicode/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/time-calculator/components/DiffTab/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/time-calculator/components/OffsetTab/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/time-calculator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/token-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ulid-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/url-encoder/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/url-parser/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/user-agent-parser/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/uuid-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/tools/wifi-qrcode-generator/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/weather/components/WeatherDayCard/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/weather/detail/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/weather/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/components/RunPanel/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/components/RunStepTimeline/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/components/WorkflowRunModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/components/WorkflowRunsModal/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/composables/useWorkflowRun.ts, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/cron/components/JobDetail/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/cron/components/JobForm/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/cron/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/edit/components/FlowNode.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/edit/components/NodeConfigDrawer/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/edit/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/list/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/run-detail/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/runs/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/templates/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/baseApp/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/card/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/context-menu/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/file-tree/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/image-previewer/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/image-selector/Network.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/image-selector/Resource.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/image-selector/SubPage.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/image-selector/basic-attrs/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/image-selector/image-process/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/image-selector/useImageCrop.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/image-uploader/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/layouts/basic-layout/apps/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/layouts/basic-layout/breadcrumb/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/layouts/basic-layout/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/layouts/basic-layout/label/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/layouts/basic-layout/menu/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/new-address-selector/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/filter.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/cascader.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/date-picker.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/dynamic-range-picker/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/input-number.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/input.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/range-number.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/select.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/size-condition.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/time-picker.tsx, P:/frontAndBehind/frontApps/packages/core/src/components/search-table/widgets/time-range-picker.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useAction/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useAddressSelector.ts, P:/frontAndBehind/frontApps/packages/core/src/hooks/useAudioPreview.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useBackgroundTask.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useCommonSelector/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useCrud.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useDetailView/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useImageSelector.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useModal/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/usePreviewPage/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useRequestErrorMessage.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useSchemaFormModal.ts, P:/frontAndBehind/frontApps/packages/core/src/hooks/useSchemaFormModal/errors/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useVideoPreview.tsx, P:/frontAndBehind/frontApps/packages/core/src/hooks/useWebView.tsx, P:/frontAndBehind/frontApps/packages/core/src/stores/app.ts, P:/frontAndBehind/frontApps/packages/core/src/stores/basic-layout.ts, P:/frontAndBehind/frontApps/packages/core/src/stores/user.ts, P:/frontAndBehind/frontApps/packages/core/src/utils/download.ts, P:/frontAndBehind/frontApps/packages/core/src/views/account/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/views/exception/404.tsx, P:/frontAndBehind/frontApps/packages/core/src/views/permission/account/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/views/permission/list/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/views/permission/role/index.tsx, P:/frontAndBehind/frontApps/packages/core/src/views/permission/role/permModal.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/anchor/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/anchor/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/container/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/image-modal/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/image-modal/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/slidable-tile/manifest.ts, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/slidable-tile/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/swiper/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/video/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/view-tab/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/view-tab/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/common/view-tab/view-tab-container/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/page/custom-page/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/page/login-page/quick-login/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/canvas-components/page/login-page/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/decorationPage/list/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/decorationPage/new/components/Center.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/decorationPage/new/components/Left.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/decorationPage/new/components/Right.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/decorationPage/new/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/decorationPage/new/modal/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/device-toolbar/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/navigation/list/components/config/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/navigation/list/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/navigation/list/modal/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/renderHeader/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/systempage/decorate/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/components/systempage/list/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/image-modal/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/image-modal/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/image/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/images-card/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/slidable-tile/manifest.ts, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/slidable-tile/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/swiper/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/video/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/view-tab/manifest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/view-tab/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/render-components/common-components/view-tab/view-tab-container/render.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/store/customPageSchema.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/stores/canvas/index.ts, P:/frontAndBehind/frontApps/packages/decoration/src/stores/canvas/nest.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/stores/snapshot/index.ts, P:/frontAndBehind/frontApps/packages/decoration/src/utils/json.ts, P:/frontAndBehind/frontApps/packages/decoration/src/views/LaunchView.vue?vue&type=script&setup=true&lang.ts, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/canvas/component-item/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/canvas/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/configure/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/header/deploy/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/header/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/header/snapshot/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/menu/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/menu/layers/index.tsx, P:/frontAndBehind/frontApps/packages/decoration/src/views/editor/menu/layers/layer-tree.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/components/collapse/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/components/color/Color.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/components/modal/Modal.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/components/modal/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/components/not-found-widget.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/fields/object.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/schema-form-item.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/schema-form.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/array/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/audio/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/boolean/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/border-radius/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/color/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/file/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/group/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/image/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/menu/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/number/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/padding/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/radio/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/select/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/slider/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/string/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/suite/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/textarea/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/default/widgets/video/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/address-selector/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/contracts/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/date-picker/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/date-range/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/file-uploader/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/list/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/range-picker/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/tag/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/time-picker/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/time-range/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/time/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/theme/standard/widgets/tree-select/index.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/utils/field.tsx, P:/frontAndBehind/frontApps/packages/jsf/src/utils/schema.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/create/components/left/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/create/components/render/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/create/components/right/components/polishButton/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/create/components/right/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/create/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/deliver/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/home/components/resumeCard/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/home/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/list/index.tsx, P:/frontAndBehind/frontApps/packages/resume/src/views/resume/view/index.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/activeUser/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/items/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/components/ShareResourceActions/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/views/share/detail/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/work/components/ResourceDetailCard/index.tsx but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/list/columns.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/list/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/pan-crawl/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/report/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/review/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/share/tag/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/admin/shareHealth/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/ai-quiz/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/blog/detail/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, P:/frontAndBehind/frontApps/apps/admin/src/router/index.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/blog/edit/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/blog/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/blog/manage/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/car3d/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/decoration/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/decoration/list/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/decoration/navigation/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/decoration/new/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/decoration/systempage/decorate/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/decoration/systempage/list/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/error/403/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, P:/frontAndBehind/frontApps/apps/admin/src/router/index.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/history/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, P:/frontAndBehind/frontApps/apps/admin/src/router/index.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/holiday/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/home/login/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/landing/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/events/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/gold/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/news/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/outlook/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/quotes/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/settings/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/symbols/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/market/watch/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/permission/account/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/permission/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/permission/list/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/permission/role/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/quiz/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/setting/account/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/setting/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/setting/llm-provider/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/setting/profile/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/setting/quark-play/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/setting/search-gates/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/setting/search-provider/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/share/home/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, P:/frontAndBehind/frontApps/apps/admin/src/views/share/detail/index.tsx, P:/frontAndBehind/frontApps/apps/admin/src/views/share/work/index.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/share/detail/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, P:/frontAndBehind/frontApps/apps/admin/src/router/index.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/share/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/share/rank/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/share/search/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/share/work/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, P:/frontAndBehind/frontApps/apps/admin/src/router/index.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/amount-to-words/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/area-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ascii-text-drawer/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/base-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/base64-file-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/base64-string-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/basic-auth-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/bcrypt/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/benchmark-builder/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/bip39-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/camera-recorder/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/case-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/chmod-calculator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/chronometer/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/color-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/crontab-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/csv-tools/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/currency-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/data-masker/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/date-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/device-information/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/docker-run-to-docker-compose-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/email-normalizer/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/emoji-picker/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/encryption/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/energy-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/eta-calculator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/excel-memo/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/git-memo/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/hash-text/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/hmac-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/html-entities/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/html-wysiwyg-editor/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/http-status-codes/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/iban-validator-and-parser/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/image-compressor/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ipv4-address-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ipv4-range-expander/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ipv4-subnet-calculator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ipv6-ula-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-diff/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-minify/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-prettify/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-to-csv/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-to-toml/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-to-xml/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/json-to-yaml-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/jwt-parser/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/keycode-info/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/length-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/life-calculator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/linux-memo/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/list-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/local-ip-address/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/local-mac-address/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/lorem-ipsum-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/mac-address-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/mac-address-lookup/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/markdown-table-to-csv/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/markdown-to-html/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/martian-text-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/mass-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/math-evaluator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/mime-types/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/mortgage-calculator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/numeronym-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/og-meta-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/otp-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/password-strength-analyser/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/pdf-signature-checker/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/percentage-calculator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/phone-parser-and-formatter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ppt-memo/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/qr-code-reader/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/qrcode-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/random-port-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/regex-memo/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/regex-tester/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/roman-numeral-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/rsa-key-pair-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/safelink-decoder/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/simplified-traditional-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/slugify-string/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/sql-prettify/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/string-obfuscator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/svg-placeholder-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/temperature-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-diff/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-statistics/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-to-binary/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-to-nato-alphabet/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/text-to-unicode/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/time-calculator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/token-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/toml-to-json/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/toml-to-yaml/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/ulid-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/url-encoder/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/url-parser/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/user-agent-parser/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/uuid-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/wifi-qrcode-generator/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/windows-memo/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/word-memo/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/xml-formatter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/xml-to-json/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/yaml-prettify/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/yaml-to-json-converter/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/tools/yaml-to-toml/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/weather/detail/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/weather/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/welcome/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/cron/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/edit/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/components/WorkflowRunModal/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/components/WorkflowRunsModal/index.tsx but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/list/index.tsx, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/list/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/run-detail/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/runs/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+[1m[33m[plugin:vite:reporter][39m[22m [33m[plugin vite:reporter] 
+(!) P:/frontAndBehind/frontApps/apps/admin/src/views/workflow/templates/index.tsx is dynamically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts but also statically imported by P:/frontAndBehind/frontApps/apps/admin/src/router/auto.ts, dynamic import will not move module into another chunk.
+[39m
+
+<--- Last few GCs --->
+
+[23320:000001E6DC787000]   184946 ms: Scavenge 2033.0 (2079.0) -> 2032.9 (2089.5) MB, pooled: 0 MB, 30.70 / 0.00 ms  (average mu = 0.605, current mu = 0.210) allocation failure; 
+[23320:000001E6DC787000]   187528 ms: Mark-Compact (reduce) 2039.8 (2089.5) -> 2039.8 (2082.5) MB, pooled: 0 MB, 1860.55 / 0.00 ms  (+ 552.3 ms in 0 steps since start of marking, biggest step 0.0 ms, walltime since start of marking 2582 ms) (average mu = 
+
+<--- JS stacktrace --->
+
+FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 00007FF604C53587 node::SetCppgcReference+21127
+ 2: 00007FF604BB3A5B v8::base::CPU::num_virtual_address_bits+102587
+ 3: 00007FF6057BCCD1 v8::Isolate::ReportExternalAllocationLimitReached+65
+ 4: 00007FF6057A9786 v8::Function::Experimental_IsNopFunction+3302
+ 5: 00007FF605605ED0 v8::internal::StrongRootAllocatorBase::StrongRootAllocatorBase+33904
+ 6: 00007FF60560255A v8::internal::StrongRootAllocatorBase::StrongRootAllocatorBase+19194
+ 7: 00007FF605618AFC v8::Isolate::GetHeapProfiler+8012
+ 8: 00007FF60561937A v8::Isolate::GetHeapProfiler+10186
+ 9: 00007FF6056246B1 v8::Isolate::GetHeapProfiler+56065
+10: 00007FF60562C681 v8::Isolate::GetHeapProfiler+88785
+11: 00007FF60552657C v8::Message::GetIsolate+334268
+12: 00007FF60552F0CB v8::Message::GetIsolate+369931
+13: 00007FF60552D423 v8::Message::GetIsolate+362595
+14: 00007FF605530014 v8::Message::GetIsolate+373844
+15: 00007FF60575FFE5 v8::SharedValueConveyor::SharedValueConveyor+265749
+16: 00007FF605760260 v8::SharedValueConveyor::SharedValueConveyor+266384
+17: 000001E6FCA2DA3A 
+P:\frontAndBehind\frontApps\apps\admin:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @pkg/admin@0.1.0 adminFront:build: `vite build`
+Exit status 134
+ ELIFECYCLE  Command failed with exit code 134.

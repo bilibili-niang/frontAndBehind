@@ -1,0 +1,50 @@
+
+> @pkg/admin@0.1.0 adminFront:typecheck P:\frontAndBehind\frontApps\apps\admin
+> vue-tsc --build --force
+
+../../packages/core/src/api/request.ts(7,70): error TS2307: Cannot find module '@zandian/contracts' or its corresponding type declarations.
+../../packages/core/src/components/search-table/widgets/select.tsx(3,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/components/search-table/widgets/dynamic-range-picker/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/components/search-table/widgets/size-condition.tsx(2,23): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/components/search-table/filter.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/components/search-table/index.tsx(41,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/views/permission/account/index.tsx(4,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/views/permission/role/index.tsx(9,23): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/views/permission/list/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/views/account/index.tsx(3,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/resume/src/views/resume/deliver/index.tsx(5,62): error TS2307: Cannot find module '@zandian/contracts' or its corresponding type declarations.
+../../packages/resume/src/views/resume/deliver/index.tsx(8,50): error TS7006: Parameter 'value' implicitly has an 'any' type.
+../../packages/resume/src/views/resume/deliver/index.tsx(119,77): error TS7006: Parameter 's' implicitly has an 'any' type.
+../../packages/resume/src/views/resume/deliver/index.tsx(146,49): error TS7006: Parameter 's' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(16,58): error TS7016: Could not find a declaration file for module '@pkg/json-render'. 'P:/frontAndBehind/.log/2026-12-03/json-render-stub/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pkg__json-render` if it exists or add a new declaration (.d.ts) file containing `declare module '@pkg/json-render';`
+src/views/admin/share/pan-crawl/catalog.tsx(138,19): error TS7031: Binding element 'slots' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(144,23): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(144,30): error TS7031: Binding element 'slots' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(144,37): error TS7031: Binding element 'on' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(168,18): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(168,25): error TS7031: Binding element 'emit' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(195,23): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(244,27): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(244,34): error TS7031: Binding element 'on' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(261,68): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/spec.ts(12,27): error TS7016: Could not find a declaration file for module '@pkg/json-render'. 'P:/frontAndBehind/.log/2026-12-03/json-render-stub/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pkg__json-render` if it exists or add a new declaration (.d.ts) file containing `declare module '@pkg/json-render';`
+src/views/admin/share/pan-crawl/index.tsx(13,42): error TS7016: Could not find a declaration file for module '@pkg/json-render'. 'P:/frontAndBehind/.log/2026-12-03/json-render-stub/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pkg__json-render` if it exists or add a new declaration (.d.ts) file containing `declare module '@pkg/json-render';`
+src/views/market/watch/catalog.tsx(15,58): error TS7016: Could not find a declaration file for module '@pkg/json-render'. 'P:/frontAndBehind/.log/2026-12-03/json-render-stub/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pkg__json-render` if it exists or add a new declaration (.d.ts) file containing `declare module '@pkg/json-render';`
+src/views/market/watch/catalog.tsx(109,19): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(109,26): error TS7031: Binding element 'children' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(126,19): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(126,26): error TS7031: Binding element 'slots' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(126,33): error TS7031: Binding element 'on' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(149,20): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(149,27): error TS7031: Binding element 'on' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(163,23): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(173,27): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/views/market/watch/spec.ts(12,27): error TS7016: Could not find a declaration file for module '@pkg/json-render'. 'P:/frontAndBehind/.log/2026-12-03/json-render-stub/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pkg__json-render` if it exists or add a new declaration (.d.ts) file containing `declare module '@pkg/json-render';`
+src/views/market/watch/index.tsx(16,42): error TS7016: Could not find a declaration file for module '@pkg/json-render'. 'P:/frontAndBehind/.log/2026-12-03/json-render-stub/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pkg__json-render` if it exists or add a new declaration (.d.ts) file containing `declare module '@pkg/json-render';`
+ ELIFECYCLE  Command failed with exit code 2.

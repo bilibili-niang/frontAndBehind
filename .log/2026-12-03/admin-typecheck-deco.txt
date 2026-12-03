@@ -1,0 +1,276 @@
+
+> @pkg/admin@0.1.0 adminFront:typecheck P:\frontAndBehind\frontApps\apps\admin
+> vue-tsc --build --force
+
+../../packages/core/src/api/request.ts(7,70): error TS2307: Cannot find module '@zandian/contracts' or its corresponding type declarations.
+../../packages/core/src/components/search-table/widgets/select.tsx(3,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/components/search-table/widgets/dynamic-range-picker/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/components/search-table/widgets/size-condition.tsx(2,23): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/components/search-table/filter.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/components/search-table/index.tsx(41,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/views/permission/account/index.tsx(4,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/views/permission/role/index.tsx(9,23): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/views/permission/list/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/core/src/views/account/index.tsx(3,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+../../packages/resume/src/views/resume/deliver/index.tsx(5,62): error TS2307: Cannot find module '@zandian/contracts' or its corresponding type declarations.
+../../packages/resume/src/views/resume/deliver/index.tsx(8,50): error TS7006: Parameter 'value' implicitly has an 'any' type.
+../../packages/resume/src/views/resume/deliver/index.tsx(119,77): error TS7006: Parameter 's' implicitly has an 'any' type.
+../../packages/resume/src/views/resume/deliver/index.tsx(146,49): error TS7006: Parameter 's' implicitly has an 'any' type.
+src/components/themeToggle/index.tsx(8,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/themeColorPicker/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/MessageBell/index.tsx(12,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/landing/ToolMegaMenu/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/locales/index.ts(9,28): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/landing/LandingHeader.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/sidebarMenu/index.tsx(5,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/layouts/MainLayout/index.tsx(3,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share-public/index.vue(64,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/error/403/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/error/404.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/history/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/detail/components/MediaMetaCard/index.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/detail/components/MediaPosterCard/index.tsx(8,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/detail/components/ResourceAccessCard/index.tsx(5,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/detail/components/ShareReportModal/index.tsx(5,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/components/RelatedResources/index.tsx(24,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/components/VideoPlayModal/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/home/components/WorkCardItem/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/home/index.tsx(16,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/composables/useShareAsyncJob.ts(3,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/TmdbManualMatchModal/components/MetaResultList/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/TmdbManualMatchModal/components/CurrentMatchPanel/index.tsx(12,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/TmdbManualMatchModal/components/CustomBindForm/index.tsx(14,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/TmdbManualMatchModal/index.tsx(26,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/ShareResourceActions/TagEditModal/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/ShareResourceActions/index.tsx(19,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/detail/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/work/components/WorkHeaderCard/index.tsx(13,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/work/components/VersionGrid/index.tsx(13,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/work/components/ResourceDetailCard/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/work/components/QuarkSaveModal/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/work/index.tsx(16,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/blog/detail/components/CommentSection/index.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/blog/detail/index.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/ToolPageShell/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/three/ThreeCanvas.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/ui/LoadingScreen.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/ui/NavBar.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/ui/ControlPanel.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/ui/ColorPicker.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/ui/SpecCard.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/ui/EnvironmentSwitcher.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/ui/ViewSelector.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/car3d/ui/HotspotPopup.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/landing/BottomRevealSection.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/landing/FooterSection.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/landing/HeroSection.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/components/landing/HotResourcesSection.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/components/ShareDetailModal/index.tsx(12,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/composables/useShareDetail.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/composables/useShareLinkCheck.ts(1,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/components/BatchSelection/index.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/items/components/ItemEditModal/index.tsx(12,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/items/components/ItemEdgesModal/index.tsx(14,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/items/index.tsx(19,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/list/components/ExcelImportModal/index.tsx(11,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/list/useShareJobs.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/list/useBatchActions.tsx(8,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/list/index.tsx(11,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/pan-crawl/catalog.tsx(16,58): error TS2307: Cannot find module '@pkg/json-render' or its corresponding type declarations.
+src/views/admin/share/pan-crawl/catalog.tsx(138,19): error TS7031: Binding element 'slots' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(144,23): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(144,30): error TS7031: Binding element 'slots' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(144,37): error TS7031: Binding element 'on' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(168,18): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(168,25): error TS7031: Binding element 'emit' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(195,23): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(244,27): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(244,34): error TS7031: Binding element 'on' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/catalog.tsx(261,68): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/views/admin/share/pan-crawl/components/TaskForm.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/pan-crawl/spec.ts(12,27): error TS2307: Cannot find module '@pkg/json-render' or its corresponding type declarations.
+src/views/admin/share/pan-crawl/index.tsx(11,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/pan-crawl/index.tsx(13,42): error TS2307: Cannot find module '@pkg/json-render' or its corresponding type declarations.
+src/views/admin/share/pan-crawl/components/ResourceTable.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/pan-crawl/components/TaskProgress.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/report/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/review/index.tsx(17,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/share/tag/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/admin/shareHealth/index.tsx(11,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/ai-quiz/index.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/blog/index.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/blog/edit/index.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/blog/manage/index.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/car3d/index.tsx(6,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/decoration/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/holiday/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/home/login/index.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/landing/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/events/index.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/news/index.tsx(15,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/outlook/index.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/quotes/components/SourceCompare.tsx(8,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/quotes/index.tsx(13,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/settings/index.tsx(8,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/symbols/components/SymbolAddModal.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/symbols/index.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/watch/catalog.tsx(15,58): error TS2307: Cannot find module '@pkg/json-render' or its corresponding type declarations.
+src/views/market/watch/catalog.tsx(109,19): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(109,26): error TS7031: Binding element 'children' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(126,19): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(126,26): error TS7031: Binding element 'slots' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(126,33): error TS7031: Binding element 'on' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(149,20): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(149,27): error TS7031: Binding element 'on' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(163,23): error TS7031: Binding element 'props' implicitly has an 'any' type.
+src/views/market/watch/catalog.tsx(173,27): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/views/market/watch/spec.ts(12,27): error TS2307: Cannot find module '@pkg/json-render' or its corresponding type declarations.
+src/views/market/watch/index.tsx(14,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/market/watch/index.tsx(16,42): error TS2307: Cannot find module '@pkg/json-render' or its corresponding type declarations.
+src/views/quiz/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/setting/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/setting/llm-provider/index.tsx(8,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/setting/profile/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/setting/quark-play/index.tsx(7,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/setting/search-gates/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/setting/search-provider/components/SearchProviderForm.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/setting/search-provider/components/SearchProviderManager.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/setting/search-provider/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/index.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/components/LoadMore/index.tsx(4,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/rank/index.tsx(16,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/share/search/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/amount-to-words/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/components/UnitConverterPane/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/area-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/ascii-text-drawer/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/base-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/base64-file-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/components/TransformPane/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/base64-string-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/basic-auth-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/bcrypt/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/benchmark-builder/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/bip39-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/camera-recorder/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/case-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/chmod-calculator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/chronometer/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/color-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/components/ContentMemoShell/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/crontab-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/csv-tools/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/currency-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/data-masker/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/date-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/device-information/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/docker-run-to-docker-compose-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/email-normalizer/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/emoji-picker/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/encryption/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/energy-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/eta-calculator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/excel-memo/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/git-memo/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/hash-text/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/hmac-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/html-entities/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/html-wysiwyg-editor/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/http-status-codes/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/iban-validator-and-parser/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/image-compressor/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/ipv4-address-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/ipv4-range-expander/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/ipv4-subnet-calculator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/ipv6-ula-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/json-diff/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/json-minify/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/json-prettify/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/json-to-csv/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/json-to-toml/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/json-to-xml/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/json-to-yaml-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/jwt-parser/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/keycode-info/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/length-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/life-calculator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/linux-memo/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/list-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/local-ip-address/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/local-mac-address/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/lorem-ipsum-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/mac-address-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/mac-address-lookup/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/markdown-table-to-csv/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/markdown-to-html/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/martian-text-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/mass-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/math-evaluator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/mime-types/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/mortgage-calculator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/numeronym-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/og-meta-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/otp-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/password-strength-analyser/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/pdf-signature-checker/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/percentage-calculator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/phone-parser-and-formatter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/ppt-memo/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/qr-code-reader/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/qrcode-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/random-port-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/regex-memo/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/regex-tester/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/roman-numeral-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/rsa-key-pair-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/safelink-decoder/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/simplified-traditional-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/slugify-string/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/sql-prettify/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/string-obfuscator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/svg-placeholder-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/temperature-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/text-diff/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/text-statistics/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/text-to-binary/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/text-to-nato-alphabet/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/text-to-unicode/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/time-calculator/components/DiffTab/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/time-calculator/components/OffsetTab/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/time-calculator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/token-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/toml-to-json/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/toml-to-yaml/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/ulid-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/url-encoder/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/url-parser/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/user-agent-parser/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/uuid-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/wifi-qrcode-generator/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/windows-memo/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/word-memo/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/xml-formatter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/xml-to-json/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/yaml-prettify/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/yaml-to-json-converter/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/tools/yaml-to-toml/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/weather/components/WeatherHero/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/weather/components/HourlyPreview/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/weather/components/WeatherDayCard/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/weather/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/weather/detail/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/welcome/index.tsx(2,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/components/RunPanel/index.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/components/RunStepTimeline/index.tsx(12,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/components/WorkflowRunModal/index.tsx(14,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/components/WorkflowRunsModal/index.tsx(95,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/cron/components/JobForm/index.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/cron/components/JobDetail/index.tsx(8,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/cron/index.tsx(9,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/edit/components/FlowNode.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/edit/components/NodeConfigDrawer/index.tsx(10,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/list/index.tsx(24,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/run-detail/index.tsx(15,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+src/views/workflow/runs/index.tsx(17,25): error TS2307: Cannot find module 'vue-i18n' or its corresponding type declarations.
+ ELIFECYCLE  Command failed with exit code 2.
