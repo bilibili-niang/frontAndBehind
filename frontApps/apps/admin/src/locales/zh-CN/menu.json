@@ -23,7 +23,8 @@
         "tag": "标签管理",
         "report": "侵权投诉"
       },
-      "shareHealth": "资源健康度"
+      "shareHealth": "资源健康度",
+      "activeUser": "真人活跃看板"
     },
     "market": {
       "title": "市场情报",

@@ -23,7 +23,8 @@
         "tag": "タグ管理",
         "report": "侵害通報"
       },
-      "shareHealth": "リンク健全性"
+      "shareHealth": "リンク健全性",
+      "activeUser": "実ユーザーアクティビティ"
     },
     "market": {
       "title": "市場インテリジェンス",
