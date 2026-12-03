@@ -203,6 +203,26 @@ export const menuKeyOfPath = (path: string): string => {
   return segs.length === 0 ? 'menu.home' : `menu.${segs.join('.')}`
 }
 
+/**
+ * 解析菜单/页面标题文案，兼容历史语言包结构：
+ * - 叶子项（welcome / decoration.systempage.list 等）直接命中 menu.X 直串 → 用之
+ * - 一级分组名历史上放在 menu.X.title（menu.X 是对象节点，t() 原样返回 key）→ 退回 .title 子键
+ * - 两者皆缺失 → 回退 routeMeta 中文 title，保证新增页面在未补翻译前仍可读
+ *
+ * 两处消费方（SidebarMenu / applyDocumentTitle）共用，避免口径漂移。
+ */
+export const resolveMenuText = (
+  t: (key: string) => string,
+  key: string,
+  fallback: string
+): string => {
+  const direct = t(key)
+  if (direct && direct !== key) return direct
+  const groupedKey = `${key}.title`
+  const grouped = t(groupedKey)
+  return grouped && grouped !== groupedKey ? grouped : fallback
+}
+
 // 菜单项结构：支持父子级关系（一级目录与二级目录）
 export type MenuItem = {
   title: string

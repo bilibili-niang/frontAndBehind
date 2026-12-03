@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Icon, Menu } from '@pkg/ui'
 import { usePermissionStore } from '@pkg/core'
 import { useI18n } from 'vue-i18n'
-import { menuTree, type MenuItem } from '@/router/auto'
+import { menuTree, resolveMenuText, type MenuItem } from '@/router/auto'
 import './style.scss'
 
 /** @pkg/ui Menu items 最小契约（只声明本组件用到的字段；icon 为 VNode） */
@@ -65,12 +65,10 @@ export default defineComponent({
     })
 
     // 菜单文案:i18n titleKey 优先(约定式 menu.* key,auto.ts menuKeyOfPath),
-    // 消息缺失回退中文 title——t() 读 locale 建立响应依赖,切语言 items computed 自动重算
-    const labelOf = (item: { title: string; titleKey?: string }): string => {
-      if (!item.titleKey) return item.title
-      const translated = t(item.titleKey)
-      return translated === item.titleKey ? item.title : translated
-    }
+    // 一级分组名兼容历史 menu.X.title 子键(resolveMenuText),皆缺失回退中文 title
+    // ——t() 读 locale 建立响应依赖,切语言 items computed 自动重算
+    const labelOf = (item: { title: string; titleKey?: string }): string =>
+      item.titleKey ? resolveMenuText(t, item.titleKey, item.title) : item.title
 
     // 转换为 Ant Design Vue Menu 的 items(同时过滤 hidden 项)。
     // 对齐契约：icon 只归一级分组，二级项一律纯文字——二级若渲染 icon（哪怕名字无效的
