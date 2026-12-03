@@ -16,12 +16,13 @@ import assert from 'node:assert/strict'
 
 import {
   createLandingCache,
+  parseLandingSnapshot,
   type LandingPayload,
   type LandingCacheClock
 } from '../../../../apps/crossPlatformBackend/src/service/Share/shared/landingCache'
 
 const payload = (n: number): LandingPayload => ({
-  stats: { totalShares: n, movieCount: n },
+  stats: { totalShares: n, platformCount: n, movieCount: n },
   platforms: [{ platform: 'QUARK', count: n }]
 })
 
@@ -130,4 +131,18 @@ test('⑤ 显式失效：旧值继续服务，下次请求拉起后台重算', a
   await flush()
   const fresh = await cache.getOrCompute(async () => payload(3))
   assert.deepEqual(fresh, payload(2))
+})
+
+test('⑥ 快照解析：getJson 已解析的对象与历史 JSON 字符串都能命中', () => {
+  assert.deepEqual(parseLandingSnapshot(payload(7)), payload(7))
+  assert.deepEqual(parseLandingSnapshot(JSON.stringify(payload(8))), payload(8))
+})
+
+test('⑦ 快照解析：旧 schema（缺 platformCount）与脏数据判为缺失，交由 SWR 重算', () => {
+  const legacy = { stats: { totalShares: 9, movieCount: 3 }, platforms: [{ platform: 'QUARK', count: 9 }] }
+  assert.equal(parseLandingSnapshot(legacy), null, '旧 schema 不命中')
+  assert.equal(parseLandingSnapshot(JSON.stringify(legacy)), null)
+  assert.equal(parseLandingSnapshot('{ not json'), null)
+  assert.equal(parseLandingSnapshot({ ...payload(1), platforms: 'oops' }), null)
+  assert.equal(parseLandingSnapshot(null), null)
 })

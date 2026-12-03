@@ -113,5 +113,5 @@ start → dataCleanCronLogs → dataCleanAppLog → dataCleanReadMessages
 结论：
 
 - `platforms` 慢接口问题**已在生产验证修复**，从稳定 8s 降到毫秒级；首次回落后 `writeLandingSnapshot()` 已把快照写回 `cron_config`，后续请求直接走快照。
-- `stats` 仍慢的根因与本次不同：`ShareService.stats()` 直接调 `shareRepo.stats()`，未走 `landingSummary()`/快照链路，因此本次 SWR 不覆盖它。属于独立性能问题，未纳入本次改动。
+- `stats` 仍慢的根因与本次不同：`ShareService.stats()` 直接调 `shareRepo.stats()`，未走 `landingSummary()`/快照链路，因此本次 SWR 不覆盖它。已另立修复，见 `.docs/12-03/stats慢接口修复方案.md`。
 - §3.2 的运维节点仍需补：当前快照由首次兜底计算写入，若生产工作流 #19 一直不刷新，快照会停留在首次写入时刻，数据新鲜度无法保证（性能不受影响）。

@@ -73,7 +73,9 @@ class SharePublicController {
   }))
   async landingSummary(ctx: Context) {
     try {
-      const result = await shareService.landingSummary()
+      const { stats, platforms } = await shareService.landingSummary()
+      // 快照 stats 含 platformCount（供 /api/share/stats 复用），此处剥离保持 landing-summary 原有响应契约
+      const result = { stats: { totalShares: stats.totalShares, movieCount: stats.movieCount }, platforms }
       setEdgeCacheHeader(ctx)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取落地页数据成功', data: result })
     } catch (e) {

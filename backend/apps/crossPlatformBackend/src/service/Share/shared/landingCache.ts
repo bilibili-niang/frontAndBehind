@@ -12,12 +12,39 @@
  */
 
 export interface LandingPayload {
-  stats: { totalShares: number; movieCount: number }
+  /** stats 与 /api/share/stats 同构（2026-12-03）：platformCount 随同一次 shareRepo.stats() 落进快照，
+   *  stats 接口直接复用，不再单独跑三发 COUNT。landing-summary 出参会剥离该字段保持 API 契约。 */
+  stats: { totalShares: number; platformCount: number; movieCount: number }
   platforms: Array<{ platform: string; count: number }>
 }
 
 export interface LandingCacheClock {
   now: () => number
+}
+
+/**
+ * 解析 cron_config 里的 landing_summary_snapshot（2026-12-03）。
+ * CronConfigRepository.getJson 已做过 JSON.parse，历史实现又 parse 了一次，
+ * 导致快照永远读不出来、每次都回落现场计算——这里兼容「已解析对象」与「JSON 字符串」两种形态，
+ * 并顺带校验新 schema（platformCount 缺失即判旧快照，交由 SWR 重算写回）。
+ */
+export function parseLandingSnapshot(raw: unknown): LandingPayload | null {
+  if (!raw) return null
+  let parsed: unknown = raw
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed)
+    } catch {
+      return null
+    }
+  }
+  if (!parsed || typeof parsed !== 'object') return null
+  const candidate = parsed as Partial<LandingPayload>
+  if (!candidate.stats || !Array.isArray(candidate.platforms)) return null
+  const { totalShares, platformCount, movieCount } = candidate.stats
+  if (![totalShares, platformCount, movieCount].every((v) => typeof v === 'number' && Number.isFinite(v))) return null
+  if (!candidate.platforms.every((p) => p && typeof p.platform === 'string' && typeof p.count === 'number' && Number.isFinite(p.count))) return null
+  return candidate as LandingPayload
 }
 
 interface Entry {

@@ -30,7 +30,7 @@ import { BusinessError } from '@behind/utils'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersions, numOrNull, pickWorkMeta, pluckWorkCard, sumTotalSize, workGroupHit } from './workCards'
 import { getWorksAggregate } from './worksAggregate'
-import { createLandingCache, type LandingPayload } from '../shared/landingCache'
+import { createLandingCache, parseLandingSnapshot, type LandingPayload } from '../shared/landingCache'
 import { adminBatchHardDelete, adminBatchRemove, adminBatchRestore, adminBatchSetStatus, adminHardDelete, adminRemove, adminRestore, adminSetStatus, detail, publicViewByHash, reportView } from './adminMutate'
 
 /** 随机推荐批次缓存 TTL（sort=random，2026-10-11；热门区降为批次级随机） */
@@ -229,15 +229,13 @@ export default class ShareService {
   }
 
   /** 读取物化快照（cron_config key = 'landing_summary_snapshot'） */
-  private async readLandingSnapshot() {
+  private async readLandingSnapshot(): Promise<LandingPayload | null> {
     try {
       const { default: CronConfigRepository } = await import('@/repository/CronConfigRepository')
       const repo = new CronConfigRepository()
-      const raw = await repo.getJson<string | null>('landing_summary_snapshot', null)
-      if (!raw) return null
-      const parsed = JSON.parse(raw)
-      if (!parsed?.stats || !parsed?.platforms) return null
-      return parsed as { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }
+      // getJson 已解析过一次（历史代码又 JSON.parse 导致快照恒读不到），兼容两种形态并校验新 schema
+      const raw = await repo.getJson<unknown>('landing_summary_snapshot', null)
+      return parseLandingSnapshot(raw)
     } catch {
       return null
     }
@@ -250,7 +248,7 @@ export default class ShareService {
     logInfo(`[ShareService] landingSummary 快照已刷新: totalShares=${data.stats.totalShares}, platforms=${data.platforms.length}`)
   }
 
-  private async writeLandingSnapshot(data: { stats: { totalShares: number; movieCount: number }; platforms: Array<{ platform: string; count: number }> }) {
+  private async writeLandingSnapshot(data: LandingPayload) {
     try {
       const { default: CronConfigRepository } = await import('@/repository/CronConfigRepository')
       const repo = new CronConfigRepository()
@@ -265,14 +263,17 @@ export default class ShareService {
     // platformCount 不下放：前端「覆盖网盘平台」数字与平台条同源（platforms.length，
     // 0919 口径修复）；stats 的 distinct 全口径含 OTHER，与平台条条数自相矛盾
     return {
-      stats: { totalShares: stats.totalShares, movieCount: stats.movieCount },
+      // platformCount 与 /api/share/stats 同源（同一发 shareRepo.stats()），落进快照供 stats 复用
+      stats: { totalShares: stats.totalShares, platformCount: stats.platformCount, movieCount: stats.movieCount },
       platforms
     }
   }
 
-  /** C 端落地页统计（公开）：仅统计上架资源，软删由 paranoid 自动过滤 */
-  async stats() {
-    return this.shareRepo.stats()
+  /** C 端落地页统计（公开）：复用 landingSummary 快照/SWR，不再现场跑三发 COUNT（2026-12-03）。
+   *  字段与口径不变：platformCount 为 distinct 全口径（含 OTHER），与平台条 platforms.length 不同源。 */
+  async stats(): Promise<LandingPayload['stats']> {
+    const summary = await this.landingSummary()
+    return summary.stats
   }
 
   /** 平台筛选选项（公开口径）：库内实际有资源的平台 + 数量，供作品广场筛选下拉动态生成 */
