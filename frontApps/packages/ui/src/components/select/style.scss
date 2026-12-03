@@ -40,6 +40,10 @@
     box-shadow: $ui-wave;
     border-color: $ui-border-color-focus;
     background-color: var(--ice-color-bg-200);
+    // WCAG 2.2 2.4.11 Focus Appearance：仅靠 4px/20% 阴影对比不足，
+    // 补 2px 实线 outline 明确标识键盘焦点；用主题主色变量，随主题联动
+    outline: 2px solid var(--ice-color-primary);
+    outline-offset: 1px;
   }
 
   // 展开时文字变淡

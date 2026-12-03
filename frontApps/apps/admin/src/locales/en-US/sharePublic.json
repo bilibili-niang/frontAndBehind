@@ -273,6 +273,12 @@
       "register": "Sign up"
     },
     "homeList": {
+      "pageTitle": "Resource sharing",
+      "heroLabel": "Resource search and filters",
+      "searchAria": "Search cloud drive resources",
+      "sortLabel": "Sort by",
+      "yearLabel": "Release year",
+      "tagLabel": "Resource tag",
       "searchPlaceholder": "Search resource titles and descriptions...",
       "allTags": "All tags",
       "sortLatest": "Newest",

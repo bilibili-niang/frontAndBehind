@@ -273,6 +273,12 @@
       "register": "注册"
     },
     "homeList": {
+      "pageTitle": "资源分享",
+      "heroLabel": "资源搜索与筛选",
+      "searchAria": "搜索网盘资源",
+      "sortLabel": "排序方式",
+      "yearLabel": "上映年份",
+      "tagLabel": "资源标签",
       "searchPlaceholder": "搜索资源标题、描述...",
       "allTags": "全部标签",
       "sortLatest": "最新收录",
