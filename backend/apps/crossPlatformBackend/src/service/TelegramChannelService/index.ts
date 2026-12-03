@@ -10,13 +10,14 @@ import { panCrawlService } from '@/service/PanCrawl/PanCrawlService'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { buildSignedHeaders } from '@/service/Share/MetaProvider/proxySigner'
 import { parseChannelMessages, parseResource } from '@/service/PanCrawl/search/tgChannelPage'
+import { loadMirrorBase } from '@/service/PanCrawl/search/mirrorConfig'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 
 const cronConfigRepo = new CronConfigRepository()
 
 /** 抓取基址:可变配置走 cron_config(铁律 §8.1,运行时可改免重启)。
  *  键 telegramChannelMirror:生产配 CF Worker 反代基址(如 https://tg.fight4beauty.com);
- *  默认 https://t.me 供 dev/代理环境。国内直连 t.me 被墙,生产不配反代本任务会持续失败(不污染数据) */
+ *  P0-1 fail fast 后不再静默回退:缺失/非法直接抛 BusinessError，dev 需显式配置 MIRROR_BASE_DEFAULT。 */
 export const MIRROR_BASE_KEY = 'telegramChannelMirror'
 export const MIRROR_BASE_DEFAULT = 'https://t.me'
 export const FETCH_TIMEOUT_MS = 20_000
@@ -52,9 +53,7 @@ export async function pullChannels(options: {
   const stats: ChannelPullStat[] = []
   let hadError = false
 
-  const mirrorBase = String(
-    (await cronConfigRepo.getJson<string>(MIRROR_BASE_KEY, MIRROR_BASE_DEFAULT)) ?? MIRROR_BASE_DEFAULT,
-  ).replace(/\/$/, '')
+  const mirrorBase = await loadMirrorBase(cronConfigRepo)
   logInfo(`[${logPrefix}] 本轮 mirror=${mirrorBase} 频道=${channels.join(',')}`)
   for (const channel of channels) {
     // 失败现场（供 catch 结构化上报）；签名值绝不入日志，只留 ts 用于与 Worker 侧对时
