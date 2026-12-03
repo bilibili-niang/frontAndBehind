@@ -1,9 +1,10 @@
 # admin 项目交互实测审查报告
 
-> 日期：2026-12-03　|　审查人：界面交互设计专家　|　状态：评审中
+> 日期：2026-12-03　|　审查人：界面交互设计专家　|　状态：已实施（P1/P3 已修复，见文末）
 > 审查对象：线上 `https://zandian.fight4beauty.com`（生产构建，登录态：icestone）
 > 方式：真实浏览器 CDP 实测 + DOM 审计 + WCAG 2.2 对照
 > 证据截图：`.temp/ui-audit/`（landing-desktop / share-home / lang-dropdown / admin-dark）
+> 修复提交：`8e99945a`（已推送 main）
 
 ---
 
@@ -105,12 +106,25 @@
 
 ---
 
-## 五、后续行动
+## 五、后续行动与实施状态
 
-- [ ] P1：为 6 个筛选 Select 补 aria-label（先在 `@pkg/ui` Select 建立 aria 契约，再业务侧接入）
-- [ ] P1：分享页根元素改 `<main>`，补 sr-only h1；结果数升级为 h2
-- [ ] P3：Select focus 态加 outline（CSS 变量）
-- [ ] P2：人工在 1440px 视口复核语言选择器鼠标点击
-- [ ] 修复后重跑本报告的 DOM 审计脚本，确认 `unlabeled: 0`、`main:1`、`h1:1`
+- [x] P1：为 6 个筛选 Select 补 aria-label —— `@pkg/ui` Select 新增 `ariaLabel` prop + vnode 钩子写入内部 combobox input；分享页 6 个 Select + 搜索 Input 接入；三语补 6 个 aria key
+- [x] P1：分享页加 `<main>` 地标（header 留在外，对齐落地页），补 sr-only h1；结果数升级为 h2
+- [x] P3：Select focus 态补 `outline: 2px solid var(--ice-color-primary)` + `outline-offset: 1px`
+- [ ] P2：人工在 1440px 视口复核语言选择器鼠标点击（疑为超宽视口自动化落点问题，非代码缺陷）
+- [ ] P3（低优）：裸 button 补 `type="button"`（LandingHeader 导航项，不在 form 内不会误提交，未纳入本次修复）
+- [ ] 修复上线后重跑 DOM 审计，确认 `unlabeled: 0`、`main:1`、`h1:1`
 
-> 本次为审查，未修改任何代码。截图证据在 `.temp/ui-audit/`，可按需查看。
+### 实施记录（commit `8e99945a`）
+
+| 文件 | 改动 |
+|------|------|
+| `packages/ui/src/components/select/index.tsx` | 新增 `ariaLabel` prop，经 `onVnodeMounted`/`onVnodeUpdated` 写入 `input[role="combobox"]` |
+| `packages/ui/src/components/select/style.scss` | focused 态补 2px 主色 outline |
+| `views/share/home/index.tsx` | main 地标 + sr-only h1 + h2 + 6 Select ariaLabel + 搜索 Input aria-label |
+| `views/share/home/index.scss` | `.share-home__sr-only` + h2 默认样式清零 |
+| `locales/{zh-CN,en-US,ja-JP}/sharePublic.json` | 补 pageTitle/heroLabel/searchAria/sortLabel/yearLabel/tagLabel |
+
+**验证**：改动 TSX 定向 ESLint 通过、三语 JSON 语法校验通过；整仓 typecheck 因其他会话并行改动（vue-i18n / @zandian/contracts / @pkg/json-render stub 缺失）红灯，报错列表无本次改动文件。受依赖缺失影响本地 build/dev server 未启动，线上为旧构建，DOM 复测待部署后执行。
+
+> 截图证据在 `.temp/ui-audit/`，可按需查看。
