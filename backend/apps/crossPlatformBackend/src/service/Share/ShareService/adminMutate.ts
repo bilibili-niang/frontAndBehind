@@ -14,6 +14,8 @@ import ShareTagMap from '@/schema/share/ShareTagMap'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { SHARE_STATUS } from '@/config/shareEnums'
 import { partitionSoftDeletable } from './batchRemove'
+import { partitionIllegalForOnline, ILLEGAL_REVIEW_STATUS } from './onlineGuard'
+import type { ReviewStatusRow } from './onlineGuard'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { shareItemService } from '@/service/Share/ItemService'
 import { BusinessError } from '@behind/utils'
@@ -47,6 +49,32 @@ function notifySeoNewContent(ids: string[]): void {
     .catch((err) => {
       logWarn(`[ShareService] 上架即推失败（不影响上架）: ${(err as Error).message}`)
     })
+}
+
+/**
+ * P0-2：查待上架行的 AI 审查状态并划分「可上架 / 违规拦截」。
+ * 单条与批量共用，paranoid:false 覆盖软删行（adminRestore 恢复前也要拦）。
+ * 查不到行不拦截（保持原逻辑：后续 update/restore 自行决定 affected）。
+ *
+ * @throws BusinessError(409) 单条模式命中违规时抛出（fail fast，不写库、不推 SEO）
+ */
+async function partitionOnlineByIds(
+  ids: string[],
+  single: boolean
+): Promise<{ okIds: string[]; blockedIds: string[] }> {
+  const rows = ids.length
+    ? await Share.findAll({
+        where: { id: ids },
+        attributes: ['id', 'aiReviewStatus'],
+        paranoid: false,
+        raw: true,
+      } as any)
+    : []
+  const { okIds, blockedIds } = partitionIllegalForOnline(ids, rows as ReviewStatusRow[])
+  if (single && blockedIds.length) {
+    throw new BusinessError('资源已被 AI 判定违规，禁止直接上架；请先执行 AI 识别复核', 409)
+  }
+  return { okIds, blockedIds }
 }
 
 /** 详情（纯读，浏览计数走 reportView 显式上报；C 端口径：下架/删除资源一律不可见） */
@@ -104,6 +132,8 @@ export async function reportView(shareRepo: ShareRepository, id: string) {
 export async function adminSetStatus(shareRepo: ShareRepository, id: string, status: number) {
   const share = await shareRepo.findById(id, { paranoid: false })
   if (!share) throw new BusinessError('分享不存在', 404)
+  // P0-2：上架方向硬拦截违规行（命中抛 409，不写库、不推 SEO）；下架方向不受影响
+  if (status === SHARE_STATUS.ONLINE) await partitionOnlineByIds([id], true)
   const updated = await shareRepo.update(id, { status } as any)
   invalidateWorksCache()
   // 上架即推（2026-11-20 收录优化④）：fire-and-forget，失败不影响上架主流程
@@ -156,16 +186,19 @@ export async function adminBatchRemove(shareRepo: ShareRepository, ids: string[]
  */
 export async function adminBatchRestore(shareRepo: ShareRepository, ids: string[]) {
   if (!ids.length) throw new BusinessError('未选择任何记录', 400)
-  const restored = await shareRepo.restoreByIds(ids)
+  // P0-2：先在 restore 前过滤违规行（恢复即上架），命中计入 blocked 并跳过，避免部分写
+  const { okIds, blockedIds } = await partitionOnlineByIds(ids, false)
+  if (!okIds.length) return { restored: 0, skipped: 0, blocked: blockedIds }
+  const restored = await shareRepo.restoreByIds(okIds)
   if (restored > 0) {
     await shareRepo.updateWhere(
       { status: SHARE_STATUS.ONLINE },
-      { id: ids, deletedAt: null }
+      { id: okIds, deletedAt: null }
     )
     invalidateSitemapCache()
     invalidateWorksCache()
   }
-  return { restored, skipped: ids.length - restored }
+  return { restored, skipped: okIds.length - restored, blocked: blockedIds }
 }
 
 /**
@@ -253,6 +286,8 @@ export async function adminBatchHardDelete(shareRepo: ShareRepository, ids: stri
 export async function adminRestore(shareRepo: ShareRepository, id: string) {
   const share = await shareRepo.findById(id, { paranoid: false })
   if (!share) throw new BusinessError('分享不存在', 404)
+  // P0-2：恢复即上架，restore 前校验违规行（命中抛 409，不 restore、不 invalidate、不推 SEO）
+  await partitionOnlineByIds([id], true)
   await share.restore()
   invalidateSitemapCache()
   invalidateWorksCache()
@@ -284,12 +319,18 @@ export async function adminBatchSetStatus(shareRepo: ShareRepository, ids: strin
   if (status !== SHARE_STATUS.ONLINE && status !== SHARE_STATUS.OFFLINE) {
     throw new BusinessError('批量操作仅支持上架/下架', 400)
   }
-  const affected = await shareRepo.updateWhere({ status }, { id: ids, deletedAt: null })
+  // P0-2：仅上架方向查库过滤违规行（下架方向零额外查询、不受守卫影响）；SEO 只推实际更新的 okIds
+  const isOnline = status === SHARE_STATUS.ONLINE
+  const { okIds, blockedIds } = isOnline
+    ? await partitionOnlineByIds(ids, false)
+    : { okIds: ids, blockedIds: [] as string[] }
+  if (!okIds.length) return { affected: 0, blocked: blockedIds }
+  const affected = await shareRepo.updateWhere({ status }, { id: okIds, deletedAt: null })
   if (affected > 0) {
     invalidateSitemapCache()
     invalidateWorksCache()
     // 批量上架即推（2026-11-20 收录优化④）：一次推整批，fire-and-forget
-    if (status === SHARE_STATUS.ONLINE) notifySeoNewContent(ids)
+    if (status === SHARE_STATUS.ONLINE) notifySeoNewContent(okIds)
   }
-  return { affected }
+  return { affected, blocked: blockedIds }
 }
