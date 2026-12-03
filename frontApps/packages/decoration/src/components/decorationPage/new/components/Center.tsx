@@ -4,7 +4,11 @@ import { Icon, Modal } from '@pkg/ui'
 import { useDecorationStore } from '../../../../store'
 import customPageSchema from '../../../../store/customPageSchema'
 import { cloneDeep, defaultsDeep } from 'lodash-es'
-import { PhoneNavbar, StatusBar } from '../../../../../lib'
+// 直引源文件而非包根 lib：lib 的导出对象含 decorationNew（即本编辑器），
+// 包根回引会与 new 组件初始化构成 ESM 循环依赖，压缩后出现 TDZ
+// （ReferenceError: Cannot access 'xxx' before initialization），导致整个装修路由 chunk 初始化失败。
+import PhoneNavbar from '../../../../canvas-components/components/navigator/basic'
+import StatusBar from '../../../../canvas-components/components/navigator/status-bar'
 import PageComponentWrapper from './PageComponentWrapper'
 
 export default defineComponent({
