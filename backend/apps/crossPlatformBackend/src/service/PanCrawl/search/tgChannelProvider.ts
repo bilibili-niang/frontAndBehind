@@ -21,6 +21,18 @@ const MIRROR_FALLBACK = 'https://t.me'
 const UA = DESKTOP_UA
 
 /**
+ * 失败响应体片段（P0-1 可观测性，方案 §1.3）：只取前 200 字符并压缩空白。
+ * 严禁记录签名头/密钥——只取 body，且失败响应体来自 Worker/上游，不含本地密钥。
+ */
+async function readErrorSnippet(res: Response): Promise<string> {
+  try {
+    return (await res.text()).replace(/\s+/g, ' ').trim().slice(0, 200)
+  } catch {
+    return ''
+  }
+}
+
+/**
  * TG 频道站内搜索 Provider
  *
  * 走 t.me/s/<channel>?q=<关键词>（Telegram 服务端模糊检索，中文别名也能命中），
@@ -72,6 +84,8 @@ export class TgChannelProvider implements PanCrawlSearchProvider {
         const res = await this.fetchImpl(`${mirrorBase}${path}?${qs.toString()}`, {
           headers: { 'user-agent': UA, 'accept-language': 'zh-CN,zh;q=0.9', ...signedHeaders }
         })
+        // 与 requestWithTimeout 分支对齐：非 2xx 必须显式失败，否则错误响应体被当 HTML 解析成 0 条命中（静默成功）
+        if (!res.ok) throw new Error(`TG 频道搜索 ${channel} HTTP ${res.status}: ${await readErrorSnippet(res)}`)
         html = await res.text()
       } else {
         const res = await requestWithTimeout(
@@ -79,7 +93,7 @@ export class TgChannelProvider implements PanCrawlSearchProvider {
           { headers: { 'user-agent': UA, 'accept-language': 'zh-CN,zh;q=0.9', ...signedHeaders } },
           this.timeoutMs
         )
-        if (!res.ok) throw new Error(`TG 频道搜索 ${channel} HTTP ${res.status}`)
+        if (!res.ok) throw new Error(`TG 频道搜索 ${channel} HTTP ${res.status}: ${await readErrorSnippet(res)}`)
         html = await res.text()
       }
       const messages = parseChannelMessages(html, channel).slice(0, this.maxMessages)
