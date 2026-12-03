@@ -391,121 +391,131 @@ export default defineComponent({
     return () => (
       <div class="share-home">
         <LandingHeader />
-        <section class="share-home__hero">
-          <div class="share-home__search">
-            {/* 输入框 + 搜索按钮编组：按钮永远同行贴着输入框，不被下拉挤到下一行 */}
-            <div class="share-home__search-group">
-              <Input
-                class="share-home__search-input"
-                v-model={keyword.value}
-                placeholder={t("sharePublic.homeList.searchPlaceholder")}
-                size={isNarrowViewport.value ? "middle" : "large"}
-                onPressEnter={handleSearch}
-              />
-              {/* Button 的 size 联合无 "middle"（antd Button 默认档 default 即 32px 中等高度，与 middle 视觉一致） */}
-              <Button
-                class="share-home__search-btn"
-                type="primary"
-                size={isNarrowViewport.value ? "default" : "large"}
-                onClick={handleSearch}
-              >
-                {t("sharePublic.home.search")}
-              </Button>
-            </div>
-            {/* 筛选下拉独立一行（flex-wrap：过窄时自动换行） */}
-            <div class="share-home__filters">
-              <Select
-                class="share-home__platform-select"
-                v-model={selectedPlatform.value}
-                options={translateOptions(platformOptions.value, t)}
-                size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder={t("dict.platformAll")}
-                onChange={handlePlatformChange}
-              />
-              <Select
-                class="share-home__sort-select"
-                v-model={selectedSort.value}
-                options={translateOptions(SORT_OPTIONS, t)}
-                size={isNarrowViewport.value ? "middle" : "large"}
-                onChange={handleSortChange}
-              />
-              {/* R5 TMDB 元数据筛选：类型 + 年代 */}
-              <Select
-                class="share-home__genre-select"
-                v-model={selectedGenre.value}
-                options={translateOptions(TMDB_GENRE_OPTIONS, t)}
-                size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder={t("perm.common.all")}
-                onChange={handleGenreChange}
-              />
-              <Select
-                class="share-home__country-select"
-                v-model={selectedCountry.value}
-                options={translateOptions(COUNTRY_OPTIONS, t)}
-                size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder={t("shareAdmin.filter.countryAll")}
-                onChange={handleCountryChange}
-              />
-              <Select
-                class="share-home__year-select"
-                v-model={selectedYearRange.value}
-                options={translateOptions(YEAR_RANGE_OPTIONS, t)}
-                size={isNarrowViewport.value ? "middle" : "large"}
-                placeholder={t("dict.yearAll")}
-                onChange={handleYearRangeChange}
-              />
-              {/* 标签筛选（单选） */}
-              {TAG_OPTIONS.value.length > 0 && (
-                <Select
-                  class="share-home__tag-select"
-                  v-model={selectedTagId.value}
-                  options={translateOptions(TAG_OPTIONS.value, t)}
+        <main class="share-home__main">
+          <h1 class="share-home__sr-only">{t("sharePublic.homeList.pageTitle")}</h1>
+          <section class="share-home__hero" aria-label={t("sharePublic.homeList.heroLabel")}>
+            <div class="share-home__search">
+              {/* 输入框 + 搜索按钮编组：按钮永远同行贴着输入框，不被下拉挤到下一行 */}
+              <div class="share-home__search-group">
+                <Input
+                  class="share-home__search-input"
+                  aria-label={t("sharePublic.homeList.searchAria")}
+                  v-model={keyword.value}
+                  placeholder={t("sharePublic.homeList.searchPlaceholder")}
                   size={isNarrowViewport.value ? "middle" : "large"}
-                  placeholder={t("sharePublic.homeList.allTags")}
-                  allowClear
-                  onChange={handleTagChange}
+                  onPressEnter={handleSearch}
                 />
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* 作品聚合视图（唯一列表）：点卡片进入作品详情页 */}
-        <Spin spinning={worksLoading.value}>
-          {!worksLoaded.value ? (
-            <div class="share-home__grid" aria-busy="true">
-              {renderSkeletons()}
-            </div>
-          ) : works.value.length === 0 ? (
-            <Empty description={t("sharePublic.homeList.emptyWorks")} />
-          ) : (
-            <>
-              {worksTotal.value > 0 && (
-                <div class="share-home__count">{t("sharePublic.home.worksCount", { n: worksTotal.value })}</div>
-              )}
-              <div class="share-home__grid">
-                {works.value.map((work) => (
-              <WorkCardItem key={work.groupKey || work.id} work={work} />
-                ))}
+                {/* Button 的 size 联合无 "middle"（antd Button 默认档 default 即 32px 中等高度，与 middle 视觉一致） */}
+                <Button
+                  class="share-home__search-btn"
+                  type="primary"
+                  size={isNarrowViewport.value ? "default" : "large"}
+                  onClick={handleSearch}
+                >
+                  {t("sharePublic.home.search")}
+                </Button>
               </div>
-              {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转与条/页切换 */}
-              {worksTotal.value > pageSize.value && (
-                <div class="share-home__pagination">
-                  <Pagination
-                    current={worksPage.value}
-                    total={worksTotal.value}
-                    pageSize={pageSize.value}
-                    pageSizeOptions={["10", "20", "50", "100"]}
-                    showSizeChanger
-                    showQuickJumper
-                    showLessItems
-                    onChange={handlePageChange}
+              {/* 筛选下拉独立一行（flex-wrap：过窄时自动换行） */}
+              <div class="share-home__filters">
+                <Select
+                  class="share-home__platform-select"
+                  ariaLabel={t("shareAdmin.col.platform")}
+                  v-model={selectedPlatform.value}
+                  options={translateOptions(platformOptions.value, t)}
+                  size={isNarrowViewport.value ? "middle" : "large"}
+                  placeholder={t("dict.platformAll")}
+                  onChange={handlePlatformChange}
+                />
+                <Select
+                  class="share-home__sort-select"
+                  ariaLabel={t("sharePublic.homeList.sortLabel")}
+                  v-model={selectedSort.value}
+                  options={translateOptions(SORT_OPTIONS, t)}
+                  size={isNarrowViewport.value ? "middle" : "large"}
+                  onChange={handleSortChange}
+                />
+                {/* R5 TMDB 元数据筛选：类型 + 年代 */}
+                <Select
+                  class="share-home__genre-select"
+                  ariaLabel={t("shareAdmin.col.type")}
+                  v-model={selectedGenre.value}
+                  options={translateOptions(TMDB_GENRE_OPTIONS, t)}
+                  size={isNarrowViewport.value ? "middle" : "large"}
+                  placeholder={t("perm.common.all")}
+                  onChange={handleGenreChange}
+                />
+                <Select
+                  class="share-home__country-select"
+                  ariaLabel={t("shareAdmin.filter.country")}
+                  v-model={selectedCountry.value}
+                  options={translateOptions(COUNTRY_OPTIONS, t)}
+                  size={isNarrowViewport.value ? "middle" : "large"}
+                  placeholder={t("shareAdmin.filter.countryAll")}
+                  onChange={handleCountryChange}
+                />
+                <Select
+                  class="share-home__year-select"
+                  ariaLabel={t("sharePublic.homeList.yearLabel")}
+                  v-model={selectedYearRange.value}
+                  options={translateOptions(YEAR_RANGE_OPTIONS, t)}
+                  size={isNarrowViewport.value ? "middle" : "large"}
+                  placeholder={t("dict.yearAll")}
+                  onChange={handleYearRangeChange}
+                />
+                {/* 标签筛选（单选） */}
+                {TAG_OPTIONS.value.length > 0 && (
+                  <Select
+                    class="share-home__tag-select"
+                    ariaLabel={t("sharePublic.homeList.tagLabel")}
+                    v-model={selectedTagId.value}
+                    options={translateOptions(TAG_OPTIONS.value, t)}
+                    size={isNarrowViewport.value ? "middle" : "large"}
+                    placeholder={t("sharePublic.homeList.allTags")}
+                    allowClear
+                    onChange={handleTagChange}
                   />
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* 作品聚合视图（唯一列表）：点卡片进入作品详情页 */}
+          <Spin spinning={worksLoading.value}>
+            {!worksLoaded.value ? (
+              <div class="share-home__grid" aria-busy="true">
+                {renderSkeletons()}
+              </div>
+            ) : works.value.length === 0 ? (
+              <Empty description={t("sharePublic.homeList.emptyWorks")} />
+            ) : (
+              <>
+                {worksTotal.value > 0 && (
+                  <h2 class="share-home__count">{t("sharePublic.home.worksCount", { n: worksTotal.value })}</h2>
+                )}
+                <div class="share-home__grid">
+                  {works.value.map((work) => (
+                    <WorkCardItem key={work.groupKey || work.id} work={work} />
+                  ))}
                 </div>
-              )}
-            </>
-          )}
-        </Spin>
+                {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转与条/页切换 */}
+                {worksTotal.value > pageSize.value && (
+                  <div class="share-home__pagination">
+                    <Pagination
+                      current={worksPage.value}
+                      total={worksTotal.value}
+                      pageSize={pageSize.value}
+                      pageSizeOptions={["10", "20", "50", "100"]}
+                      showSizeChanger
+                      showQuickJumper
+                      showLessItems
+                      onChange={handlePageChange}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </Spin>
+        </main>
       </div>
     );
   },

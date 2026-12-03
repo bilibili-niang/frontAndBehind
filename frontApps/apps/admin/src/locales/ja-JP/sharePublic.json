@@ -273,6 +273,12 @@
       "register": "新規登録"
     },
     "homeList": {
+      "pageTitle": "リソース共有",
+      "heroLabel": "リソース検索とフィルター",
+      "searchAria": "クラウドドライブリソースを検索",
+      "sortLabel": "並び順",
+      "yearLabel": "公開年",
+      "tagLabel": "リソースタグ",
       "searchPlaceholder": "リソース名・説明を検索...",
       "allTags": "すべてのタグ",
       "sortLatest": "新着順",
