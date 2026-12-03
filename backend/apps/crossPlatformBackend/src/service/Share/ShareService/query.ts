@@ -6,6 +6,14 @@ import type { ShareSourceType } from '@/config/shareEnums'
 const NGRAM_MIN_LEN = 2
 
 /**
+ * ngram parser 无法为全角标点 / emoji 生成跨字符 token，短语匹配会在这些字符处断开而漏结果
+ * （2026-12-03 本地 MySQL 8.4.5 实测：「三体·黑暗森林」LIKE 命中、MATCH 空集；
+ * 英文标点空格/-/_/:/,/. 等正常）。这类关键词降级 LIKE 保证与优化前语义等价。
+ * 覆盖：间隔号·、General Punctuation（…/引号/破折号）、CJK 标点、全角/半角形式、所有非 BMP（emoji）。
+ */
+const NGRAM_UNSAFE_CHAR_RE = /[\u00B7\u2000-\u206F\u3000-\u303F\uFF00-\uFFEF]|[\u{10000}-\u{10FFFF}]/u
+
+/**
  * 搜索关键词的 SQL 条件字面量（2026-12-03 搜索性能优化）
  *
  * 长关键词走 ngram FULLTEXT 短语匹配（MATCH AGAINST '"kw"'）——生产实测 4~6s → 24~34ms，
@@ -18,6 +26,8 @@ const NGRAM_MIN_LEN = 2
 export function buildKeywordMatch(kw: string): ReturnType<typeof literal> | null {
   const trimmed = kw.trim()
   if (!trimmed || [...trimmed].length < NGRAM_MIN_LEN) return null
+  // 全角标点 / emoji 会让 ngram 短语 token 断裂导致漏结果，降级 LIKE（返回 null 由调用方走双分支）
+  if (NGRAM_UNSAFE_CHAR_RE.test(trimmed)) return null
   // 短语内的双引号会提前闭合短语——替换为空格保持子串语义
   const escaped = trimmed.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, ' ')
   return literal(`MATCH(\`share\`.\`title\`, \`share\`.\`originalTitle\`) AGAINST ('"${escaped}"' IN BOOLEAN MODE)`)

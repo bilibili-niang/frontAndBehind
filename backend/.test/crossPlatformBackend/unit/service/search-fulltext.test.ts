@@ -68,3 +68,32 @@ test('⑤ 长词条件走 Op.and（不与 publicScope 的 Op.or 冲突）', () =
   assert.ok(cond[Op.and], '长词应挂 Op.and')
   assert.ok(!cond[Op.or], '长词不应有 Op.or（避免覆盖 publicScope 的 hasTree 门槛）')
 })
+
+// 2026-12-03 实测 bug：ngram parser 对全角标点/emoji 不生成跨字符 token，短语 MATCH 漏结果
+// （本地 MySQL 8.4.5：「三体·黑暗森林」LIKE 命中、MATCH 空集）。这类关键词必须降级 LIKE。
+test('⑥ 全角标点 / emoji 降级 LIKE（MATCH 会漏结果）', () => {
+  const unsafe = [
+    '三体·黑暗森林', // 间隔号 U+00B7
+    '你好，世界',   // 全角逗号
+    '第一。第二',   // 中文句号
+    'A、B',        // 顿号
+    '测试！',       // 全角叹号
+    '流浪地球🚀',    // emoji（非 BMP）
+    '测试…',        // 省略号 U+2026
+    '“引用”标题'     // 中文引号
+  ]
+  for (const kw of unsafe) {
+    assert.equal(buildKeywordMatch(kw), null, `应降级: ${kw}`)
+  }
+  const cond = buildKeywordCondition('三体·黑暗森林')
+  assert.ok(cond[Op.or], '降级后应有 Op.or LIKE 分支')
+  const or = cond[Op.or] as any[]
+  assert.equal(or[0].title[Op.like], '%三体·黑暗森林%')
+  assert.equal(or[1]['tmdbMeta.originalTitle'][Op.like], '%三体·黑暗森林%')
+})
+
+test('⑦ ASCII 标点不误降级（保留 FULLTEXT 快路径）', () => {
+  for (const kw of ['黑镜 movie', 'a-b', 'a_b', 'a/b', 'a:b', 'a,b', 'a.b', 'a#b', 'a&b']) {
+    assert.ok(buildKeywordMatch(kw), `不应降级: ${kw}`)
+  }
+})
