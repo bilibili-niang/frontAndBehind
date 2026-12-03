@@ -700,8 +700,12 @@ export default class ShareRepository extends BaseRepository<Share> {
    */
   async findSuggestRows(keyword: string, limit = 10) {
     const cond = buildKeywordCondition(keyword)
+    // 关键词条件整体作为一个 Op.and 项交给 publicScope：buildPublicScopeWhereSync 只拆 Op.and、
+    // 不拆 Op.or，若把单字符降级的 Op.or 摊平到 extra 顶层，会覆盖 hasTree 门槛的 Op.or，
+    // 导致 suggest 返回无树资源（2026-12-03 审查确认 bug）。整体包裹后：
+    // 长词 → AND(MATCH)，单字符 → AND(LIKE OR LIKE)，与门槛形成顶层 AND，OR 语义不退化。
     const extra: Record<string | symbol, unknown> =
-      cond[Op.and] ? { [Op.and]: cond[Op.and] } : cond[Op.or] ? { [Op.or]: cond[Op.or] } : {}
+      cond[Op.and] || cond[Op.or] ? { [Op.and]: cond } : {}
     return this.model.findAll({
       where: await this.buildPublicScopeWhere(extra),
       order: [['viewCount', 'DESC'], ['id', 'ASC']],

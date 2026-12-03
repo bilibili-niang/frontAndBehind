@@ -22,6 +22,8 @@ import type { Literal } from 'sequelize'
 import { buildShareListWhere } from '../../../../apps/crossPlatformBackend/src/service/Share/ShareService/query'
 import type { ShareListQuery } from '../../../../apps/crossPlatformBackend/src/service/Share/ShareService/query'
 import { PUBLIC_SOURCE_TYPES, LINK_STATUS, TMDB_GENRE_WHITELIST } from '../../../../apps/crossPlatformBackend/src/config/shareEnums'
+import ShareRepository from '../../../../apps/crossPlatformBackend/src/repository/ShareRepository'
+import { DEFAULT_SEARCH_GATES } from '../../../../apps/crossPlatformBackend/src/service/Share/shared/searchGates'
 import { patchNetworkGuard, restoreNetworkGuard } from '../../helpers/no-network'
 
 before(() => patchNetworkGuard({ allowLocal: true }))
@@ -159,4 +161,47 @@ test('⑬ 组合筛选互不覆盖（status+deleted+keyword+hasTree 同构）', 
   assert.deepEqual(w(where, 'deletedAt'), { [Op.is]: null })
   assert.equal(w(where, 'hasTree'), 1)
   assert.ok(Array.isArray(w(where, Op.or)))
+})
+
+// 2026-12-03 bug 回归：findSuggestRows 单字符降级的 Op.or 曾覆盖 publicScope 的 hasTree 门槛。
+/** 用固定默认 gates 走真实合并逻辑，stub model.findAll 捕获 where（零 DB） */
+async function captureSuggestWhere(keyword: string): Promise<Record<string | symbol, unknown>> {
+  const repo = new ShareRepository()
+  ;(repo as any).buildPublicScopeWhere = async (extra: Record<string | symbol, unknown>) =>
+    (repo as any).buildPublicScopeWhereSync(extra, DEFAULT_SEARCH_GATES)
+  let captured: any = null
+  ;(repo as any).model = { findAll: async (opts: any) => { captured = opts; return [] } }
+  await repo.findSuggestRows(keyword)
+  return captured.where
+}
+
+test('⑭ findSuggestRows 单字符：hasTree 门槛 Op.or 保留，关键词 LIKE 以嵌套 OR 共存', async () => {
+  const where = await captureSuggestWhere(' 沙 ')
+  // 门槛三项不能被关键词 Op.or 覆盖
+  const scopeOr = w(where, Op.or) as any[]
+  assert.ok(Array.isArray(scopeOr), 'hasTree 门槛 Op.or 必须保留（不被单字符 LIKE 覆盖）')
+  assert.equal(scopeOr.length, 3)
+  // 关键词条件包在 Op.and 内的 Op.or（嵌套 OR 语义，摊平会退化成 AND）
+  const and = w(where, Op.and) as any[]
+  assert.equal(and.length, 1)
+  assert.deepEqual(and[0], {
+    [Op.or]: [
+      { title: { [Op.like]: '%沙%' } },
+      { 'tmdbMeta.originalTitle': { [Op.like]: '%沙%' } }
+    ]
+  })
+})
+
+test('⑮ findSuggestRows 长词：MATCH 走 Op.and 且门槛 Op.or 保留', async () => {
+  const where = await captureSuggestWhere('三体')
+  assert.ok(Array.isArray(w(where, Op.or)), '长词路径门槛同样保留')
+  const and = w(where, Op.and) as any[]
+  assert.equal(and.length, 1)
+  assert.match((and[0][Op.and] as Literal).val, /MATCH\(`share`\.`title`, `share`\.`originalTitle`\) AGAINST \('"三体"' IN BOOLEAN MODE\)/)
+})
+
+test('⑯ findSuggestRows 空关键词：只留 publicScope 门槛，不引入关键词条件', async () => {
+  const where = await captureSuggestWhere('   ')
+  assert.ok(Array.isArray(w(where, Op.or)), '门槛保留')
+  assert.equal(w(where, Op.and), undefined, '空词不加任何 Op.and 条件')
 })
