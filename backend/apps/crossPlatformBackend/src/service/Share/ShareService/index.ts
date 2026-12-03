@@ -30,6 +30,7 @@ import { BusinessError } from '@behind/utils'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersions, numOrNull, pickWorkMeta, pluckWorkCard, sumTotalSize, workGroupHit } from './workCards'
 import { getWorksAggregate } from './worksAggregate'
+import { createLandingCache, type LandingPayload } from '../shared/landingCache'
 import { adminBatchHardDelete, adminBatchRemove, adminBatchRestore, adminBatchSetStatus, adminHardDelete, adminRemove, adminRestore, adminSetStatus, detail, publicViewByHash, reportView } from './adminMutate'
 
 /** 随机推荐批次缓存 TTL（sort=random，2026-10-11；热门区降为批次级随机） */
@@ -58,6 +59,10 @@ function toGenreArray(v: unknown): string[] {
 
 export default class ShareService {
   private shareRepo: ShareRepository
+  /** landingSummary 快照缺失兜底缓存（2026-12-03）：快照由 dataClean 刷新，但生产走工作流版
+   *  漏了刷新节点，快照恒缺失会让每次 platforms 现场全表扫描 8s。快照读不到时用本 SWR 兜底，
+   *  TTL 内直返/过期后台重算先返旧值/冷启动并发去重——语义与 worksCache 同款，独立状态。 */
+  private landingCache = createLandingCache()
   /** 首页影片聚合缓存（2026-10-04 列表接口极致优化）：works[] 全量组装（条目全扫+去季分组+
    *  代表挑选+热度汇总+成员资源行并轨）实测服务端 5.4s——15k 条目跨网拉回 + 15k-id IN 边批查 +
    *  8k-id IN 资源批查三趟跨网往返；而筛选（kw/genre/年份/平台/标签）与排序全部可对内存 works[] 进行。
@@ -207,16 +212,20 @@ export default class ShareService {
    * C 端落地页聚合数据（公开，2026-09-29 用户需求「首页数据独立接口+非常快」）：
    * 背书统计与平台条一次拿齐（省一个 RTT）。
    *
-   * 2026-11-20 优化：改为读 cron_config 物化快照（dataClean 定时任务预计算），
-   * 去掉进程内 SWR 缓存——避免缓存过期后首次请求阻塞 6-8s。
+   * 2026-11-20：改为读 cron_config 物化快照（dataClean 定时任务预计算）。
+   * 2026-12-03 修复：生产 dataClean 走工作流版（内置版已停用）且漏了刷新快照节点，
+   * 快照恒缺失 → 每次 platforms 都现场算全表 8s。快照读不到时改用进程内 SWR 兜底
+   * （TTL 内直返/过期后台重算先返旧值/冷启动并发去重），慢查询退化为每 5 分钟最多一次。
    */
-  async landingSummary() {
+  async landingSummary(): Promise<LandingPayload> {
     const snapshot = await this.readLandingSnapshot()
     if (snapshot) return snapshot
-    // 快照不存在（首次部署/快照损坏）：同步计算一次并写入快照
-    const data = await this.computeLandingSummary()
-    await this.writeLandingSnapshot(data)
-    return data
+    // 快照缺失（首次部署/刷新链路未生效）：SWR 兜底，避免每个访客都触发全表扫描
+    return this.landingCache.getOrCompute(async () => {
+      const data = await this.computeLandingSummary()
+      await this.writeLandingSnapshot(data)
+      return data
+    })
   }
 
   /** 读取物化快照（cron_config key = 'landing_summary_snapshot'） */
