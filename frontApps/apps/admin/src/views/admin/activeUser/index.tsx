@@ -50,10 +50,10 @@ export default defineComponent({
 
     const renderSummary = (data: ActiveUserOverview) => {
       const cards = [
-        { key: 'dau', label: '今日真人活跃', value: data.dau, hint: '今日去重' },
-        { key: 'wau', label: '近 7 日真人活跃', value: data.wau, hint: '7 日去重' },
-        { key: 'mau', label: '近 30 日真人活跃', value: data.mau, hint: '30 日去重' },
-        { key: 'total', label: `近 ${days.value} 天真人总数`, value: data.totalActiveUsers, hint: '窗口去重' }
+        { key: 'dau', label: bridgeT('activeUser.cards.dau', '今日真人活跃'), value: data.dau, hint: bridgeT('activeUser.cards.dauHint', '今日去重') },
+        { key: 'wau', label: bridgeT('activeUser.cards.wau', '近 7 日真人活跃'), value: data.wau, hint: bridgeT('activeUser.cards.wauHint', '7 日去重') },
+        { key: 'mau', label: bridgeT('activeUser.cards.mau', '近 30 日真人活跃'), value: data.mau, hint: bridgeT('activeUser.cards.mauHint', '30 日去重') },
+        { key: 'total', label: bridgeT('activeUser.cards.total', '近 {days} 天真人总数', { days: days.value }), value: data.totalActiveUsers, hint: bridgeT('activeUser.cards.totalHint', '窗口去重') }
       ]
       return (
         <div class="active-user-summary">
@@ -74,19 +74,26 @@ export default defineComponent({
           <div class="active-user-empty">
             {loading.value
               ? bridgeT('common.loading', '加载中…')
-              : bridgeT('admin.activeUser.empty', '暂无真人活跃数据')}
+              : bridgeT('activeUser.empty', '暂无真人活跃数据')}
           </div>
         )
       }
+      const data = overview.value
+      const allZero = !data.dau && !data.wau && !data.mau && !data.totalActiveUsers
       return (
         <>
-          {renderSummary(overview.value)}
+          {renderSummary(data)}
+          {allZero && (
+            <div class="active-user-nodata">
+              {bridgeT('activeUser.noData', '所选时间窗口内没有真人活跃记录')}
+            </div>
+          )}
           <div class="active-user-chart-panel">
             <ActiveTrendChart points={trendPoints.value} />
           </div>
           <div class="active-user-note">
             {bridgeT(
-              'admin.activeUser.note',
+              'activeUser.note',
               '口径：仅统计登录态业务行为（播放心跳 / 点赞收藏 / 评论），按用户跨表去重；公开页面请求、注册登录动作与后台操作不计入。日界按北京时间。'
             )}
           </div>
@@ -108,7 +115,7 @@ export default defineComponent({
             options={DAY_OPTIONS.map(opt => ({ label: opt.label, value: opt.value }))}
           />
           <Button size="small" loading={loading.value} onClick={() => void load()}>
-            {bridgeT('common.refresh', '刷新')}
+            {bridgeT('activeUser.refresh', '刷新')}
           </Button>
         </div>
         {renderBody()}

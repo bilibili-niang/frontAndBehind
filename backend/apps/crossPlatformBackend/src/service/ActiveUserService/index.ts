@@ -68,8 +68,9 @@ export class ActiveUserService {
   /** 真人活跃概览：days 只控制趋势长度（7~90），WAU/MAU 口径固定 7/30 天 */
   async overview(days: number): Promise<ActiveUserOverview> {
     const now = Date.now()
-    // 多取 2 天余量，覆盖时区/链路边界导致的临界日漏算
-    const since = new Date(now - (MAX_MAU_DAYS + 2) * DAY_MS)
+    // 日期轴至少覆盖 MAU 的 30 天，用户选 90 天时按窗口扩展；多取 2 天余量覆盖时区边界
+    const span = Math.max(MAX_MAU_DAYS, days)
+    const since = new Date(now - (span + 2) * DAY_MS)
     const { play, interaction, validUserIds } = await activeUserRepository.listActivityRows(since)
     const validIds = new Set(validUserIds)
 
@@ -79,10 +80,10 @@ export class ActiveUserService {
     indexRows(play, validIds, playByDay, activeByDay)
     indexRows(interaction, validIds, interactionByDay, activeByDay)
 
-    // 以今日为锚点向前生成固定 30 天日期轴，缺失日补 0，保证趋势连续
+    // 以今日为锚点向前生成连续日期轴，缺失日补 0；至少 30 天以支撑固定口径的 MAU
     const todayTs = Date.parse(`${beijingDate(now)}T00:00:00Z`)
-    const allDates = Array.from({ length: MAX_MAU_DAYS }, (_, i) =>
-      new Date(todayTs - (MAX_MAU_DAYS - 1 - i) * DAY_MS).toISOString().slice(0, 10)
+    const allDates = Array.from({ length: span }, (_, i) =>
+      new Date(todayTs - (span - 1 - i) * DAY_MS).toISOString().slice(0, 10)
     )
     const trendDates = allDates.slice(-days)
 
@@ -93,7 +94,7 @@ export class ActiveUserService {
       interaction: interactionByDay.get(date)?.size || 0
     }))
 
-    const mauDates = allDates
+    const mauDates = allDates.slice(-MAX_MAU_DAYS)
     const wauDates = allDates.slice(-7)
 
     return {
