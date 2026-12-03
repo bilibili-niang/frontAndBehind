@@ -52,3 +52,9 @@ npx cross-env NODE_ENV=test dotenv -e .env -- tsx ../../../.temp/ai-name-recogni
 - 14:30：单条真实写回验证（`0bf624f4` 这个杀手不太冷：tmdbId 0 → 101，边表建成，人工字段未动）。
 - 14:31：启动正式任务（后台）；用户反馈看不到进度 → 14:36 补上 `--progress` 查询脚本与实时摘要。
 - 断点续跑验证：中途进程仍在运行，进度文件已记录 18 条；重跑 `--force` 会自动从第 19 条继续。
+
+## 2026-12-03 自包含续跑（远程库直连，已完成）
+- 本地库 `127.0.0.1:3306` 不通，`initDatabase()` 不可用且 sequelize 绝不能指向生产。新增 `resume-remote.mts`：零 sequelize，mysql2 直连生产库，配置只读 `cron_config`，LLM（生产默认 mimo）/ TMDB / RAWG / Google Books / 豆瓣全部纯 HTTP + 内存 Map；import 四个无 DB 依赖纯函数模块，其余按源码 1:1 复制。写库/合并/进度/no_hit/error rollback 边界与原脚本逐条对齐。
+- 结果：**212 条全处理，123 条命中写回（works 366），78 no_hit、11 no_tree、0 error**；当前仍符合未识别条件 **89 条**（= 78+11 保留原样），写回的 123 条已从筛选集合消失。
+- 产物：`resume-remote.targets-before.json`（1.19MB 写前快照）、`resume-remote.rollback.sql`（226 行回滚）、`resume-remote.progress.jsonl`（212 行断点依据）、`resume-remote.report.jsonl`。
+- 安全边界：脚本 SQL 只更新 `aiReviewResult` + `aiReviewedAt`；抽样 `aiReviewStatus` 全为 passed 未变。`status` 偶有 0/1 变化系内置 aiReview 定时任务（`apply=true`）并发所致，非本脚本写入。
