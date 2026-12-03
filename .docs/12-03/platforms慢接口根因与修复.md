@@ -99,3 +99,19 @@ start → dataCleanCronLogs → dataCleanAppLog → dataCleanReadMessages
 | 数据新鲜度 | P3 | 兜底缓存 TTL 5 分钟，与快照方案"分钟级延迟"口径一致；统计/平台条允许延迟 |
 | 配置层未落地 | P1 | 若运维未在流程 #19 补节点，快照仍不刷新，但代码层 SWR 已兜住——性能问题解决，快照机制仍缺位，需跟进 |
 | `readLandingSnapshot` 静默吞错 | P3 | 现有实现 catch 无日志，本次未改动其行为；后续可加 warn 便于诊断 |
+
+## 7. 上线后生产复测（2026-12-03 22:14）
+
+代码推送后已对 `https://api.fight4beauty.com` 做只读复测（curl 单连接复用，剥离 TLS 握手噪声）：
+
+| 接口 | 修复前 | 修复后 |
+|------|--------|--------|
+| `/api/share/platforms` | 7.89~8.17s | 0.22~0.47s（偶发 1.2~2.0s，同期 health 基线 0.94~1.73s，属网络抖动） |
+| `/api/share/landing-summary` | 9.64s | 0.22~1.51s |
+| `/api/share/stats` | 10.19s | 6.15~9.52s（**未改善**，见下） |
+
+结论：
+
+- `platforms` 慢接口问题**已在生产验证修复**，从稳定 8s 降到毫秒级；首次回落后 `writeLandingSnapshot()` 已把快照写回 `cron_config`，后续请求直接走快照。
+- `stats` 仍慢的根因与本次不同：`ShareService.stats()` 直接调 `shareRepo.stats()`，未走 `landingSummary()`/快照链路，因此本次 SWR 不覆盖它。属于独立性能问题，未纳入本次改动。
+- §3.2 的运维节点仍需补：当前快照由首次兜底计算写入，若生产工作流 #19 一直不刷新，快照会停留在首次写入时刻，数据新鲜度无法保证（性能不受影响）。
