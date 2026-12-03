@@ -45,6 +45,7 @@ import { dataCleanCronLogsNode } from './nodes/dataCleanCronLogs'
 import { dataCleanAppLogNode } from './nodes/dataCleanAppLog'
 import { dataCleanReadMessagesNode } from './nodes/dataCleanReadMessages'
 import { dataCleanPurgeDeadNoTreeNode } from './nodes/dataCleanPurgeDeadNoTree'
+import { refreshLandingSnapshotNode } from './nodes/refreshLandingSnapshot'
 import { shareInvalidPurgeNode } from './nodes/shareInvalidPurge'
 import { shareTotalStatsNode } from './nodes/shareTotalStats'
 import { contentDedupScanNode } from './nodes/contentDedupScan'
@@ -125,6 +126,7 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   dataCleanAppLogNode,
   dataCleanReadMessagesNode,
   dataCleanPurgeDeadNoTreeNode,
+  refreshLandingSnapshotNode,
   shareInvalidPurgeNode,
   shareTotalStatsNode,
   contentDedupScanNode,
