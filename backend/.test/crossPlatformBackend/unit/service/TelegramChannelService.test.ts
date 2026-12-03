@@ -49,9 +49,15 @@ function patcher() {
   }
 }
 
-/** 补丁 cron_config 读取：镜像基址回落默认 https://t.me（外呼将被守卫拦截） */
+/**
+ * 补丁 cron_config 读取：P0-1 fail fast 后镜像基址必须显式配置——
+ * 这里为 mirror key 返回合法 https://t.me（dev 显式配置口径），其余 key 仍走 defaultValue（游标等）。
+ */
 function stubCronConfig(): () => void {
-  return patch(CronConfigRepository.prototype as any, 'getJson', async <T>(_key: string, defaultValue: T) => defaultValue)
+  return patch(CronConfigRepository.prototype as any, 'getJson', async <T>(key: string, defaultValue: T) => {
+    if (key === MIRROR_BASE_KEY) return MIRROR_BASE_DEFAULT as T
+    return defaultValue
+  })
 }
 
 test('① 导出常量契约：镜像键 / 默认基址 / 游标前缀 / 抓取超时', () => {

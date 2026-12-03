@@ -3,6 +3,7 @@ import { requestWithTimeout, DESKTOP_UA } from '@/utils/httpFetch'
 import { buildSignedHeaders } from '@/service/Share/MetaProvider/proxySigner'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { parseChannelMessages, messageToSearchResult } from './tgChannelPage'
+import { loadMirrorBase, validateMirrorBase } from './mirrorConfig'
 import { detailOnlyLogger } from '../../../config/log4j'
 
 export interface TgChannelProviderOptions {
@@ -16,8 +17,6 @@ export interface TgChannelProviderOptions {
   fetchImpl?: typeof fetch
 }
 
-const MIRROR_CONFIG_KEY = 'telegramChannelMirror'
-const MIRROR_FALLBACK = 'https://t.me'
 const UA = DESKTOP_UA
 
 /**
@@ -59,9 +58,9 @@ export class TgChannelProvider implements PanCrawlSearchProvider {
   }
 
   private async resolveMirrorBase(): Promise<string> {
-    if (this.mirrorBaseOverride) return this.mirrorBaseOverride.replace(/\/$/, '')
-    const fromConfig = await this.configRepo.getJson<string>(MIRROR_CONFIG_KEY, MIRROR_FALLBACK)
-    return String(fromConfig || MIRROR_FALLBACK).replace(/\/$/, '')
+    // 显式 override 走同一校验（dev 测试注入合法 t.me/反代域），否则从 cron_config 严格解析（P0-1 fail fast）
+    if (this.mirrorBaseOverride) return validateMirrorBase(this.mirrorBaseOverride)
+    return loadMirrorBase(this.configRepo)
   }
 
   async search(query: string, page: number, suffix?: string): Promise<SearchPage> {
