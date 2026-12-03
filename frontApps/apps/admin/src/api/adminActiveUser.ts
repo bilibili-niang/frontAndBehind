@@ -36,5 +36,5 @@ export const fetchActiveUserOverview = (
 ): Promise<ResponseChain<ActiveUserOverview> | null> =>
   reqResolve(request.get('/api/admin/active-users/overview', { params: { days } })).reqToast({
     showSuccess: false,
-    errorMsg: bridgeT('api.activeUser.overviewFail', '获取真人活跃数据失败')
+    errorMsg: bridgeT('activeUser.loadFail', '获取真人活跃数据失败')
   })

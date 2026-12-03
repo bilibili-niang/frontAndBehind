@@ -5,11 +5,12 @@
  * 主题变量；监听 theme-change + ResizeObserver，卸载 dispose。禁止裸起 echarts.init。
  * 主线为跨表去重 DAU；play/interaction 仅 tooltip 参考（与 dau 重叠不可相加）。
  */
-import { defineComponent, computed, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
+import { defineComponent, computed, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue'
 import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
+import { bridgeT } from '@pkg/utils'
 import { getChartThemePalette } from '@/views/market/chartTheme'
 import type { DailyActive } from '@/api/adminActiveUser'
 
@@ -52,8 +53,8 @@ export default defineComponent({
               if (!row) return ''
               return [
                 row.date,
-                `真人活跃（去重）：${row.dau}`,
-                `播放：${row.play} · 互动：${row.interaction}`
+                bridgeT('activeUser.chart.dau', '真人活跃（去重）：{count}', { count: row.dau }),
+                bridgeT('activeUser.chart.sources', '播放：{play} · 互动：{interaction}', { play: row.play, interaction: row.interaction })
               ].join('<br/>')
             }
           },
@@ -71,7 +72,7 @@ export default defineComponent({
           },
           series: [
             {
-              name: '真人活跃',
+              name: bridgeT('activeUser.chart.series', '真人活跃'),
               type: 'line',
               data: values.value,
               smooth: true,
@@ -89,6 +90,9 @@ export default defineComponent({
     }
 
     const onThemeChange = () => render()
+
+    // 窗口切换/刷新会换掉 points 引用；不监听时 echarts 停留在首次 30 天数据（实测）
+    watch(() => props.points, () => render(), { flush: 'post' })
 
     onMounted(() => {
       if (!el.value) return

@@ -62,6 +62,15 @@
   height: 320px;
 }
 
+.active-user-nodata {
+  padding: var(--ice-spacing-sm, 8px) var(--ice-spacing-md);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  background: var(--ice-color-bg-300);
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--border-radius-lg, 12px);
+}
+
 .active-user-note {
   color: var(--color-text-secondary);
   font-size: 12px;

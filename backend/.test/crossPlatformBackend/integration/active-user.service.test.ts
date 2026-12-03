@@ -39,18 +39,21 @@ test('真人活跃统计：跨表去重 + 在册过滤 + 日界口径', async ()
   assert.ok(ready, '测试库未就绪')
   const seq = await getSeq()
   const baseline = await activeUserService.overview(7)
+  const baseline90 = await activeUserService.overview(90)
   const stamp = Date.now()
   const uid = (suffix: string) => `t14dau_${stamp}_${suffix}`.slice(0, 32)
   const userA = uid('a')
   const userB = uid('b')
   const userC = uid('c')
   const disabled = uid('x')
+  const oldUser = uid('old')
   const now = new Date()
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
+  const fortyDaysAgo = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000)
 
   await withTransaction(async () => {
     // 在册用户 A/B + 禁用用户 X
-    for (const [id, status] of [[userA, 1], [userB, 1], [userC, 1], [disabled, 0]] as const) {
+    for (const [id, status] of [[userA, 1], [userB, 1], [userC, 1], [oldUser, 1], [disabled, 0]] as const) {
       await User.create({
         id,
         userName: id,
@@ -107,6 +110,18 @@ test('真人活跃统计：跨表去重 + 在册过滤 + 日界口径', async ()
       { replacements: { d: yesterday, uid: userB } }
     )
 
+    // D：40 天前播放（只进 90 天窗口，不进 MAU/WAU/DAU）
+    await UserPlayHistory.create({
+      userId: oldUser,
+      shareId: uid('share-old'),
+      fid: 'fid-old',
+      platform: 'QUARK'
+    } as any)
+    await seq.query(
+      'UPDATE `userPlayHistory` SET `createdAt` = :d, `updatedAt` = :d WHERE `userId` = :uid',
+      { replacements: { d: fortyDaysAgo, uid: oldUser } }
+    )
+
     // X：禁用账号今天播放（应被在册过滤剔除）
     await UserPlayHistory.create({
       userId: disabled,
@@ -129,5 +144,12 @@ test('真人活跃统计：跨表去重 + 在册过滤 + 日界口径', async ()
     const todayRow = result.daily[6]
     assert.equal(todayRow.interaction, baseline.daily[6].interaction + 2, '评论走 authorId 且与点赞同用户去重')
     assert.equal(todayRow.play, baseline.daily[6].play + 1, 'B 的昨日播放不计今日分源')
+
+    // 90 天窗口：趋势长度与窗口去重总数按请求窗口扩展，MAU 仍固定 30 天
+    const wide = await activeUserService.overview(90)
+    assert.equal(wide.daily.length, 90, '请求 90 天时返回 90 天趋势')
+    assert.equal(wide.totalActiveUsers, baseline90.totalActiveUsers + 4, '窗口去重总数覆盖 A/B/C/D')
+    assert.equal(wide.mau, baseline90.mau + 3, 'MAU 固定近 30 天，40 天前的 D 不计入')
+    assert.equal(wide.wau, baseline90.wau + 3, 'WAU 固定近 7 天，40 天前的 D 不计入')
   })
 })
