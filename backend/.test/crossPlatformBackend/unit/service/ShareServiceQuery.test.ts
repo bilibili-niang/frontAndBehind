@@ -6,7 +6,7 @@
  *   ② status 显式透传（禁止默认值——历史 bug 防回归）、deleted 三态、platform/linkStatus/hasTree
  *   ③ aiReviewStatus（'__none__' NULL 查询 / 白名单 / 非白名单忽略）
  *   ④ metaMatchStatus 白名单三态
- *   ⑤ keyword 中英文 Op.or（中文标题 + TMDB 外文原名）
+ *   ⑤ keyword 长词 FULLTEXT 短语 MATCH / 单字符降级 Op.or LIKE（中文标题 + TMDB 外文原名）
  *   ⑥ genre/country 白名单（防 LIKE 注入）与年份区间换算
  *   ⑦ codeStatus 五派生态（has_code/free/missing/invalid/unchecked）与非法值忽略
  * 手法：纯函数直测（零 stub、零 DB、零网络——模块仅依赖 sequelize 操作符与枚举常量）。
@@ -69,15 +69,34 @@ test('④ metaMatchStatus 白名单三态', () => {
   assert.equal(w(buildShareListWhere({ metaMatchStatus: 'hacker' }), 'metaMatchStatus'), undefined)
 })
 
-test('⑤ keyword trim 后 Op.or 双路 LIKE（中文标题 + 外文原名）', () => {
-  const where = buildShareListWhere({ keyword: '  三体  ' })
-  const or = w(where, Op.or) as any[]
+test('⑤ keyword trim 后：长词走 FULLTEXT 短语 MATCH（Op.and），单字符降级 Op.or 双路 LIKE', () => {
+  // 2026-12-03：长词走 ngram FULLTEXT（4~6s → ~30ms），短语包裹保证与 LIKE 语义一致
+  const longWhere = buildShareListWhere({ keyword: '  三体  ' })
+  const and = w(longWhere, Op.and) as any[]
+  assert.equal(and.length, 1, 'trim 后走单条 MATCH literal')
+  assert.match((and[0] as Literal).val, /MATCH\(`share`\.`title`, `share`\.`originalTitle`\) AGAINST \('"三体"' IN BOOLEAN MODE\)/)
+  assert.equal(w(longWhere, Op.or), undefined, '长词不占 Op.or（避免覆盖 publicScope hasTree 门槛）')
+
+  // 单字符：ngram token_size=2 无法成词，必须降级 LIKE 双分支（保持原语义、不漏结果）
+  const shortWhere = buildShareListWhere({ keyword: '  a  ' })
+  const or = w(shortWhere, Op.or) as any[]
   assert.deepEqual(or, [
-    { title: { [Op.like]: '%三体%' } },
-    { 'tmdbMeta.originalTitle': { [Op.like]: '%三体%' } }
+    { title: { [Op.like]: '%a%' } },
+    { 'tmdbMeta.originalTitle': { [Op.like]: '%a%' } }
   ])
+
   // 纯空白 keyword 不生效
   assert.equal(w(buildShareListWhere({ keyword: '   ' }), Op.or), undefined)
+  assert.equal(w(buildShareListWhere({ keyword: '   ' }), Op.and), undefined)
+})
+
+test('⑤b keyword + codeStatus 同时存在：MATCH 条件不被 codeStatus 的 Op.and 覆盖', () => {
+  const where = buildShareListWhere({ keyword: '三体', codeStatus: 'has_code' })
+  const and = w(where, Op.and) as any[]
+  assert.equal(and.length, 3, 'MATCH literal + 有码两段与')
+  assert.match((and[0] as Literal).val, /MATCH\(/)
+  assert.deepEqual(and[1], { extractCode: { [Op.ne]: null } })
+  assert.deepEqual(and[2], { extractCode: { [Op.ne]: '' } })
 })
 
 test('⑥ genre/country 白名单（zh-CN 名称 / 两位大写 ISO），年份区间换算', () => {

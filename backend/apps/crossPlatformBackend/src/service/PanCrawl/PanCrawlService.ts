@@ -7,6 +7,7 @@ import KeywordRepository from '@/repository/KeywordRepository'
 import { BusinessError } from '@behind/utils'
 import { detectPlatform, SHARE_STATUS } from '@/config/shareEnums'
 import { shareTagService, DEFAULT_CRAWL_TAG_NAME } from '@/service/Share/ShareTagService'
+import { buildKeywordCondition } from '@/service/Share/ShareService/query'
 import { RateLimitError } from '@/utils/httpFetch'
 import { realtimeEventBus } from '@/realtime/eventBus'
 import { createPanCrawlEventKey } from '@/realtime/eventKey'
@@ -687,7 +688,7 @@ export default class PanCrawlService {
     const pageSize = 200
     let current = 1
     let liveTask: any = null
-    while (true) {
+    for (;;) {
       const page = await this.listTasks({ status: 'running', current, size: pageSize })
       if (!page.records.length) break
       for (const task of page.records as any[]) {
@@ -752,6 +753,11 @@ export default class PanCrawlService {
 
   /**
    * 查询爬取来源的分享资源列表（Share 表 sourceType='crawl'）
+   *
+   * 2026-12-03 搜索性能优化：
+   * - keyword 长词走 ngram FULLTEXT（title/originalTitle 双列），单字符降级 LIKE（保持语义）
+   * - 走 listParallel 三段式 + 瘦列投影：ResourceItem 只需 11 列，不再 SELECT * 拉 545MB 胖 JSON
+   * - size clamp 200：防止超大页把大 JSON 行灌进 filesort（历史 Out of sort memory 风险）
    */
   async listResources(query: {
     current?: number
@@ -765,10 +771,20 @@ export default class PanCrawlService {
     if (query.taskId) where.taskId = query.taskId
     if (query.platform) where.platform = query.platform
     if (query.source) where.source = query.source
-    if (query.keyword?.trim()) where.title = { [Op.like]: `%${query.keyword.trim()}%` }
-    return this.shareRepo.paginate(
-      { current: query.current || 1, size: query.size || 20 },
-      { where, order: [['createdAt', 'DESC']] }
+    if (query.keyword?.trim()) {
+      const cond = buildKeywordCondition(query.keyword)
+      if (cond[Op.and]) where[Op.and] = [...((where[Op.and] as unknown[]) ?? []), cond[Op.and]]
+      else if (cond[Op.or]) where[Op.or] = cond[Op.or]
+    }
+    const size = Math.min(Math.max(Number(query.size) || 20, 1), 200)
+    return this.shareRepo.listParallel(
+      { current: Math.max(Number(query.current) || 1, 1), size },
+      {
+        where,
+        order: [['createdAt', 'DESC'], ['id', 'ASC']],
+        // ResourceItem 契约字段（type.ts:97-109），排除 fileTree/tmdbMeta/aiReviewResult 胖 JSON
+        attributes: ['id', 'taskId', 'title', 'url', 'platform', 'source', 'searchQuery', 'sourceType', 'status', 'createdAt', 'updatedAt']
+      }
     )
   }
 }
