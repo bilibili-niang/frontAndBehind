@@ -3,7 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout'
 import { i18n, type AppLocale } from '@/locales'
 import { OG_LOCALE, localeAlternates, localeFromPath, stripLocalePrefix, withLocalePrefix } from '@/locales/localeUrl'
-import {generatedChildrenRoutes, getRawRouteMeta, menuKeyOfPath} from './auto'
+import {generatedChildrenRoutes, getRawRouteMeta, menuKeyOfPath, resolveMenuText} from './auto'
 import {sharePublicRoutes} from './share-public'
 import {registerRoutes, router, usePermissionStore, setLoginRequiredHandler} from '@pkg/core'
 import { useAuthStore } from '@/store/auth'
@@ -184,8 +184,7 @@ const applyDocumentTitle = (to: { path: string; meta?: Record<string, any> }): v
   // 带语言前缀的 URL 必须先剥前缀再查 menu key / rawMeta，否则 /en/landing → menu.en.landing 缺失回退中文
   const canonicalPath = stripLocalePrefix(to.path)
   const key = menuKeyOfPath(canonicalPath)
-  const translated = i18n.global.t(key)
-  const pageTitle = (translated === key ? '' : translated) || to.meta?.title || ''
+  const pageTitle = resolveMenuText(i18n.global.t, key, '') || to.meta?.title || ''
   document.title = pageTitle ? `攒点工具-${pageTitle}` : i18n.global.t('menu.siteFallbackTitle')
 }
 
