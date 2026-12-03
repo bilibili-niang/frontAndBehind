@@ -26,7 +26,7 @@ export const panCrawlCatalog = defineCatalog(schema, {
     Workspace: {
       props: z.object({}),
       slots: ['tasks', 'detail'],
-      description: '左栏任务记录 + 右栏进度与结果',
+      description: 'Left panel: task list; Right panel: progress & results',
     },
     /** 左栏任务记录面板（含分页与空态） */
     TaskListPanel: {
@@ -37,7 +37,7 @@ export const panCrawlCatalog = defineCatalog(schema, {
         loading: z.boolean(),
       }),
       slots: ['default'],
-      description: '任务记录面板：计数 + 任务项列表 + 底部分页（prev/next 方向事件）',
+      description: 'Task list panel: counter + task items + pagination (prev/next events)',
     },
     /** 单个任务行 */
     TaskItem: {

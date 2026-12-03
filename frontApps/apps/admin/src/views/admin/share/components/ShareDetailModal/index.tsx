@@ -47,9 +47,9 @@ const formatRating = (value: unknown) => {
 }
 
 /** 字节数 → 人类可读大小（统一走 @pkg/utils，未知/非法输入显示占位文案） */
-const formatSize = (bytes: unknown, tr?: (key: string) => string) => {
+const formatSize = (bytes: unknown, tr: (key: string) => string) => {
   const size = Number(bytes)
-  if (!Number.isFinite(size) || size <= 0) return tr ? tr('shareAdmin.viewer.sizeUnknown') : '大小未知'
+  if (!Number.isFinite(size) || size <= 0) return tr('shareAdmin.viewer.sizeUnknown')
   return formatFileSize(size)
 }
 
