@@ -57,10 +57,15 @@ export async function pullChannels(options: {
   ).replace(/\/$/, '')
   logInfo(`[${logPrefix}] 本轮 mirror=${mirrorBase} 频道=${channels.join(',')}`)
   for (const channel of channels) {
+    // 失败现场（供 catch 结构化上报）；签名值绝不入日志，只留 ts 用于与 Worker 侧对时
+    let signatureTs: string | undefined
+    let httpStatus: number | undefined
+    let bodySnippet: string | undefined
     try {
       // 反代需 HMAC 签名(proxySigner:fight4beauty.com 域自动签名,密钥 cron_config proxy_secret)
       // 注意:host 参数须传完整 URL(isReverseProxyHost 内部会 new URL 解析 hostname)
       const signedHeaders = await buildSignedHeaders('GET', mirrorBase, `/s/${channel}`, {})
+      signatureTs = signedHeaders['X-Proxy-Timestamp']
       // 签名诊断为反代排查用的临时日志，降 debug（每轮×每频道一条 info 曾持续灌库）
       logDebug(`[${logPrefix}] ${channel} 签名诊断 ts=${signedHeaders['X-Proxy-Timestamp']} sig8=${String(signedHeaders['X-Proxy-Signature']).slice(0, 12)} path=/s/${channel}`)
       const res = await requestWithTimeout(
@@ -68,7 +73,12 @@ export async function pullChannels(options: {
         { headers: { 'user-agent': DESKTOP_UA, 'accept-language': 'zh-CN,zh;q=0.9', ...signedHeaders } },
         FETCH_TIMEOUT_MS,
       )
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      httpStatus = res.status
+      if (!res.ok) {
+        // P0-1 可观测性（方案 §1.3）：错误体前 200 字符入日志，区分 unknown host / signature mismatch / 上游 400
+        bodySnippet = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 200)
+        throw new Error(`HTTP ${res.status}: ${bodySnippet}`)
+      }
       const html = await res.text()
       const messages = parseChannelMessages(html, channel)
       const cursorKey = `${CURSOR_PREFIX}${channel}`
@@ -106,7 +116,10 @@ export async function pullChannels(options: {
       logInfo(`[${logPrefix}] ${channel}: 页面 ${messages.length} 条,增量 ${fresh.length},入库 ${created},跳过 ${skipped},游标→${newCursor}`)
     } catch (e) {
       hadError = true
-      logWarn(`[${logPrefix}] ${channel} 抓取失败: ${(e as Error).message?.slice(0, 120)}`)
+      // 结构化字段供 app_log.context 过滤定位；不含签名值/密钥，只有 ts 用于对时
+      logWarn(`[${logPrefix}] ${channel} 抓取失败: ${(e as Error).message?.slice(0, 300)}`, {
+        channel, mirrorBase, path: `/s/${channel}`, status: httpStatus, bodySnippet, signatureTs, jobId
+      })
       stats.push({ channel, fetched: -1, parsed: -1, created: -1, skipped: -1, cursor: -1 })
     }
   }

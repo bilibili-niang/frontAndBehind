@@ -24,6 +24,7 @@
 import { createHmac } from 'node:crypto'
 import { BusinessError } from '@behind/utils'
 import CronConfigRepository from '@/repository/CronConfigRepository'
+import { warn } from '@/config/log4j'
 
 const CONFIG_KEY = 'proxy_secret'
 const CONFIG_CACHE_TTL_MS = 5 * 60 * 1000
@@ -47,7 +48,9 @@ export async function resolveProxySecret(): Promise<string | null> {
     const v = typeof raw === 'string' ? raw : raw?.value
     secretCache = { value: v || null, at: Date.now() }
     return secretCache.value
-  } catch {
+  } catch (e) {
+    // 区分「DB 查询失败」与「真的未配置」；只记错误原因，绝不打印 secret（方案 §1.3 低优先级项）
+    warn(`[proxySigner] 读取 cron_config ${CONFIG_KEY} 失败: ${(e as Error)?.message?.slice(0, 120) || String(e).slice(0, 120)}`)
     secretCache = { value: null, at: Date.now() }
     return null
   }
