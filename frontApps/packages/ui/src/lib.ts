@@ -36,6 +36,8 @@ export { default as ScrollContainer } from './components/scrollContainer'
 export { default as Tag } from './components/tag'
 export { default as JsonView } from './components/json-view'
 export { default as Radio } from './components/radio'
+// 必须显式导出：否则 Checkbox 会经末尾 export * 裸透传 antd，主题覆盖与 liquid-glass 失效
+export { default as Checkbox } from './components/checkbox'
 export { default as TestFloat } from './components/test-float'
 export { default as ColorPicker } from './components/colorPicker'
 export { default as UploadImage } from './components/uploadImage'
