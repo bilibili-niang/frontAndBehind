@@ -139,13 +139,13 @@ export function judgeLegal(input: { title: string; treeNames: Array<{ name: stri
   return { legal: 'legal', legalConfidence: 0.85, legalCategory: null, legalEvidence: [], rules: ['legal:clean'] }
 }
 
-/** 收集树中全部名称（含目录），供关键词扫描；path 为根起路径 */
-export function collectTreeNames(root: { name: string; children?: FileTreeNodeLike[] } | null, limit = 2000): Array<{ name: string; path: string }> {
-  const out: Array<{ name: string; path: string }> = []
+/** 收集树中全部名称（含目录），供关键词扫描；path 为根起路径。type 供 E1 频次摘要区分目录/文件，不影响既有调用方 */
+export function collectTreeNames(root: { name: string; children?: FileTreeNodeLike[] } | null, limit = 2000): Array<{ name: string; path: string; type?: string }> {
+  const out: Array<{ name: string; path: string; type?: string }> = []
   if (!root) return out
   const walk = (node: FileTreeNodeLike, path: string) => {
     if (out.length >= limit) return
-    out.push({ name: String(node.name ?? ''), path })
+    out.push({ name: String(node.name ?? ''), path, type: node.type })
     for (const c of node.children ?? []) walk(c, `${path}/${String(c.name ?? '')}`)
   }
   walk(root as FileTreeNodeLike, String(root.name ?? ''))

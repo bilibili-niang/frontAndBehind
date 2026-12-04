@@ -10,6 +10,34 @@
  * 纯函数、零依赖，供 service 层与 DTO 拼装调用，避免 service↔service 循环。
  */
 
+import { deinterfereTitle } from '@/service/Share/CodeReview/works'
+
+/**
+ * 展示层去干扰字母（2026-12-04）：网盘资源把防爬大写字母插进剧名（M没R人H会T听D到N你...）。
+ * 识别侧 deinterfereTitle 只剥「两汉字之间」的字母，开头单字母留给 shareTitle 参照判定；
+ * 展示层没有参照，这里用「同串 ≥2 个插入字母」作为污染特征，确认污染后才连开头一起剥，
+ * 单字母开头（A计划 / L伦敦呼叫）无法纯规则区分合法片名，保守保留。
+ */
+function stripDisplayInterference(title: string): string {
+  if (!title) return title
+  // 统计插入字母：两汉字之间的单字母（识别侧已确认安全的规则）
+  const infix = (title.match(/(?<=[\p{Script=Han}])[A-Za-z](?=[\p{Script=Han}])/gu) ?? []).length
+  if (infix >= 2) {
+    // ≥2 个插入字母 = 防爬污染特征（实习医生G蕾/哆啦A梦 仅 1 个字母，是合法片名，保留）
+    // 确认污染后剥所有"紧贴汉字的孤立单字母"：汉字间 + 序号/冒号/空格后（34 F樊L楼 / X雪S山）
+    // 边界：字母前后必须是非字母数字，连续字母块（HDR/DV/The）不碰
+    const cleaned = deinterfereTitle(title)
+    return cleaned
+      .replace(/(?<![A-Za-z0-9])[A-Za-z](?=[\p{Script=Han}])/gu, '')
+      .replace(/(?<=[\p{Script=Han}])[A-Za-z](?![A-Za-z0-9])/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim() || cleaned
+  }
+  // 单字母开头不剥：A计划续集 / S上海环球 形式上一致，纯规则无法区分合法片名与防爬前缀，
+  // 宁可保留单字母（人眼可读）也不误伤合法片名——这是"完全修复"的安全边界。
+  return title
+}
+
 /**
  * 保守清洗：只去噪声、不截断语义。
  * 针对短剧命名 `54.天亮之前屋里有人（59集）韩琪&祭沅江&张靖涵&雅森2026`
@@ -41,6 +69,9 @@ export function cleanDisplayTitle(raw: unknown): string {
   t = t.replace(/\s*动态漫\s*$/gi, '')
   // 9. 分隔符与空白归一（不删字符，仅换成空格）
   t = t.replace(/[·・｜|]/g, ' ').replace(/[~～]/g, '').replace(/\s+/g, ' ').trim()
+
+  // 10. 防爬插入字母：确认多字母污染后剥除（单字母开头保留，保护 A计划 等合法片名）
+  t = stripDisplayInterference(t)
 
   return t || String(raw ?? '').trim()
 }
