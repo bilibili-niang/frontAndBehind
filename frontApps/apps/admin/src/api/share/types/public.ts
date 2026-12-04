@@ -104,6 +104,8 @@ export interface WorkVersions {
 export interface ShareItemCard {
   /** 代表条目 id（32 位十六进制） */
   id: string;
+  /** 代表资源 share.id（32 位十六进制）：重匹配未跑 AI 时的写回兜底，勿与条目 id 混用 */
+  shareId: string;
   /** 影片键：e:<source>:<externalId> / t:<title>:<kind>（已去季），跳 /share/work/:key 用 */
   groupKey: string;
   title: string;

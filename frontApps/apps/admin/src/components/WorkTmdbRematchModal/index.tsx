@@ -83,7 +83,8 @@ export default defineComponent({
     // 默认用作品卡标题作为搜索词、代表资源作为选中项：
     // AI 识别是可选辅助，用户不点识别也应能直接搜 TMDB 并应用匹配。
     query.value = props.work.title || "";
-    selectedShareIds.value = [props.work.id];
+    // 作品卡 id 是代表条目 id（share_item.id），写回资源要用代表资源 share.id
+    selectedShareIds.value = [props.work.shareId];
 
     for (const group of [ITEM_FIELDS, EDGE_FIELDS, SHARE_FIELDS]) {
       for (const f of group) checked.value[`${f.labelKey}:${f.key}`] = f.default;
@@ -95,11 +96,10 @@ export default defineComponent({
     const runIdentify = async () => {
       identifying.value = true;
       try {
-        // groupKey 与 shareId 双传：未绑定条目的作品（恰好是未识别电影）用 shareId 走单资源兜底，
-        // 后端 resolveShareIdsByWorkKey(groupKey) 404 时降级到 shareId，避免识别接口整体失败。
+        // groupKey 与 shareId 双传：作品组解析失败时用卡面代表资源兜底，避免识别接口整体失败。
         const res = await adminWorkTmdbIdentify({
           groupKey: props.work.groupKey || undefined,
-          shareId: props.work.id,
+          shareId: props.work.shareId,
         });
         const data = res?.getData();
         if (!data) return;
@@ -153,13 +153,13 @@ export default defineComponent({
     const maskOf = (fields: FieldDef[]) =>
       fields.filter((f) => checked.value[`${f.labelKey}:${f.key}`]).map((f) => f.key);
 
-    // 作品卡 id 即代表资源 share.id（32 位十六进制），识别失败时用它兜底，
-    // 保证「手动输入 query → 搜索 → 勾选 TMDB → 应用」这条最短路径始终可用。
+    // 卡面 shareId 是代表资源 share.id（32 位十六进制），与条目 id 不同源；
+    // 识别失败时用它兜底，保证「手动输入 query → 搜索 → 勾选 TMDB → 应用」最短路径可用。
     const effectiveShareId = computed(
-      () => identified.value?.shareId || props.work.id,
+      () => identified.value?.shareId || props.work.shareId,
     );
     const effectiveShareIds = computed(
-      () => identified.value?.shareIds?.length ? identified.value.shareIds : [props.work.id],
+      () => identified.value?.shareIds?.length ? identified.value.shareIds : [props.work.shareId],
     );
 
     const targetShareIds = computed(() => {

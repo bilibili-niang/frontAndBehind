@@ -361,6 +361,8 @@ export async function buildWorkCards(works: Array<{ workKey: string; items: any[
     )
     cards.push({
       id: w.rep.id,
+      /** 代表资源 share.id：重匹配弹窗在未跑 AI 识别时用它兜底，勿与代表条目 id 混淆 */
+      shareId: String(rep.id),
       groupKey: w.workKey,
       title: w.rep.title,
       kind: w.rep.kind,
@@ -416,6 +418,8 @@ export async function buildItemCards(shareRepo: ShareRepository, items: any[]): 
     const viewCount = members.reduce((sum, m) => sum + (Number(m.viewCount) || 0), 0)
     cards.push({
       id: item.id,
+      /** 代表资源 share.id：条目卡与作品卡同口径，供重匹配兜底 */
+      shareId: String(rep.id),
       groupKey: item.groupKey,
       title: item.title,
       kind: item.kind,
