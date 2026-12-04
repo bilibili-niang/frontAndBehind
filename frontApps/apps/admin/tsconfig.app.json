@@ -29,11 +29,6 @@
       ]
     },
     "jsx": "preserve",
-    "plugins": [
-      {
-        "name": "workflow"
-      }
-    ],
     "allowImportingTsExtensions": true,
     "types": [
       "node"

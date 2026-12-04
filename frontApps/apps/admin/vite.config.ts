@@ -5,10 +5,8 @@ import { createRequire } from 'node:module'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
-import topLevelAwait from 'vite-plugin-top-level-await'
 import { permissionCollect } from './vite-plugin-permission-collect'
 import { seoHost } from './vite-plugin-seo-host'
-import { workflow } from 'workflow/vite'
 import config from './package.json'
 
 import postCssPxToRem from 'postcss-pxtorem'
@@ -128,7 +126,9 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_APP_PUBLIC_BASE': `"${publicBase}"`
     },
     plugins: [
-      workflow(),
+      // workflow()（Vercel Workflow SDK）已于 2026-12-04 移除：全仓业务代码零引用
+      // （唯一引用是本行；src/workflows/example-workflows.ts 早已在 cc8946135 删除），
+      // 但其 workflow:transform 会对每个模块做转换，纯构建开销（打包提速实验 E2）
       vue({
         template: {
           compilerOptions: {
@@ -140,10 +140,11 @@ export default defineConfig(({ mode }) => {
         isCustomElement: (tag) => ['iconpark-icon'].includes(tag),
         mergeProps: false
       }),
-      topLevelAwait({
-        promiseExportName: '__tla',
-        promiseImportName: (i) => `__tla_${i}`
-      }),
+      // vite-plugin-top-level-await 已于 2026-12-04 移除（打包提速，单次 build 省约 10s）：
+      // 该插件对每个模块跑 babel 检测 TLA，是 build 内最大单项开销；
+      // 而 admin + packages 源码零顶层 await（模块作用域），转换无用武之地，
+      // 移除后产物与浏览器兼容下限不变。若未来引入顶层 await 且需兼容
+      // Safari 14 / Chrome 88 及以下，再装回本插件（git 历史见本段注释）。
       // 权限收集（权限体系重建 P1）：构建收尾产出 permission-manifest.json（内容无变化不重写）
       permissionCollect(),
       // SEO 双域名（2026-11-20）：dev 按请求 Host 重写 index.html 的 canonical/og:url/og:image/twitter:image
@@ -247,6 +248,9 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       minify: true,
       sourcemap: false,
+      // 关闭产物 gzip 体积报告：每个 chunk 都要额外做一次 gzip 全量压缩计算
+      // （主 chunk 4.8MB + antd 2MB），纯展示信息不值这份开销（2026-12-04 打包提速）
+      reportCompressedSize: false,
       rollupOptions: {
         output: {
           // 保守分包：仅拆 vue 全家桶（纯叶子库，绝无反向依赖，跨 chunk 单向安全）。
