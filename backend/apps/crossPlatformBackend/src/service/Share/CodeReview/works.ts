@@ -387,6 +387,72 @@ function pickTitleCandidate(candidates: string[]): string {
 }
 
 /**
+ * 剥防爬插入字母（2026-12-04 E3）：网盘资源把干扰大写字母插进汉字串（D斗L罗D大L陆J绝S世T唐M门）。
+ * 只剥「汉字之间」的孤立单字母——这条规则明确安全：A计划/IT狂人/DNA恋人 的字母都不在两汉字之间。
+ * 开头单字母（D斗破阴阳宅 vs A计划）形式相同、无法靠字符串区分，交给 pickTitleCandidateWithRef
+ * 用 shareTitle 参照判断（见下）。
+ * 不动年份数字（与 stripNoise 保留年份的语义一致，区别于 cleanName 会剥年份）。
+ */
+export function deinterfereTitle(raw: string): string {
+  const s = String(raw ?? '')
+  if (!s) return ''
+  // 哆啦A梦是合法片名但 A 恰在两汉字之间（与 enrich.ts normalizeWorkQueryTitle 同款保护）
+  const protectedInput = s.replace(/哆啦A梦/giu, '哆啦AAA梦')
+  return protectedInput
+    // 仅剥汉字之间的孤立单字母（前后均为汉字）：斗L罗 → 斗罗；不碰开头 A计划、连续块 IT狂人
+    .replace(/(?<=[\p{Script=Han}])[A-Za-z](?=[\p{Script=Han}])/gu, '')
+    // 剥完后汉字可能被空格切开（cleanName 行为），粘回去
+    .replace(/(?<=[\p{Script=Han}])\s+(?=[\p{Script=Han}])/gu, '')
+    .replace(/哆啦aaa梦/giu, '哆啦A梦')
+    .trim()
+}
+
+/**
+ * 参照 shareTitle 的候选打分（2026-12-04 E3）：
+ * 原 pickTitleCandidate 用「有汉字即可」低门槛，D斗🍍（含"斗"）会击败同在候选里的完整剧名。
+ * 这里先对候选做去干扰，再按信息量 + 与 shareTitle 的重合度打分，让完整剧名胜出。
+ */
+export function pickTitleCandidateWithRef(candidates: string[], shareTitle: string): string {
+  const refRaw = stripNoise(String(shareTitle ?? ''))
+  const ref = deinterfereTitle(refRaw)
+  // 汉字+数字实义串（去掉所有字母与标点）——用于判定候选是否为 shareTitle 的干扰投影
+  const hanBody = (s: string) => s.match(/[\p{Script=Han}\d]/gu)?.join('') ?? ''
+  const refBody = hanBody(ref)
+
+  const scored = candidates
+    .map((c) => {
+      const cleaned = stripNoise(String(c ?? ''))
+      if (cleaned.length < 2) return ''
+      const body = hanBody(deinterfereTitle(cleaned))
+      // 开头孤立字母：候选 D斗破阴阳宅 vs shareTitle 斗破阴阳宅——汉字串一致但候选多了 D，
+      // 判定为干扰投影，用 shareTitle 形态。A计划 的 A 在 shareTitle 里也有，不算投影，保留。
+      const lead = cleaned.match(/^([A-Za-z])\s*(?=[\p{Script=Han}])/u)
+      const refLead = refRaw.match(/^([A-Za-z])\s*(?=[\p{Script=Han}])/u)
+      const isProjection = !!lead && !refLead && refBody.length >= 2 && body === refBody
+      if (isProjection) return ref || cleaned
+      return cleaned
+    })
+    .filter(Boolean)
+  if (!scored.length) return pickTitleCandidate(candidates)
+
+  // 打分：汉字+数字实义字符数（信息量）为主，与 shareTitle 的公共子串长度为辅
+  const score = (s: string): number => {
+    const body = hanBody(deinterfereTitle(s))
+    let overlap = 0
+    if (refBody.length >= 2 && body.length >= 2) {
+      // 最长公共子串长度（O(n²) 但候选仅个位数、长度 <100）
+      for (let i = 0; i < body.length; i++) {
+        for (let j = i + 1; j <= body.length; j++) {
+          if (refBody.includes(body.slice(i, j))) overlap = Math.max(overlap, j - i)
+        }
+      }
+    }
+    return body.length * 10 + overlap * 3
+  }
+  return scored.reduce((best, cur) => (score(cur) > score(best) ? cur : best), scored[0])
+}
+
+/**
  * 季族判定：≥2 个季分组，且全部媒体子目录/视频文件统一带季标（命名家族）。
  * 防误判合集：兄弟目录各自异名（网球王子合集下 OVA 第一季/剧场版/正篇并存）不算季族，走单元拆分。
  */
@@ -458,7 +524,7 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
   // 1. 根级季族：S01..S05（或 第X季/散文件 SxxExx）统一命名 → 剧名 + 每季一项
   const rootGroups = collectSeasonGroups(eff, effName)
   if (isUniformSeasonFamily(eff, rootGroups)) {
-    const picked = pickTitleCandidate([...nameCandidates, shareTitle])
+    const picked = pickTitleCandidateWithRef([...nameCandidates, shareTitle], shareTitle)
     const showName = stripSeasonWords(picked) || picked || stripNoise(shareTitle) || rootName
     return packWorks(rootGroups, showName)
   }
@@ -481,7 +547,7 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
   if (meaningfulUnits.length >= 2 && meaningfulUnits.every((u) => u.type === 'file')) {
     const bare = meaningfulUnits.map((u) => stripNoise(String(u.name ?? '')).replace(/\s/g, ''))
     if (bare.every((b) => /^\d{0,4}$/.test(b)) && bare.some((b) => b.length > 0)) {
-      const title = pickTitleCandidate([...nameCandidates, shareTitle]) || effName
+      const title = pickTitleCandidateWithRef([...nameCandidates, shareTitle], shareTitle) || effName
       if (!title) return []
       const size = sumSize(eff)
       return [
@@ -509,7 +575,7 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
       if (unit.type === 'dir') {
         const nestedGroups = collectSeasonGroups(unit, unitPath)
         if (isUniformSeasonFamily(unit, nestedGroups)) {
-          const pickedU = pickTitleCandidate([String(unit.name ?? ''), shareTitle])
+          const pickedU = pickTitleCandidateWithRef([String(unit.name ?? ''), shareTitle], shareTitle)
           const showName = stripSeasonWords(pickedU) || pickedU || String(unit.name ?? '')
           for (const w of packWorks(nestedGroups, showName)) {
             if (seen.has(w.title.toLowerCase())) continue
@@ -594,7 +660,8 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
     kind = kw?.kind ?? 'other'
     confidence = kw?.confidence ?? WORK_CONFIDENCE.noSignal
   }
-  let title0 = pickTitleCandidate(nameCandidates)
+  // 2026-12-04 E3：单作品兜底也纳入 shareTitle 参照（此前漏传，D斗🍍 在此分支胜出）
+  let title0 = pickTitleCandidateWithRef([...nameCandidates, shareTitle], shareTitle)
   if (!title0) {
     for (const cand of nameCandidates) {
       const cleaned = stripNoise(cand)

@@ -191,7 +191,20 @@ A计划            → = shareTitle → 高分 → 保留（不误伤）
 | LLM prompt | `AiReviewService/prompts.ts` | 文件树列为标题一等证据、残缺串反推示例、合法短名保护、短剧无外部ID也输出 kind=tv、works 与 match 解耦 |
 | 单测 | `display-title.test.ts`（12 例）、`ai-review-short-drama-prompt.test.ts`（5 例） | 本次 17/17 + 回归 23/23 通过；后端 typecheck 通过 |
 
-**未做（待决策/授权）**：E1 候选名频次摘要、E3 code 引擎参照比对（影响全库标题生成）、步骤 2 存量定向放行（需授权写生产库）。
+### E3 已落地（2026-12-04 第二轮）
+
+| 改动 | 文件 | 要点 |
+|---|---|---|
+| 去干扰字母 | `CodeReview/works.ts` `deinterfereTitle` | 只剥「汉字之间」孤立单字母（斗L罗→斗罗）；保护 `哆啦A梦`（同 enrich.ts 占位法）、`A计划`/`IT狂人`/`DNA恋人`（字母不在两汉字间）；不剥年份，区别于 `cleanName` |
+| 参照打分 | `works.ts` `pickTitleCandidateWithRef` | 候选按「汉字+数字实义数 ×10 + 与 shareTitle 公共子串 ×3」打分；开头干扰字母（D斗破阴阳宅 vs shareTitle 斗破阴阳宅）判为投影并取 shareTitle 形态；`A计划` 因 shareTitle 同有 A 而保留 |
+| 调用点全切换 | `works.ts` 4 处 | 含此前漏传 `shareTitle` 的单作品兜底分支（`:597`）——`D斗🍍` 正是从这条胜出的 |
+| 单测 | `codereview-title-deinterfere.test.ts`（10 例） | 生产样本去干扰、合法片名保护、参照打分、纯外文片名 |
+
+**实证收益（只读探针 probe6/probe7）**：生产库 17,702 条 `t:` 条目中 **2,488 条（14%）去掉插入字母后与 shareTitle 完全一致**、2,514 条高度重合；典型样本 `D斗L罗D大L陆J绝S世T唐M门2025` → `斗罗大陆绝世唐门2025`、`D斗破阴阳宅2023` → `斗破阴阳宅2023`。集成验证 `extractWorks(D斗🍍 树, 斗罗大陆2绝世唐门·动态漫)` → `斗罗大陆2绝世唐门 动态漫`，`A计划` 树 → `A计划`。
+
+**验证**：单测 10/10 + 前轮 17/17 通过；回归 35/35（5 个失败均为 integration 测试连本地 MySQL 3306 失败，环境所致）；typecheck + lint 通过。
+
+**仍未做（待授权）**：E1 候选名频次摘要（LLM 侧）、步骤 2 存量定向放行（需授权写生产库）。注意：E3 只修**新生成的**标题，存量 13,916 条 `t:` 条目的坏标题仍需步骤 2 脚本修复。
 
 ### 验证口径
 - 单测：`cd backend/apps/crossPlatformBackend && npx cross-env NODE_ENV=test dotenv -e .env -- tsx --test ../../.test/crossPlatformBackend/unit/service/{display-title,ai-review-short-drama-prompt}.test.ts`
