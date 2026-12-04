@@ -11,7 +11,7 @@ import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { metaMatchService, type RebindFieldMask } from '@/service/Share/MetaMatchService'
-import { shareRematchBatchService, REMATCH_BATCH_LIMIT } from '@/service/Share/RematchBatchService'
+import { shareRematchBatchService, REMATCH_BATCH_LIMIT, normalizeRematchFieldMask } from '@/service/Share/RematchBatchService'
 import { isMetaSource, providers } from '@/service/Share/MetaProvider'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
@@ -201,12 +201,9 @@ class ShareMetaAdminController {
     try {
       const { ids, forceRematch, fieldMask } = ctx.parsed?.body as any
       const force = forceRematch === true
-      // 接口层归一化：未传 mask 时默认只换主绑定 tmdbMeta；
-      // force 必须带上 manualMatch 掩码，否则 rebindWithMask 不会解锁（双重门控）
-      const mask: RebindFieldMask = {
-        ...(fieldMask ?? {}),
-        share: [...new Set([...(fieldMask?.share ?? ['tmdbMeta']), 'tmdbMeta', ...(force ? ['manualMatch'] : [])])]
-      }
+      // 接口层归一化（纯函数下沉至 service 供单测）：未传 mask 默认只换主绑定 tmdbMeta；
+      // force 必须带上 manualMatch 掩码，否则 rebindWithMask 双重门控不解锁
+      const mask: RebindFieldMask = normalizeRematchFieldMask(fieldMask, force)
       const start = await shareRematchBatchService.startRematchJob(
         ids,
         force,
