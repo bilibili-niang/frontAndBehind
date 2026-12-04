@@ -19,6 +19,7 @@ import ShareRepository from '@/repository/ShareRepository'
 import type { MessageLevel } from '@/repository/MessageRepository'
 import { createShareTmdbEnrichEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobStart, type JobState } from '../shared/SequentialItemJob'
+export { normalizeRematchFieldMask } from './fieldMask'
 
 /** 批量识别上限：逐条 LLM + 两次 TMDB 请求，50 条已是成本/时长可接受边界 */
 export const REMATCH_BATCH_LIMIT = 50
