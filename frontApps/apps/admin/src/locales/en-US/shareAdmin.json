@@ -62,7 +62,8 @@
       "batchCheck": "Batch link check",
       "checkLinks": "Check links",
       "enrichTmdb": "TMDB match",
-      "refreshTree": "Refresh trees"
+      "refreshTree": "Refresh trees",
+      "rematchTmdb": "Batch rematch"
     },
     "batch": {
       "selected": "{n} selected",
@@ -388,7 +389,12 @@
       "tmdbContent": "Re-run the following for {n} selected shares:",
       "tmdbStep1": "1. Probe real titles / file trees of the cloud shares",
       "tmdbStep2": "2. Match real titles against TMDB and overwrite existing metadata",
-      "tmdbWarn": "Note: already-correctly matched records will be overwritten too."
+      "tmdbWarn": "Note: already-correctly matched records will be overwritten too.",
+      "rematchTitle": "Batch TMDB Rematch",
+      "rematchOk": "Start rematch",
+      "rematchContent": "Re-run AI title identification + TMDB rematch for {n} selected shares (max 50):",
+      "rematchForce": "Also override manual binds (auto-enrich resumes after unlock)",
+      "rematchWarn": "Manually locked shares are skipped by default; check the box above to override."
     },
     "jobs": {
       "linkEmpty": "No links to check",
@@ -409,7 +415,11 @@
       "excelEmpty": "No importable records (all duplicates or empty)",
       "excelRunning": "Excel importing",
       "excelProgress": "Importing {current}/{total} (inserted {inserted} / duplicate {duplicated} / failed {errors})…",
-      "excelDone": "Import done: inserted {inserted} / duplicate {duplicated} / failed {errors}, {total} total"
+      "excelDone": "Import done: inserted {inserted} / duplicate {duplicated} / failed {errors}, {total} total",
+      "rematchEmpty": "No shares to rematch",
+      "rematchRunning": "Batch rematching",
+      "rematchProgress": "Rematching {current}/{total} (matched {matched} / skipped {skipped} / not found {notFound} / failed {failed})…",
+      "rematchDone": "Batch rematch done: matched {matched} / skipped {skipped} / not found {notFound} / failed {failed}, {total} total"
     },
     "excel": {
       "title": "Import Excel",

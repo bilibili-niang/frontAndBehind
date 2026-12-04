@@ -62,7 +62,8 @@
       "batchCheck": "批量检测链接",
       "checkLinks": "检测链接",
       "enrichTmdb": "匹配 TMDB",
-      "refreshTree": "更新文件树"
+      "refreshTree": "更新文件树",
+      "rematchTmdb": "批量重匹配"
     },
     "batch": {
       "selected": "已选 {n} 条",
@@ -388,7 +389,12 @@
       "tmdbContent": "将对选中的 {n} 条资源重新执行：",
       "tmdbStep1": "1. 探测网盘分享的真实标题/文件树",
       "tmdbStep2": "2. 用真实标题匹配 TMDB 官方条目并覆盖现有元数据",
-      "tmdbWarn": "注意：已正确匹配的记录也会被重新匹配覆盖。"
+      "tmdbWarn": "注意：已正确匹配的记录也会被重新匹配覆盖。",
+      "rematchTitle": "批量重匹配 TMDB",
+      "rematchOk": "开始重匹配",
+      "rematchContent": "将对选中的 {n} 条资源逐条执行 AI 片名识别 + TMDB 重匹配（最多 50 条）：",
+      "rematchForce": "同时覆盖手动绑定（解锁后自动富化将重新生效）",
+      "rematchWarn": "默认跳过已手动锁定的资源；勾选上方选项才会覆盖。"
     },
     "jobs": {
       "linkEmpty": "没有待检测的链接",
@@ -409,7 +415,11 @@
       "excelEmpty": "没有可导入的新记录（全部重复或为空）",
       "excelRunning": "Excel 导入中",
       "excelProgress": "Excel 导入中 {current}/{total}（新增 {inserted} / 重复 {duplicated} / 失败 {errors}）…",
-      "excelDone": "Excel 导入完成：新增 {inserted} / 重复 {duplicated} / 失败 {errors}，共 {total} 条"
+      "excelDone": "Excel 导入完成：新增 {inserted} / 重复 {duplicated} / 失败 {errors}，共 {total} 条",
+      "rematchEmpty": "没有可重匹配的资源",
+      "rematchRunning": "TMDB 批量重匹配中",
+      "rematchProgress": "批量重匹配 {current}/{total}（成功 {matched} / 跳过 {skipped} / 未找到 {notFound} / 失败 {failed}）…",
+      "rematchDone": "批量重匹配完成：成功 {matched} / 跳过 {skipped} / 未找到 {notFound} / 失败 {failed}，共 {total} 条"
     },
     "excel": {
       "title": "Excel 导入资源",

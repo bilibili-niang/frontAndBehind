@@ -5,7 +5,8 @@
  * 四个 useShareAsyncJob 实例与 start 包装；tmdb/excel 的入口 handler 因直写
  * job 内部 ids/file 闭包变量，一并随迁。
  */
-import { Button } from "@pkg/ui";
+import { Button, Checkbox } from "@pkg/ui";
+import { ref } from "vue";
 import { useModal } from "@pkg/core";
 import { useI18n } from "vue-i18n";
 import { useShareAsyncJob } from "@/composables/useShareAsyncJob";
@@ -14,9 +15,12 @@ import ExcelImportModal from "./components/ExcelImportModal";
 import {
   adminRefreshFileTree,
   adminTmdbEnrichByIds,
+  adminTmdbRematchBatch,
   adminImportExcel,
   type TmdbEnrichProgress,
   type TmdbEnrichSummary,
+  type TmdbRematchProgress,
+  type TmdbRematchSummary,
   type ExcelImportProgress,
   type ExcelImportFinished,
 } from "@/api/share";
@@ -127,6 +131,72 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
     });
   };
 
+  // ========== TMDB 批量重匹配（P3，2026-12-05）：逐条 LLM 识别 + 重绑，force 可解锁手动绑定 ==========
+  // WS 复用 enrich topic（事件按 jobId 隔离），summary 形状独立（matched/skipped/notFound/failed）
+  let rematchIds: string[] = [];
+  let rematchForce = false;
+  const rematchJob = useShareAsyncJob<
+    TmdbRematchProgress["summary"],
+    Omit<TmdbRematchSummary, "total">
+  >({
+    msgKey: "admin-share-tmdb-rematch",
+    emptyMessage: t("shareAdmin.jobs.rematchEmpty"),
+    runningLabel: t("shareAdmin.jobs.rematchRunning"),
+    topicPrefix: WS_TOPIC_PREFIX.tmdbEnrich,
+    // 逐条 LLM + 两次 TMDB 请求，30s/条 + 60s 缓冲
+    estimateMsPerItem: 30_000,
+    bufferMs: 60_000,
+    start: () => adminTmdbRematchBatch(rematchIds, rematchForce),
+    formatProgress: (summary, current, total) =>
+      t("shareAdmin.jobs.rematchProgress", {
+        current,
+        total,
+        matched: summary.matched,
+        skipped: summary.skipped,
+        notFound: summary.notFound,
+        failed: summary.failed,
+      }),
+    formatDone: (summary, total) =>
+      t("shareAdmin.jobs.rematchDone", {
+        total,
+        matched: summary.matched,
+        skipped: summary.skipped,
+        notFound: summary.notFound,
+        failed: summary.failed,
+      }),
+    onFinished: () => refresh(),
+  });
+
+  const handleBatchRematch = (ids: string[]) => {
+    const force = ref(false);
+    useConfirmAction({
+      title: t("shareAdmin.confirm.rematchTitle"),
+      contentClassName: "admin-share-enrich-confirm",
+      confirmText: t("shareAdmin.confirm.rematchOk"),
+      content: () => (
+        <>
+          {t("shareAdmin.confirm.rematchContent", { n: ids.length })}
+          <br />
+          <Checkbox
+            checked={force.value}
+            onChange={(e: { target: { checked: boolean } }) => (force.value = e.target.checked)}
+          >
+            {t("shareAdmin.confirm.rematchForce")}
+          </Checkbox>
+          <br />
+          <span class="admin-share-enrich-confirm__warn">
+            {t("shareAdmin.confirm.rematchWarn")}
+          </span>
+        </>
+      ),
+      onConfirm: () => {
+        rematchIds = ids;
+        rematchForce = force.value;
+        rematchJob.run();
+      },
+    });
+  };
+
   // Excel 资源清单导入（.docs/09-28/Excel导入资源功能需求.md）：
   // 弹窗只做文件选择+预览，确认后由本页持有的 job 执行（弹窗卸载不影响 WS 进度）
   let excelImportFile: File | null = null;
@@ -188,12 +258,14 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
     linkCheckJob: linkCheck,
     fileTreeJob,
     tmdbEnrichJob,
+    rematchJob,
     excelImportJob,
     startLinkCheck: linkCheck.startLinkCheck,
     handleLinkCheck,
     handleBatchLinkCheck,
     startTreeRefresh,
     handleBatchTmdbEnrich,
+    handleBatchRematch,
     handleExcelImport,
   };
 };

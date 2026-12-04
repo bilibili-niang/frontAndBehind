@@ -86,3 +86,17 @@ test('审计 after：覆盖标题/手动匹配需选项+字段勾选双重门控
 test('审计 after：空 before 返回空数组（零资源边界）', () => {
   assert.deepEqual(buildRebindAuditAfter([], meta, { share: ['tmdbMeta'] }, {}), [])
 })
+
+test('审计 after：clearManualMatch 解锁需选项+字段勾选双重门控，且锁定优先', () => {
+  const mask = { share: ['tmdbMeta', 'manualMatch'] }
+  const cleared = buildRebindAuditAfter(before, meta, mask, { clearManualMatch: true })
+  assert.equal(cleared[0].manualMatch, false)
+  assert.equal(cleared[1].manualMatch, false)
+
+  const noMask = buildRebindAuditAfter(before, meta, { share: ['tmdbMeta'] }, { clearManualMatch: true })
+  assert.equal(noMask[0].manualMatch, false)
+  assert.equal(noMask[1].manualMatch, true)
+
+  const both = buildRebindAuditAfter(before, meta, mask, { clearManualMatch: true, manualMatch: true })
+  assert.equal(both[0].manualMatch, true)
+})

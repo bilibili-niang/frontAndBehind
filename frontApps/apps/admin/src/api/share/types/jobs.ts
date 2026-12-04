@@ -147,3 +147,25 @@ export interface TmdbEnrichSummary {
   notFound: number;
   failed: number;
 }
+
+/** 批量重匹配单条进度（P3，WS share:tmdb-enrich:{jobId}:progress，复用 enrich topic 按 jobId 隔离） */
+export interface TmdbRematchProgress {
+  jobId: string;
+  current: number;
+  total: number;
+  id: string;
+  title: string;
+  /** matched=重绑成功 / skipped=手动锁定跳过 / notFound=TMDB 未找到 / failed=异常 */
+  outcome: "matched" | "skipped" | "notFound" | "failed";
+  /** 本条 LLM 识别出的搜索词 */
+  query?: string | null;
+  summary: { matched: number; skipped: number; notFound: number; failed: number };
+}
+
+export interface TmdbRematchSummary {
+  total: number;
+  matched: number;
+  skipped: number;
+  notFound: number;
+  failed: number;
+}

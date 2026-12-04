@@ -87,6 +87,9 @@ export interface RebindOptions {
   purgeForeignWorks?: boolean
   /** 是否把 manualMatch 置 true（默认 false；置 true 后自动富化链路全部跳过） */
   manualMatch?: boolean
+  /** 是否把 manualMatch 清为 false（默认 false；P3 批量强制重匹配用，解锁误绑资源让自动富化恢复生效）。
+   *  与 manualMatch 同时为 true 时以 manualMatch 优先（锁定优先，避免误解锁）；需 fieldMask.share 含 manualMatch。 */
+  clearManualMatch?: boolean
   /** 是否把 share.title 改成 meta.title（默认 false，保留原始资源标题） */
   overwriteShareTitle?: boolean
   /** 逐条边替换值（仅 fieldMask.edge 中列出的字段生效） */
@@ -114,16 +117,17 @@ export function buildRebindAuditAfter(
   before: RebindAuditSnapshot[],
   meta: TmdbMetaColumn,
   fieldMask: RebindFieldMask,
-  options: Pick<RebindOptions, 'manualMatch' | 'overwriteShareTitle'>
+  options: Pick<RebindOptions, 'manualMatch' | 'clearManualMatch' | 'overwriteShareTitle'>
 ): RebindAuditSnapshot[] {
   const shareMask = fieldMask.share ?? []
   const replaceMeta = shareMask.includes('tmdbMeta')
   const overwriteTitle = Boolean(options.overwriteShareTitle && shareMask.includes('title'))
   const setManual = Boolean(options.manualMatch && shareMask.includes('manualMatch'))
+  const clearManual = Boolean(options.clearManualMatch && shareMask.includes('manualMatch') && !setManual)
   return before.map(b => ({
     shareId: b.shareId,
     title: overwriteTitle ? String(meta.title ?? '') : b.title,
-    manualMatch: setManual ? true : b.manualMatch,
+    manualMatch: setManual ? true : clearManual ? false : b.manualMatch,
     metaTitle: replaceMeta ? String(meta.title ?? '') : b.metaTitle,
     metaId: replaceMeta ? (meta.tmdbId ?? null) : b.metaId
   }))
@@ -368,6 +372,7 @@ export default class MetaMatchService {
           {
             ...(replaceMeta ? { tmdbMeta: newMeta } : {}),
             ...(options.manualMatch && shareMask.includes('manualMatch') ? { manualMatch: true } : {}),
+            ...(options.clearManualMatch && !options.manualMatch && shareMask.includes('manualMatch') ? { manualMatch: false } : {}),
             ...(options.overwriteShareTitle && shareMask.includes('title') ? { title: meta.title } : {})
           },
           { transaction: t }

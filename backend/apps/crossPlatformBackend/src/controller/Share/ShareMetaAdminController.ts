@@ -10,7 +10,8 @@ import { body, middlewares, routeConfig, z } from 'koa-swagger-decorator'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
-import { metaMatchService } from '@/service/Share/MetaMatchService'
+import { metaMatchService, type RebindFieldMask } from '@/service/Share/MetaMatchService'
+import { shareRematchBatchService, REMATCH_BATCH_LIMIT } from '@/service/Share/RematchBatchService'
 import { isMetaSource, providers } from '@/service/Share/MetaProvider'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
@@ -172,6 +173,54 @@ class ShareMetaAdminController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'TMDB 重匹配已应用', data: result })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || 'TMDB 重匹配失败', data: null })
+    }
+  }
+
+  /**
+   * TMDB 跨作品组批量重匹配（2026-12-05 P3）：管理端多选资源，逐条 LLM 识别 + TMDB 搜索 + 事务写回。
+   * 与 batch-ids 富化的区别：支持覆盖 manualMatch 锁定资源（forceRematch=true 显式解锁）。
+   * 异步任务，进度 WS 复用 enrich topic（按 jobId 隔离），消息盒子 type=tmdb-rematch。
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/tmdb-rematch/batch',
+    summary: '批量重匹配：多选资源逐条识别并重绑 TMDB（异步，jobId + WS 进度）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(z.string().regex(/^[0-9a-f]{32}$/i)).min(1).max(REMATCH_BATCH_LIMIT),
+    forceRematch: z.boolean().optional(),
+    fieldMask: z.object({
+      item: z.array(z.string()).optional(),
+      edge: z.array(z.string()).optional(),
+      share: z.array(z.string()).optional()
+    }).optional()
+  }))
+  async adminTmdbRematchBatch(ctx: Context) {
+    try {
+      const { ids, forceRematch, fieldMask } = ctx.parsed?.body as any
+      const force = forceRematch === true
+      // 接口层归一化：未传 mask 时默认只换主绑定 tmdbMeta；
+      // force 必须带上 manualMatch 掩码，否则 rebindWithMask 不会解锁（双重门控）
+      const mask: RebindFieldMask = {
+        ...(fieldMask ?? {}),
+        share: [...new Set([...(fieldMask?.share ?? ['tmdbMeta']), 'tmdbMeta', ...(force ? ['manualMatch'] : [])])]
+      }
+      const start = await shareRematchBatchService.startRematchJob(
+        ids,
+        force,
+        mask,
+        String((ctx as KoaContextWithUser).decode?.id || '') || undefined
+      )
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: start.jobId ? `已开始重匹配 ${start.total} 条` : '没有可重匹配的资源',
+        data: start
+      })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '批量重匹配失败', data: null })
     }
   }
 
