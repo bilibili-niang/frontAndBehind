@@ -15,6 +15,9 @@ export default defineComponent({
   name: "WorkCardItem",
   props: {
     work: { type: Object as PropType<ShareItemCard>, required: true },
+    /** 管理员可重匹配 TMDB：由页面按 share:manage 权限注入 */
+    canRematch: { type: Boolean, default: false },
+    onRematch: { type: Function as PropType<(work: ShareItemCard) => void>, default: undefined },
   },
   setup(props) {
     const { t } = useI18n();
@@ -41,6 +44,12 @@ export default defineComponent({
         role="link"
         tabindex={0}
         onClick={open}
+        onContextMenu={(e: MouseEvent) => {
+          if (!props.canRematch || !props.onRematch) return;
+          e.preventDefault();
+          e.stopPropagation();
+          props.onRematch(props.work);
+        }}
         onKeydown={(e: KeyboardEvent) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
@@ -71,8 +80,21 @@ export default defineComponent({
                 <div class="card-info-meta">
                   <span>{t("sharePublic.card.work.viewN", { n: props.work.viewCount })}</span>
                 </div>
-                <div class="card-info-footer">
-                  {/* 2026-10-24 用户需求：hover 层「查看全部版本」文字 → 该作品收录的网盘平台 icon 组 */}
+              <div class="card-info-footer">
+                {/* 右键在触屏无等价操作，管理员保留一个显式按钮兜底 */}
+                {props.canRematch && (
+                  <button
+                    class="work-card-rematch"
+                    type="button"
+                    onClick={(e: MouseEvent) => {
+                      e.stopPropagation();
+                      props.onRematch?.(props.work);
+                    }}
+                  >
+                    {t("shareAdmin.actions.rematchTmdb")}
+                  </button>
+                )}
+                {/* 2026-10-24 用户需求：hover 层「查看全部版本」文字 → 该作品收录的网盘平台 icon 组 */}
                   <span class="card-info-platform-icons">
                     {props.work.platforms.map((p) => {
                       const label = PLATFORM_LABELS[p] ?? p;

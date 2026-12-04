@@ -757,6 +757,58 @@ export default class ShareService {
     return null
   }
 
+  /**
+   * 作品卡右键「重新匹配 TMDB」用：groupKey/workKey/id- 兜底键 → 该作品的全部网盘资源与绑定边。
+   * 复用 resolveWorkKeyByKey 的四轨解析，读路径口径与 itemVersionsByScope 完全一致（status=0 成员）。
+   */
+  async resolveShareIdsByWorkKey(groupKey: string): Promise<{
+    workKey: string
+    shareIds: string[]
+    representativeShareId: string | null
+    edges: Array<{ id: string; itemId: string; shareId: string; evidence: unknown; contentConfidence: number | null; status: number }>
+  }> {
+    if (groupKey.startsWith('id-')) {
+      const shareId = groupKey.slice(3)
+      const rows = await ShareItemMap.findAll({
+        where: { shareId },
+        attributes: ['id', 'itemId', 'shareId', 'evidence', 'contentConfidence', 'status'],
+        raw: true
+      }) as any[]
+      return {
+        workKey: groupKey,
+        shareIds: [shareId],
+        representativeShareId: shareId,
+        edges: rows.map(r => ({
+          id: String(r.id), itemId: String(r.itemId), shareId: String(r.shareId),
+          evidence: r.evidence ?? null, contentConfidence: r.contentConfidence ?? null, status: Number(r.status ?? 0)
+        }))
+      }
+    }
+
+    const workKey = await this.resolveWorkKeyByKey(groupKey)
+    if (!workKey) throw new BusinessError('作品不存在或暂无资源', 404)
+    const escaped = workKey.replace(/[\\%_]/g, '\\$&')
+    const memberItems = await ShareItem.findAll({
+      where: { groupKey: { [Op.like]: `${escaped}:%` }, status: 0 },
+      attributes: ['id'],
+      raw: true
+    }) as any[]
+    if (!memberItems.length) throw new BusinessError('作品不存在或暂无资源', 404)
+
+    const itemIds = memberItems.map(m => String(m.id))
+    const rows = await ShareItemMap.findAll({
+      where: { itemId: { [Op.in]: itemIds } },
+      attributes: ['id', 'itemId', 'shareId', 'evidence', 'contentConfidence', 'status'],
+      raw: true
+    }) as any[]
+    const edges = rows.map(r => ({
+      id: String(r.id), itemId: String(r.itemId), shareId: String(r.shareId),
+      evidence: r.evidence ?? null, contentConfidence: r.contentConfidence ?? null, status: Number(r.status ?? 0)
+    }))
+    const shareIds = [...new Set(edges.map(e => e.shareId))]
+    return { workKey, shareIds, representativeShareId: shareIds[0] ?? null, edges }
+  }
+
   private async itemVersionsByScope(groupKey: string, forAdmin: boolean) {
     // 读缓存（shared/worksCache，TTL 60s + 写路径同源失效）：键用原始入参，
     // 命中时连键解析一并省掉；C 端/管理端口径不同，scope 入键

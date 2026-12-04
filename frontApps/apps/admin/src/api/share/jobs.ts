@@ -131,6 +131,72 @@ export const adminTmdbSearchAll = (params: {
     errorMsg: bridgeT('api.share.metaSearchAllFail', "全平台搜索影视信息失败"),
   });
 
+/** 作品卡右键重匹配：LLM 识别结果 + 作品组资源/绑定边 */
+export interface WorkTmdbIdentifyResult {
+  workKey: string | null;
+  shareIds: string[];
+  edges: Array<{
+    id: string;
+    itemId: string;
+    shareId: string;
+    evidence: unknown;
+    contentConfidence: number | null;
+    status: number;
+  }>;
+  shareId: string;
+  title: string | null;
+  tmdbMeta: TmdbMeta | null;
+  identification: {
+    query: string;
+    mediaType: "movie" | "tv";
+    confidence: number;
+    evidence: string[];
+    reason: string;
+    source: "llm" | "fallback";
+  };
+}
+
+/** 重匹配写回字段勾选（未列出的字段保持原值） */
+export interface RebindFieldMask {
+  item?: string[];
+  edge?: string[];
+  share?: string[];
+}
+
+export interface RebindEdgePatch {
+  edgeId: string;
+  shareId?: string;
+  evidence?: { paths?: string[]; sizeHint?: string; manual?: boolean } | null;
+  contentConfidence?: number | null;
+  status?: number;
+}
+
+/** 步骤 1：LLM 识别标准片名（只识别不写库，同时解析作品组资源与边） */
+export const adminWorkTmdbIdentify = (data: {
+  groupKey?: string;
+  shareId?: string;
+}): Promise<ResponseChain<WorkTmdbIdentifyResult> | null> =>
+  reqResolve(request.post("/api/admin/share/work/tmdb-identify", data)).reqToast({
+    showSuccess: false,
+    errorMsg: bridgeT("api.share.tmdbIdentifyFail", "片名识别失败"),
+  });
+
+/** 步骤 2：按 fieldMask 勾选写回作品与网盘资源绑定（事务化） */
+export const adminMetaRebind = (data: {
+  shareIds: string[];
+  items: ManualBindItem[];
+  fieldMask: RebindFieldMask;
+  edgePatches?: RebindEdgePatch[];
+  purgeForeignWorks?: boolean;
+  manualMatch?: boolean;
+  overwriteShareTitle?: boolean;
+  searchQuery?: string;
+}): Promise<ResponseChain<any> | null> =>
+  reqResolve(request.post("/api/admin/share/meta-rebind", data)).reqToast({
+    successMsg: bridgeT("api.share.rebindOk", "TMDB 重匹配已应用"),
+    errorMsg: bridgeT("api.share.rebindFail", "TMDB 重匹配失败"),
+  });
+
 /** 手动绑定选中项（搜索结果；items[0]=主匹配=资源身份断言，其余=附加作品边） */
 
 /** 手动绑定影视条目（2026-10-03 多选：一次绑定多个选中项，首位写资源主身份） */

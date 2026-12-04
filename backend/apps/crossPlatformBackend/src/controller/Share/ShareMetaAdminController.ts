@@ -16,7 +16,12 @@ import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorCode, getErrorMessage } from '@/types/controller'
 import type { KoaContextWithUser } from '@/types'
+import db from '@/config/db'
 import { aiReviewService } from '@/service/Share/AiReviewService'
+import { identifyTitle } from '@/service/Share/AiReviewService/titleIdentify'
+import { buildTreeEvidenceText } from '@/service/Share/AiReviewService/treeEvidence'
+import { detectTreeContentKind } from '@/service/Share/AiReviewService/treeKind'
+import { shareService } from '@/service/Share/ShareService'
 
 class ShareMetaAdminController {
   // ========== 后台管理：TMDB 富化 ==========
@@ -48,6 +53,119 @@ class ShareMetaAdminController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'AI 识别已开始', data: run })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: e?.code || ResponseCode.CONFLICT || ResponseCode.INTERNAL_ERROR, msg: getErrorMessage(e) || 'AI 识别触发失败', data: null })
+    }
+  }
+
+  /**
+   * TMDB 重匹配步骤 1：LLM 识别标准片名（2026-12-04）。
+   * 只识别不写库；同时返回作品组解析出的资源/边列表，供弹窗展示作用范围与字段勾选。
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/work/tmdb-identify',
+    summary: '作品卡右键重匹配：LLM 识别片名 + 解析作品组资源',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    groupKey: z.string().optional(),
+    shareId: z.string().regex(/^[0-9a-f]{32}$/i).optional()
+  }))
+  async adminWorkTmdbIdentify(ctx: Context) {
+    try {
+      const { groupKey, shareId: inputShareId } = ctx.parsed?.body as any
+      let scope: any = null
+      let shareId = inputShareId as string | undefined
+      if (!shareId && groupKey) {
+        scope = await shareService.resolveShareIdsByWorkKey(String(groupKey))
+        shareId = scope.representativeShareId ?? undefined
+      }
+      if (!shareId) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少 groupKey 或 shareId', data: null })
+        return
+      }
+      const share = await (db.models.Share as any).findOne({
+        where: { id: shareId },
+        attributes: ['id', 'title', 'platform', 'fileTree', 'tmdbMeta']
+      })
+      if (!share) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.NOT_FOUND ?? 404, msg: '资源不存在', data: null })
+        return
+      }
+      const tree = share.fileTree?.tree ?? null
+      const identification = await identifyTitle({
+        title: String(share.title ?? ''),
+        platform: String(share.platform ?? ''),
+        treeEvidenceText: buildTreeEvidenceText(tree, String(share.title ?? '')),
+        treeKind: detectTreeContentKind(tree)
+      })
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: '识别完成',
+        data: {
+          workKey: scope?.workKey ?? null,
+          shareIds: scope?.shareIds ?? [shareId],
+          edges: scope?.edges ?? [],
+          shareId,
+          title: share.title ?? null,
+          tmdbMeta: share.tmdbMeta ?? null,
+          identification
+        }
+      })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '片名识别失败', data: null })
+    }
+  }
+
+  /**
+   * TMDB 重匹配步骤 2：按字段勾选写回（2026-12-04）。
+   * 外部详情在事务外取齐，share/item/edge/purge 全部在一个事务里，失败整体回滚。
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/meta-rebind',
+    summary: 'TMDB 重匹配：按 fieldMask 勾选写回作品与网盘资源绑定',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    shareIds: z.array(z.string().regex(/^[0-9a-f]{32}$/i)).min(1).max(200),
+    items: z.array(z.object({
+      source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku']).optional(),
+      externalId: z.number().int().positive(),
+      mediaType: z.enum(['movie', 'tv', 'game', 'book'])
+    })).min(1).max(10),
+    fieldMask: z.object({
+      item: z.array(z.string()).optional(),
+      edge: z.array(z.string()).optional(),
+      share: z.array(z.string()).optional()
+    }),
+    edgePatches: z.array(z.object({
+      edgeId: z.string().nonempty(),
+      evidence: z.any().optional(),
+      contentConfidence: z.number().nullable().optional(),
+      status: z.number().int().optional()
+    })).optional(),
+    purgeForeignWorks: z.boolean().optional(),
+    manualMatch: z.boolean().optional(),
+    overwriteShareTitle: z.boolean().optional(),
+    searchQuery: z.string().optional()
+  }))
+  async adminMetaRebind(ctx: Context) {
+    try {
+      const input = ctx.parsed?.body as any
+      const result = await metaMatchService.rebindWithMask(input.shareIds, input.items, input.fieldMask, {
+        purgeForeignWorks: input.purgeForeignWorks === true,
+        manualMatch: input.manualMatch === true,
+        overwriteShareTitle: input.overwriteShareTitle === true,
+        edgePatches: input.edgePatches,
+        operatorId: String((ctx as KoaContextWithUser).decode?.id || '') || undefined,
+        searchQuery: input.searchQuery
+      })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: 'TMDB 重匹配已应用', data: result })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || 'TMDB 重匹配失败', data: null })
     }
   }
 
