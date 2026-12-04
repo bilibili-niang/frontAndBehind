@@ -18,9 +18,10 @@ export const RUN_STATUS_VALUES: RunStatus[] = Object.values(RUN_STATUS)
 export const STEP_STATUS_VALUES: StepStatus[] = Object.values(STEP_STATUS)
 
 /**
- * 节点类型（65 个，与 service/Workflow/nodeRegistry 的执行器注册、nodes/ 实现 type 字段
+ * 节点类型（67 个，与 service/Workflow/nodeRegistry 的执行器注册、nodes/ 实现 type 字段
  * 三方一一对应；2026-11-19 P4 修正：原数组 69 元素含 linkCheckList/linkCheckProbe/
- * linkCheckSummary 三项重复登记，注释亦失真写「16 个」——重复项已删，勿再追加重复值）
+ * linkCheckSummary 三项重复登记，注释亦失真写「16 个」——重复项已删，勿再追加重复值；
+ * 2026-12-04 日志表治理 +dataCleanWorkflowRuns/+dataCleanIllegalRequests）
  */
 export const NODE_TYPES = [
   'start',
@@ -63,6 +64,8 @@ export const NODE_TYPES = [
   'dataCleanAppLog',
   'dataCleanReadMessages',
   'dataCleanPurgeDeadNoTree',
+  'dataCleanWorkflowRuns',
+  'dataCleanIllegalRequests',
   'refreshLandingSnapshot',
   'shareInvalidPurge',
   'shareTotalStats',

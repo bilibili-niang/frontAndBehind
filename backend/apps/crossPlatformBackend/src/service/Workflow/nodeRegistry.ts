@@ -45,6 +45,8 @@ import { dataCleanCronLogsNode } from './nodes/dataCleanCronLogs'
 import { dataCleanAppLogNode } from './nodes/dataCleanAppLog'
 import { dataCleanReadMessagesNode } from './nodes/dataCleanReadMessages'
 import { dataCleanPurgeDeadNoTreeNode } from './nodes/dataCleanPurgeDeadNoTree'
+import { dataCleanWorkflowRunsNode } from './nodes/dataCleanWorkflowRuns'
+import { dataCleanIllegalRequestsNode } from './nodes/dataCleanIllegalRequests'
 import { refreshLandingSnapshotNode } from './nodes/refreshLandingSnapshot'
 import { shareInvalidPurgeNode } from './nodes/shareInvalidPurge'
 import { shareTotalStatsNode } from './nodes/shareTotalStats'
@@ -126,6 +128,8 @@ const NODE_EXECUTORS: NodeExecutor[] = [
   dataCleanAppLogNode,
   dataCleanReadMessagesNode,
   dataCleanPurgeDeadNoTreeNode,
+  dataCleanWorkflowRunsNode,
+  dataCleanIllegalRequestsNode,
   refreshLandingSnapshotNode,
   shareInvalidPurgeNode,
   shareTotalStatsNode,

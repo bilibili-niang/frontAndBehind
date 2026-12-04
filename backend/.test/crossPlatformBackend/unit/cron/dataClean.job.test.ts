@@ -195,7 +195,9 @@ test('⑦ configSchema 契约：默认值与 min 边界（validateConfig 联动�
   const fieldOf = (key: string) => schema.fields.find(f => f.key === key)!
   assert.equal(fieldOf('logRetentionDays').default, 90)
   assert.equal(fieldOf('logRetentionDays').min, 1)
-  assert.equal(fieldOf('appLogMaxSizeMB').default, 100)
+  // 2026-12-04 P1 口径统一：100/50 → 40/15（对齐 cron 遗留配置与工作流节点默认值）
+  assert.equal(fieldOf('appLogMaxSizeMB').default, 40)
+  assert.equal(fieldOf('appLogTargetSizeMB').default, 15)
   assert.equal(fieldOf('messageReadRetentionDays').default, 30)
   assert.equal(fieldOf('hardDeleteDeadNoTree').default, true)
 

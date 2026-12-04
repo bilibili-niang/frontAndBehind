@@ -44,8 +44,9 @@ export class DataCleanJob extends BaseJob {
   async execute(config: DataCleanConfig, context: JobContext): Promise<JobResult> {
     void context
     const retentionDays = Math.max(1, Number(config?.logRetentionDays) || 90)
-    const maxSizeMB = Math.max(10, Number(config?.appLogMaxSizeMB) || 100)
-    const targetSizeMB = Math.max(1, Number(config?.appLogTargetSizeMB) || 50)
+    // P1 口径统一（2026-12-04）：100/50 → 40/15，与 cron 遗留配置及工作流节点默认值对齐
+    const maxSizeMB = Math.max(10, Number(config?.appLogMaxSizeMB) || 40)
+    const targetSizeMB = Math.max(1, Number(config?.appLogTargetSizeMB) || 15)
     const messageDays = Math.max(1, Number(config?.messageReadRetentionDays) || 30)
 
     const deleted = await cleanCronLogs(retentionDays)
@@ -104,8 +105,8 @@ export class DataCleanJob extends BaseJob {
     return {
       fields: [
         { key: 'logRetentionDays', label: '日志保留天数', type: 'number', default: 90, min: 1, max: 365, required: true },
-        { key: 'appLogMaxSizeMB', label: '应用日志表大小上限(MB)', type: 'number', default: 100, min: 10, max: 10000, required: false },
-        { key: 'appLogTargetSizeMB', label: '应用日志清理目标大小(MB)', type: 'number', default: 50, min: 1, max: 5000, required: false },
+        { key: 'appLogMaxSizeMB', label: '应用日志表大小上限(MB)', type: 'number', default: 40, min: 10, max: 10000, required: false },
+        { key: 'appLogTargetSizeMB', label: '应用日志清理目标大小(MB)', type: 'number', default: 15, min: 1, max: 5000, required: false },
         { key: 'messageReadRetentionDays', label: '已读消息保留天数', type: 'number', default: 30, min: 1, max: 365, required: false },
         { key: 'hardDeleteDeadNoTree', label: '硬删「确定性失效且无树」资源', type: 'boolean', default: true }
       ]
