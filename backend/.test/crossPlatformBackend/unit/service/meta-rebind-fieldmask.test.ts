@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildRebindItemPatch } from '../../../../apps/crossPlatformBackend/src/service/Share/MetaMatchService'
+import {
+  buildRebindItemPatch,
+  buildRebindAuditAfter,
+  type RebindAuditSnapshot
+} from '../../../../apps/crossPlatformBackend/src/service/Share/MetaMatchService'
 
 const meta = {
   tmdbId: 278,
@@ -47,4 +51,38 @@ test('空值字段显式写 null（覆盖语义区别于 resolveItem 的仅补 n
   const patch = buildRebindItemPatch({ ...meta, overview: null, genres: undefined } as any, ['overview', 'genres'])
   assert.equal(patch.overview, null)
   assert.equal(patch.genres, null)
+})
+
+const before: RebindAuditSnapshot[] = [
+  { shareId: 'a'.repeat(32), title: '原始资源标题', manualMatch: false, metaTitle: '旧片名', metaId: 999 },
+  { shareId: 'b'.repeat(32), title: '另一资源', manualMatch: true, metaTitle: null, metaId: null }
+]
+
+test('审计 after：tmdbMeta 未勾选时身份字段全部保持原值', () => {
+  const after = buildRebindAuditAfter(before, meta, { share: ['year'] }, { overwriteShareTitle: true, manualMatch: true })
+  assert.deepEqual(after, before)
+})
+
+test('审计 after：勾选 tmdbMeta 才换主绑定身份', () => {
+  const after = buildRebindAuditAfter(before, meta, { share: ['tmdbMeta'] }, {})
+  assert.equal(after[0].metaTitle, '肖申克的救赎')
+  assert.equal(after[0].metaId, 278)
+  assert.equal(after[0].title, '原始资源标题')
+  assert.equal(after[1].metaId, 278)
+})
+
+test('审计 after：覆盖标题/手动匹配需选项+字段勾选双重门控', () => {
+  const mask = { share: ['tmdbMeta', 'title', 'manualMatch'] }
+  const after = buildRebindAuditAfter(before, meta, mask, { overwriteShareTitle: true, manualMatch: true })
+  assert.equal(after[0].title, '肖申克的救赎')
+  assert.equal(after[0].manualMatch, true)
+  assert.equal(after[1].manualMatch, true)
+
+  const noOption = buildRebindAuditAfter(before, meta, mask, {})
+  assert.equal(noOption[0].title, '原始资源标题')
+  assert.equal(noOption[0].manualMatch, false)
+})
+
+test('审计 after：空 before 返回空数组（零资源边界）', () => {
+  assert.deepEqual(buildRebindAuditAfter([], meta, { share: ['tmdbMeta'] }, {}), [])
 })

@@ -16,7 +16,7 @@ import { computed, defineAsyncComponent, defineComponent, onMounted, ref, watch 
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Empty } from "@pkg/ui";
-import { isPlayableVideoNode, usePermissionStore, type FileTreeNode } from "@pkg/core";
+import { isPlayableVideoNode, useContextMenu, usePermissionStore, type FileTreeNode } from "@pkg/core";
 import { useModalHost } from "@/composables/useModalHost";
 import { useSeoMeta } from "@/composables/useSeoMeta";
 import { useQuarkPlay } from "../useQuarkPlay";
@@ -43,6 +43,8 @@ import type { ContentWork } from "@/views/share/components/ContentList";
 import type { RouteMeta } from "@/router/routeMeta";
 import WorkHeaderCard from "./components/WorkHeaderCard";
 import VersionGrid from "./components/VersionGrid";
+import WorkTmdbRematchModal from "@/components/WorkTmdbRematchModal";
+import { SHARE_MODAL_WIDTH } from "@/constants/share";
 import ResourceDetailCard from "./components/ResourceDetailCard";
 import RelatedResources from "@/views/share/components/RelatedResources";
 import "./index.scss";
@@ -357,6 +359,61 @@ export default defineComponent({
       await loadWork();
     };
 
+    // 作品页右键重匹配（P2，对齐首页作品卡）：管理员可见，入口在作品头部卡。
+    // 弹窗只消费 title/shareId/groupKey 三字段，其余 ShareItemCard 字段是首页卡片展示用，
+    // 此处构造最小形状并以类型断言收口；写回目标取当前选中资源的 share.id。
+    const openRematchModal = () => {
+      const shareId = selectedVersion.value?.id;
+      const val = work.value;
+      if (!shareId || !val) return;
+      const rematchWork = {
+        title: ("tmdbTitle" in val ? val.tmdbTitle : val.title) || "",
+        shareId,
+        groupKey: routeKey.value,
+      } as unknown as import("@/api/share").ShareItemCard;
+      modalHost.open({
+        title: t("shareAdmin.actions.rematchTmdb"),
+        width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
+        centered: true,
+        content: (close) => (
+          <WorkTmdbRematchModal
+            work={rematchWork}
+            onSuccess={() => {
+              // 清首页列表快照并静默重拉本页，避免快照恢复出未更新的旧卡
+              sessionStorage.removeItem(SHARE_HOME_LIST_SNAPSHOT_KEY);
+              void refreshSelected();
+              close();
+            }}
+            onClose={close}
+          />
+        ),
+      });
+    };
+
+    // 右键菜单：与首页作品卡同款，桌面右键 / 触屏长按 / 键盘 Shift+F10 共用一个入口；
+    // 无权限时连 preventDefault 都不做，保留浏览器原生菜单。
+    const showRematchMenu = (x: number, y: number, source?: MouseEvent) => {
+      if (!permissionStore.hasPermission("share:manage")) return;
+      useContextMenu(
+        {
+          pageX: x,
+          pageY: y,
+          stopPropagation: () => source?.stopPropagation(),
+          preventDefault: () => source?.preventDefault(),
+        } as MouseEvent,
+        {
+          list: [
+            {
+              key: "rematch-tmdb",
+              title: t("shareAdmin.actions.rematchTmdb"),
+              iconfont: "link",
+              handler: () => openRematchModal(),
+            },
+          ],
+        },
+      );
+    };
+
     const goBack = () => {
       if (window.history.length > 1) router.back();
       else void router.push("/share/home");
@@ -400,7 +457,19 @@ export default defineComponent({
         <div class="share-work">
           <LandingHeader />
           <main class="share-work__main">
-            <WorkHeaderCard work={work.value} onBack={goBack} />
+            <div
+              class="share-work__rematch-anchor"
+              tabindex={0}
+              onContextmenu={(e: MouseEvent) => showRematchMenu(e.pageX, e.pageY, e)}
+              onKeydown={(e: KeyboardEvent) => {
+                if ((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") {
+                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                  showRematchMenu(rect.left + window.scrollX, rect.bottom + window.scrollY);
+                }
+              }}
+            >
+              <WorkHeaderCard work={work.value} onBack={goBack} />
+            </div>
             <VersionGrid
               versions={work.value.versions}
               selectedId={selectedVersion.value?.id ?? ""}

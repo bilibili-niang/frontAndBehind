@@ -11,7 +11,7 @@
 import { BusinessError } from '@behind/utils'
 import pLimit from 'p-limit'
 import db from '@/config/db'
-import { detailOnlyLogger } from '@/config/log4j'
+import { detailOnlyLogger, info as logInfo } from '@/config/log4j'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
 import ShareItemMap from '@/schema/share/ShareItemMap'
@@ -27,6 +27,7 @@ import {
   type SearchableMetaSource
 } from '@/service/Share/MetaProvider'
 import { shareItemService } from '@/service/Share/ItemService'
+import { messageService } from '@/service/Message/MessageService'
 
 /** 单来源搜索结果（含失败状态：allSettled 容错后仍保留来源键位，前端据此渲染 tag 红点/错误提示） */
 export interface MetaSourceSearchOutcome extends MetaSearchResult {
@@ -93,6 +94,39 @@ export interface RebindOptions {
   /** 审计：触发人 / 用户确认后的搜索词 */
   operatorId?: string
   searchQuery?: string
+}
+
+/** 审计快照：只记录身份相关字段，不把整个 tmdbMeta JSON 灌进 app_log */
+export interface RebindAuditSnapshot {
+  shareId: string
+  title: string
+  manualMatch: boolean
+  metaTitle: string | null
+  metaId: number | string | null
+}
+
+/**
+ * 从变更前快照 + 本次勾选推导变更后快照（纯函数，导出供单测）。
+ * 口径与 rebindWithMask 事务内实际写入一致：只有 tmdbMeta 勾选才换主绑定身份，
+ * title / manualMatch 分别由 overwriteShareTitle / manualMatch 选项 + shareMask 双重门控。
+ */
+export function buildRebindAuditAfter(
+  before: RebindAuditSnapshot[],
+  meta: TmdbMetaColumn,
+  fieldMask: RebindFieldMask,
+  options: Pick<RebindOptions, 'manualMatch' | 'overwriteShareTitle'>
+): RebindAuditSnapshot[] {
+  const shareMask = fieldMask.share ?? []
+  const replaceMeta = shareMask.includes('tmdbMeta')
+  const overwriteTitle = Boolean(options.overwriteShareTitle && shareMask.includes('title'))
+  const setManual = Boolean(options.manualMatch && shareMask.includes('manualMatch'))
+  return before.map(b => ({
+    shareId: b.shareId,
+    title: overwriteTitle ? String(meta.title ?? '') : b.title,
+    manualMatch: setManual ? true : b.manualMatch,
+    metaTitle: replaceMeta ? String(meta.title ?? '') : b.metaTitle,
+    metaId: replaceMeta ? (meta.tmdbId ?? null) : b.metaId
+  }))
 }
 
 /** meta.source → item.externalSource（与 ItemService.toExternalSource 同口径） */
@@ -301,6 +335,10 @@ export default class MetaMatchService {
     const replaceMeta = shareMask.includes('tmdbMeta')
     const edgeMask = fieldMask.edge ?? []
 
+    // 审计快照（P2）：记录变更前的主绑定身份字段，事务提交后才落日志——
+    // 只取身份相关字段而非整个 tmdbMeta JSON，避免审计日志灌入大对象；回滚则整批丢弃
+    const auditBefore: RebindAuditSnapshot[] = []
+
     // 2. 所有资源的本地写包在一个事务里：任一失败整体回滚（含多资源之间的边摘除）
     const result = await db.transaction(async t => {
       const primaryItemIds: string[] = []
@@ -317,6 +355,13 @@ export default class MetaMatchService {
         const oldMeta = (share.tmdbMeta ?? null) as TmdbMetaColumn | null
         const newMeta = replaceMeta ? ({ ...(oldMeta ?? {}), ...meta } as TmdbMetaColumn) : oldMeta
         appliedMetas.push(newMeta)
+        auditBefore.push({
+          shareId: sid,
+          title: String(share.title ?? ''),
+          manualMatch: share.manualMatch === true || share.manualMatch === 1,
+          metaTitle: oldMeta?.title ?? null,
+          metaId: oldMeta?.tmdbId ?? null
+        })
 
         await shareItemService.replaceShareBinding(
           sid,
@@ -394,6 +439,49 @@ export default class MetaMatchService {
       `mask=${JSON.stringify(fieldMask)} 主条目=${result.primaryItemIds.length} 边=${result.changedEdges} ` +
       `operator=${options.operatorId ?? '-'} query=${options.searchQuery ?? '-'}`
     )
+
+    // 审计留痕（P2）：logInfo 挂 dbLog appender，结构化 before/after 落库可追溯；
+    // 事务已提交才写——失败不影响已落库的重匹配结果（审计是旁路，不能反向打断主流程）
+    const overwriteTitle = Boolean(options.overwriteShareTitle && shareMask.includes('title'))
+    const setManual = Boolean(options.manualMatch && shareMask.includes('manualMatch'))
+    const auditAfter = buildRebindAuditAfter(auditBefore, meta, fieldMask, options)
+    try {
+      logInfo(
+        `[MetaRebind] ${JSON.stringify({
+          operator: options.operatorId ?? null,
+          query: options.searchQuery ?? null,
+          selected: items.map(i => ({ source: i.source ?? 'tmdb', externalId: i.externalId, mediaType: i.mediaType })),
+          fieldMask,
+          options: {
+            purgeForeignWorks: Boolean(options.purgeForeignWorks),
+            manualMatch: setManual,
+            overwriteShareTitle: overwriteTitle
+          },
+          before: auditBefore,
+          after: auditAfter,
+          changedEdges: result.changedEdges,
+          primaryItemIds: result.primaryItemIds
+        })}`
+      )
+    } catch (auditErr: any) {
+      detailOnlyLogger.warn(`[MetaRebind] 审计日志写入失败（不影响重匹配结果）: ${auditErr?.message || auditErr}`)
+    }
+
+    // 消息盒子回执（P2）：同步操作也发一条 success 回执，管理员铃铛可查历史；
+    // notifyTaskEvent 内部已吞掉落库异常，此处再包 try 防 WS/意外错误打断返回
+    if (options.operatorId) {
+      try {
+        void messageService.notifyTaskEvent({
+          userId: options.operatorId,
+          type: 'meta-rebind',
+          level: 'success',
+          title: 'TMDB 重匹配完成',
+          content: `${meta.title ?? '未知片名'}：已更新 ${ids.length} 个资源，主条目 ${result.primaryItemIds.length} 个，绑定边 ${result.changedEdges} 条${options.searchQuery ? `（搜索词：${options.searchQuery}）` : ''}`
+        })
+      } catch (msgErr: any) {
+        detailOnlyLogger.warn(`[MetaRebind] 消息回执失败（不影响重匹配结果）: ${msgErr?.message || msgErr}`)
+      }
+    }
     return {
       shareIds: ids,
       metas: result.appliedMetas,
