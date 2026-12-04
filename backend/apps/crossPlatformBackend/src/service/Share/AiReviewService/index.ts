@@ -28,6 +28,7 @@ import { buildSystemPrompt, buildUserPrompt, parseReviewOutput } from './prompts
 import { createShareAiReviewEventKey } from '@/realtime/eventKey'
 import { enrichWorks } from './enrich'
 import { detectTreeContentKind } from './treeKind'
+import { buildTreeEvidenceText } from './treeEvidence'
 import { shareItemService } from '@/service/Share/ItemService'
 import { messageService } from '@/service/Message/MessageService'
 import { metaCacheService } from '@/service/Share/MetaCacheService'
@@ -462,6 +463,7 @@ class AiReviewService {
                       }
                     : null,
                   treeText: sampleTree(tiny.tree),
+                  treeEvidenceText: buildTreeEvidenceText(tiny.tree, share.title || ''),
                   treeKind
                 })
 

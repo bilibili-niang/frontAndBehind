@@ -89,6 +89,24 @@ describe('displayTitleOf — 三端统一优先级', () => {
     assert.equal(displayTitleOf({ shareTitle, tmdbTitle, aiReviewResult: { match: 'match' } }), '泰坦尼克号')
   })
 
+  it('展示去干扰：多个防爬插入字母的标题被清洗为可读名', () => {
+    // 生产样本：M没R人H会T听D到N你D的J尖J叫2026
+    assert.equal(cleanDisplayTitle('M没R人H会T听D到N你D的J尖J叫2026'), '没人会听到你的尖叫')
+    assert.equal(cleanDisplayTitle('Z战L栗C丛L林 2025'), '战栗丛林')
+    assert.equal(cleanDisplayTitle('H黑Q枪G高J举2025'), '黑枪高举')
+  })
+
+  it('展示去干扰：合法片名单字母开头保留（A计划/IT狂人/哆啦A梦/L伦敦呼叫）', () => {
+    assert.equal(cleanDisplayTitle('A计划'), 'A计划')
+    assert.equal(cleanDisplayTitle('IT狂人'), 'IT狂人')
+    assert.equal(cleanDisplayTitle('DNA恋人'), 'DNA恋人')
+    assert.equal(cleanDisplayTitle('哆啦A梦'), '哆啦A梦')
+    // 单前缀字母无法与合法片名纯规则区分（A计划续集 vs S上海环球），一律保守保留
+    assert.equal(cleanDisplayTitle('S上海环球美食超级争霸赛2026'), 'S上海环球美食超级争霸赛')
+    assert.equal(cleanDisplayTitle('A计划续集'), 'A计划续集')
+    assert.equal(cleanDisplayTitle('实习医生G蕾'), '实习医生G蕾')
+  })
+
   it('match=match / 未审查时仍信任 tmdb 正式名', () => {
     assert.equal(
       displayTitleOf({ shareTitle: '泰坦尼克号 1080p 中字', tmdbTitle: '泰坦尼克号', match: 'match' }),
