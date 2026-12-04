@@ -22,18 +22,3 @@
   background: color-mix(in srgb, var(--color-white) 16%, transparent);
   box-sizing: content-box;
 }
-
-// 管理员触屏兜底入口（右键在触屏不可用）；颜色全部走主题变量
-.work-card-rematch {
-  padding: 2px 6px;
-  border: 1px solid color-mix(in srgb, var(--color-white) 32%, transparent);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--ice-color-primary) 24%, transparent);
-  color: var(--color-white);
-  font-size: 12px;
-  cursor: pointer;
-
-  &:hover {
-    background: color-mix(in srgb, var(--ice-color-primary) 40%, transparent);
-  }
-}

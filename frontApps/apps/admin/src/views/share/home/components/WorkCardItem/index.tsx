@@ -37,6 +37,31 @@ export default defineComponent({
       else void router.push(`/share/detail/${props.work.id}`);
     };
 
+    // 重匹配菜单：桌面右键 / 触屏长按（浏览器映射为 contextmenu）/ 键盘 Shift+F10 三条路径共用。
+    // 菜单是唯一入口——不再在 hover 层塞重复按钮；权限在入口守卫，无权限时连 preventDefault 都不做，
+    // 保留浏览器原生菜单。useContextMenu 内部按 pageX/pageY 定位，键盘路径用卡片下沿坐标。
+    const showRematchMenu = (x: number, y: number, source?: MouseEvent) => {
+      if (!props.canRematch || !props.onRematch) return;
+      useContextMenu(
+        {
+          pageX: x,
+          pageY: y,
+          stopPropagation: () => source?.stopPropagation(),
+          preventDefault: () => source?.preventDefault(),
+        } as MouseEvent,
+        {
+          list: [
+            {
+              key: "rematch-tmdb",
+              title: t("shareAdmin.actions.rematchTmdb"),
+              iconfont: "link",
+              handler: () => props.onRematch?.(props.work),
+            },
+          ],
+        },
+      );
+    };
+
     return () => (
       <PosterCard
         rootClass="work-card-item"
@@ -45,22 +70,14 @@ export default defineComponent({
         role="link"
         tabindex={0}
         onClick={open}
-        onContextmenu={(e: MouseEvent) => {
-          // 权限在最外层守卫：无 share:manage 权限时不拦截，浏览器原生菜单照常出现
-          if (!props.canRematch || !props.onRematch) return;
-          // 右键只弹菜单；真正打开弹窗由菜单项 handler 触发
-          useContextMenu(e, {
-            list: [
-              {
-                key: "rematch-tmdb",
-                title: t("shareAdmin.actions.rematchTmdb"),
-                iconfont: "link",
-                handler: () => props.onRematch?.(props.work),
-              },
-            ],
-          });
-        }}
+        onContextmenu={(e: MouseEvent) => showRematchMenu(e.pageX, e.pageY, e)}
         onKeydown={(e: KeyboardEvent) => {
+          // 菜单是鼠标/触屏专属入口，键盘补 Shift+F10 与 ContextMenu 键，避免删掉按钮后键盘用户丢失入口
+          if ((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") {
+            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            showRematchMenu(rect.left + window.scrollX, rect.bottom + window.scrollY);
+            return;
+          }
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             open();
@@ -91,19 +108,6 @@ export default defineComponent({
                   <span>{t("sharePublic.card.work.viewN", { n: props.work.viewCount })}</span>
                 </div>
               <div class="card-info-footer">
-                {/* 右键在触屏无等价操作，管理员保留一个显式按钮兜底 */}
-                {props.canRematch && (
-                  <button
-                    class="work-card-rematch"
-                    type="button"
-                    onClick={(e: MouseEvent) => {
-                      e.stopPropagation();
-                      props.onRematch?.(props.work);
-                    }}
-                  >
-                    {t("shareAdmin.actions.rematchTmdb")}
-                  </button>
-                )}
                 {/* 2026-10-24 用户需求：hover 层「查看全部版本」文字 → 该作品收录的网盘平台 icon 组 */}
                   <span class="card-info-platform-icons">
                     {props.work.platforms.map((p) => {
