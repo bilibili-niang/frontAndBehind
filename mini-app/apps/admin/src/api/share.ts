@@ -133,6 +133,8 @@ export interface ShareFileTree {
 export interface ShareDetail {
   id: string
   title: string
+  /** 后端统一产出的展示标题（刮削名或保守清洗原文），缺失时回退 title */
+  displayTitle?: string | null
   url: string
   platform: string
   extractCode: string | null

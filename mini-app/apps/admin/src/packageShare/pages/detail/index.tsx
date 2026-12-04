@@ -111,7 +111,7 @@ export default defineComponent({
                 <View class="share-detail__head">
                   <image class="share-detail__poster" src={poster.value || ''} mode="aspectFill" lazyLoad />
                   <View class="share-detail__head-body">
-                    <View class="share-detail__title">{meta.value?.title || d.title}</View>
+                    <View class="share-detail__title">{d.displayTitle || meta.value?.title || d.title}</View>
                     <View class="share-detail__meta">
                       {meta.value?.year ? <Text class="share-detail__meta-item">{meta.value.year}</Text> : null}
                       {meta.value?.voteAverage ? <Text class="share-detail__rating">{meta.value.voteAverage.toFixed(1)} 分</Text> : null}

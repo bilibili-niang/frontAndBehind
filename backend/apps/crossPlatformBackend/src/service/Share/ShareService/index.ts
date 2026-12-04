@@ -21,6 +21,7 @@ import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { getShareSearchGates } from '@/service/Share/shared/searchGates'
+import { displayTitleOf } from '@/service/Share/shared/displayTitle'
 import { registerWorksRebuild, getVersionsCache, setVersionsCache } from '@/service/Share/shared/worksCache'
 import { type ShareListParams } from '@/service/Share/ShareService/query'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
@@ -190,7 +191,10 @@ export default class ShareService {
             [Sequelize.fn('JSON_REMOVE', Sequelize.col('tmdbMeta'), Sequelize.literal("'$.overview'"), Sequelize.literal("'$.backdropPath'")), 'tmdbMeta'],
             [Sequelize.fn('JSON_OBJECT',
               Sequelize.literal("'kind'"), Sequelize.fn('JSON_UNQUOTE', Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.kind'"))),
-              Sequelize.literal("'rejectedWorksCount'"), Sequelize.fn('JSON_LENGTH', Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.rejectedWorks'")))
+              Sequelize.literal("'rejectedWorksCount'"), Sequelize.fn('JSON_LENGTH', Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.rejectedWorks'"))),
+              // 2026-12-04 displayTitle：mismatch（短剧错绑 tmdbMeta）时禁止采信 tmdb 正式名，
+              // 需在列表投影带 match 供纯函数判定，避免把错绑的"泰坦尼克号"端上桌
+              Sequelize.literal("'match'"), Sequelize.fn('JSON_UNQUOTE', Sequelize.fn('JSON_EXTRACT', Sequelize.col('aiReviewResult'), Sequelize.literal("'$.match'")))
             ), 'aiReviewResult']
           ]
         },
@@ -204,7 +208,20 @@ export default class ShareService {
     const tagMap = await shareTagService.getTagsForShares((page.records as any[]).map(r => r.id))
     return {
       ...page,
-      records: (page.records as any[]).map(r => ({ ...r.get({ plain: true }), tags: tagMap.get(r.id) ?? [] }))
+      records: (page.records as any[]).map(r => {
+        const plain = r.get({ plain: true }) as any
+        return {
+          ...plain,
+          tags: tagMap.get(r.id) ?? [],
+          // 2026-12-04 displayTitle 三端一致：优先 tmdb 正式名（mismatch 时降级），
+          // 否则保守清洗 share.title；保留 title 原文供管理端/编辑场景消费
+          displayTitle: displayTitleOf({
+            shareTitle: plain.title,
+            tmdbTitle: plain.tmdbMeta?.title,
+            aiReviewResult: plain.aiReviewResult
+          })
+        }
+      })
     }
   }
 
@@ -348,6 +365,12 @@ export default class ShareService {
       out.push({
         id: r.id,
         title: r.title,
+        // 2026-12-04 displayTitle 三端一致：搜索建议也走保守清洗，避免短剧原始标题裸显
+        displayTitle: displayTitleOf({
+          shareTitle: r.title,
+          tmdbTitle: r.tmdbMeta?.title,
+          aiReviewResult: r.aiReviewResult
+        }),
         platform: r.platform,
         linkStatus: Number(r.linkStatus),
         year: r.tmdbMeta?.year ?? null,

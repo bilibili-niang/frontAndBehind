@@ -100,9 +100,10 @@ export default defineComponent({
       const val = detail.value
       if (!val) return { title: t('seo.sharePublicTitle'), description: t('seo.sharePublicDescription') }
       const meta = val.tmdbMeta
-      const title = meta?.title || val.title || t('seo.sharePublicTitle')
+      // 2026-12-04：displayTitle 后端已处理 mismatch 错绑，SEO 优先用它（短剧不再裸显原始命名）
+      const title = val.displayTitle || meta?.title || val.title || t('seo.sharePublicTitle')
       // Share 行无 description 字段（原 val.description 恒 undefined，回落链等价移除）
-      const desc = String(meta?.overview || val.title || '').slice(0, 160)
+      const desc = String(meta?.overview || val.displayTitle || val.title || '').slice(0, 160)
       return {
         title: t('seo.shareDetailTitle', { title }),
         description: desc || t('seo.shareDetailDescription', { title }),
@@ -157,7 +158,7 @@ export default defineComponent({
         content: () => (
           <ShareReportModal
             shareId={shareId.value}
-            shareTitle={store.detail?.title || ""}
+            shareTitle={store.detail?.displayTitle || store.detail?.title || ""}
             onClose={() => reportModal?.close?.()}
           />
         ),
@@ -190,7 +191,7 @@ export default defineComponent({
     const handlePlayFile = (item: { fid: string | null; name: string }) => {
       const share = detail.value;
       openPlayModal(shareId.value, item, {
-        videoTitle: share?.tmdbMeta?.title || share?.title,
+        videoTitle: share?.displayTitle || share?.tmdbMeta?.title || share?.title,
         posterPath: share?.tmdbMeta?.posterPath ?? null,
         platform: share?.platform,
       });
@@ -268,7 +269,7 @@ export default defineComponent({
                 <Icon name="back" />
                 {t("sharePublic.detail.backHome")}
               </Button>
-              <h1 class="share-detail__title">{share.title}</h1>
+              <h1 class="share-detail__title">{share.displayTitle || share.title}</h1>
               <div class="share-detail__tags">
                 {kindInfo.kind && <KindBadge kind={kindInfo.kind} />}
                 {(share.tags ?? [])

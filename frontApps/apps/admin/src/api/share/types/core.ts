@@ -46,6 +46,8 @@ export interface ShareItem {
   id: string;
   userId: string;
   title: string;
+  /** 2026-12-04 后端统一产出的展示标题（刮削名/保守清洗原文），缺失时回退 title */
+  displayTitle?: string | null;
   url: string;
   platform: string;
   extractCode: string | null;

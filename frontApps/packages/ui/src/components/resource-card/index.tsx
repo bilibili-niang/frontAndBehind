@@ -73,6 +73,8 @@ export default defineComponent({
       type: Object as PropType<{
         id: string;
         title: string;
+        /** 后端统一产出的展示标题（刮削名或保守清洗原文）；短剧不再裸显原始命名 */
+        displayTitle?: string | null;
         platform: string;
         viewCount: number;
         extractCode?: string | null;
@@ -178,6 +180,8 @@ export default defineComponent({
           })
         : null,
     );
+    // 后端统一产出的展示标题，缺失时回退原始 title（兼容未注入 displayTitle 的历史接口）
+    const displayTitle = computed(() => props.item.displayTitle || props.item.title);
     const viewsLabel = computed(() =>
       bridgeT("sharePublic.card.work.viewN", "{n} 次浏览", { n: props.item.viewCount }),
     );
@@ -187,12 +191,12 @@ export default defineComponent({
     );
     const imageAlt = computed(() =>
       bridgeT("sharePublic.card.res.posterAlt", "{title} 海报", {
-        title: props.item.title,
+        title: displayTitle.value,
       }),
     );
     const ariaLabel = computed(() =>
       bridgeT("sharePublic.card.res.viewResourceAria", "查看资源：{title}", {
-        title: props.item.title,
+        title: displayTitle.value,
       }),
     );
 
@@ -236,7 +240,7 @@ export default defineComponent({
                   </span>
                 )}
               </div>
-              <h3 class="card-info-title">{props.item.title}</h3>
+              <h3 class="card-info-title">{displayTitle.value}</h3>
               {hasMetaLine.value && (
                 <div class="card-info-meta-line">
                   {ratingLabel.value && <span>{ratingLabel.value}</span>}
