@@ -21,6 +21,7 @@ import { shareItemService } from '@/service/Share/ItemService'
 import { BusinessError } from '@behind/utils'
 import { invalidateSitemapCache } from '@/service/Share/SeoSitemapService'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
+import { displayTitleOf } from '@/service/Share/shared/displayTitle'
 import seq from '@/config/db'
 import type ShareRepository from '@/repository/ShareRepository'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
@@ -107,6 +108,12 @@ export async function detail(shareRepo: ShareRepository, id: string) {
   plain.tags = tags
   plain.worksFilms = worksFilms
   plain.shareItems = shareItems
+  // 2026-12-04 displayTitle 三端一致：详情页 h1 与小程序详情共用（mismatch 错绑降级清洗原文）
+  plain.displayTitle = displayTitleOf({
+    shareTitle: plain.title,
+    tmdbTitle: plain.tmdbMeta?.title,
+    aiReviewResult: plain.aiReviewResult
+  })
   return plain
 }
 

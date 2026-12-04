@@ -1,14 +1,23 @@
-# AI 短剧识别优化方案（2026-12-04）
+# AI 短剧识别优化方案（2026-12-04，含文件树证据增强）
 
-## 0. 核心洞察：短剧不是"识别不出"，是"识别了但展示链断了"
+## 0. 核心洞察（2026-12-04 二次修订，含诊断纠偏）
 
-调研 + 生产库只读探针（`.temp/share-recognition-audit/probe3.mjs`）得出三个颠覆性事实：
+调研 + 生产库只读探针（`.temp/share-recognition-audit/probe3.mjs`、`probe5.mjs`）得出：
 
 1. **7,253 条 `unbound` 资源 100% 都建了 `share_item` 条目**——数据层没有缺失。
-2. **但条目标题是 `D斗L`、`D鬥LDA鹿2`、`D斗🍍` 这种残缺串**——`cleanTitle` 的"CJK 间嵌孤立拉丁字母→前缀截断"规则（`cleanTitle.ts:74-78`）把 `斗罗大陆2绝世唐门` 切成了 `D斗`。这条规则本为**识别查询词**设计（宁可截断也不误匹配），却被原样写进了**展示用条目标题**，成为"乱码"的真正制造者。
-3. **`t:` 无外部ID条目 13,916 条全部 `status=0`（隐藏）**——系统早就有"承认它是作品但不用外部ID"的能力（`externalSource='none'` + `t:${标题}:${kind}:${season}`），只是默认全隐藏，前端看不到。
+2. **`D斗L` / `D斗🍍` 系列 48 条全部 `status=0`（隐藏）**——用户根本看不到，不是"乱码上屏"的来源。
+3. **真正让用户看到乱码的，是搜索页直接裸显 `share.title`**（展示层断链），与条目标题无关。
+4. **`t:` 无外部ID条目 13,916 条全部 `status=0`（隐藏）**——系统本就支持"承认它是作品但不用外部 ID"（`externalSource='none'` + `t:${标题}:${kind}:${season}`），只是默认全隐藏。
 
-**结论：短剧在 TMDB 无收录根本不是障碍——系统本来就允许无外部ID的作品条目。问题在于①标题被识别清洗函数截断成乱码、②这类条目默认隐藏、③展示层根本不读条目。三件都是工程问题，不是能力问题。**
+### ⚠️ 首版诊断纠偏（probe5 实测）
+
+| 首版说法 | 实测真相 |
+|---|---|
+| `D斗L` 被写进展示标题、用户看得到 | 这 48 条全隐藏，用户看不到 |
+| 乱码来自 `share_item.title` 被 `cleanTitle` 截断 | 展示层压根不读条目；`cleanTitle` 只作用于识别查询词 |
+| 用"CJK<2"可识别残缺串 | `A计划` / `IT狂人` / `DNA恋人` / `G20危机` 等都是**合法作品名**，该启发式会误伤一大片 |
+
+**结论：短剧 TMDB 无收录不是障碍，展示层裸显才是主痛点；残缺标题的修复要靠"与 shareTitle 参照比对"，不能靠数汉字。**
 
 ---
 
@@ -17,108 +26,184 @@
 ```
 爬虫写 share.title（原始标题，如"54.天亮之前屋里有人（59集）韩琪&...2026"）
   ↓
-AI 审查（code 引擎为主）：
-  extractWorks 从文件树提取作品名
-  → match 校验：bestSim < 0.5 → mismatch + 高置信 → aiReviewStatus='unbound'
-    （CodeReview/index.ts:149-155 + status.ts:12）
-  → enrichWorks：TMDB 查不到 → notFoundWork（title 原样保留 w.title）
-    （enrich.ts:80-98）
-  → syncShareItems → upsertItemsFromWorks → normTitle(w.title) → resolveItem
-    （ItemService/index.ts:318-344）
+AI 审查（短剧实际走 code 引擎）：
+  extractWorks（CodeReview/works.ts:440）从文件树 nameCandidates 提作品名
+    → pickTitleCandidate（:383）选"第一个含汉字的候选"
+      → D斗🍍 含"斗"且长度≥2 → 第一个命中，完整剧名"斗罗大陆2绝世唐门"虽在候选里却落选
+  → match 校验：bestSim < 0.5 → mismatch + 高置信 → unbound（status.ts:12，本身正确不改）
+  → enrichWorks → notFoundWork（title 原样保留 w.title）→ syncShareItems → normTitle → resolveItem
   ↓
-share_item 建了 t: 条目，但我 externalSource='none' + matchStatus='notFound' + status=0（隐藏）
+share_item 建了 t: 条目，但 matchStatus=notFound + status=0（隐藏）
   ↓
 展示层：
   - 搜索页 ResourceCard → 直接显示 share.title（原始标题）← 用户看到的乱码
-  - 作品页 workCards → 读 share_item.title，但短剧条目 status=0 被过滤、或标题是 D斗L
+  - 作品页 workCards → 读 share_item.title，但短剧条目 status=0 被过滤
 ```
 
 ### 关键代码定位
 
 | 环节 | 文件:行 | 问题 |
 |---|---|---|
-| 前缀截断制造乱码 | `ItemAutoMatchService/cleanTitle.ts:74-78` | CJK 间嵌字母→前缀截断，把"斗罗大陆"切成"D斗" |
-| 条目标题来源 | `ItemService/index.ts:329` `normTitle(w.title)` | 用 LLM/识别的 work.title，未用清洗主词 |
+| 残缺标题胜出 | `CodeReview/works.ts:383-387` | `pickTitleCandidate` "有汉字即可"，`D斗🍍` 击败完整剧名 |
+| 条目标题来源 | `ItemService/index.ts:329` `normTitle(w.title)` | 用识别的 work.title，未参照 shareTitle |
 | 无外部ID条目隐藏 | `ShareItem.ts:111-118` 默认 status | 13,916 条 `t:` 条目全 status=0 |
 | 展示层不读条目 | `resource-card/index.tsx:86-90` | tmdbMeta prop 无 title 字段 |
-| unbound 判定 | `CodeReview/index.ts:149-155`、`status.ts:12` | mismatch 高置信→unbound（**这条本身没错**，不改） |
+| unbound 判定 | `CodeReview/index.ts:149-155`、`status.ts:12` | 本身正确不改 |
 
 ---
 
-## 2. 优化方案（四步，按依赖顺序）
+## 2. 文件树证据：现状与增强设计（本次新增）
 
-### 步骤 1：修条目标题来源——别让识别清洗污染展示标题
+用户诉求："把文件树的内容也加入 LLM 识别判断，它有一定依据"。
 
-**问题**：`upsertItemsFromWorks` 用 `normTitle(w.title)`，而 `w.title` 在 code 引擎里是 `extractWorks` 的产物、在 LLM 引擎里是 LLM 输出，两者都可能带截断/噪声。
+### 2.1 现状——已经在用，但用得很弱
 
-**改法**：`notFoundWork` / `ruleWorkItem` 建条目时，`title` 用一个**展示友好的清洗**——复用 `cleanTitle` 但**关掉"前缀截断"那条**（`:74-78`），或新增 `displayTitle` 字段专供建条目：
+**LLM 不是没拿到文件树**，链路如下：
 
-- 输入 `斗罗大陆2绝世唐门·动态漫(合集)` → 清洗去掉 `(合集)`、`·动态漫` 等噪声 → 保留 `斗罗大陆2绝世唐门` 作为条目标题
-- 输入 `54.天亮之前屋里有人（59集）韩琪&祭沅江&张靖涵&雅森2026` → 剥序号、集数、演员、年份 → 保留 `天亮之前屋里有人`
+| 环节 | 代码位置 | 现状 |
+|---|---|---|
+| 采样 | `AiReviewService/index.ts:104-142` `sampleTree` | 目录全量 + 文件限量，**200 行上限**、深度 8、同级缺口标记 |
+| 注入 | `AiReviewService/prompts.ts:15-24` `ReviewInput.treeText` | 以逐行缩进树文本塞进 user prompt（`:100-101`） |
+| 指引 | `AiReviewService/prompts.ts:77` | 仅一句"忽略装饰符与防爬插入字符"，**无具体残缺串案例、无反推指引** |
 
-**关键点**：识别查询词可以继续用激进清洗（截断），但**写入 share_item.title 必须用保守清洗**（只去噪声、不截断语义）。两条清洗策略分离。
+对比 code 引擎：它是**结构化使用**全树（`analyzeTree` / `nameCandidates` / 集数统计 / evidence 路径），LLM 只拿到**采样文本**。这是能力不对称，而非完全遗漏。
 
-### 步骤 2：让无外部ID条目可见——但要防垃圾涌入
+### 2.2 三层增强方案
 
-**问题**：13,916 条 `t:` 条目全 `status=0`，是因为历史上把"无外部ID"等同于"低质量/待确认"。但短剧是正当内容，不该一刀切隐藏。
+#### E1. 输入层——新增"候选名频次摘要"字段（结构性证据）
 
-**改法**（谨慎，需产品确认）：
-- 不全局翻 `status=1`（会让 13,916 条垃圾/测试条目一起冒出来）。
-- 改为**按来源受控放行**：仅对 `aiReviewStatus='unbound'` 且 `kind` 是影视类（movie/tv）且其**来源分享已上架**（`share.status=1`）的短剧条目，置 `status=1`。
-- 需要一个一次性脚本（远程直连，类似 12-03 模式）做这个定向放行，带备份+回滚 SQL。
+不改 `treeText`（避免 prompt 膨胀），新增 `treeEvidenceText`：
 
-### 步骤 3：LLM prompt 补短剧指引——让识别阶段就输出干净标题
+```
+全树节点名频次 Top10（去噪后）：
+  斗罗大陆2绝世唐门  8 次（目录 3 / 文件 5）
+  D斗🍍              3 次
+  ...
+集数统计：连续编号视频 59 个（第001-059集）
+形态：视频 59 / 其他 2，总大小 18.4GB
+```
 
-**问题**：`prompts.ts:26-87` 的 works 识别没有"短剧/无收录"指引，只有 `kind=other` 兜底；LLM 遇到 `54.天亮之前屋里有人（59集）韩琪&...2026` 时可能原样输出带噪声的 title。
+- 统计基于**全树**（复用 `CodeReview/legal.ts:143-153` `collectTreeNames` 的 2000 条上限），不受 200 行采样截断影响。
+- 让 LLM 看到"完整名 vs 残缺串"的**频次对比**，自己做交叉验证——这正是人眼识别 `D斗🍍`→斗罗 的依据。
+- token 增量约 200-400/条，相对 32768 输出预算可忽略。
 
-**改法**：在 `buildSystemPrompt` 的"审查 4"补一段：
-- 明确"短剧/动态漫/AI 短剧即使 TMDB 无收录，也要作为 kind=tv 的 media unit 列出，title 只写剧名本身，去掉序号/集数/演员/年份"
-- 判定短剧信号：标题含"（N集）"/"完整版"/"Ai短剧"/"动态漫"，或文件树是 N 个连续数字命名的视频
-- 与 `match` 字段解耦：短剧即使 `match=mismatch`（相对错误的 tmdbMeta），works 照常输出
+#### E2. 判断层——prompt 明确"残缺名反推 + 短剧解耦"
 
-### 步骤 4：展示层三端一致消费 displayTitle（承接上一份方案的 A 路线）
+在 `prompts.ts:75-83`（审查 4）补：
 
-- 后端 DTO 统一产出 `displayTitle`：优先 `share_item.title`（刮削/清洗后）→ 无则 `cleanTitle(share.title).main` → 兜底 `share.title`。
-- Web `ResourceCard` + 详情页 `<h1>` + 小程序详情三端都用这个字段。
-- 这样即便步骤 1-3 尚未全量重跑，展示层也立刻不再裸显原始标题。
+- 文件树节点名可能被防爬干扰成残缺串（如 `D斗🍍`、`D鬥LDA鹿2`），**works.title 必须结合分享标题与高频候选名还原完整剧名**，不要照抄残缺节点名；原文路径放 evidence.paths。
+- 短剧/动态漫/AI 短剧即使 TMDB 无收录，也要输出 `kind=tv` 的媒体单元；判定信号：标题含"（N集）"/"完整版"/"动态漫"，或文件树是 N 个连续数字命名视频。
+- `works` 与 `match` 解耦：短剧即使相对错误的 tmdbMeta 判 `mismatch`，works 照常输出。
+- 保护正常作品名：`A计划`、`IT狂人`、`DNA恋人`、`G20危机` 等是合法片名，**不得按"字母+少汉字"规则截断**。
 
----
+#### E3. 兜底层——code 引擎 `pickTitleCandidate` 参照比对
 
-## 3. 关于"短剧集数"的建模决策
+`CodeReview/works.ts:383-387` 改为打分制：
 
-短剧动辄 60-100 集，但**不需要按 N 个条目建模**：
+```
+候选得分 = CJK 实义字符数 + 与 shareTitle 的汉字子序列重合长度
+D斗🍍           → 1 汉字、重合"斗" 1 字 → 低分
+斗罗大陆2绝世唐门 → 6 汉字、与 shareTitle 高度重合 → 高分 → 胜出
+A计划            → = shareTitle → 高分 → 保留（不误伤）
+```
 
-- 现有 `item` 模型只有 `kind` + `seasonNumber`，无 `episode` 维度（`ShareItem.ts:48-50`、`itemGroupKey.ts:34`）。
-- `.docs/09-22/资源item化模型重构需求实现文档.md:209` D1 定调"剧集按季"。
-- 正确建模：**1 个作品条目（kind=tv）+ 文件树 N 个视频作为 evidence.paths**（`upsertItemsFromWorks:345-353` 的 evidence 就是干这个的）。
-- 这不改变现有数据模型，零迁移成本。
+**影响面最大（全库标题生成），需回归存量用例后再上。**
 
----
+### 2.3 优先级与风险
 
-## 4. 收益预期与风险
-
-| 步骤 | 收益 | 成本 | 风险 |
+| 层 | 收益 | 成本 | 风险 |
 |---|---|---|---|
-| 1. 标题清洗分离 | 消除 `D斗L` 类乱码条目 | 低（1 处清洗函数 + 单测） | 中：改清洗规则需回归存量匹配用例 |
-| 2. 条目定向放行 | 短剧在作品页可见、有卡片 | 中（一次性脚本 + 备份回滚） | **高**：筛选口径不当会放垃圾进来，须严格限定"已上架 + 影视类 + unbound" |
-| 3. LLM prompt | 新入库短剧标题干净 | 低（prompt 文本 + 抽检） | 低：prompt 改动可灰度 |
-| 4. displayTitle 三端 | 立刻消除乱码视觉 | 低-中（后端 DTO + 三端） | 低：纯展示层 |
+| E2 prompt 指引 | 新入库短剧标题干净、works 与 match 解耦 | 低（纯文本） | 低，可灰度抽检 |
+| E1 频次摘要 | LLM 拿到全树结构证据，不再受 200 行采样限制 | 中（1 函数 + 测试） | 低，仅增输入 |
+| E3 参照比对 | 治本，修 code 引擎残缺标题 | 中-高（核心逻辑） | 中，影响全库标题生成，需回归 |
 
-**推荐执行顺序：4 → 1 → 3 → 2**。先止血（4），再修数据生成源头（1、3），最后谨慎放行存量（2）。
-
----
-
-## 5. 待用户确认的决策点
-
-1. **步骤 2 是否做**：放行短剧条目意味着它们会在作品页出现（无海报、无 TMDB 信息，只有标题）。是否接受这种"朴素作品卡"？还是宁愿保持隐藏、只在搜索页用 displayTitle 显示干净标题？
-2. **步骤 1 的清洗规则**：保守清洗只去噪声（序号/集数/演员/年份/画质），保留剧名原文——是否够用？有没有短剧命名特例需要补？
-3. **执行节奏**：一次性全做，还是先做 4+1 验证效果再决定 2+3？
+**推荐顺序：E2 → E1 → E3**（先低成本 prompt，再补证据，最后动核心）。
 
 ---
 
-## 6. 附：数据与调研来源
+## 3. 展示与数据修复四步（承接前版，术语修正）
 
-- 探针：`.temp/share-recognition-audit/probe3.mjs`（mysql2 直连生产库，纯 SELECT，零写操作）。
-- 关键数据：unbound 7253 条 100% 有条目；t: 条目 13916 条全隐藏；`D斗L`/`D鬥LDA鹿2`/`D斗🍍` 为清洗截断产物。
-- 关联文档：`.docs/12-04/网盘资源标题未识别问题诊断与治理方案.md`（三层根因与 A/C/B 路线）。
-- 本次未改任何业务代码、未写生产库。
+### 步骤 4：displayTitle 三端一致（先止血）
+
+- 后端 DTO 统一产出 `displayTitle`，优先级：**tmdb 正式名 > 保守清洗 share.title**，完全绕开可能被污染的 `share_item.title`。
+- Web `ResourceCard` + 详情页 `<h1>` + 小程序详情三端消费。
+- 保守清洗 `cleanDisplayTitle`：去序号/集数/演员/年份/画质，**不做前缀截断**（保护 `A计划` 类合法名）。
+
+### 步骤 1：标题清洗分离（修数据生成源头）
+
+- 识别查询词继续用激进 `cleanTitle`（宁可截断也不误匹配）；写入 `share_item.title` 用保守清洗。
+- 与 E3 配合：E3 修 code 引擎候选选择，本步修落库标题。
+
+### 步骤 3：LLM prompt 短剧指引
+
+- 即 E2，见 §2.2。
+
+### 步骤 2：存量条目定向放行（需授权写生产库）
+
+- 不全局翻 `status=1`（13,916 条垃圾会一起冒出）。
+- 仅放行"已上架 + 影视类 + unbound"的短剧条目，带备份 + 回滚 SQL。
+- 用户已接受"朴素作品卡"（无海报、无 TMDB 信息，只有标题）出现在作品页。
+
+**推荐执行顺序：4 → E2 → 1 → E1 → E3 → 2**。
+
+---
+
+## 4. 关于"短剧集数"的建模决策
+
+短剧 60-100 集，**不需要按 N 个条目建模**：
+
+- 现有 `item` 模型只有 `kind` + `seasonNumber`，无 `episode` 维度。
+- 正确建模：**1 个作品条目（kind=tv）+ 文件树 N 个视频作为 evidence.paths**，零迁移。
+
+---
+
+## 5. 收益预期与风险总表
+
+| 项 | 收益 | 成本 | 风险 |
+|---|---|---|---|
+| 4. displayTitle 三端 | 立刻消除乱码视觉 | 低-中 | 低：纯展示层 |
+| E2. prompt 指引 | 新入库短剧标题干净 | 低 | 低，可灰度 |
+| 1. 标题清洗分离 | 消除残缺条目落库 | 低 | 中：需回归存量 |
+| E1. 频次摘要 | LLM 拿到全树证据 | 中 | 低 |
+| E3. 参照比对 | 治本 | 中-高 | 中：影响全库 |
+| 2. 定向放行 | 短剧在作品页可见 | 中 | 高：筛选口径须严格 |
+
+---
+
+## 6. 待用户确认的决策点
+
+1. **E3 是否纳入本轮**：改动 code 引擎核心、影响全库标题生成，是否本轮一起做，还是先做 4+E2 验证效果？
+2. **步骤 2 放行脚本**：需授权写生产库，是否单独走授权流程？（用户已接受朴素作品卡）
+3. **E1 token 成本**：约 200-400 token/条，按当前 LLM 调用量估算可接受，是否确认？
+
+---
+
+## 7. 本轮已落地（2026-12-04 代码层）
+
+已完成 **步骤 4（displayTitle 三端一致）+ 步骤 3 / E2（LLM prompt 短剧与文件树证据指引）**，未写生产库：
+
+| 改动 | 文件 | 要点 |
+|---|---|---|
+| 展示标题纯函数 | `backend/.../Share/shared/displayTitle.ts` | 保守清洗（去序号/集数/演员/年份/画质，不截断）；**mismatch 错绑降级**（短剧挂"泰坦尼克号"时不采信 tmdb 名）；兼容 match 对象/JSON字符串/直接值三种投影形态 |
+| 后端 DTO 注入 | `ShareService/index.ts`（列表+suggest）、`adminMutate.ts`（详情） | 三出口加 `displayTitle` 字段，保留 `title` 原文供管理端；列表投影补 `aiReviewResult.match` |
+| Web 三端消费 | `packages/ui/.../resource-card`、`apps/admin/.../share/detail` | 卡片标题/alt/aria、详情页 h1/SEO/举报/播放器标题统一 `displayTitle || title`；`ShareItem` 类型补字段 |
+| 小程序消费 | `mini-app/.../packageShare/pages/detail`、`api/share.ts` | 详情标题 `d.displayTitle || meta.title || d.title`；`ShareDetail` 类型补字段 |
+| LLM prompt | `AiReviewService/prompts.ts` | 文件树列为标题一等证据、残缺串反推示例、合法短名保护、短剧无外部ID也输出 kind=tv、works 与 match 解耦 |
+| 单测 | `display-title.test.ts`（12 例）、`ai-review-short-drama-prompt.test.ts`（5 例） | 本次 17/17 + 回归 23/23 通过；后端 typecheck 通过 |
+
+**未做（待决策/授权）**：E1 候选名频次摘要、E3 code 引擎参照比对（影响全库标题生成）、步骤 2 存量定向放行（需授权写生产库）。
+
+### 验证口径
+- 单测：`cd backend/apps/crossPlatformBackend && npx cross-env NODE_ENV=test dotenv -e .env -- tsx --test ../../.test/crossPlatformBackend/unit/service/{display-title,ai-review-short-drama-prompt}.test.ts`
+- lint/typecheck：后端 `adminBackend:typecheck` 通过；`adminBackend:lint` 有 2 处历史遗留告警（`ILLEGAL_REVIEW_STATUS` 未用、UserService `plain` 未用），均非本次引入。
+- 前端/小程序：本次改动文件类型错误清零；`vue-i18n` 模块缺失与 Taro JSX 全局类型是环境/历史问题。
+
+---
+
+## 8. 附：数据与调研来源
+
+- 探针：`.temp/share-recognition-audit/probe3.mjs` / `probe5.mjs`（mysql2 直连生产库，纯 SELECT）。
+- 关键数据：unbound 7253 条 100% 有条目；t: 条目 13916 条全隐藏；`D斗🍍` 48 条全隐藏；`A计划` 等合法名证实启发式会误伤。
+- 代码事实：LLM 已通过 `treeText` 消费文件树（`sampleTree` 200 行），prompt 缺的是指引与结构证据。
+- 关联文档：`.docs/12-04/网盘资源标题未识别问题诊断与治理方案.md`、`.docs/09-14/AI资源审查需求.md`、`.docs/09-22/资源item化模型重构需求实现文档.md`。
+- 本轮改了代码层（展示+prompt），未写生产库、未跑批量重识别。
