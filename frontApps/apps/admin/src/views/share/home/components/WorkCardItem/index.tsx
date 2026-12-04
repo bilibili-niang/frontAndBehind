@@ -44,7 +44,7 @@ export default defineComponent({
         role="link"
         tabindex={0}
         onClick={open}
-        onContextMenu={(e: MouseEvent) => {
+        onContextmenu={(e: MouseEvent) => {
           if (!props.canRematch || !props.onRematch) return;
           e.preventDefault();
           e.stopPropagation();
