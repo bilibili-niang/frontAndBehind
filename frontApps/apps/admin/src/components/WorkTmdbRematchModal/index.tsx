@@ -26,35 +26,36 @@ import { META_SOURCE_OPTIONS } from "@/constants/share";
 import MetaResultList from "../TmdbManualMatchModal/components/MetaResultList";
 import "./index.scss";
 
-type FieldDef = { key: string; label: string; default: boolean };
+// labelKey 为稳定 i18n key（checked 的键用它，不随语言切换而变）；label 为中文兜底
+type FieldDef = { key: string; labelKey: string; label: string; default: boolean };
 
 const ITEM_FIELDS: FieldDef[] = [
-  { key: "title", label: "作品标题（重算归并键）", default: false },
-  { key: "kind", label: "作品类型（重算归并键）", default: false },
-  { key: "seasonNumber", label: "季号（重算归并键）", default: false },
-  { key: "externalSource", label: "外部来源（重算归并键）", default: false },
-  { key: "externalId", label: "外部 ID（重算归并键）", default: false },
-  { key: "originalTitle", label: "原名", default: true },
-  { key: "year", label: "年份", default: true },
-  { key: "releaseDate", label: "发行日期", default: true },
-  { key: "posterPath", label: "海报", default: true },
-  { key: "overview", label: "简介", default: true },
-  { key: "voteAverage", label: "评分", default: true },
-  { key: "genres", label: "类型标签", default: true },
-  { key: "matchStatus", label: "匹配状态（高级）", default: false },
-  { key: "matchConfidence", label: "匹配置信度（高级）", default: false },
+  { key: "title", labelKey: "shareAdmin.rematch.field.title", label: "作品标题（重算归并键）", default: false },
+  { key: "kind", labelKey: "shareAdmin.rematch.field.kind", label: "作品类型（重算归并键）", default: false },
+  { key: "seasonNumber", labelKey: "shareAdmin.rematch.field.seasonNumber", label: "季号（重算归并键）", default: false },
+  { key: "externalSource", labelKey: "shareAdmin.rematch.field.externalSource", label: "外部来源（重算归并键）", default: false },
+  { key: "externalId", labelKey: "shareAdmin.rematch.field.externalId", label: "外部 ID（重算归并键）", default: false },
+  { key: "originalTitle", labelKey: "shareAdmin.rematch.field.originalTitle", label: "原名", default: true },
+  { key: "year", labelKey: "shareAdmin.rematch.field.year", label: "年份", default: true },
+  { key: "releaseDate", labelKey: "shareAdmin.rematch.field.releaseDate", label: "发行日期", default: true },
+  { key: "posterPath", labelKey: "shareAdmin.rematch.field.posterPath", label: "海报", default: true },
+  { key: "overview", labelKey: "shareAdmin.rematch.field.overview", label: "简介", default: true },
+  { key: "voteAverage", labelKey: "shareAdmin.rematch.field.voteAverage", label: "评分", default: true },
+  { key: "genres", labelKey: "shareAdmin.rematch.field.genres", label: "类型标签", default: true },
+  { key: "matchStatus", labelKey: "shareAdmin.rematch.field.matchStatus", label: "匹配状态（高级）", default: false },
+  { key: "matchConfidence", labelKey: "shareAdmin.rematch.field.matchConfidence", label: "匹配置信度（高级）", default: false },
 ];
 
 const EDGE_FIELDS: FieldDef[] = [
-  { key: "evidence", label: "文件树证据路径（整组替换）", default: true },
-  { key: "contentConfidence", label: "绑定置信度", default: true },
-  { key: "status", label: "绑定状态", default: false },
+  { key: "evidence", labelKey: "shareAdmin.rematch.field.evidence", label: "文件树证据路径（整组替换）", default: true },
+  { key: "contentConfidence", labelKey: "shareAdmin.rematch.field.contentConfidence", label: "绑定置信度", default: true },
+  { key: "status", labelKey: "shareAdmin.rematch.field.status", label: "绑定状态", default: false },
 ];
 
 const SHARE_FIELDS: FieldDef[] = [
-  { key: "tmdbMeta", label: "TMDB 元数据（主绑定）", default: true },
-  { key: "manualMatch", label: "标记为手动匹配（后续自动富化将跳过）", default: false },
-  { key: "title", label: "用 TMDB 标题覆盖资源原标题", default: false },
+  { key: "tmdbMeta", labelKey: "shareAdmin.rematch.field.tmdbMeta", label: "TMDB 元数据（主绑定）", default: true },
+  { key: "manualMatch", labelKey: "shareAdmin.rematch.field.manualMatch", label: "标记为手动匹配（后续自动富化将跳过）", default: false },
+  { key: "title", labelKey: "shareAdmin.rematch.field.shareTitle", label: "用 TMDB 标题覆盖资源原标题", default: false },
 ];
 
 export default defineComponent({
@@ -80,7 +81,7 @@ export default defineComponent({
     const purgeForeignWorks = ref(false);
 
     for (const group of [ITEM_FIELDS, EDGE_FIELDS, SHARE_FIELDS]) {
-      for (const f of group) checked.value[`${f.label}:${f.key}`] = f.default;
+      for (const f of group) checked.value[`${f.labelKey}:${f.key}`] = f.default;
     }
 
     const hasResultOf = (source: SearchableMetaSource) =>
@@ -99,7 +100,7 @@ export default defineComponent({
         selectedEdgeIds.value = data.edges.map((e) => e.id);
         selectedShareIds.value = [...data.shareIds];
         if (data.identification?.source === "fallback") {
-          message.warning("AI 识别不可用，已按标题清洗，请人工修正搜索词");
+          message.warning(bridgeT("shareAdmin.rematch.msgIdentifyFallback", "AI 识别不可用，已按标题清洗，请人工修正搜索词"));
         }
         void handleSearch();
       } finally {
@@ -109,7 +110,7 @@ export default defineComponent({
 
     const handleSearch = async () => {
       if (!query.value.trim()) {
-        message.warning("请输入搜索词");
+        message.warning(bridgeT("shareAdmin.rematch.msgInputQuery", "请输入搜索词"));
         return;
       }
       searching.value = true;
@@ -142,7 +143,7 @@ export default defineComponent({
     };
 
     const maskOf = (fields: FieldDef[]) =>
-      fields.filter((f) => checked.value[`${f.label}:${f.key}`]).map((f) => f.key);
+      fields.filter((f) => checked.value[`${f.labelKey}:${f.key}`]).map((f) => f.key);
 
     const targetShareIds = computed(() => {
       const data = identified.value;
@@ -163,15 +164,15 @@ export default defineComponent({
     const submit = async () => {
       const data = identified.value;
       if (!data) {
-        message.warning("请先识别片名");
+        message.warning(bridgeT("shareAdmin.rematch.msgIdentifyFirst", "请先识别片名"));
         return;
       }
       if (!selectedResults.value.length) {
-        message.warning("请至少勾选一个 TMDB 结果");
+        message.warning(bridgeT("shareAdmin.rematch.msgSelectResult", "请至少勾选一个 TMDB 结果"));
         return;
       }
       if (!targetShareIds.value.length) {
-        message.warning("请至少选择一个网盘资源");
+        message.warning(bridgeT("shareAdmin.rematch.msgSelectResource", "请至少选择一个网盘资源"));
         return;
       }
       submitting.value = true;
@@ -224,12 +225,12 @@ export default defineComponent({
             <label key={f.key} class="work-rematch__field">
               <input
                 type="checkbox"
-                checked={checked.value[`${f.label}:${f.key}`]}
+                checked={checked.value[`${f.labelKey}:${f.key}`]}
                 onChange={(e: Event) => {
-                  checked.value[`${f.label}:${f.key}`] = (e.target as HTMLInputElement).checked;
+                  checked.value[`${f.labelKey}:${f.key}`] = (e.target as HTMLInputElement).checked;
                 }}
               />
-              <span>{f.label}</span>
+              <span>{bridgeT(f.labelKey, f.label)}</span>
             </label>
           ))}
         </div>
@@ -412,7 +413,7 @@ export default defineComponent({
                       />
                       <span>
                         {edge.shareId.slice(0, 8)} · {edge.itemId.slice(0, 8)}
-                        {edge.evidence === null ? "（主绑定）" : ""}
+                        {edge.evidence === null ? bridgeT("shareAdmin.rematch.primaryEdge", "（主绑定）") : ""}
                       </span>
                     </label>
                   ))}
