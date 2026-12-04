@@ -1,5 +1,6 @@
 import { computed, defineComponent, type PropType } from "vue";
 import { useRouter } from "vue-router";
+import { useContextMenu } from "@pkg/core";
 import { PosterCard } from "@pkg/ui";
 import { PLATFORM_LABELS } from "@pkg/config";
 import { tmdbImageUrl } from "@pkg/utils";
@@ -45,10 +46,19 @@ export default defineComponent({
         tabindex={0}
         onClick={open}
         onContextmenu={(e: MouseEvent) => {
+          // 权限在最外层守卫：无 share:manage 权限时不拦截，浏览器原生菜单照常出现
           if (!props.canRematch || !props.onRematch) return;
-          e.preventDefault();
-          e.stopPropagation();
-          props.onRematch(props.work);
+          // 右键只弹菜单；真正打开弹窗由菜单项 handler 触发
+          useContextMenu(e, {
+            list: [
+              {
+                key: "rematch-tmdb",
+                title: t("shareAdmin.actions.rematchTmdb"),
+                iconfont: "link",
+                handler: () => props.onRematch?.(props.work),
+              },
+            ],
+          });
         }}
         onKeydown={(e: KeyboardEvent) => {
           if (e.key === "Enter" || e.key === " ") {
