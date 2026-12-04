@@ -1,10 +1,15 @@
 {
-  "generatedAt": "2026-11-25T06:39:52.117Z",
+  "generatedAt": "2026-12-04T07:01:10.371Z",
   "pages": [
     {
       "path": "/admin",
       "code": "admin:admin",
       "title": "资源运营"
+    },
+    {
+      "path": "/admin/activeUser",
+      "code": "admin:activeuser",
+      "title": "真人活跃看板"
     },
     {
       "path": "/admin/share/items",
