@@ -16,13 +16,16 @@ import {
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
 import { Button, Empty, Spin, Select, Input, Pagination } from "@pkg/ui";
+import { useModal, usePermissionStore } from "@pkg/core";
 import LandingHeader from "@/components/landing/LandingHeader";
+import WorkTmdbRematchModal from "@/components/WorkTmdbRematchModal";
 import type { RouteMeta } from "@/router/routeMeta";
 import {
   PLATFORM_LABELS,
   TMDB_GENRE_OPTIONS,
   YEAR_RANGE_OPTIONS,
   ORIGIN_COUNTRY_OPTIONS,
+  SHARE_MODAL_WIDTH,
   translateOptions,
 } from "@/constants/share";
 import { getShareTagTypes, listSharePlatforms, listItems, type ShareTagItem, type ShareItemCard } from "@/api/share";
@@ -118,6 +121,7 @@ export default defineComponent({
   setup() {
     const { t } = useI18n();
     const route = useRoute();
+    const permissionStore = usePermissionStore();
     const keyword = ref("");
     const selectedPlatform = ref("");
     // 平台筛选项动态化（2026-09-19）：按库内实际有资源的平台生成，避免「选中即空结果」的死选项；
@@ -388,6 +392,27 @@ export default defineComponent({
         <div key={i} class="share-home__skeleton" />
       ));
 
+    // 作品卡右键（触屏为卡片按钮）：重新匹配 TMDB，仅管理员可见；
+    // 成功后重拉列表并清快照，避免 sessionStorage 恢复出旧卡
+    const openRematch = (work: ShareItemCard) => {
+      let modal: { close?: () => void } | null = null;
+      modal = useModal({
+        title: t("shareAdmin.actions.rematchTmdb"),
+        width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
+        centered: true,
+        content: () => (
+          <WorkTmdbRematchModal
+            work={work}
+            onSuccess={() => {
+              clearListSnapshotStorage();
+              void loadWorks(worksPage.value);
+            }}
+            onClose={() => modal?.close?.()}
+          />
+        ),
+      });
+    };
+
     return () => (
       <div class="share-home">
         <LandingHeader />
@@ -494,7 +519,12 @@ export default defineComponent({
                 )}
                 <div class="share-home__grid">
                   {works.value.map((work) => (
-                    <WorkCardItem key={work.groupKey || work.id} work={work} />
+                    <WorkCardItem
+                      key={work.groupKey || work.id}
+                      work={work}
+                      canRematch={permissionStore.hasPermission("share:manage")}
+                      onRematch={openRematch}
+                    />
                   ))}
                 </div>
                 {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转与条/页切换 */}

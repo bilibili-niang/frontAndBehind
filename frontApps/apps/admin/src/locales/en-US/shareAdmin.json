@@ -436,6 +436,7 @@
       "nothing": "No importable records"
     },
     "actions": {
+      "rematchTmdb": "Rematch TMDB",
       "linkRunning": "Checking links",
       "linkProgress": "Checking links {c}/{t} (valid {valid} / invalid {invalid} / error {error})…",
       "linkDone": "Check done: valid {valid} / invalid {invalid} / error {error}, {total} in total",

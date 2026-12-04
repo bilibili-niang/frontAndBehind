@@ -10,9 +10,13 @@
  */
 import { BusinessError } from '@behind/utils'
 import pLimit from 'p-limit'
+import db from '@/config/db'
 import { detailOnlyLogger } from '@/config/log4j'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
+import ShareItemMap from '@/schema/share/ShareItemMap'
+import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
+import type { ItemEvidence } from '@/schema/share/ShareItem'
 import ShareRepository from '@/repository/ShareRepository'
 import {
   getMetaProvider,
@@ -53,6 +57,68 @@ export interface ManualBindItem {
   source?: SearchableMetaSource
   externalId: number
   mediaType: 'movie' | 'tv' | 'game' | 'book'
+}
+
+/**
+ * TMDB 重匹配字段勾选（2026-12-04）：未列出的字段一律保持原值，列出的字段按新值覆盖。
+ * - item：share_item 字段（标题/季号/外部ID/元数据等，具体白名单由 ItemService.replaceItemFields 收口）
+ * - edge：share_item_map 的 evidence / contentConfidence / status
+ * - share：share 的 tmdbMeta / manualMatch / title
+ */
+export interface RebindFieldMask {
+  item?: string[]
+  edge?: string[]
+  share?: string[]
+}
+
+/** 逐条边的替换值（前端按用户勾选传入；edgeId 必须属于当前 shareId） */
+export interface RebindEdgePatch {
+  edgeId: string
+  /** 该边所属资源（前端 identify 已返回，用于多资源提交时分组；后端仍会二次校验） */
+  shareId?: string
+  evidence?: ItemEvidence | null
+  contentConfidence?: number | null
+  status?: number
+}
+
+export interface RebindOptions {
+  /** 是否摘除选中集合之外的全部归属边（默认 false，必须用户显式确认） */
+  purgeForeignWorks?: boolean
+  /** 是否把 manualMatch 置 true（默认 false；置 true 后自动富化链路全部跳过） */
+  manualMatch?: boolean
+  /** 是否把 share.title 改成 meta.title（默认 false，保留原始资源标题） */
+  overwriteShareTitle?: boolean
+  /** 逐条边替换值（仅 fieldMask.edge 中列出的字段生效） */
+  edgePatches?: RebindEdgePatch[]
+  /** 审计：触发人 / 用户确认后的搜索词 */
+  operatorId?: string
+  searchQuery?: string
+}
+
+/** meta.source → item.externalSource（与 ItemService.toExternalSource 同口径） */
+function toItemExternalSource(source: string | null | undefined): string {
+  return source === 'game' ? 'rawg' : String(source ?? 'none')
+}
+
+/** 由 TMDB 详情构造 item 覆盖 patch（只放 fieldMask.item 明确勾选的字段；导出供单测） */
+export function buildRebindItemPatch(meta: TmdbMetaColumn, mask: readonly string[]): Record<string, unknown> {
+  const has = (k: string) => mask.includes(k)
+  const patch: Record<string, unknown> = {}
+  if (has('title')) patch.title = meta.title
+  if (has('kind')) patch.kind = meta.mediaType || 'movie'
+  if (has('seasonNumber')) patch.seasonNumber = 0
+  if (has('externalSource')) patch.externalSource = toItemExternalSource(meta.source)
+  if (has('externalId')) patch.externalId = Number(meta.tmdbId) > 0 ? String(meta.tmdbId) : ''
+  if (has('originalTitle')) patch.originalTitle = meta.originalTitle ?? null
+  if (has('year')) patch.year = meta.year ?? null
+  if (has('releaseDate')) patch.releaseDate = meta.releaseDate ?? null
+  if (has('posterPath')) patch.posterPath = meta.posterPath ?? null
+  if (has('overview')) patch.overview = meta.overview ?? null
+  if (has('voteAverage')) patch.voteAverage = meta.voteAverage ?? null
+  if (has('genres')) patch.genres = Array.isArray(meta.genres) ? meta.genres : null
+  if (has('matchStatus')) patch.matchStatus = 'matched'
+  if (has('matchConfidence')) patch.matchConfidence = 0.9
+  return patch
 }
 
 /** 条目外部来源（externalSource）→ 手动绑定 meta source（2026-10-09 去手工映射表：
@@ -191,6 +257,149 @@ export default class MetaMatchService {
       await shareItemService.purgeForeignWorkEdges(shareId, [primaryItemId, ...manualItemIds])
     }
     return meta
+  }
+
+  /**
+   * TMDB 重匹配：按用户勾选的字段写入（2026-12-04）。
+   *
+   * 与 manualBind 的差异：
+   *   - manualBind 整块覆盖 tmdbMeta / 强制改 share.title / 强制 manualMatch=true，本方法全部由 fieldMask 决定
+   *   - 外部详情拉取在事务外；本地写（share / item / edge / purge）包在一个事务里，失败整体回滚
+   *   - 提交后才失效缓存，避免回滚后缓存被误清
+   *
+   * 注意：LLM 识别的 query 只用于前端搜索，最终 TMDB ID 由调用方从真实搜索结果里勾选后传入 items。
+   */
+  async rebindWithMask(
+    shareIds: string[],
+    items: ManualBindItem[],
+    fieldMask: RebindFieldMask,
+    options: RebindOptions = {}
+  ): Promise<{
+    shareIds: string[]
+    metas: Array<TmdbMetaColumn | null>
+    primaryItemIds: string[]
+    changedEdges: number
+  }> {
+    if (!items.length) throw new BusinessError('请至少选择一个匹配结果', 400)
+    const ids = [...new Set(shareIds.filter(Boolean))]
+    if (!ids.length) throw new BusinessError('请选择要重匹配的资源', 400)
+    if (ids.length > 200) throw new BusinessError('单次最多重匹配 200 个资源', 400)
+
+    // 1. 外部详情先取齐（与 manualBind 同口径：3 并发防 TMDB 反代限流），事务外完成
+    const metas: TmdbMetaColumn[] = []
+    for (let i = 0; i < items.length; i += 3) {
+      const batch = items.slice(i, i + 3)
+      const batchMetas = await Promise.all(
+        batch.map(item =>
+          getMetaProvider(item.source ?? 'tmdb').fetchDetail(item.externalId, item.mediaType)
+        )
+      )
+      metas.push(...batchMetas)
+    }
+    const [meta, ...restMetas] = metas
+    const shareMask = fieldMask.share ?? []
+    const replaceMeta = shareMask.includes('tmdbMeta')
+    const edgeMask = fieldMask.edge ?? []
+
+    // 2. 所有资源的本地写包在一个事务里：任一失败整体回滚（含多资源之间的边摘除）
+    const result = await db.transaction(async t => {
+      const primaryItemIds: string[] = []
+      const appliedMetas: Array<TmdbMetaColumn | null> = []
+      let changedEdges = 0
+
+      for (const sid of ids) {
+        const share = await (db.models.Share as any).findOne({
+          where: { id: sid },
+          transaction: t,
+          lock: (t as any).LOCK?.UPDATE
+        })
+        if (!share) throw new BusinessError('分享不存在', 404)
+        const oldMeta = (share.tmdbMeta ?? null) as TmdbMetaColumn | null
+        const newMeta = replaceMeta ? ({ ...(oldMeta ?? {}), ...meta } as TmdbMetaColumn) : oldMeta
+        appliedMetas.push(newMeta)
+
+        await shareItemService.replaceShareBinding(
+          sid,
+          {
+            ...(replaceMeta ? { tmdbMeta: newMeta } : {}),
+            ...(options.manualMatch && shareMask.includes('manualMatch') ? { manualMatch: true } : {}),
+            ...(options.overwriteShareTitle && shareMask.includes('title') ? { title: meta.title } : {})
+          },
+          { transaction: t }
+        )
+
+        // 主绑定条目 + 镜像边：只有替换 tmdbMeta 才重绑；仅勾选附加字段时不改变资源主身份
+        let primaryItemId: string | null = null
+        if (replaceMeta) {
+          primaryItemId = await shareItemService.upsertPrimaryItem(sid, newMeta, { transaction: t })
+          if (primaryItemId) primaryItemIds.push(primaryItemId)
+          const itemMask = fieldMask.item ?? []
+          if (primaryItemId && itemMask.length) {
+            await shareItemService.replaceItemFields(
+              primaryItemId,
+              buildRebindItemPatch(meta, itemMask),
+              { transaction: t }
+            )
+          }
+        }
+
+        const manualItemIds = replaceMeta
+          ? await shareItemService.upsertManualWorkItems(sid, restMetas, { transaction: t })
+          : []
+
+        // 逐条边替换：edgeId 必须属于当前资源，防止跨资源篡改
+        for (const ep of options.edgePatches ?? []) {
+          if (ep.shareId && ep.shareId !== sid) continue
+          const edge = await ShareItemMap.findOne({
+            where: { id: ep.edgeId, shareId: sid },
+            attributes: ['id'],
+            transaction: t
+          })
+          if (!edge) throw new BusinessError(`绑定边 ${ep.edgeId} 不属于资源 ${sid.slice(0, 8)}`, 400)
+          const patch: {
+            evidence?: ItemEvidence | null
+            contentConfidence?: number | null
+            status?: number
+          } = {}
+          if (edgeMask.includes('evidence')) patch.evidence = ep.evidence ?? null
+          if (edgeMask.includes('contentConfidence')) patch.contentConfidence = ep.contentConfidence ?? null
+          if (edgeMask.includes('status')) patch.status = ep.status ?? 0
+          if (Object.keys(patch).length) {
+            await shareItemService.replaceEdgeFields(ep.edgeId, patch, { transaction: t })
+            changedEdges++
+          }
+        }
+
+        // purge 是独立危险项，默认关（每个资源各自按本次选中集合清理）
+        if (options.purgeForeignWorks && primaryItemId) {
+          await shareItemService.purgeForeignWorkEdges(
+            sid,
+            [primaryItemId, ...manualItemIds],
+            { transaction: t }
+          )
+        }
+      }
+
+      return { primaryItemIds, appliedMetas, changedEdges }
+    })
+
+    // 3. 提交后再失效缓存（与 manualBind 的 fire-and-forget 同口径）
+    const source = items[0].source ?? 'tmdb'
+    void metaCacheService.invalidate(source, metaCacheKeys.id(items[0].externalId))
+    void metaCacheService.invalidate(source, metaCacheKeys.query(meta.title))
+    invalidateWorksCache()
+
+    detailOnlyLogger.info(
+      `[MetaMatchService] TMDB 重匹配 ${ids.length} 个资源 → ${meta.title} ` +
+      `mask=${JSON.stringify(fieldMask)} 主条目=${result.primaryItemIds.length} 边=${result.changedEdges} ` +
+      `operator=${options.operatorId ?? '-'} query=${options.searchQuery ?? '-'}`
+    )
+    return {
+      shareIds: ids,
+      metas: result.appliedMetas,
+      primaryItemIds: result.primaryItemIds,
+      changedEdges: result.changedEdges
+    }
   }
 
   /**

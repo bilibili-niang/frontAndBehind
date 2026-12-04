@@ -1,0 +1,129 @@
+// 作品卡右键「重新匹配 TMDB」弹窗：全部颜色/圆角走主题变量，禁止硬编码色值
+.work-rematch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing);
+  max-height: 82vh;
+  overflow: hidden;
+}
+
+.work-rematch__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing);
+}
+
+.work-rematch__title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.work-rematch__subtitle {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.work-rematch__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg, calc(var(--spacing) * 2));
+}
+
+.work-rematch__step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.work-rematch__section-title {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.work-rematch__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.work-rematch__evidence,
+.work-rematch__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.work-rematch__paths {
+  flex-basis: 100%;
+  word-break: break-all;
+}
+
+.work-rematch__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ice-color-primary) 8%, transparent);
+  color: var(--text-secondary);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.work-rematch__sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.work-rematch__source-tag {
+  cursor: pointer;
+}
+
+.work-rematch__field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--text-secondary) 16%, transparent);
+}
+
+.work-rematch__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.work-rematch__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+
+  input {
+    accent-color: var(--ice-color-primary);
+  }
+}
+
+.work-rematch__danger {
+  border-color: color-mix(in srgb, var(--ice-color-error, var(--ice-color-primary)) 40%, transparent);
+}
+
+.work-rematch__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--spacing);
+  border-top: 1px solid color-mix(in srgb, var(--text-secondary) 16%, transparent);
+}

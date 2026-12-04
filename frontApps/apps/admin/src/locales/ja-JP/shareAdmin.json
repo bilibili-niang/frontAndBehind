@@ -436,6 +436,7 @@
       "nothing": "インポート可能なレコードがありません"
     },
     "actions": {
+      "rematchTmdb": "TMDB 再マッチ",
       "linkRunning": "リンクを検出中",
       "linkProgress": "リンク検出中 {c}/{t}（有効 {valid} / 無効 {invalid} / 異常 {error}）…",
       "linkDone": "検出完了：有効 {valid} / 無効 {invalid} / 異常 {error}、計 {total} 件",

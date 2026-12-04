@@ -16,17 +16,16 @@
  * ShareItemController 专用，无公开口径限制（可见隐藏条目/隐藏边），重键等纯决策在 ./admin-helpers。
  * 失败语义与 attachShareFilms 一致：fire-and-forget 调用方约定，自吞异常仅告警。
  */
-import { Op } from 'sequelize'
+import { Op, type Transaction } from 'sequelize'
 import ShareItem, { ITEM_EXTERNAL_SOURCE_VALUES, type ItemEvidence, type ItemExternalSource, type ItemKind, type ItemMatchStatus } from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
-import Share from '@/schema/share/Share'
+import Share, { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
-import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import {
-  mergeEdgeEvidence, resolveAdminRekey, REKEY_FIELDS,
+  mergeEdgeEvidence, resolveAdminRekey, REKEY_FIELDS, MAX_EVIDENCE_PATHS,
   type AdminRekeyPatch
 } from './admin-helpers'
 
@@ -142,17 +141,18 @@ export default class ShareItemService {
    * findOrCreate({where:{groupKey}})；已存在时做元数据合并（见文件头注释）后 save，返回条目 id。
    * e: 键新建时单向收编同名 t: 旧条目（adoptTitleAliasItems，防同一内容 t:/e: 两条分叉）。
    */
-  private async resolveItem(base: ItemBase): Promise<string> {
+  private async resolveItem(base: ItemBase, options?: { transaction?: Transaction }): Promise<string> {
     const groupKey = itemGroupKey(base)
     const defaults: Record<string, unknown> = { ...(base as Record<string, unknown>), groupKey }
     // 创建即 verified → 落校验时间（ItemBase 无此列，创建分支在 defaults 上按需补）
     if (base.matchStatus === 'verified') defaults.verifiedAt = new Date()
     const [row, created] = await ShareItem.findOrCreate({
       where: { groupKey },
-      defaults: defaults as any
+      defaults: defaults as any,
+      transaction: options?.transaction
     })
     if (created) {
-      await this.adoptTitleAliasItems(row, groupKey, base)
+      await this.adoptTitleAliasItems(row, groupKey, base, options)
       return row.id
     }
 
@@ -175,7 +175,7 @@ export default class ShareItemService {
     if (typeof base.matchConfidence === 'number' && (row.matchConfidence === null || base.matchConfidence > row.matchConfidence)) {
       patch.matchConfidence = base.matchConfidence
     }
-    if (Object.keys(patch).length) await row.update(patch)
+    if (Object.keys(patch).length) await row.update(patch, { transaction: options?.transaction })
     return row.id
   }
 
@@ -186,16 +186,27 @@ export default class ShareItemService {
    * ③硬删旧行（ShareItem paranoid:false 本就无软删）。单向性：t: 写入不反向触碰已有 e: 条目，
    * 避免低置信 notFound 写入污染高置信条目。锦上添花语义：全程 try/catch，失败仅告警不阻断主写入。
    */
-  private async adoptTitleAliasItems(row: ShareItem, groupKey: string, base: ItemBase): Promise<void> {
+  private async adoptTitleAliasItems(
+    row: ShareItem,
+    groupKey: string,
+    base: ItemBase,
+    options?: { transaction?: Transaction }
+  ): Promise<void> {
     try {
       // 仅 e: 键需要收编（t: 键的「另一口径」别名即自身）
       if (!groupKey.startsWith('e:')) return
       const aliasKey = itemGroupKey({ ...base, externalSource: 'none', externalId: '' })
       if (!aliasKey || aliasKey === groupKey) return
-      const aliasRows = await ShareItem.findAll({ where: { groupKey: aliasKey, status: 0 } })
+      const aliasRows = await ShareItem.findAll({
+        where: { groupKey: aliasKey, status: 0 },
+        transaction: options?.transaction
+      })
       for (const oldRow of aliasRows) {
         // ① 过继边：无冲突 = 旧边原样改挂新条目；冲突 = 旧边 evidence/置信度并进已存在的新边后删旧边
-        const oldEdges = await ShareItemMap.findAll({ where: { itemId: oldRow.id } })
+        const oldEdges = await ShareItemMap.findAll({
+          where: { itemId: oldRow.id },
+          transaction: options?.transaction
+        })
         for (const oldEdge of oldEdges) {
           const shareId = oldEdge.shareId
           const [newEdge, edgeCreated] = await ShareItemMap.findOrCreate({
@@ -206,7 +217,8 @@ export default class ShareItemService {
               evidence: oldEdge.evidence ?? null,
               contentConfidence: oldEdge.contentConfidence ?? null,
               status: oldEdge.status
-            }
+            },
+            transaction: options?.transaction
           })
           if (edgeCreated) continue
           const edgePatch: Record<string, unknown> = {}
@@ -215,8 +227,8 @@ export default class ShareItemService {
           if (newEdge.contentConfidence === null && oldEdge.contentConfidence !== null) {
             edgePatch.contentConfidence = oldEdge.contentConfidence
           }
-          if (Object.keys(edgePatch).length) await newEdge.update(edgePatch)
-          await oldEdge.destroy()
+          if (Object.keys(edgePatch).length) await newEdge.update(edgePatch, { transaction: options?.transaction })
+          await oldEdge.destroy({ transaction: options?.transaction })
         }
         // ② 旧行富元数据补齐新行（null 补上不覆盖，如旧行有海报新行没有）
         const metaPatch: Record<string, unknown> = {}
@@ -224,12 +236,12 @@ export default class ShareItemService {
           const incoming = oldRow.get(key as any)
           if (isMeaningful(key, incoming) && !isMeaningful(key, row.get(key as any))) metaPatch[key] = incoming
         }
-        if (Object.keys(metaPatch).length) await row.update(metaPatch)
+        if (Object.keys(metaPatch).length) await row.update(metaPatch, { transaction: options?.transaction })
         // ③ 硬删旧行
-        await oldRow.destroy()
+        await oldRow.destroy({ transaction: options?.transaction })
         logInfo(`${this.logTag} t: 别名收编完成 aliasKey=${aliasKey} oldId=${oldRow.id} newId=${row.id}`)
-        // t: 组自此消失（成员并入 e: 组）——首页旧 t: 卡需失效
-        invalidateWorksCache()
+        // t: 组自此消失（成员并入 e: 组）——首页旧 t: 卡需失效（事务场景由调用方提交后统一失效）
+        if (!options?.transaction) invalidateWorksCache()
       }
     } catch (e) {
       logWarn(`${this.logTag} t: 别名收编失败（不阻断主写入）groupKey=${groupKey}`, { error: (e as Error).message })
@@ -245,18 +257,20 @@ export default class ShareItemService {
     shareId: string,
     itemId: string,
     evidence: ItemEvidence | null,
-    contentConfidence: number | null
+    contentConfidence: number | null,
+    options?: { transaction?: Transaction }
   ): Promise<void> {
     const [row, created] = await ShareItemMap.findOrCreate({
       where: { itemId, shareId },
-      defaults: { itemId, shareId, evidence, contentConfidence, status: 0 }
+      defaults: { itemId, shareId, evidence, contentConfidence, status: 0 },
+      transaction: options?.transaction
     })
     if (created) return
     const patch: Record<string, unknown> = {}
     const merged = mergeEdgeEvidence(row.evidence ?? null, evidence)
     if (JSON.stringify(merged) !== JSON.stringify(row.evidence ?? null)) patch.evidence = merged
     if (row.contentConfidence === null && typeof contentConfidence === 'number') patch.contentConfidence = contentConfidence
-    if (Object.keys(patch).length) await row.update(patch)
+    if (Object.keys(patch).length) await row.update(patch, { transaction: options?.transaction })
   }
 
   /**
@@ -264,7 +278,11 @@ export default class ShareItemService {
    * custom 来源的伪 ID（时间戳）原样入 externalId——item 表外键本就是字符串，无 hack 语义。
    * 主绑定边 evidence=null（主条目来自资源级 tmdbMeta，无文件树证据）
    */
-  async upsertPrimaryItem(shareId: string, meta: TmdbMetaColumn | null): Promise<string | null> {
+  async upsertPrimaryItem(
+    shareId: string,
+    meta: TmdbMetaColumn | null,
+    options?: { transaction?: Transaction }
+  ): Promise<string | null> {
     if (!meta || !meta.title) return null
     const externalId = Number(meta.tmdbId) > 0 ? String(meta.tmdbId) : ''
     const source = toExternalSource(meta.source)
@@ -284,7 +302,7 @@ export default class ShareItemService {
       voteAverage: meta.voteAverage ?? null,
       genres: Array.isArray(meta.genres) ? meta.genres : null,
       extraMeta: (meta as any).collectionName ? { collectionName: (meta as any).collectionName } : null
-    })
+    }, options)
     // 重绑替换语义（0926）：主绑定边是 tmdbMeta 的镜像。重绑指向不同条目时必须摘掉指向
     // 旧条目的镜像边，否则资源同时挂在两个作品组——旧组卡片不消失，手动重绑「看起来没生效」
     // （0926 用户实测）。带 works 证据（evidence 非空）的边是内容事实，不受重绑影响；
@@ -292,25 +310,27 @@ export default class ShareItemService {
     const staleMirrors = await ShareItemMap.findAll({
       where: { shareId, evidence: null, itemId: { [Op.ne]: itemId } },
       attributes: ['id', 'itemId'],
-      raw: true
+      raw: true,
+      transaction: options?.transaction
     })
     if (staleMirrors.length) {
       await ShareItemMap.destroy({
-        where: { id: { [Op.in]: staleMirrors.map((m: any) => String(m.id)) } }
+        where: { id: { [Op.in]: staleMirrors.map((m: any) => String(m.id)) } },
+        transaction: options?.transaction
       })
       const staleItemIds = [...new Set(staleMirrors.map((m: any) => String(m.itemId)))]
       for (const oldItemId of staleItemIds) {
-        const rest = await ShareItemMap.count({ where: { itemId: oldItemId } })
-        if (rest === 0) await ShareItem.destroy({ where: { id: oldItemId } })
+        const rest = await ShareItemMap.count({ where: { itemId: oldItemId }, transaction: options?.transaction })
+        if (rest === 0) await ShareItem.destroy({ where: { id: oldItemId }, transaction: options?.transaction })
       }
       logInfo(
         `${this.logTag} 重绑摘除旧主绑定边 shareId=${shareId.slice(0, 8)} 摘边=${staleMirrors.length} 旧条目=${staleItemIds.join(',')}`
       )
       // 摘边可能让旧条目所在组失去最后成员（首页死卡）——仅在真发生摘除时失效，
       // 富化首绑（staleMirrors 空，管线高频）不触发
-      invalidateWorksCache()
+      if (!options?.transaction) invalidateWorksCache()
     }
-    await this.upsertEdge(shareId, itemId, null, null)
+    await this.upsertEdge(shareId, itemId, null, null, options)
     return itemId
   }
 
@@ -360,7 +380,11 @@ export default class ShareItemService {
    * 但必须与 evidence=null 的主绑定镜像边区分开：镜像边会被下次主绑定重绑摘除，
    * 手动断言边不能被误伤（mergeEdgeEvidence 保留 manual 标记）
    */
-  async upsertManualWorkItems(shareId: string, metas: TmdbMetaColumn[]): Promise<string[]> {
+  async upsertManualWorkItems(
+    shareId: string,
+    metas: TmdbMetaColumn[],
+    options?: { transaction?: Transaction }
+  ): Promise<string[]> {
     const itemIds: string[] = []
     for (const meta of metas ?? []) {
       if (!meta?.title) continue
@@ -380,10 +404,10 @@ export default class ShareItemService {
         overview: meta.overview || null,
         voteAverage: meta.voteAverage ?? null,
         genres: Array.isArray(meta.genres) ? meta.genres : null,
-        extraMeta: null
-      })
-      await this.upsertEdge(shareId, itemId, { paths: [], manual: true }, null)
-      itemIds.push(itemId)
+      extraMeta: null
+    }, options)
+    await this.upsertEdge(shareId, itemId, { paths: [], manual: true }, null, options)
+    itemIds.push(itemId)
     }
     if (itemIds.length) {
       logInfo(`${this.logTag} upsertManualWorkItems shareId=${shareId.slice(0, 8)} items=${itemIds.length}`)
@@ -493,31 +517,37 @@ export default class ShareItemService {
    * 孤儿条目连带清理（与 cleanupPrimaryMirrorEdges/removeEdge 同语义）。
    * 2026-10-03 多选：keepItemIds = 主匹配 + 全部附加选中项
    */
-  async purgeForeignWorkEdges(shareId: string, keepItemIds: string[]): Promise<{ removedEdges: number; removedItems: number }> {
+  async purgeForeignWorkEdges(
+    shareId: string,
+    keepItemIds: string[],
+    options?: { transaction?: Transaction }
+  ): Promise<{ removedEdges: number; removedItems: number }> {
     const keepIds = [...new Set(keepItemIds.filter(Boolean))]
     if (!keepIds.length) return { removedEdges: 0, removedItems: 0 }
     const foreign = await ShareItemMap.findAll({
       where: { shareId, itemId: { [Op.notIn]: keepIds } },
       attributes: ['id', 'itemId'],
-      raw: true
+      raw: true,
+      transaction: options?.transaction
     })
     if (!foreign.length) return { removedEdges: 0, removedItems: 0 }
     await ShareItemMap.destroy({
-      where: { id: { [Op.in]: foreign.map((f: any) => String(f.id)) } }
+      where: { id: { [Op.in]: foreign.map((f: any) => String(f.id)) } },
+      transaction: options?.transaction
     })
     const foreignItemIds = [...new Set(foreign.map((f: any) => String(f.itemId)))]
     let removedItems = 0
     for (const itemId of foreignItemIds) {
-      const rest = await ShareItemMap.count({ where: { itemId } })
+      const rest = await ShareItemMap.count({ where: { itemId }, transaction: options?.transaction })
       if (rest === 0) {
-        await ShareItem.destroy({ where: { id: itemId } })
+        await ShareItem.destroy({ where: { id: itemId }, transaction: options?.transaction })
         removedItems++
       }
     }
     logInfo(
       `${this.logTag} 手动绑定 purge 外来作品边 shareId=${shareId.slice(0, 8)} 摘边=${foreign.length} 保留=${keepIds.length} 孤儿条目=${removedItems}`
     )
-    invalidateWorksCache()
+    if (!options?.transaction) invalidateWorksCache()
     return { removedEdges: foreign.length, removedItems }
   }
 
@@ -849,6 +879,138 @@ export default class ShareItemService {
     logInfo(`${this.logTag} updateAdminItem id=${id} groupKey=${row.groupKey} fields=${Object.keys(patch).join(',')}`)
     invalidateWorksCache()
     return row.get({ plain: true }) as Record<string, any>
+  }
+
+  /**
+   * 覆盖式替换条目字段（TMDB 重匹配专用，2026-12-04）。
+   *
+   * 与 resolveItem 的「null 补齐 / 只升不降 / 取 max」严格分离：patch 里出现的字段一律写新值
+   * （包括 null），未出现的字段保持原值。动到 REKEY_FIELDS 时走 resolveAdminRekey 重算并查冲突，
+   * 新键已被别的条目占用则 409（引导改用合并）。调用方负责在事务内传入 transaction。
+   */
+  async replaceItemFields(
+    id: string,
+    patch: Record<string, unknown>,
+    options?: { transaction?: Transaction }
+  ): Promise<Record<string, any>> {
+    const row = await ShareItem.findOne({ where: { id }, transaction: options?.transaction })
+    if (!row) throw new BusinessError('条目不存在', 404)
+
+    const allowed = [
+      'title', 'kind', 'seasonNumber', 'externalSource', 'externalId',
+      'originalTitle', 'year', 'releaseDate', 'posterPath', 'overview',
+      'voteAverage', 'genres', 'extraMeta', 'matchStatus', 'matchConfidence',
+      'verifiedAt', 'status'
+    ] as const
+    const toUpdate: Record<string, unknown> = {}
+    for (const key of allowed) {
+      if (!(key in patch)) continue
+      toUpdate[key] = key === 'title' ? normTitle(String(patch[key] ?? '')) : patch[key]
+    }
+
+    const rekeyPatch: AdminRekeyPatch = {}
+    for (const key of REKEY_FIELDS) {
+      if (key in toUpdate) (rekeyPatch as Record<string, unknown>)[key] = toUpdate[key]
+    }
+    let groupKey = row.groupKey
+    if (Object.keys(rekeyPatch).length) {
+      const others = await ShareItem.findAll({
+        where: { id: { [Op.ne]: id } },
+        attributes: ['groupKey'],
+        raw: true,
+        transaction: options?.transaction
+      })
+      const { groupKey: nextKey, conflict } = resolveAdminRekey(
+        {
+          title: row.title,
+          kind: row.kind,
+          seasonNumber: row.seasonNumber,
+          externalSource: row.externalSource,
+          externalId: row.externalId
+        },
+        rekeyPatch,
+        row.groupKey,
+        new Set(others.map((o: any) => String(o.groupKey)))
+      )
+      if (conflict) throw new BusinessError('同键条目已存在，请改用合并操作', 409)
+      groupKey = nextKey
+    }
+
+    await row.update({ ...toUpdate, groupKey }, { transaction: options?.transaction })
+    logInfo(`${this.logTag} replaceItemFields id=${id} fields=${Object.keys(toUpdate).join(',')}`)
+    return row.get({ plain: true }) as Record<string, any>
+  }
+
+  /**
+   * 覆盖式替换绑定边字段（TMDB 重匹配专用）。
+   * evidence 是整块替换：manual 显式写 false 可摘掉旧手动标记（mergeEdgeEvidence 做不到）。
+   * itemId/shareId 不接受原地改（绑定身份变更必须删边+建边，由 rebindWithMask 统一处理）。
+   */
+  async replaceEdgeFields(
+    edgeId: string,
+    patch: {
+      evidence?: ItemEvidence | null
+      contentConfidence?: number | null
+      status?: number
+    },
+    options?: { transaction?: Transaction }
+  ): Promise<Record<string, any>> {
+    const row = await ShareItemMap.findOne({ where: { id: edgeId }, transaction: options?.transaction })
+    if (!row) throw new BusinessError('绑定边不存在', 404)
+
+    const toUpdate: Record<string, unknown> = {}
+    if ('evidence' in patch) {
+      const e = patch.evidence
+      if (!e || typeof e !== 'object') {
+        toUpdate.evidence = null
+      } else {
+        const paths = (Array.isArray(e.paths) ? e.paths : [])
+          .map(p => String(p ?? '').trim())
+          .filter(Boolean)
+          .slice(0, MAX_EVIDENCE_PATHS)
+        toUpdate.evidence = {
+          paths,
+          ...(e.sizeHint ? { sizeHint: String(e.sizeHint) } : {}),
+          ...(e.manual === true ? { manual: true } : {})
+        }
+      }
+    }
+    if ('contentConfidence' in patch) toUpdate.contentConfidence = patch.contentConfidence ?? null
+    if ('status' in patch) toUpdate.status = patch.status ?? 0
+
+    if (Object.keys(toUpdate).length) await row.update(toUpdate, { transaction: options?.transaction })
+    return row.get({ plain: true }) as Record<string, any>
+  }
+
+  /**
+   * 覆盖式写资源主绑定（TMDB 重匹配专用）。
+   * tmdbMeta 必须是调用方读旧 JSON 合并后的完整对象；metaMatchStatus 由 metaMatchStatusOf 同步派生。
+   * manualMatch/share.title 仅在 patch 显式携带时写入（现有 manualBind 会强制改这两列，本方法不会）。
+   */
+  async replaceShareBinding(
+    shareId: string,
+    patch: { tmdbMeta?: TmdbMetaColumn | null; manualMatch?: boolean; title?: string },
+    options?: { transaction?: Transaction }
+  ): Promise<void> {
+    const exists = await Share.findOne({
+      where: { id: shareId },
+      attributes: ['id'],
+      transaction: options?.transaction
+    })
+    if (!exists) throw new BusinessError('分享不存在', 404)
+
+    const toUpdate: Record<string, unknown> = {}
+    if ('tmdbMeta' in patch) {
+      const meta = patch.tmdbMeta ?? null
+      toUpdate.tmdbMeta = meta
+      toUpdate.metaMatchStatus = metaMatchStatusOf(meta)
+    }
+    if ('manualMatch' in patch) toUpdate.manualMatch = Boolean(patch.manualMatch)
+    if ('title' in patch) toUpdate.title = normTitle(String(patch.title ?? ''))
+
+    if (Object.keys(toUpdate).length) {
+      await Share.update(toUpdate, { where: { id: shareId }, transaction: options?.transaction })
+    }
   }
 
   /** 条目状态切换（0=正常 1=隐藏）：隐藏即从所有 C 端读路径消失（读路径本就过滤 status=0，无需改动） */
