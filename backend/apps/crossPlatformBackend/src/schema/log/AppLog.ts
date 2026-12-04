@@ -17,7 +17,7 @@ export interface AppLogAttributes {
  * - level 记录日志级别（trace/debug/info/warn/error/fatal）
  * - category 从 message 首个 [xxx] 模块前缀提取，无前缀时记录 logger category
  * - 文件日志（src/logs/）保留双写作为启动期 / DB 故障期兜底
- * - 表大小超过阈值由 dataClean 定时任务分批清理（默认 >100MB 清至 50MB）
+ * - 表大小超过阈值由 dataClean 定时任务/workflow dataCleanAppLog 节点分批清理（2026-12-04 口径统一：默认 >40MB 清至 15MB）
  */
 @Table({
   tableName: 'app_log',
