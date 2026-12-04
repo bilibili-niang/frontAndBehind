@@ -8,8 +8,8 @@
  * 设计纪律：LLM 只产 query，最终 TMDB ID 必须来自真实搜索结果；
  * purgeForeignWorks / manualMatch / 覆盖资源原标题默认关闭，需显式勾选。
  */
-import { computed, defineComponent, ref, watch, type PropType } from "vue";
-import { Button, Input, message, Tag } from "@pkg/ui";
+import { computed, defineComponent, ref, type PropType } from "vue";
+import { Button, Checkbox, Input, message, Radio, Tag } from "@pkg/ui";
 import { bridgeT } from "@pkg/utils";
 import {
   adminMetaRebind,
@@ -80,6 +80,11 @@ export default defineComponent({
     const scopeMode = ref<"representative" | "all" | "selected">("representative");
     const purgeForeignWorks = ref(false);
 
+    // 默认用作品卡标题作为搜索词、代表资源作为选中项：
+    // AI 识别是可选辅助，用户不点识别也应能直接搜 TMDB 并应用匹配。
+    query.value = props.work.title || "";
+    selectedShareIds.value = [props.work.id];
+
     for (const group of [ITEM_FIELDS, EDGE_FIELDS, SHARE_FIELDS]) {
       for (const f of group) checked.value[`${f.labelKey}:${f.key}`] = f.default;
     }
@@ -90,8 +95,11 @@ export default defineComponent({
     const runIdentify = async () => {
       identifying.value = true;
       try {
+        // groupKey 与 shareId 双传：未绑定条目的作品（恰好是未识别电影）用 shareId 走单资源兜底，
+        // 后端 resolveShareIdsByWorkKey(groupKey) 404 时降级到 shareId，避免识别接口整体失败。
         const res = await adminWorkTmdbIdentify({
-          groupKey: props.work.groupKey || props.work.id,
+          groupKey: props.work.groupKey || undefined,
+          shareId: props.work.id,
         });
         const data = res?.getData();
         if (!data) return;
@@ -145,14 +153,21 @@ export default defineComponent({
     const maskOf = (fields: FieldDef[]) =>
       fields.filter((f) => checked.value[`${f.labelKey}:${f.key}`]).map((f) => f.key);
 
+    // 作品卡 id 即代表资源 share.id（32 位十六进制），识别失败时用它兜底，
+    // 保证「手动输入 query → 搜索 → 勾选 TMDB → 应用」这条最短路径始终可用。
+    const effectiveShareId = computed(
+      () => identified.value?.shareId || props.work.id,
+    );
+    const effectiveShareIds = computed(
+      () => identified.value?.shareIds?.length ? identified.value.shareIds : [props.work.id],
+    );
+
     const targetShareIds = computed(() => {
-      const data = identified.value;
-      if (!data) return [] as string[];
-      if (scopeMode.value === "all") return data.shareIds;
+      if (scopeMode.value === "all") return effectiveShareIds.value;
       if (scopeMode.value === "selected") {
-        return data.shareIds.filter((id) => selectedShareIds.value.includes(id));
+        return effectiveShareIds.value.filter((id) => selectedShareIds.value.includes(id));
       }
-      return [data.shareId];
+      return [effectiveShareId.value];
     });
 
     const toggleShare = (shareId: string) => {
@@ -162,11 +177,9 @@ export default defineComponent({
     };
 
     const submit = async () => {
+      // AI 识别只是辅助手段，不再是应用匹配的硬前置：
+      // 用户手动搜到正确 TMDB 条目并勾选后，即使识别未跑/失败也必须能写回。
       const data = identified.value;
-      if (!data) {
-        message.warning(bridgeT("shareAdmin.rematch.msgIdentifyFirst", "请先识别片名"));
-        return;
-      }
       if (!selectedResults.value.length) {
         message.warning(bridgeT("shareAdmin.rematch.msgSelectResult", "请至少勾选一个 TMDB 结果"));
         return;
@@ -177,9 +190,10 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const edgeMask = maskOf(EDGE_FIELDS);
+        // 未跑 AI 识别时没有绑定边信息：不下发 edge mask，避免提交一个无法应用的勾选
+        const edgeMask = data?.edges?.length ? maskOf(EDGE_FIELDS) : [];
         const edgePatches: RebindEdgePatch[] = edgeMask.length
-          ? data.edges
+          ? (data?.edges ?? [])
               .filter(
                 (edge) =>
                   selectedEdgeIds.value.includes(edge.id) &&
@@ -188,10 +202,11 @@ export default defineComponent({
               .map((edge) => ({
                 edgeId: edge.id,
                 shareId: edge.shareId,
-                evidence: { paths: data.identification.evidence ?? [] },
-                contentConfidence: data.identification.confidence ?? null,
+                evidence: { paths: data?.identification?.evidence ?? [] },
+                contentConfidence: data?.identification?.confidence ?? null,
               }))
           : [];
+        const shareMask = maskOf(SHARE_FIELDS);
         const res = await adminMetaRebind({
           shareIds: targetShareIds.value,
           items: selectedResults.value.map((item) => ({
@@ -202,10 +217,13 @@ export default defineComponent({
           fieldMask: {
             item: maskOf(ITEM_FIELDS),
             edge: edgeMask,
-            share: maskOf(SHARE_FIELDS),
+            share: shareMask,
           },
           edgePatches,
           purgeForeignWorks: purgeForeignWorks.value,
+          // 危险项必须与 fieldMask.share 同步透传，否则后端 rebindWithMask 收到勾选也不写
+          manualMatch: shareMask.includes("manualMatch"),
+          overwriteShareTitle: shareMask.includes("title"),
           searchQuery: query.value.trim(),
         });
         if (res?.isSuccess()) {
@@ -222,16 +240,16 @@ export default defineComponent({
         <div class="work-rematch__section-title">{title}</div>
         <div class="work-rematch__fields">
           {fields.map((f) => (
-            <label key={f.key} class="work-rematch__field">
-              <input
-                type="checkbox"
-                checked={checked.value[`${f.labelKey}:${f.key}`]}
-                onChange={(e: Event) => {
-                  checked.value[`${f.labelKey}:${f.key}`] = (e.target as HTMLInputElement).checked;
-                }}
-              />
-              <span>{bridgeT(f.labelKey, f.label)}</span>
-            </label>
+            <Checkbox
+              key={f.key}
+              class="work-rematch__field"
+              checked={checked.value[`${f.labelKey}:${f.key}`]}
+              onChange={(e: { target: { checked: boolean } }) => {
+                checked.value[`${f.labelKey}:${f.key}`] = e.target.checked;
+              }}
+            >
+              {bridgeT(f.labelKey, f.label)}
+            </Checkbox>
           ))}
         </div>
       </div>
@@ -296,43 +314,40 @@ export default defineComponent({
                 )}
               </div>
             )}
-            {identified.value && (
-              <div class="work-rematch__scope">
-                <span>{bridgeT("shareAdmin.rematch.scope", "作用范围")}：</span>
-                {(["representative", "all", "selected"] as const).map((mode) => (
-                  <label key={mode} class="work-rematch__field">
-                    <input
-                      type="radio"
-                      name="rematch-scope"
-                      checked={scopeMode.value === mode}
-                      onChange={() => (scopeMode.value = mode)}
-                    />
-                    <span>
-                      {mode === "representative"
-                        ? bridgeT("shareAdmin.rematch.scopeOne", "仅代表资源")
-                        : mode === "all"
-                          ? bridgeT("shareAdmin.rematch.scopeAll", "全部资源")
-                          : bridgeT("shareAdmin.rematch.scopeSelected", "指定资源")}
-                    </span>
-                  </label>
-                ))}
-                <span>
-                  {targetShareIds.value.length} / {identified.value.shareIds.length}{" "}
-                  {bridgeT("shareAdmin.rematch.resourceCount", "个网盘资源")}
-                </span>
-              </div>
-            )}
-            {identified.value && scopeMode.value === "selected" && (
+            <div class="work-rematch__scope">
+              <span>{bridgeT("shareAdmin.rematch.scope", "作用范围")}：</span>
+              <Radio.Group
+                value={scopeMode.value}
+                onChange={(e: { target: { value: "representative" | "all" | "selected" } }) =>
+                  (scopeMode.value = e.target.value)
+                }
+              >
+                <Radio.Button value="representative">
+                  {bridgeT("shareAdmin.rematch.scopeOne", "仅代表资源")}
+                </Radio.Button>
+                <Radio.Button value="all">
+                  {bridgeT("shareAdmin.rematch.scopeAll", "全部资源")}
+                </Radio.Button>
+                <Radio.Button value="selected">
+                  {bridgeT("shareAdmin.rematch.scopeSelected", "指定资源")}
+                </Radio.Button>
+              </Radio.Group>
+              <span>
+                {targetShareIds.value.length} / {effectiveShareIds.value.length}{" "}
+                {bridgeT("shareAdmin.rematch.resourceCount", "个网盘资源")}
+              </span>
+            </div>
+            {scopeMode.value === "selected" && (
               <div class="work-rematch__fields">
-                {identified.value.shareIds.map((shareId) => (
-                  <label key={shareId} class="work-rematch__field">
-                    <input
-                      type="checkbox"
-                      checked={selectedShareIds.value.includes(shareId)}
-                      onChange={() => toggleShare(shareId)}
-                    />
-                    <span>{shareId.slice(0, 8)}</span>
-                  </label>
+                {effectiveShareIds.value.map((shareId) => (
+                  <Checkbox
+                    key={shareId}
+                    class="work-rematch__field"
+                    checked={selectedShareIds.value.includes(shareId)}
+                    onChange={() => toggleShare(shareId)}
+                  >
+                    {shareId.slice(0, 8)}
+                  </Checkbox>
                 ))}
               </div>
             )}
@@ -404,18 +419,16 @@ export default defineComponent({
                   {bridgeT("shareAdmin.rematch.edgeTargets", "参与替换的绑定边")}
                 </div>
                 <div class="work-rematch__fields">
-                  {identified.value.edges.map((edge) => (
-                    <label key={edge.id} class="work-rematch__field">
-                      <input
-                        type="checkbox"
-                        checked={selectedEdgeIds.value.includes(edge.id)}
-                        onChange={() => toggleEdge(edge.id)}
-                      />
-                      <span>
-                        {edge.shareId.slice(0, 8)} · {edge.itemId.slice(0, 8)}
-                        {edge.evidence === null ? bridgeT("shareAdmin.rematch.primaryEdge", "（主绑定）") : ""}
-                      </span>
-                    </label>
+                  {(identified.value?.edges ?? []).map((edge) => (
+                    <Checkbox
+                      key={edge.id}
+                      class="work-rematch__field"
+                      checked={selectedEdgeIds.value.includes(edge.id)}
+                      onChange={() => toggleEdge(edge.id)}
+                    >
+                      {edge.shareId.slice(0, 8)} · {edge.itemId.slice(0, 8)}
+                      {edge.evidence === null ? bridgeT("shareAdmin.rematch.primaryEdge", "（主绑定）") : ""}
+                    </Checkbox>
                   ))}
                 </div>
               </div>
@@ -424,18 +437,15 @@ export default defineComponent({
               <div class="work-rematch__section-title">
                 {bridgeT("shareAdmin.rematch.danger", "危险选项（默认关闭）")}
               </div>
-              <label class="work-rematch__field">
-                <input
-                  type="checkbox"
-                  checked={purgeForeignWorks.value}
-                  onChange={(e: Event) => {
-                    purgeForeignWorks.value = (e.target as HTMLInputElement).checked;
-                  }}
-                />
-                <span>
-                  {bridgeT("shareAdmin.rematch.purge", "清除未选中的全部绑定边（误配纠正时用）")}
-                </span>
-              </label>
+              <Checkbox
+                class="work-rematch__field"
+                checked={purgeForeignWorks.value}
+                onChange={(e: { target: { checked: boolean } }) => {
+                  purgeForeignWorks.value = e.target.checked;
+                }}
+              >
+                {bridgeT("shareAdmin.rematch.purge", "清除未选中的全部绑定边（误配纠正时用）")}
+              </Checkbox>
             </div>
           </section>
         </div>
