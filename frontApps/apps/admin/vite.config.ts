@@ -294,8 +294,10 @@ export default defineConfig(({ mode }) => {
     css: {
       preprocessorOptions: {
         scss: {
-          // CI 环境下 sass-embedded 存在崩溃风险，切回 legacy API 更稳
-          api: 'legacy',
+          // 本地走 modern-compiler（sass-embedded 进程复用，372 个 SCSS 编译快约 7s）；
+          // CI 环境曾有 sass-embedded 崩溃记录（.docs/11-18/构建打包速度优化诊断.md），
+          // Vercel / CF Pages 均设 CI=true，自动分流到 legacy 稳路径（2026-12-04）
+          api: process.env.CI ? 'legacy' : 'modern-compiler',
           // 同步在 Vite 级别静默提示
           silenceDeprecations: ['import', 'legacy-js-api'],
           // 全局注入样式变量，所有 SCSS 均可使用 $prefix 等变量
