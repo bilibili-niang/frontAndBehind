@@ -104,17 +104,11 @@
   gap: 6px 16px;
 }
 
+// 字段/作用范围勾选统一用 @pkg/ui 的 Checkbox / Radio 封装组件，
+// 颜色、选中态、focus 环由组件自身按主题 token 渲染，不再手写原生 input 样式。
 .work-rematch__field {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   color: var(--text-secondary);
   font-size: 13px;
-  cursor: pointer;
-
-  input {
-    accent-color: var(--ice-color-primary);
-  }
 }
 
 .work-rematch__danger {

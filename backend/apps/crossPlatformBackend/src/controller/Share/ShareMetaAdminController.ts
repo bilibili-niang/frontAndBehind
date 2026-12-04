@@ -77,8 +77,14 @@ class ShareMetaAdminController {
       let scope: any = null
       let shareId = inputShareId as string | undefined
       if (!shareId && groupKey) {
-        scope = await shareService.resolveShareIdsByWorkKey(String(groupKey))
-        shareId = scope.representativeShareId ?? undefined
+        // 未识别作品（t: 组）可能没有任何 share_item 边，作品组解析会 404；
+        // 此时用卡片传入的代表资源 id 做单资源识别，不让 LLM 辅助链路整体失败。
+        try {
+          scope = await shareService.resolveShareIdsByWorkKey(String(groupKey))
+          shareId = scope.representativeShareId ?? undefined
+        } catch {
+          // 作品组暂无绑定条目：保留 inputShareId 兜底，scope 维持 null
+        }
       }
       if (!shareId) {
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少 groupKey 或 shareId', data: null })
