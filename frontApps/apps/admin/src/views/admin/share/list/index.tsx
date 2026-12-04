@@ -153,6 +153,12 @@ export default defineComponent({
       if (!ids.length || !assertBatchLimit(ids, 500, t("shareAdmin.verb.match"))) return;
       jobs.handleBatchTmdbEnrich(ids);
     };
+    // P3 批量重匹配：逐条 LLM + TMDB，成本高于富化，上限 50
+    const handleRematchSelected = () => {
+      const ids = selectedRowKeys.value;
+      if (!ids.length || !assertBatchLimit(ids, 50, t("shareAdmin.verb.match"))) return;
+      jobs.handleBatchRematch(ids);
+    };
 
     // 批量软删/硬删/恢复/上下架（./useBatchActions）
     const batchActions = useBatchActions({
@@ -230,6 +236,13 @@ export default defineComponent({
               onClick={handleEnrichSelected}
             >
               {t('shareAdmin.toolbar.enrichTmdb')}
+            </Button>
+            <Button
+              ghost
+              disabled={jobs.rematchJob.active.value}
+              onClick={handleRematchSelected}
+            >
+              {t('shareAdmin.toolbar.rematchTmdb')}
             </Button>
             <Button
               disabled={jobs.fileTreeJob.active.value}

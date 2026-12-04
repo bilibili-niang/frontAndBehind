@@ -81,6 +81,16 @@ export const adminTmdbEnrichByIds = (ids: string[]): Promise<ResponseChain<LinkC
     errorMsg: bridgeT('api.share.jobTmdbBatchFail', "发起 TMDB 批量刮削失败"),
   });
 
+/** 批量重匹配（异步任务 + WS 进度；forceRematch=true 才覆盖 manualMatch 锁定资源） */
+export const adminTmdbRematchBatch = (
+  ids: string[],
+  forceRematch = false,
+): Promise<ResponseChain<LinkCheckJobStart> | null> =>
+  reqResolve(request.post("/api/admin/share/tmdb-rematch/batch", { ids, forceRematch })).reqToast({
+    showSuccess: false,
+    errorMsg: bridgeT('api.share.jobRematchBatchFail', "发起批量重匹配失败"),
+  });
+
 /** 后台单条立即刮削（source=tmdb 走精细匹配；anilist/bangumi 按标题取首条结果） */
 export const adminMetaEnrichOne = (
   id: string,

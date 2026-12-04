@@ -145,7 +145,8 @@
       "reportHandled": "Handled",
       "reportHandleFail": "Failed to handle report",
       "reportBatchHandleFail": "Failed to batch-handle reports",
-      "reportStatsFail": "Failed to load report stats"
+      "reportStatsFail": "Failed to load report stats",
+      "jobRematchBatchFail": "Failed to start batch rematch"
     },
     "market": {
       "dailySnapshotFail": "Failed to load daily snapshot",

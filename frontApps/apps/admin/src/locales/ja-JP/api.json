@@ -145,7 +145,8 @@
       "reportHandled": "処理しました",
       "reportHandleFail": "通報の処理に失敗しました",
       "reportBatchHandleFail": "通報の一括処理に失敗しました",
-      "reportStatsFail": "通報統計の取得に失敗しました"
+      "reportStatsFail": "通報統計の取得に失敗しました",
+      "jobRematchBatchFail": "一括再照合の開始に失敗しました"
     },
     "market": {
       "dailySnapshotFail": "日次スナップショットの取得に失敗しました",

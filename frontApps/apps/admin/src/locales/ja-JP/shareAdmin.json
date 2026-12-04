@@ -62,7 +62,8 @@
       "batchCheck": "一括リンク確認",
       "checkLinks": "リンク確認",
       "enrichTmdb": "TMDB照合",
-      "refreshTree": "ツリー更新"
+      "refreshTree": "ツリー更新",
+      "rematchTmdb": "一括再照合"
     },
     "batch": {
       "selected": "{n} 件選択中",
@@ -388,7 +389,12 @@
       "tmdbContent": "選択した {n} 件のリソースで以下を再実行します：",
       "tmdbStep1": "1. クラウド共有の実タイトル/ファイルツリーを探测",
       "tmdbStep2": "2. 実タイトルで TMDB 公式項目と照合し既存メタデータを上書き",
-      "tmdbWarn": "注意：正しく照合済みの記録も再照合で上書きされます。"
+      "tmdbWarn": "注意：正しく照合済みの記録も再照合で上書きされます。",
+      "rematchTitle": "TMDB 一括再照合",
+      "rematchOk": "再照合を開始",
+      "rematchContent": "選択した {n} 件のリソースに AI タイトル認識 + TMDB 再照合を実行します（最大 50 件）：",
+      "rematchForce": "手動バインドも上書きする（解除後は自動エンリッチが再開）",
+      "rematchWarn": "手動ロック済みは既定でスキップされます。上書きするには上のボックスをチェックしてください。"
     },
     "jobs": {
       "linkEmpty": "確認対象のリンクがありません",
@@ -409,7 +415,11 @@
       "excelEmpty": "インポート可能なレコードがありません（すべて重複または空）",
       "excelRunning": "Excelインポート中",
       "excelProgress": "インポート {current}/{total}（新規 {inserted} / 重複 {duplicated} / 失敗 {errors}）…",
-      "excelDone": "インポート完了：新規 {inserted} / 重複 {duplicated} / 失敗 {errors}、計 {total} 件"
+      "excelDone": "インポート完了：新規 {inserted} / 重複 {duplicated} / 失敗 {errors}、計 {total} 件",
+      "rematchEmpty": "再照合対象がありません",
+      "rematchRunning": "TMDB 一括再照合中",
+      "rematchProgress": "再照合 {current}/{total}（成功 {matched} / スキップ {skipped} / 未検出 {notFound} / 失敗 {failed}）…",
+      "rematchDone": "一括再照合完了：成功 {matched} / スキップ {skipped} / 未検出 {notFound} / 失敗 {failed}、計 {total} 件"
     },
     "excel": {
       "title": "Excelリソースインポート",

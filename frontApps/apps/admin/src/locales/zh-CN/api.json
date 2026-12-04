@@ -145,7 +145,8 @@
       "reportHandled": "处理成功",
       "reportHandleFail": "处理投诉失败",
       "reportBatchHandleFail": "批量处理投诉失败",
-      "reportStatsFail": "获取投诉统计失败"
+      "reportStatsFail": "获取投诉统计失败",
+      "jobRematchBatchFail": "发起批量重匹配失败"
     },
     "market": {
       "dailySnapshotFail": "日线快照获取失败",
