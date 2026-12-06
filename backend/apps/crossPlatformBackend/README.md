@@ -118,7 +118,22 @@ pnpm adminBackend:lint
 pnpm adminBackend:typecheck
 ```
 
-> 数据库表由启动流程 `initDatabase()`（`src/main.ts` 调用）自动同步，无独立的 `db:migrate` / `db:seed` 脚本键；历史迁移脚本存于 `src/migrations/`。
+### 数据库迁移（2026-12-06 起）
+
+表结构变更一律走 `src/migrations/` 手写迁移，由执行器统一管理；`sequelize.sync()` 只负责建缺失新表与新索引。
+
+```bash
+pnpm adminBackend:migrate                  # pre 迁移 → sync → post 迁移（默认本地 .env）
+pnpm adminBackend:migrate:status           # 查看执行记录（schema_migrations 表）
+pnpm adminBackend:migrate -- --dry-run     # 只打印计划，不写库
+pnpm adminBackend:migrate -- --down 2026-12-06-001-schema-alignment  # 回滚单个受管迁移
+```
+
+- 新增迁移：在 `src/migrations/` 建 `<日期>-<序号>-<语义>.ts` 导出 `{ up, down? }`，并在 `src/migrations/manifest.ts` 按文件名顺序登记；漏登记会被单测拦截。
+- 阶段选择：补列/改列/数据映射用 `pre`（sync 前，否则索引引用缺列会中断启动）；生成列、FULLTEXT 等 sync 不管的结构用 `post`。
+- 已执行迁移禁止修改内容（checksum 校验会 fail-fast）；确需调整请新增迁移，或用 `--refresh-checksum` 显式接受无害改动。
+- 生产库执行需显式加 `--allow-prod`；服务启动时由 `initDatabase()` 自动执行 pre/post 两阶段。
+- 详细决策与验证见 `.docs/12-06/本地库Schema迁移专项方案.md`。
 
 ## 注意事项
 
