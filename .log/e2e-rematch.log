@@ -1,0 +1,15 @@
+[2026-12-06 13:26:01.664] NODE_ENV: local
+[2026-12-06 13:26:01.665] 当前运行环境: local
+[2026-12-06 13:26:01.665] 使用数据库: admin_project
+[2026-12-06 13:26:02.038] 数据库连接成功
+
+受控探针: share=e18f1967ff9d47bfa7e2b408aba955c1 item=531ead41522c4389acf4b9b65aebed86 groupKey=e:tmdb:movie:99740001:0
+[2026-12-06 13:26:02.126] [MetaRebind] {"operator":"8a3317de74434d87a35e2cf882d94800","query":"8a3317de74434d87a35e2cf882d94800 片名","selected":[{"source":"tmdb","externalId":99740001,"mediaType":"movie"}],"fieldMask":{"item":[],"edge":[],"share":["tmdbMeta","manualMatch"]},"options":{"purgeForeignWorks":false,"manualMatch":false,"overwriteShareTitle":false},"before":[{"shareId":"e18f1967ff9d47bfa7e2b408aba955c1","title":"E2E探针电影8a3317","manualMatch":true,"metaTitle":"E2E探针电影8a3317","metaId":99740001}],"after":[{"shareId":"e18f1967ff9d47bfa7e2b408aba955c1","title":"E2E探针电影8a3317","manualMatch":false,"metaTitle":"E2E探针电影8a3317","metaId":99740001}],"changedEdges":0,"primaryItemIds":["531ead41522c4389acf4b9b65aebed86"]}
+  [PASS] rebindWithMask 事务提交 :: 主条目=1 边=0
+  [PASS] tmdbMeta 写回 :: tmdbId=99740001 title=E2E探针电影8a3317
+  [PASS] manualMatch 解锁 1→0 :: manualMatch=0
+  [PASS] app_log 审计 before/after :: operator=8a3317de74434d87a35e2cf882d94800 before.manual=true after.manual=false after.metaId=99740001
+  [PASS] userMessage 回执落库 :: meta-rebind/success/TMDB 重匹配完成
+  [PASS] 零残留还原 :: share=0 item=0 edge=0 log=0 msg=0（清理审计=1 回执=1）
+
+=== E2E 结果: 6/6 通过 ===
