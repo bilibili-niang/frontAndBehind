@@ -8,6 +8,8 @@ import { info, error } from '@/config/log4j'
 import { setAdminUser, setDefaultNavigation, setDefaultSystemPages, setDefaultRoles } from '@/utils/initialize'
 import { seedUserRoles } from '../../scripts/seed-user-roles'
 import { seedShareTags } from '../../scripts/seed-share-tags'
+import { MIGRATION_TABLE } from '@/migrations/manifest'
+import { runMigrations } from '@/migrations/runner'
 
 /**
  * 检查数据库连接
@@ -78,6 +80,9 @@ async function dropUnregisteredTables() {
       .split(',')
       .map(s => s.trim())
       .filter(Boolean)
+    // 迁移执行记录表是框架内部表，不在 sequelize.models 中；必须永远受保护，
+    // 否则下次启动会被当作孤儿表删除，执行记录清零后 legacy 迁移会被重复登记。
+    keepList.push(MIGRATION_TABLE)
 
     const allTables = (await sequelize.getQueryInterface().showAllTables()) as string[]
     // MySQL lower_case_table_names=1 时库内表名统一小写，模型 tableName 可能是驼峰，统一小写比较
@@ -112,20 +117,29 @@ async function dropUnregisteredTables() {
 
 /**
  * 数据库自检和初始化主函数
- * 按顺序运行：连接检查 -> 表结构同步 -> 未注册表清理 -> 数据初始化
+ * 按顺序运行：连接检查 -> pre 迁移（补列）-> 表结构同步 -> post 迁移（生成列/FULLTEXT）
+ *   -> 未注册表清理 -> 数据初始化
+ *
+ * 迁移必须先于 sync：sync 会为已存在的表按模型建索引，索引列不存在会直接中断启动。
  */
 export async function initDatabase() {
   try {
     // 1. 检查数据库连接
     await checkDatabaseConnection()
-    
-    // 2. 同步表结构
+
+    // 2. pre 阶段：补列/改列 + 数据映射（legacy 迁移在此登记基线，不重放）
+    await runMigrations(sequelize, { phase: 'pre' })
+
+    // 3. 同步表结构（只建缺失新表/新索引，不改列）
     await syncDatabaseTables()
 
-    // 3. 清理未注册表（在 sync 之后：先建后清，确保新注册表不被误删）
+    // 4. post 阶段：sync 不会创建的结构（STORED 生成列、FULLTEXT 索引）
+    await runMigrations(sequelize, { phase: 'post' })
+
+    // 5. 清理未注册表（在 sync 之后：先建后清，确保新注册表不被误删）
     await dropUnregisteredTables()
-    
-    // 4. 初始化基础数据
+
+    // 6. 初始化基础数据
     await initializeBaseData()
     
     info('🎉 数据库自检和初始化全部完成')

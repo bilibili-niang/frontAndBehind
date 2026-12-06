@@ -57,10 +57,10 @@ export default {
 
 // 手动执行入口（无 runner，与历史迁移同惯例）
 if (require.main === module) {
-  const appRequire = createRequire('Z:\\frontAndBehind\\backend\\apps\\crossPlatformBackend\\package.json')
   const { readFileSync } = require('node:fs')
   const path = require('node:path')
-  const appDir = 'Z:\\frontAndBehind\\backend\\apps\\crossPlatformBackend'
+  const appDir = process.cwd()
+  const appRequire = createRequire(path.join(appDir, 'package.json'))
   const envFile = process.argv.includes('--prod') ? '.env' : '.env.development'
   const envText = readFileSync(path.join(appDir, envFile), 'utf8')
   const env = Object.fromEntries(

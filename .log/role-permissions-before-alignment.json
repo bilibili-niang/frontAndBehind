@@ -1,0 +1,578 @@
+[
+  {
+    "id": "0a12b76698b24d00a7788b70d2c03fb0",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "ad075ef02dd64bde98ba330406f3b174"
+  },
+  {
+    "id": "128790e737a14032a99568e1160329bd",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "0d8bec61a0164d108103d0076d58edb5"
+  },
+  {
+    "id": "129e1638fb644a119fc22bc0af439fb5",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "dd37c2a091f34dc5b139964c030cdceb"
+  },
+  {
+    "id": "13b68a5e6f0941f4a99b08589882759e",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "8d69b2a14c204059a1be1f4f7863ba3f"
+  },
+  {
+    "id": "15890c43c5b3420082c43d0615686576",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "06f5607f7b844b809d3466b31138450f"
+  },
+  {
+    "id": "1706f39e624b460c86392e46d931f932",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "113b0422064845a1b45ed20bc1867156"
+  },
+  {
+    "id": "19599fd5472d4a3ab05d53ecee7b49ef",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "bb0f2831d1064d5796f63b9eb85c648d"
+  },
+  {
+    "id": "1be838ed988348b2a858d475dd6d1002",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "d48d314419e844c794e98e64ca33face"
+  },
+  {
+    "id": "1befa795bf1044e9a89f13b7b6be392d",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "e71e65bb4bc74181aa265023c2e86d3d"
+  },
+  {
+    "id": "1c59ea54e5ad41c6ba9bfb3bdfbefd1c",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "ad075ef02dd64bde98ba330406f3b174"
+  },
+  {
+    "id": "21a819d2356340e8abb1a91f308346be",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "671de4fb0bc34df09ae0cfb25b563333"
+  },
+  {
+    "id": "23db523bcdaa4c07944ccf0ec5cdb2b6",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "8b026780373e4a20bad3173108d9dc2a"
+  },
+  {
+    "id": "246ab9507c134f7a92efe1ad65cc8eb3",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "4fc2fb5038fb4b708c4b95d580609a5a"
+  },
+  {
+    "id": "2cb26c426acd42bba0ac492ab9947d3d",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "a267a15e9f88447f80ee67feb7700dc5"
+  },
+  {
+    "id": "2dd8ca53d9824c4b9e040322364cc168",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "2bb42edef68c4202b67fdb6175a87269"
+  },
+  {
+    "id": "310574686ab74b3a992352473b3f4a17",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "8b026780373e4a20bad3173108d9dc2a"
+  },
+  {
+    "id": "3218ec39bb7449709edd8470180601bc",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "b5ba8914a5dc420d95c58f6641e181fa"
+  },
+  {
+    "id": "33841d1caa654b4a9a1762d7b9bbdb03",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "0044049a817843358837880a375f3940"
+  },
+  {
+    "id": "34657d118df944afa70e5aca4300ff47",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "fd8268760ab145a4bda988e2a699cec9"
+  },
+  {
+    "id": "3698872b32b149ae89fe9c056b3c0b5e",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "89d7d6cb1cf947cfa6207605b416a135"
+  },
+  {
+    "id": "3a67720c7831430cbcecb10b1cd531e7",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "dd37c2a091f34dc5b139964c030cdceb"
+  },
+  {
+    "id": "3b1ded0e655c42d698aa93d4d1d187ba",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "fd8268760ab145a4bda988e2a699cec9"
+  },
+  {
+    "id": "3de9b5510fda425e9852a86ac19a6849",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "b80b5904cecb4223832fa8513db0eafc"
+  },
+  {
+    "id": "41dbe5e51bf8438397d3ec7805786720",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "daea35ea0f764e7585a5c2b73eff8627"
+  },
+  {
+    "id": "4dad006d280440739cccf2c6627879ca",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "b1d9e4bd10564b42af406b4d54b3da67"
+  },
+  {
+    "id": "569ab91536af4bb19dac551fbe01f209",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "0e826e4f638642379e3e5157a7c434dc"
+  },
+  {
+    "id": "5880d474fc1742e3aecb07fbc7c7de9f",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "46845a3e459149c5ade1162dbbe6155f"
+  },
+  {
+    "id": "59247f0774304afc87674b56b89d8d9d",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "4ec5a9a3b59a4989972715294517e489"
+  },
+  {
+    "id": "594ec924d17140829e4ffa3bc9e826e6",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "4ec5a9a3b59a4989972715294517e489"
+  },
+  {
+    "id": "5c90e6cc57ea4fe49f4c6a9d65216f3a",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "806f8cfbc0a24ce8b0b99406f922ea3d"
+  },
+  {
+    "id": "632de455595c4dc5962bb11716aafc6c",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "28509eab5c0f43b28278388b7bf81a25"
+  },
+  {
+    "id": "665e2acf7ab74661be3a46b154b02446",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "0c1137c3aef741f6be5351097c168769"
+  },
+  {
+    "id": "687e9e345e3d4446920716a4dbb824c6",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "0e826e4f638642379e3e5157a7c434dc"
+  },
+  {
+    "id": "68871d9cb6da4c63b1cbeeb432136b5d",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "b1d9e4bd10564b42af406b4d54b3da67"
+  },
+  {
+    "id": "75a0834d7ec747ca9344015924a638cc",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "143771564f0f4e9abb00e7f2e7089e24"
+  },
+  {
+    "id": "77a31f0166f14007baccb1f0e077099b",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "e60da73473ce46658180493d5235677d"
+  },
+  {
+    "id": "7e09bfa4e4784647ace66268fbbfb60b",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "0c1137c3aef741f6be5351097c168769"
+  },
+  {
+    "id": "839f93f5e8ed4453bb84f01c9d5d6976",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "642462fb4abd429ab4a9986c3c18d040"
+  },
+  {
+    "id": "87409942151b4510999df772d09ea53c",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "662053af6b2b4d209c23def909d83393"
+  },
+  {
+    "id": "88df0faa05d84f94b2c6c2ca3ca14d49",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "8d69b2a14c204059a1be1f4f7863ba3f"
+  },
+  {
+    "id": "8a57b5342abd487ab3198a47a37163e6",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "4fc2fb5038fb4b708c4b95d580609a5a"
+  },
+  {
+    "id": "8dd0abb52b8244f7a0060a963f64ab5a",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "06f5607f7b844b809d3466b31138450f"
+  },
+  {
+    "id": "8fbba47552f94a7493d7a5ad6e8c4090",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "a4f2e7a802464bbfa24186652fad6ab2"
+  },
+  {
+    "id": "934480ffd33d48fea0eaa7ff78b38dcc",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "3f82486426ae42e1ae28d57de1c3a0b1"
+  },
+  {
+    "id": "96bcb6965f834e1298f3ca4568cddc1c",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "8b026780373e4a20bad3173108d9dc2a"
+  },
+  {
+    "id": "9b3654b5a51a4a85b64a04906a5164a6",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "0e826e4f638642379e3e5157a7c434dc"
+  },
+  {
+    "id": "9d91428ecbe049108ea811c61bce20ba",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "46845a3e459149c5ade1162dbbe6155f"
+  },
+  {
+    "id": "a3037899f1f1470a84ac1c4967e667ee",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "06f5607f7b844b809d3466b31138450f"
+  },
+  {
+    "id": "a40b4d10a93141f793498c260f6cf217",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "f8861349ab9244dfbbaf26003e11392a"
+  },
+  {
+    "id": "a73f173509634f749856a50626820454",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "a54c96061f214bf9b0e72957c78be1e9"
+  },
+  {
+    "id": "ab6acb92dafc4da0a33400fb69fa6d6b",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "39a927bfc9fe49158937619ab676c994"
+  },
+  {
+    "id": "b1206d1015074845b0bb30103be7b092",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "69c12787dfd4442bbf02bd633afa96de"
+  },
+  {
+    "id": "b1dbb32b9dc54451b36643422a75ae52",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "fc0006ff438a4b6aacc810cf5d4f43e2"
+  },
+  {
+    "id": "b685f23c6dec4a42add675fa154b7596",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "a3918f2ccf464f078e6965bbab641ca0"
+  },
+  {
+    "id": "b9532a5f483c4a5da9bc051f9a474c7d",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "69c12787dfd4442bbf02bd633afa96de"
+  },
+  {
+    "id": "bf4b8ae787eb47e298623cf32a71b196",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "fd8268760ab145a4bda988e2a699cec9"
+  },
+  {
+    "id": "cb5a1a4c56c64aada9d6917a4077960c",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "8d69b2a14c204059a1be1f4f7863ba3f"
+  },
+  {
+    "id": "cb763e38666345cc920aa5ca2f91dea4",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "d466dc170b124a8795c1b6077bafec5b"
+  },
+  {
+    "id": "d01c63d1b86941108075fa7eb8a863f8",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "4fc2fb5038fb4b708c4b95d580609a5a"
+  },
+  {
+    "id": "d1dc0bf9729a4ec5a39cdec111402eb6",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "53f741d7a4db42988149fc853278a285"
+  },
+  {
+    "id": "d8327c3083fa456a96f9cb08dbf6fcef",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "4ec5a9a3b59a4989972715294517e489"
+  },
+  {
+    "id": "dc557387d4e84a68b785ec1d84d73c78",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "0d8bec61a0164d108103d0076d58edb5"
+  },
+  {
+    "id": "dcdafa0381b14befbe493a9143ba4ba2",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "7e9cfc0f6b994cb9b7bacb8b153f2005"
+  },
+  {
+    "id": "dd9545fbb28446acb2dee898d8f5bc6a",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "77dc1153abca4808b26b982b07279620"
+  },
+  {
+    "id": "e73e7d9f4d5d42aea008aa34699b84fc",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "ad075ef02dd64bde98ba330406f3b174"
+  },
+  {
+    "id": "ec640beba17c4992a89c587337d18193",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "b3db8545d0eb404c8aeb5cfbff28ddd1"
+  },
+  {
+    "id": "f041c2fc880f4892a040e54f29467164",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "523b704f09914fef89af4f81e612e266"
+  },
+  {
+    "id": "f0a9759fffc3454c8c014a7c318a60eb",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "1c079e52c5954bdca69ba9aa6dc1cbd3"
+  },
+  {
+    "id": "f0d1086954714d9784af3af5d83f96ec",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "4cf86d7cbbbe4863852114fcd7ea4999",
+    "permissionId": "b1d9e4bd10564b42af406b4d54b3da67"
+  },
+  {
+    "id": "f2cebe96928e43ad91b6426e260c3fc5",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "b5be725ea95f460781e9d24d6b2cb787"
+  },
+  {
+    "id": "f505f706b485441d9fb2c8246a08e7a2",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "ddac66ed5aef488f95ce4ebe64531ae0",
+    "permissionId": "dd37c2a091f34dc5b139964c030cdceb"
+  },
+  {
+    "id": "fb685c9404594352b49b2f6442ee97d6",
+    "createdAt": "2026-08-22T21:20:47.000Z",
+    "updatedAt": "2026-08-22T21:20:47.000Z",
+    "deletedAt": null,
+    "roleId": "f2028727dd214658884691bcd9528ea6",
+    "permissionId": "3ca4352ea07547adb488eb11be79b204"
+  }
+]

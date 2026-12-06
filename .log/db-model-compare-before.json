@@ -1,0 +1,257 @@
+[2026-12-06 12:55:50.623] NODE_ENV: local
+[2026-12-06 12:55:50.625] 当前运行环境: local
+[2026-12-06 12:55:50.625] 使用数据库: admin_project
+[2026-12-06 12:55:50.702] 数据库连接成功
+{
+  "user": {
+    "model": "User",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "resume": {
+    "model": "Resume",
+    "missing": [
+      "viewCount",
+      "lang"
+    ],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      },
+      {
+        "column": "img",
+        "expected": "text",
+        "actual": "VARCHAR(255)"
+      }
+    ]
+  },
+  "resume_deliver": {
+    "model": "ResumeDeliver",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "illegal_request": {
+    "model": "IllegalRequest",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "navigation": {
+    "model": "Navigation",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "system_page": {
+    "model": "SystemPage",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "custom_page": {
+    "model": "CustomPage",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "auth_weapp": {
+    "model": "AuthWeapp",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "roles": {
+    "model": "Role",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "user_roles": {
+    "model": "UserRole",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "permissions": {
+    "model": "Permission",
+    "missing": [
+      "code",
+      "module",
+      "source",
+      "sortOrder",
+      "remark"
+    ],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      },
+      {
+        "column": "type",
+        "expected": "tinyint",
+        "actual": "VARCHAR(20)"
+      }
+    ]
+  },
+  "role_permissions": {
+    "model": "RolePermission",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "share": {
+    "model": "Share",
+    "missing": [
+      "metaMatchStatus"
+    ],
+    "typeMismatch": [
+      {
+        "column": "url",
+        "expected": "varchar(2000)",
+        "actual": "VARCHAR(1000)"
+      }
+    ]
+  },
+  "share_film": {
+    "model": "ShareFilm",
+    "missing": [
+      "originCountries"
+    ],
+    "typeMismatch": [
+      {
+        "column": "voteAverage",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      },
+      {
+        "column": "contentConfidence",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      }
+    ]
+  },
+  "share_item": {
+    "model": "ShareItem",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "matchConfidence",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      },
+      {
+        "column": "voteAverage",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      }
+    ]
+  },
+  "share_item_map": {
+    "model": "ShareItemMap",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "contentConfidence",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      }
+    ]
+  },
+  "blog_article": {
+    "missingTable": true
+  },
+  "workflow_definition": {
+    "missingTable": true
+  },
+  "workflow_run": {
+    "missingTable": true
+  },
+  "workflow_run_step": {
+    "missingTable": true
+  },
+  "workflow_email_template": {
+    "missingTable": true
+  },
+  "market_quote_daily": {
+    "missingTable": true
+  },
+  "market_news": {
+    "missingTable": true
+  },
+  "market_outlook": {
+    "missingTable": true
+  },
+  "market_event_impact": {
+    "missingTable": true
+  },
+  "market_gold_quote": {
+    "missingTable": true
+  },
+  "market_gold_alert": {
+    "missingTable": true
+  },
+  "market_gold_quote_intraday": {
+    "missingTable": true
+  },
+  "ai_quiz": {
+    "missingTable": true
+  },
+  "quiz_question_bank": {
+    "missingTable": true
+  }
+}

@@ -1,0 +1,1566 @@
+{
+  "database": "admin_project",
+  "host": "127.0.0.1",
+  "port": 3306,
+  "tables": {
+    "user": {
+      "exists": true,
+      "count": 3,
+      "columns": [
+        {
+          "COLUMN_NAME": "id",
+          "COLUMN_TYPE": "char(36)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "createdAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "updatedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "deletedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "githubId",
+          "COLUMN_TYPE": "bigint",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "githubLogin",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "roleId",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": "1",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "isAdmin",
+          "COLUMN_TYPE": "tinyint(1)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "status",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "1",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "userName",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "password",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "avatar",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "phoneNumber",
+          "COLUMN_TYPE": "varchar(11)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "email",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "gender",
+          "COLUMN_TYPE": "enum('男','女','保密')",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": "保密",
+          "EXTRA": ""
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "uk_user_github_id",
+          "COLUMN_NAME": "githubId",
+          "NON_UNIQUE": 0
+        }
+      ]
+    },
+    "permissions": {
+      "exists": true,
+      "count": 48,
+      "columns": [
+        {
+          "COLUMN_NAME": "id",
+          "COLUMN_TYPE": "char(36)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "createdAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "updatedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "deletedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "name",
+          "COLUMN_TYPE": "varchar(100)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "type",
+          "COLUMN_TYPE": "tinyint",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "1",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "status",
+          "COLUMN_TYPE": "tinyint",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": "1",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "code",
+          "COLUMN_TYPE": "varchar(100)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "module",
+          "COLUMN_TYPE": "varchar(50)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "source",
+          "COLUMN_TYPE": "tinyint",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "1",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "sortOrder",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "remark",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "permissions_code_unique",
+          "COLUMN_NAME": "code",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "permissions_module_type_idx",
+          "COLUMN_NAME": "module",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "permissions_module_type_idx",
+          "COLUMN_NAME": "type",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "permissions_name_unique",
+          "COLUMN_NAME": "name",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 0
+        }
+      ]
+    },
+    "role_permissions": {
+      "exists": true,
+      "count": 72,
+      "columns": [
+        {
+          "COLUMN_NAME": "id",
+          "COLUMN_TYPE": "char(36)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "createdAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "updatedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "deletedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "roleId",
+          "COLUMN_TYPE": "varchar(36)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "permissionId",
+          "COLUMN_TYPE": "varchar(36)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "role_permissions_role_perm_unique",
+          "COLUMN_NAME": "roleId",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "role_permissions_role_perm_unique",
+          "COLUMN_NAME": "permissionId",
+          "NON_UNIQUE": 0
+        }
+      ]
+    },
+    "share": {
+      "exists": true,
+      "count": 28559,
+      "columns": [
+        {
+          "COLUMN_NAME": "id",
+          "COLUMN_TYPE": "char(32)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "userId",
+          "COLUMN_TYPE": "char(32)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "title",
+          "COLUMN_TYPE": "varchar(200)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "originalTitle",
+          "COLUMN_TYPE": "varchar(200)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": "STORED GENERATED"
+        },
+        {
+          "COLUMN_NAME": "url",
+          "COLUMN_TYPE": "varchar(2000)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "urlHash",
+          "COLUMN_TYPE": "char(64)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "platform",
+          "COLUMN_TYPE": "varchar(30)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "categoryId",
+          "COLUMN_TYPE": "char(32)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "extractCode",
+          "COLUMN_TYPE": "varchar(50)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "status",
+          "COLUMN_TYPE": "tinyint",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "viewCount",
+          "COLUMN_TYPE": "int unsigned",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "createdAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "updatedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "deletedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "sourceType",
+          "COLUMN_TYPE": "varchar(20)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "manual",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "taskId",
+          "COLUMN_TYPE": "char(32)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "searchQuery",
+          "COLUMN_TYPE": "varchar(500)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "source",
+          "COLUMN_TYPE": "varchar(50)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "linkStatus",
+          "COLUMN_TYPE": "tinyint",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "linkCheckedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "linkCheckReason",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "fileTree",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "tmdbMeta",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "manualMatch",
+          "COLUMN_TYPE": "tinyint(1)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "recoveryPages",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "aiReviewStatus",
+          "COLUMN_TYPE": "varchar(32)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "aiReviewResult",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "aiReviewedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "metaMatchStatus",
+          "COLUMN_TYPE": "varchar(16)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "unmatched",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "hasTree",
+          "COLUMN_TYPE": "tinyint(1)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": "STORED GENERATED"
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "ft_share_title_original",
+          "COLUMN_NAME": "title",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "ft_share_title_original",
+          "COLUMN_NAME": "originalTitle",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_categoryId",
+          "COLUMN_NAME": "categoryId",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_platform",
+          "COLUMN_NAME": "platform",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_aiReview_createdAt_id",
+          "COLUMN_NAME": "sourceType",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_aiReview_createdAt_id",
+          "COLUMN_NAME": "aiReviewStatus",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_aiReview_createdAt_id",
+          "COLUMN_NAME": "createdAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_aiReview_createdAt_id",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_createdAt_id",
+          "COLUMN_NAME": "sourceType",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_createdAt_id",
+          "COLUMN_NAME": "createdAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_createdAt_id",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_linkStatus_createdAt_id",
+          "COLUMN_NAME": "sourceType",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_linkStatus_createdAt_id",
+          "COLUMN_NAME": "linkStatus",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_linkStatus_createdAt_id",
+          "COLUMN_NAME": "createdAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_linkStatus_createdAt_id",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_platform_createdAt_id",
+          "COLUMN_NAME": "sourceType",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_platform_createdAt_id",
+          "COLUMN_NAME": "platform",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_platform_createdAt_id",
+          "COLUMN_NAME": "createdAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_platform_createdAt_id",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_status_createdAt_id",
+          "COLUMN_NAME": "sourceType",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_status_createdAt_id",
+          "COLUMN_NAME": "status",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_status_createdAt_id",
+          "COLUMN_NAME": "createdAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_status_createdAt_id",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_taskId",
+          "COLUMN_NAME": "sourceType",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_taskId",
+          "COLUMN_NAME": "taskId",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_updatedAt_id",
+          "COLUMN_NAME": "sourceType",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_updatedAt_id",
+          "COLUMN_NAME": "updatedAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_updatedAt_id",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_viewCount_id",
+          "COLUMN_NAME": "sourceType",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_viewCount_id",
+          "COLUMN_NAME": "viewCount",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_sourceType_viewCount_id",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_status_createdAt",
+          "COLUMN_NAME": "status",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_status_createdAt",
+          "COLUMN_NAME": "createdAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_status_viewCount",
+          "COLUMN_NAME": "status",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_status_viewCount",
+          "COLUMN_NAME": "viewCount",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_title",
+          "COLUMN_NAME": "title",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_userId",
+          "COLUMN_NAME": "userId",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "uk_share_urlHash",
+          "COLUMN_NAME": "urlHash",
+          "NON_UNIQUE": 0
+        }
+      ]
+    },
+    "share_film": {
+      "exists": true,
+      "count": 5869,
+      "columns": [
+        {
+          "COLUMN_NAME": "id",
+          "COLUMN_TYPE": "char(32)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "seriesId",
+          "COLUMN_TYPE": "char(32)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "tmdbId",
+          "COLUMN_TYPE": "bigint",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "mediaType",
+          "COLUMN_TYPE": "varchar(10)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "movie",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "seasonNumber",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "title",
+          "COLUMN_TYPE": "varchar(200)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "originalTitle",
+          "COLUMN_TYPE": "varchar(200)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "releaseDate",
+          "COLUMN_TYPE": "varchar(10)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "year",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "posterPath",
+          "COLUMN_TYPE": "varchar(500)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "backdropPath",
+          "COLUMN_TYPE": "varchar(500)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "overview",
+          "COLUMN_TYPE": "varchar(4000)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "voteAverage",
+          "COLUMN_TYPE": "double",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "genres",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "onlineVersionCount",
+          "COLUMN_TYPE": "int unsigned",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "source",
+          "COLUMN_TYPE": "varchar(20)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "tmdb",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "createdAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "updatedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "deletedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "collectionId",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "collectionName",
+          "COLUMN_TYPE": "varchar(200)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "contentTypeSource",
+          "COLUMN_TYPE": "varchar(20)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "contentConfidence",
+          "COLUMN_TYPE": "double",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "extraMeta",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "originCountries",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "idx_share_film_seriesId",
+          "COLUMN_NAME": "seriesId",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_film_title",
+          "COLUMN_NAME": "title",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "uk_share_film_tmdb_season",
+          "COLUMN_NAME": "tmdbId",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "uk_share_film_tmdb_season",
+          "COLUMN_NAME": "mediaType",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "uk_share_film_tmdb_season",
+          "COLUMN_NAME": "seasonNumber",
+          "NON_UNIQUE": 0
+        }
+      ]
+    },
+    "share_item": {
+      "exists": true,
+      "count": 4415,
+      "columns": [
+        {
+          "COLUMN_NAME": "id",
+          "COLUMN_TYPE": "char(32)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "groupKey",
+          "COLUMN_TYPE": "varchar(191)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "title",
+          "COLUMN_TYPE": "varchar(200)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "kind",
+          "COLUMN_TYPE": "varchar(10)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "other",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "seasonNumber",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "externalSource",
+          "COLUMN_TYPE": "varchar(20)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "none",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "externalId",
+          "COLUMN_TYPE": "varchar(64)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "matchStatus",
+          "COLUMN_TYPE": "varchar(20)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "pending",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "matchConfidence",
+          "COLUMN_TYPE": "double",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "verifiedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "originalTitle",
+          "COLUMN_TYPE": "varchar(200)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "year",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "releaseDate",
+          "COLUMN_TYPE": "varchar(10)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "posterPath",
+          "COLUMN_TYPE": "varchar(500)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "overview",
+          "COLUMN_TYPE": "text",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "voteAverage",
+          "COLUMN_TYPE": "double",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "genres",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "extraMeta",
+          "COLUMN_TYPE": "json",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "status",
+          "COLUMN_TYPE": "tinyint",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "createdAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "updatedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "idx_share_item_external",
+          "COLUMN_NAME": "externalSource",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_item_external",
+          "COLUMN_NAME": "externalId",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_item_kind",
+          "COLUMN_NAME": "kind",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_share_item_status",
+          "COLUMN_NAME": "status",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 0
+        },
+        {
+          "INDEX_NAME": "uk_share_item_group_key",
+          "COLUMN_NAME": "groupKey",
+          "NON_UNIQUE": 0
+        }
+      ]
+    },
+    "resume": {
+      "exists": true,
+      "count": 1,
+      "columns": [
+        {
+          "COLUMN_NAME": "id",
+          "COLUMN_TYPE": "char(36)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "createdAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "updatedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "deletedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "data",
+          "COLUMN_TYPE": "text",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "img",
+          "COLUMN_TYPE": "text",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "title",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "userId",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "isPublic",
+          "COLUMN_TYPE": "tinyint",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "viewCount",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "lang",
+          "COLUMN_TYPE": "varchar(8)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "zh",
+          "EXTRA": ""
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 0
+        }
+      ]
+    },
+    "blog_article": {
+      "exists": true,
+      "count": 0,
+      "columns": [
+        {
+          "COLUMN_NAME": "id",
+          "COLUMN_TYPE": "char(32)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "title",
+          "COLUMN_TYPE": "varchar(200)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "summary",
+          "COLUMN_TYPE": "varchar(500)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "coverUrl",
+          "COLUMN_TYPE": "varchar(500)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "content",
+          "COLUMN_TYPE": "mediumtext",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "status",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "authorId",
+          "COLUMN_TYPE": "varchar(36)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "authorName",
+          "COLUMN_TYPE": "varchar(50)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "readCount",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "category",
+          "COLUMN_TYPE": "varchar(50)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "likeCount",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "commentCount",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "favoritedCount",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "wordCount",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "publishedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "createdAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "updatedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "deletedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "idx_blog_article_author",
+          "COLUMN_NAME": "authorId",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_blog_article_category",
+          "COLUMN_NAME": "category",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_blog_article_category",
+          "COLUMN_NAME": "status",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_blog_article_category",
+          "COLUMN_NAME": "publishedAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_blog_article_status_pub",
+          "COLUMN_NAME": "status",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "idx_blog_article_status_pub",
+          "COLUMN_NAME": "publishedAt",
+          "NON_UNIQUE": 1
+        },
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "id",
+          "NON_UNIQUE": 0
+        }
+      ]
+    },
+    "schema_migrations": {
+      "exists": true,
+      "count": 23,
+      "columns": [
+        {
+          "COLUMN_NAME": "name",
+          "COLUMN_TYPE": "varchar(120)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "checksum",
+          "COLUMN_TYPE": "char(64)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "kind",
+          "COLUMN_TYPE": "varchar(16)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "phase",
+          "COLUMN_TYPE": "varchar(8)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "appliedAt",
+          "COLUMN_TYPE": "datetime",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": null,
+          "EXTRA": ""
+        },
+        {
+          "COLUMN_NAME": "durationMs",
+          "COLUMN_TYPE": "int",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0",
+          "EXTRA": ""
+        }
+      ],
+      "indexes": [
+        {
+          "INDEX_NAME": "PRIMARY",
+          "COLUMN_NAME": "name",
+          "NON_UNIQUE": 0
+        }
+      ]
+    }
+  },
+  "permissionSample": [
+    {
+      "id": "0044049a817843358837880a375f3940",
+      "createdAt": "2026-08-22T21:20:47.000Z",
+      "updatedAt": "2026-08-22T21:20:47.000Z",
+      "deletedAt": null,
+      "name": "角色管理",
+      "type": 1,
+      "status": 1,
+      "code": "menu:role",
+      "module": "role",
+      "source": 1,
+      "sortOrder": 3,
+      "remark": null
+    },
+    {
+      "id": "06f5607f7b844b809d3466b31138450f",
+      "createdAt": "2026-08-22T21:20:47.000Z",
+      "updatedAt": "2026-08-22T21:20:47.000Z",
+      "deletedAt": null,
+      "name": "简历列表",
+      "type": 1,
+      "status": 1,
+      "code": "resume:list",
+      "module": "resume",
+      "source": 1,
+      "sortOrder": 21,
+      "remark": null
+    },
+    {
+      "id": "0c1137c3aef741f6be5351097c168769",
+      "createdAt": "2026-08-22T21:20:47.000Z",
+      "updatedAt": "2026-08-22T21:20:47.000Z",
+      "deletedAt": null,
+      "name": "分配用户角色",
+      "type": 3,
+      "status": 1,
+      "code": "user:assign-role",
+      "module": "user",
+      "source": 1,
+      "sortOrder": 7,
+      "remark": null
+    },
+    {
+      "id": "0d8bec61a0164d108103d0076d58edb5",
+      "createdAt": "2026-08-22T21:20:47.000Z",
+      "updatedAt": "2026-08-22T21:20:47.000Z",
+      "deletedAt": null,
+      "name": "创建用户",
+      "type": 3,
+      "status": 1,
+      "code": "user:create",
+      "module": "user",
+      "source": 1,
+      "sortOrder": 1,
+      "remark": null
+    },
+    {
+      "id": "0e826e4f638642379e3e5157a7c434dc",
+      "createdAt": "2026-08-22T21:20:47.000Z",
+      "updatedAt": "2026-08-22T21:20:47.000Z",
+      "deletedAt": null,
+      "name": "趋势分析",
+      "type": 1,
+      "status": 1,
+      "code": "trend:list",
+      "module": "trend",
+      "source": 1,
+      "sortOrder": 41,
+      "remark": null
+    },
+    {
+      "id": "113b0422064845a1b45ed20bc1867156",
+      "createdAt": "2026-08-22T21:20:47.000Z",
+      "updatedAt": "2026-08-22T21:20:47.000Z",
+      "deletedAt": null,
+      "name": "更新系统页面",
+      "type": 3,
+      "status": 1,
+      "code": "system-page:update",
+      "module": "system-page",
+      "source": 1,
+      "sortOrder": 35,
+      "remark": null
+    },
+    {
+      "id": "143771564f0f4e9abb00e7f2e7089e24",
+      "createdAt": "2026-08-22T21:20:47.000Z",
+      "updatedAt": "2026-08-22T21:20:47.000Z",
+      "deletedAt": null,
+      "name": "更新角色",
+      "type": 3,
+      "status": 1,
+      "code": "role:update",
+      "module": "role",
+      "source": 1,
+      "sortOrder": 2,
+      "remark": null
+    },
+    {
+      "id": "1c079e52c5954bdca69ba9aa6dc1cbd3",
+      "createdAt": "2026-08-22T21:20:47.000Z",
+      "updatedAt": "2026-08-22T21:20:47.000Z",
+      "deletedAt": null,
+      "name": "发布分享",
+      "type": 3,
+      "status": 1,
+      "code": "share:create",
+      "module": "share",
+      "source": 1,
+      "sortOrder": 51,
+      "remark": null
+    }
+  ],
+  "duplicateLegacyNames": [],
+  "permissionTypeDistribution": [
+    {
+      "type": 1,
+      "c": 17
+    },
+    {
+      "type": 3,
+      "c": 28
+    },
+    {
+      "type": 4,
+      "c": 3
+    }
+  ]
+}

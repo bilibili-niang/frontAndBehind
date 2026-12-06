@@ -25,3 +25,14 @@
 - **分页规范化**：一律 `import { normalizePositiveInt as normalizePage } from '@behind/common'`，禁止文件内重写（已收敛 9 处）。
 - **新 controller 强制用 withController**（types/controller.ts），存量 280 处 catch 样板渐进迁移。
 - **parity 哨兵 34 条**（backend/.test/.../constants-enum-parity.test.ts）：改契约键集/信封字段/订阅 key 拼装时测试会拦截回潮；`.test` 目录在 gitignore 中，已跟踪文件改动需 `git add -f`。
+
+## 数据库迁移治理长期约定（2026-12-06 执行器上线后）
+
+- **结构变更一律走 `backend/apps/crossPlatformBackend/src/migrations/` 手写迁移 + 清单登记**；`sequelize.sync()` 只建缺失新表/新索引，不用 `alter:true`（会与手写迁移冲突）。
+- 新增迁移必须：建 `<YYYY-MM-DD-NNN>-<语义>.ts` 导出 `{ up, down? }` → 在 `src/migrations/manifest.ts` 按文件名顺序登记（`legacy: false`）→ 选阶段：补列/数据映射用 `pre`，生成列/FULLTEXT 等 sync 不管的结构用 `post`。漏登记/乱序会被 `unit/migrations/manifest-parity.test.ts` 拦截。
+- **已执行迁移禁止改内容**：runner 校验文件 checksum，变更即启动失败；确需调整用 `--refresh-checksum` 或新增迁移。
+- 历史 20 条迁移是基线（`legacy: true`），只登记不重放——`2026-07-17-001` 直接 `createTable`，重放会炸存量库。
+- 启动时序固定为 `runMigrations(pre) → sequelize.sync() → runMigrations(post) → 孤儿表清理 → 基础数据`；`schema_migrations` 必须留在 `dropUnregisteredTables()` 的 keepList。
+- 命令：`pnpm adminBackend:migrate`（本地 `.env`）/ `:status` / `-- --dry-run` / `-- --down <name>`；生产执行需 `--allow-prod`。
+- 审计脚本在 `.temp/db-migration-audit/`（只读比对含列类型，不只看列是否存在）；决策与验证留痕 `.docs/12-06/本地库Schema迁移专项方案.md`。
+- **本地库启动陷阱**：`adminBackend:dev` 硬编码 `-e .env.development` 会连生产库；本地库实例须用 `NODE_ENV=local dotenv -e .env`。`test:unit` 同样加载 `.env.development`，会触发 no-network 守卫的既有失败。

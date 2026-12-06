@@ -22,6 +22,8 @@
     "adminBackend:lint:fix": "eslint src --ext .ts --fix",
     "adminBackend:format": "prettier --write \"src/**/*.ts\"",
     "========== 数据库命令 ==========": "",
+    "adminBackend:migrate": "pnpm --filter @zandian/contracts build && cross-env NODE_ENV=local dotenv -e .env -- tsx ./src/migrations/cli.ts",
+    "adminBackend:migrate:status": "pnpm --filter @zandian/contracts build && cross-env NODE_ENV=local dotenv -e .env -- tsx ./src/migrations/cli.ts --status",
     "========== 测试命令（方案 §7：unit/http 并行，integration 串行 --test-concurrency=1） ==========": "",
     "test:unit": "cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test \"../../.test/crossPlatformBackend/unit/**/*.test.ts\"",
     "test:http": "cross-env NODE_ENV=test dotenv -e .env.development -- tsx --test --test-concurrency=2 --test-timeout=90000 \"../../.test/crossPlatformBackend/http/**/*.test.ts\"",

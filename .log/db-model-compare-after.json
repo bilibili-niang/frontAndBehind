@@ -1,0 +1,203 @@
+[2026-12-06 13:01:42.174] NODE_ENV: local
+[2026-12-06 13:01:42.176] 当前运行环境: local
+[2026-12-06 13:01:42.176] 使用数据库: admin_project
+[2026-12-06 13:01:42.254] 数据库连接成功
+{
+  "user": {
+    "model": "User",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "resume": {
+    "model": "Resume",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "resume_deliver": {
+    "model": "ResumeDeliver",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "illegal_request": {
+    "model": "IllegalRequest",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "navigation": {
+    "model": "Navigation",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "system_page": {
+    "model": "SystemPage",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "custom_page": {
+    "model": "CustomPage",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "auth_weapp": {
+    "model": "AuthWeapp",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "roles": {
+    "model": "Role",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "user_roles": {
+    "model": "UserRole",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "permissions": {
+    "model": "Permission",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "role_permissions": {
+    "model": "RolePermission",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "id",
+        "expected": "uuid",
+        "actual": "CHAR(36)"
+      }
+    ]
+  },
+  "share_film": {
+    "model": "ShareFilm",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "voteAverage",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      },
+      {
+        "column": "contentConfidence",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      }
+    ]
+  },
+  "share_item": {
+    "model": "ShareItem",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "matchConfidence",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      },
+      {
+        "column": "voteAverage",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      }
+    ]
+  },
+  "share_item_map": {
+    "model": "ShareItemMap",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "contentConfidence",
+        "expected": "double precision",
+        "actual": "DOUBLE"
+      }
+    ]
+  },
+  "blog_article": {
+    "model": "BlogArticle",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "content",
+        "expected": "text",
+        "actual": "MEDIUMTEXT"
+      }
+    ]
+  },
+  "workflow_email_template": {
+    "model": "WorkflowEmailTemplate",
+    "missing": [],
+    "typeMismatch": [
+      {
+        "column": "bodyTpl",
+        "expected": "text",
+        "actual": "MEDIUMTEXT"
+      }
+    ]
+  }
+}
