@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ResourceCard } from '@pkg/ui'
 import { listShares, type ShareItem } from '@/api/share'
+import { platformIconFor } from '@/constants/platformIcons'
 import './HotResourcesSection.scss'
 
 const HOT_SIZE = 8
@@ -46,7 +47,12 @@ export default defineComponent({
               {/* 卡片直接作为 grid item（与 share-home 同构）：包一层 div 会停下
                   blockification，a.card-wrap 保持 inline 导致 aspect-ratio 失效、卡片塌高 */}
               {list.value.map((item) => (
-                <ResourceCard key={item.id} item={item} to={`/share/detail/${item.id}`} />
+                <ResourceCard
+                  key={item.id}
+                  item={item}
+                  to={`/share/detail/${item.id}`}
+                  platformIcon={platformIconFor(item.platform)}
+                />
               ))}
             </div>
           ) : (

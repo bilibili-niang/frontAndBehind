@@ -285,7 +285,8 @@
       "sortViews": "Most viewed",
       "sortUpdated": "Recently updated",
       "sortRating": "Highest rated",
-      "emptyWorks": "No works yet"
+      "emptyWorks": "No works yet",
+      "clearFilters": "Clear filters"
     },
     "rank": {
       "tabHot": "Trending",

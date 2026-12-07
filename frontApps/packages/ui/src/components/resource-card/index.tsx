@@ -120,6 +120,12 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    // 平台彩色 icon URL（C 端统一网盘图标）：有值时平台位渲染 icon，未传时回退文字。
+    // 图标资产不进 UI 包（业务资产归 app），由调用方传 URL，保持 @pkg/ui 无业务资源依赖。
+    platformIcon: {
+      type: String,
+      default: "",
+    },
   },
   setup(props) {
     const platformClass = computed(
@@ -228,8 +234,19 @@ export default defineComponent({
                 >
                   {statusLabel.value}
                 </span>
-                <span class="resource-card__platform resource-card__tag card-info-platform">
-                  {platformLabel.value}
+                <span
+                  class="resource-card__platform resource-card__tag card-info-platform"
+                  title={platformLabel.value}
+                >
+                  {props.platformIcon ? (
+                    <img
+                      class="resource-card__platform-icon"
+                      src={props.platformIcon}
+                      alt={platformLabel.value}
+                    />
+                  ) : (
+                    platformLabel.value
+                  )}
                 </span>
                 {props.item.source === "telegram" && (
                   <span class="resource-card__source resource-card__tag card-info-source">{sourceLabel.value}</span>

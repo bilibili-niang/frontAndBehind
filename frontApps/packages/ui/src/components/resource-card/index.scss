@@ -428,6 +428,18 @@ $returnEasing: cubic-bezier(0.445, 0.05, 0.55, 0.95);
   );
 }
 
+// 平台彩色 icon（C 端统一）：与首页作品卡 hover 图标组同规格（18px + 白色半透明衬托），
+// 解决版本卡文字 tag 在深色海报蒙版上低对比度看不清的问题。
+.resource-card__platform-icon {
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-white) 16%, transparent);
+  box-sizing: content-box;
+}
+
 // ========== 平台主题色 ==========
 
 .resource-card--platform-aliyun,

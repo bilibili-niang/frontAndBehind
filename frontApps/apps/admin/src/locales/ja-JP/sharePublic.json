@@ -285,7 +285,8 @@
       "sortViews": "閲覧数順",
       "sortUpdated": "更新日順",
       "sortRating": "評価順",
-      "emptyWorks": "作品がありません"
+      "emptyWorks": "作品がありません",
+      "clearFilters": "フィルターをクリア"
     },
     "rank": {
       "tabHot": "人気ランキング",
