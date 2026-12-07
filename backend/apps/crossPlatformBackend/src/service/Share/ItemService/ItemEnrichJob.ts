@@ -83,7 +83,7 @@ export default class ItemEnrichJob extends SequentialItemJob<ItemEnrichJobState>
    * （真实 TMDB 无此作品）不会被捞进来，避免全量 24k 重搜打爆搜索源。
    * 分批返回供管理端确认后触发 startEnrich（重刮本身是异步任务）。
    */
-  async listRecoverableNotFound(limit: number, kind?: 'movie' | 'tv'): Promise<Array<{ id: string; title: string; cleanedTitle: string }>> {
+  async listRecoverableNotFound(limit: number, kind?: 'movie' | 'tv', offset = 0): Promise<Array<{ id: string; title: string; cleanedTitle: string }>> {
     const where: Record<string, unknown> = { matchStatus: 'notFound', status: 0 }
     if (kind) where.kind = kind
     const rows = await ShareItem.findAll({
@@ -92,13 +92,16 @@ export default class ItemEnrichJob extends SequentialItemJob<ItemEnrichJobState>
       order: [['createdAt', 'ASC']],
       raw: true
     }) as Array<{ id: string; title: string }>
+    const safeOffset = Math.max(0, Math.floor(offset))
+    const end = safeOffset + Math.max(1, limit)
     const out: Array<{ id: string; title: string; cleanedTitle: string }> = []
     for (const row of rows) {
       if (!isRecoverableNotFound(row.title)) continue
       out.push({ id: String(row.id), title: row.title, cleanedTitle: cleanSearchQuery(row.title) })
-      if (out.length >= Math.max(1, limit)) break
+      if (out.length >= end) break
     }
-    return out
+    // 运维分批重刮需要翻过长尾里已处理的失败条目，按可恢复结果集分页（不是按原始 notFound 分页）
+    return out.slice(safeOffset, end)
   }
 
   async startEnrich(ids: string[], owner?: JobOwner): Promise<JobStart> {

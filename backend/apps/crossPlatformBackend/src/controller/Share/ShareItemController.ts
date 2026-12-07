@@ -145,10 +145,11 @@ class ShareItemController {
   }))
   async recoverableNotFound(ctx: Context) {
     try {
-      const query = ctx.parsed?.query as { limit?: string; kind?: string } | undefined
+      const query = ctx.parsed?.query as { limit?: string; kind?: string; offset?: string } | undefined
       const limit = normalizePositiveInt(query?.limit, 100)
+      const offset = normalizePositiveInt(query?.offset, 0, 100000)
       const kind = query?.kind === 'movie' || query?.kind === 'tv' ? query.kind : undefined
-      const rows = await itemEnrichJob.listRecoverableNotFound(Math.min(ITEM_ENRICH_MAX, limit), kind)
+      const rows = await itemEnrichJob.listRecoverableNotFound(Math.min(ITEM_ENRICH_MAX, limit), kind, offset)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取可恢复条目成功', data: rows })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取可恢复条目失败', data: null })
