@@ -74,5 +74,19 @@ test('生产未识别样本：拉丁重音 ASCII 化，避免 cleanName 切碎�
 test('cleanSearchQuery 保留中英双语主体、只剥噪声（与 cleanTitle 的分工）', () => {
   assert.equal(cleanSearchQuery('冲锋车 Two Thumbs Up 2015 -AilMWeb'), '冲锋车 Two Thumbs Up')
   assert.equal(cleanSearchQuery('钢琴家 HDR'), '钢琴家')
-  assert.equal(cleanSearchQuery('末日地堡 第3季'), '末日地堡 第3季')
+  // 2026-12-07 补强：季词是 TMDB 搜索噪声（「末日地堡 第3季」整串 0 命中，剥后命中）
+  assert.equal(cleanSearchQuery('末日地堡 第3季'), '末日地堡')
+})
+
+test('2026-12-07 补强：季词清洗与 cleanTitle 共用单一真源，无残留', () => {
+  assert.equal(cleanSearchQuery('看不见的城市 Cidade Invisível 第1季'), '看不见的城市 Cidade Invisivel')
+  assert.equal(cleanSearchQuery('死前欲望清单 HDR 第1季'), '死前欲望清单')
+  assert.equal(cleanSearchQuery('七人的复活 第2季'), '七人的复活')
+  // 季集区间也走同一真源
+  assert.equal(cleanSearchQuery('惊声尖笑 第1-5季'), '惊声尖笑')
+})
+
+test('2026-12-07 补强：中文技术词入共享词表（杜比视界等）', () => {
+  assert.equal(cleanSearchQuery('钢琴家 HDR 杜比视界'), '钢琴家')
+  assert.equal(cleanSearchQuery('黑豹2 杜比全景声'), '黑豹2')
 })
