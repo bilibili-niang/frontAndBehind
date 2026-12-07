@@ -13,6 +13,7 @@
  */
 import { collectTreeNames } from '@/service/Share/CodeReview/legal'
 import { analyzeTree, deinterfereTitle, humanSize, stripNoise } from '@/service/Share/CodeReview/works'
+import { detectTreeShapeSignals, formatTreeShapeSignals } from './treeShape'
 import type { FileTreeNode } from '@/schema/share/Share'
 
 const NAME_LIMIT = 2000
@@ -117,6 +118,7 @@ export function buildTreeEvidenceText(root: FileTreeNode | null, shareTitle = ''
   if (buckets.size > TOP_N) lines.push(`  ...（其余 ${buckets.size - TOP_N} 种名称未列出）`)
   lines.push(episodeText)
   lines.push(shapeText)
+  lines.push(formatTreeShapeSignals(detectTreeShapeSignals(root)))
   if (shareTitle) lines.push(`参照分享标题：${shareTitle}（若高频节点名是其残缺投影，以完整形态为准）`)
   return lines.join('\n')
 }

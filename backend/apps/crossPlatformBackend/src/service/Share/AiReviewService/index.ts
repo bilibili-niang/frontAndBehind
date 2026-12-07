@@ -30,6 +30,7 @@ import { enrichWorks } from './enrich'
 import { detectTreeContentKind } from './treeKind'
 import { buildTreeEvidenceText } from './treeEvidence'
 import { normalizeLlmWorks } from './worksUnit'
+import { detectTreeShapeSignals } from './treeShape'
 import { shareItemService } from '@/service/Share/ItemService'
 import { messageService } from '@/service/Message/MessageService'
 import { metaCacheService } from '@/service/Share/MetaCacheService'
@@ -484,7 +485,8 @@ class AiReviewService {
                   works: Array.isArray(result.works) ? result.works : [],
                   shareTitle: share.title || '',
                   tree: tiny.tree,
-                  treeKind
+                  treeKind,
+                  shape: detectTreeShapeSignals(tiny.tree)
                 })
                 result.works = normalized.works
                 result.mergedWorks = normalized.mergedWorks

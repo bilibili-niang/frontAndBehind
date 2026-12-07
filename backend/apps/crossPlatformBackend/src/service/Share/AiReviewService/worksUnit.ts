@@ -20,6 +20,7 @@ import {
 import { WORK_ADMISSION_THRESHOLD, type RejectedWorkItem } from '@/service/Share/CodeReview'
 import type { TreeContentKind } from './treeKind'
 import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
+import type { TreeShapeSignals } from './treeShape'
 
 /** 带多路证据路径的工作单元（旧链路只有单条 evidence 时由共享函数兜底） */
 export type NormalizedWork = RawWork & { evidencePaths: string[] }
@@ -82,6 +83,8 @@ export function normalizeLlmWorks(input: {
   shareTitle: string
   tree?: FileTreeNode | null
   treeKind?: TreeContentKind
+  /** P2 结构信号：有声书树强制非影视路由 */
+  shape?: TreeShapeSignals
 }): NormalizedWorksResult {
   const mergedWorks: RejectedWorkItem[] = []
   const rejectedWorks: RejectedWorkItem[] = []
@@ -168,8 +171,10 @@ export function normalizeLlmWorks(input: {
   // 3. 音频章节改路由 + 准入门槛 + 防爆上限
   const out: NormalizedWork[] = []
   for (const w of dedup.values()) {
-    if (AUDIO_EXT.test(w.evidence) && (w.kind === 'movie' || w.kind === 'tv')) {
-      mergedWorks.push(audit(w, '证据路径为音频章节，改走 music 路由，禁止 TMDB 影视匹配'))
+    if ((input.shape?.nonFilm || AUDIO_EXT.test(w.evidence)) && (w.kind === 'movie' || w.kind === 'tv')) {
+      mergedWorks.push(audit(w, input.shape?.nonFilm
+        ? '文件树为有声书/章节音频，改走 music 路由，禁止 TMDB 影视匹配'
+        : '证据路径为音频章节，改走 music 路由，禁止 TMDB 影视匹配'))
       w.kind = 'music'
       w.seasonNumber = null
       w.seasons = null
