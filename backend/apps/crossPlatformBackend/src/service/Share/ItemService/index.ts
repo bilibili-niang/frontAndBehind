@@ -23,6 +23,7 @@ import Share, { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Sh
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import { shouldAdoptByPrimary } from '@/service/Share/shared/primaryAdopt'
+import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import {
@@ -45,6 +46,8 @@ interface WorkItem {
   genres?: string[] | null
   source?: string
   evidence?: string | null
+  /** P1：LLM 产出的多路证据路径；缺省时回退到 evidence 单条 */
+  evidencePaths?: string[] | null
   sizeHint?: string | null
   contentTypeSource?: string | null
   contentConfidence?: number | null
@@ -355,13 +358,14 @@ export default class ShareItemService {
       const source = toExternalSource(w.source)
       const notFound = (w as any).notFound === true
       const matchStatus: ItemMatchStatus = externalId ? 'matched' : notFound ? 'notFound' : 'pending'
+      const paths = workEvidencePaths(w)
       // 同作品归一：主绑定 e: 条目存在 + work 无自身正 ID + 标题强归一互含 + kind 一致 → 直接挂 e: 边
       if (
         primary?.itemId && primary.title &&
         shouldAdoptByPrimary(w, { itemId: primary.itemId, title: primary.title, kind: primary.kind }, externalId)
       ) {
-        const adoptedEvidence: ItemEvidence | null = w.evidence
-          ? { paths: [String(w.evidence)], ...(w.sizeHint ? { sizeHint: w.sizeHint } : {}) }
+        const adoptedEvidence: ItemEvidence | null = paths.length
+          ? { paths, ...(w.sizeHint ? { sizeHint: w.sizeHint } : {}) }
           : null
         await this.upsertEdge(
           shareId,
@@ -389,8 +393,8 @@ export default class ShareItemService {
         genres: Array.isArray(w.genres) ? w.genres : null,
         extraMeta: w.extraMeta ?? (w.sizeHint ? { sizeHint: w.sizeHint } : null)
       })
-      const evidence: ItemEvidence | null = w.evidence
-        ? { paths: [String(w.evidence)], ...(w.sizeHint ? { sizeHint: w.sizeHint } : {}) }
+      const evidence: ItemEvidence | null = paths.length
+        ? { paths, ...(w.sizeHint ? { sizeHint: w.sizeHint } : {}) }
         : null
       await this.upsertEdge(
         shareId,

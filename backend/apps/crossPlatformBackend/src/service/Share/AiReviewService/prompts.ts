@@ -12,6 +12,8 @@
  *     保留内容形态 kind 判定；站点分类维度由标签体系承担）
  */
 
+import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
+
 export interface ReviewInput {
   title: string
   platform: string
@@ -151,9 +153,9 @@ export function parseReviewOutput(raw: string): Record<string, any> {
       seasonNumber: Number.isFinite(Number(w.seasonNumber)) && Number(w.seasonNumber) >= 1 ? Math.floor(Number(w.seasonNumber)) : 0,
       episodes: Number.isFinite(Number(w.episodes)) && Number(w.episodes) >= 1 ? Math.floor(Number(w.episodes)) : null,
       confidence: conf(w.confidence),
-      // ItemService.upsertItemsFromWorks 契约：evidence 是单条路径字符串（String(w.evidence) 直接入库），
-      // 对象形态会落成 "[object Object]"——此处取首条路径
-      evidence: Array.isArray(w.evidence?.paths) && w.evidence.paths[0] ? String(w.evidence.paths[0]) : null
+      // evidence 保留首条路径兼容旧契约；P1 起额外保真整条 paths 数组，写条目边时不再丢证据
+      evidence: Array.isArray(w.evidence?.paths) && w.evidence.paths[0] ? String(w.evidence.paths[0]) : null,
+      evidencePaths: workEvidencePaths({ evidencePaths: Array.isArray(w.evidence?.paths) ? w.evidence.paths : [] })
     }))
   return json
 }

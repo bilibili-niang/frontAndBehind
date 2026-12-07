@@ -19,9 +19,13 @@ import {
 } from '@/service/Share/CodeReview/works'
 import { WORK_ADMISSION_THRESHOLD, type RejectedWorkItem } from '@/service/Share/CodeReview'
 import type { TreeContentKind } from './treeKind'
+import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
+
+/** 带多路证据路径的工作单元（旧链路只有单条 evidence 时由共享函数兜底） */
+export type NormalizedWork = RawWork & { evidencePaths: string[] }
 
 export interface NormalizedWorksResult {
-  works: RawWork[]
+  works: NormalizedWork[]
   /** 被归约/改路由的单元（保留原证据，供 aiReviewResult 审计） */
   mergedWorks: RejectedWorkItem[]
   /** 低信号/超限被拒的单元（不建边、不富化） */
@@ -83,7 +87,7 @@ export function normalizeLlmWorks(input: {
   const rejectedWorks: RejectedWorkItem[] = []
   const shareTitle = String(input.shareTitle ?? '')
 
-  const toWork = (w: any): RawWork => ({
+  const toWork = (w: any): NormalizedWork => ({
     title: String(w?.title ?? ''),
     kind: String(w?.kind ?? 'other'),
     confidence: Number.isFinite(Number(w?.confidence)) ? Number(w.confidence) : 0,
@@ -91,13 +95,14 @@ export function normalizeLlmWorks(input: {
     seasons: w?.seasons != null ? String(w.seasons) : null,
     episodes: Number(w?.episodes) >= 1 ? Math.floor(Number(w.episodes)) : null,
     evidence: w?.evidence != null ? String(w.evidence) : '',
+    evidencePaths: workEvidencePaths(w),
     sizeHint: w?.sizeHint != null ? String(w.sizeHint) : null
   })
 
   const raw = (input.works ?? []).map(toWork).filter((w) => Boolean(w.title.trim()))
-  const kept: RawWork[] = []
+  const kept: NormalizedWork[] = []
   /** 纯编号组：按父路径聚合，父目录名即剧名 */
-  const codeGroups = new Map<string, { parentName: string; items: RawWork[] }>()
+  const codeGroups = new Map<string, { parentName: string; items: NormalizedWork[] }>()
 
   for (const w of raw) {
     if (isCodeLikeWorkTitle(w.title)) {
@@ -139,13 +144,14 @@ export function normalizeLlmWorks(input: {
       seasons: seasonNumber ? `S${String(seasonNumber).padStart(2, '0')}` : null,
       episodes: episodeCount,
       evidence: first.evidence,
+      evidencePaths: workEvidencePaths({ evidencePaths: items.flatMap((w) => w.evidencePaths) }),
       sizeHint: first.sizeHint
     })
     for (const w of items.slice(1)) mergedWorks.push(audit(w, `连续编号单元归并到剧集「${title}」`))
   }
 
   // 2. 同名同季重复项合并（不同片名合集互不合并）
-  const dedup = new Map<string, RawWork>()
+  const dedup = new Map<string, NormalizedWork>()
   for (const w of kept) {
     const key = `${w.kind}|${w.title.toLowerCase()}|${w.seasonNumber ?? 0}`
     const prev = dedup.get(key)
@@ -155,11 +161,12 @@ export function normalizeLlmWorks(input: {
     }
     prev.episodes = Math.max(prev.episodes ?? 0, w.episodes ?? 0) || null
     prev.confidence = Math.max(prev.confidence, w.confidence)
+    prev.evidencePaths = workEvidencePaths({ evidencePaths: [...prev.evidencePaths, ...w.evidencePaths] })
     mergedWorks.push(audit(w, `同名同季单元归并到「${prev.title}」`))
   }
 
   // 3. 音频章节改路由 + 准入门槛 + 防爆上限
-  const out: RawWork[] = []
+  const out: NormalizedWork[] = []
   for (const w of dedup.values()) {
     if (AUDIO_EXT.test(w.evidence) && (w.kind === 'movie' || w.kind === 'tv')) {
       mergedWorks.push(audit(w, '证据路径为音频章节，改走 music 路由，禁止 TMDB 影视匹配'))
