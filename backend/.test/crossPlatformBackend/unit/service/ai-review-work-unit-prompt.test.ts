@@ -75,5 +75,9 @@ describe('parseReviewOutput — episodes 与 evidence 契约', () => {
     const parsed = parseReviewOutput(raw)
     assert.equal(parsed.works[0].episodes, 20)
     assert.equal(parsed.works[0].evidence, '百花杀/01-4K.高码率.mp4')
+    assert.deepEqual(parsed.works[0].evidencePaths, [
+      '百花杀/01-4K.高码率.mp4',
+      '百花杀/02-4K.高码率.mp4'
+    ])
   })
 })

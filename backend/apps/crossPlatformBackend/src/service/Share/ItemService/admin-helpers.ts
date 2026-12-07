@@ -6,6 +6,8 @@
  * 这类纯决策抽出来，单测不连库即可覆盖。
  */
 import { itemGroupKey, normalizeItemTitle } from '@/service/Share/shared/itemGroupKey'
+import { MAX_EVIDENCE_PATHS } from '@/service/Share/shared/workEvidence'
+export { MAX_EVIDENCE_PATHS } from '@/service/Share/shared/workEvidence'
 import { ITEM_EXTERNAL_SOURCE_VALUES } from '@/schema/share/ShareItem'
 import type { ItemEvidence, ItemExternalSource, ItemKind, ItemMatchStatus } from '@/schema/share/ShareItem'
 
@@ -70,9 +72,6 @@ export function resolveAdminRekey(
   const changed = groupKey !== currentGroupKey
   return { groupKey, changed, conflict: changed && otherGroupKeys.has(groupKey) }
 }
-
-/** 证据路径单条上限（防异常输入撑爆 JSON；与 ItemService 写路径同口径） */
-export const MAX_EVIDENCE_PATHS = 20
 
 /** 证据路径并集（保序去重；空串/纯空白丢弃；封顶 MAX_EVIDENCE_PATHS） */
 export function mergeEvidencePaths(existing: unknown, incoming: string[] | null | undefined): string[] | null {

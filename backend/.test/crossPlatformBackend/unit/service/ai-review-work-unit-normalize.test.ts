@@ -6,8 +6,9 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { isCodeLikeWorkTitle, normalizeLlmWorks } from '@/service/Share/AiReviewService/worksUnit'
 import type { RawWork } from '@/service/Share/CodeReview/works'
+import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
 
-const work = (title: string, evidence: string, overrides: Partial<RawWork> = {}): RawWork => ({
+const work = (title: string, evidence: string, overrides: Partial<RawWork> & { evidencePaths?: string[] } = {}): RawWork => ({
   title,
   kind: 'movie',
   confidence: 0.9,
@@ -93,5 +94,25 @@ describe('normalizeLlmWorks', () => {
     assert.equal(r.rejectedWorks.length, 1)
     assert.ok(r.rejectedWorks[0].rejectReasons[0].includes('confidence'))
     assert.equal(r.mergedWorks.length, 1)
+  })
+})
+
+describe('workEvidencePaths', () => {
+  it('优先多路路径，兼容旧 evidence 单条', () => {
+    assert.deepEqual(workEvidencePaths({ evidence: '旧路径', evidencePaths: ['A', 'B'] }), ['A', 'B'])
+    assert.deepEqual(workEvidencePaths({ evidence: '旧路径' }), ['旧路径'])
+    assert.deepEqual(workEvidencePaths({ evidence: null, evidencePaths: ['', 'A', 'A'] }), ['A'])
+  })
+
+  it('同名单元归并时保留两侧证据路径', () => {
+    const r = normalizeLlmWorks({
+      works: [
+        work('某剧', '某剧/A.mp4', { kind: 'tv', seasonNumber: 1, evidencePaths: ['某剧/A.mp4', '某剧/B.mp4'] }),
+        work('某剧', '某剧/C.mp4', { kind: 'tv', seasonNumber: 1, evidencePaths: ['某剧/C.mp4'] })
+      ],
+      shareTitle: '某剧'
+    })
+    assert.equal(r.works.length, 1)
+    assert.deepEqual(r.works[0].evidencePaths, ['某剧/A.mp4', '某剧/B.mp4', '某剧/C.mp4'])
   })
 })

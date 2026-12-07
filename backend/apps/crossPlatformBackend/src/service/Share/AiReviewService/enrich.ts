@@ -18,6 +18,7 @@ import { cleanSearchQuery } from '@/service/Share/ItemAutoMatchService/cleanTitl
 import { parseCnNumber } from '@/service/Share/CodeReview/works'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { resolveWorkKindByTree, type TreeContentKind } from './treeKind'
+import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
 
 /** TMDB 富化间隔（防外网限速） */
 const TMDB_ENRICH_GAP_MS = 300
@@ -30,6 +31,7 @@ function baseWorkItem(w: Record<string, any>): Record<string, any> {
   return {
     aiTitle: w.title,
     evidence: w.evidence ?? null,
+    evidencePaths: workEvidencePaths(w),
     sizeHint: w.sizeHint ?? null,
     seasonNumber: w.seasonNumber ?? null,
     seasons: w.seasons ?? null,
@@ -261,6 +263,7 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
             retrievedAt: new Date().toISOString(),
             aiTitle: w.title,
             evidence: w.evidence ?? null,
+            evidencePaths: workEvidencePaths(w),
             sizeHint: w.sizeHint ?? null,
             seasonNumber: w.seasonNumber ?? null,
             seasons: w.seasons ?? null,
@@ -349,6 +352,7 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
             seasonNumber: w.seasonNumber,
             aiTitle: w.title,
             evidence: w.evidence ?? null,
+            evidencePaths: workEvidencePaths(w),
             sizeHint: w.sizeHint ?? null,
             seasons: w.seasons ?? null,
             episodes: w.episodes ?? null
@@ -359,6 +363,7 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
             ...meta,
             aiTitle: w.title,
             evidence: w.evidence ?? null,
+            evidencePaths: workEvidencePaths(w),
             sizeHint: w.sizeHint ?? null,
             seasonNumber: w.seasonNumber ?? null,
             seasons: w.seasons ?? null,
