@@ -398,7 +398,7 @@ export default defineComponent({
       let modal: { close?: () => void } | null = null;
       modal = useModal({
         title: t("shareAdmin.actions.rematchTmdb"),
-        width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
+        width: SHARE_MODAL_WIDTH.WORK_REMATCH,
         centered: true,
         content: () => (
           <WorkTmdbRematchModal
