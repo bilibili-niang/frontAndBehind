@@ -1,12 +1,14 @@
 /**
- * WorkTmdbRematchModal - 作品卡右键「重新匹配 TMDB」弹窗（2026-12-04）
+ * WorkTmdbRematchModal - 作品卡右键「重新匹配 TMDB」弹窗（2026-12-07 交互重构）
  *
- * 两步流程：
- *   1. LLM 识别标准片名（adminWorkTmdbIdentify，只识别不写库），结果可人工修正；
- *   2. 用修正后的 query 搜全平台，用户勾选 TMDB 条目 + 字段勾选，提交事务化 metaRebind。
+ * 三步动线：找到作品 → 选择 TMDB 结果 → 确认更新内容。
+ * 信息架构原则：默认只露出用户能理解的 3 个更新预设；
+ * 内部字段（归并键/外部 ID/绑定状态/证据路径）与危险操作折叠到高级区，避免误操作。
  *
  * 设计纪律：LLM 只产 query，最终 TMDB ID 必须来自真实搜索结果；
- * purgeForeignWorks / manualMatch / 覆盖资源原标题默认关闭，需显式勾选。
+ * manualMatch / 覆盖资源原标题 / purgeForeignWorks 默认关闭，需显式勾选。
+ *
+ * 方案：.docs/12-07/重匹配弹窗交互重构方案.md
  */
 import { computed, defineComponent, ref, type PropType } from "vue";
 import { Button, Checkbox, Input, message, Radio, Tag } from "@pkg/ui";
@@ -26,8 +28,10 @@ import { META_SOURCE_OPTIONS } from "@/constants/share";
 import MetaResultList from "../TmdbManualMatchModal/components/MetaResultList";
 import "./index.scss";
 
-// labelKey 为稳定 i18n key（checked 的键用它，不随语言切换而变）；label 为中文兜底
+// labelKey 为唯一稳定键（两个字段都叫 title，不能只靠 key）；中文仅作兜底
 type FieldDef = { key: string; labelKey: string; label: string; default: boolean };
+type Preset = "basic" | "full" | "custom";
+type PresetValue = Exclude<Preset, "custom">;
 
 const ITEM_FIELDS: FieldDef[] = [
   { key: "title", labelKey: "shareAdmin.rematch.field.title", label: "作品标题（重算归并键）", default: false },
@@ -58,6 +62,56 @@ const SHARE_FIELDS: FieldDef[] = [
   { key: "title", labelKey: "shareAdmin.rematch.field.shareTitle", label: "用 TMDB 标题覆盖资源原标题", default: false },
 ];
 
+const ALL_FIELDS = [...ITEM_FIELDS, ...EDGE_FIELDS, ...SHARE_FIELDS];
+const FIELD_BY_LABEL = new Map(ALL_FIELDS.map((f) => [f.labelKey, f]));
+const fieldId = (f: FieldDef) => `${f.labelKey}:${f.key}`;
+const labelId = (labelKey: string) => {
+  const f = FIELD_BY_LABEL.get(labelKey);
+  return f ? fieldId(f) : "";
+};
+
+// 推荐预设：只改「看到的信息」，不改作品归属，不碰绑定/匹配记录
+const BASIC_LABELS = [
+  "shareAdmin.rematch.field.tmdbMeta",
+  "shareAdmin.rematch.field.originalTitle",
+  "shareAdmin.rematch.field.year",
+  "shareAdmin.rematch.field.releaseDate",
+  "shareAdmin.rematch.field.posterPath",
+  "shareAdmin.rematch.field.overview",
+  "shareAdmin.rematch.field.voteAverage",
+  "shareAdmin.rematch.field.genres",
+];
+// 完整预设：加上作品归属（会重算归并键）与匹配记录，仍不含危险操作
+const FULL_LABELS = [
+  ...BASIC_LABELS,
+  "shareAdmin.rematch.field.title",
+  "shareAdmin.rematch.field.kind",
+  "shareAdmin.rematch.field.seasonNumber",
+  "shareAdmin.rematch.field.externalSource",
+  "shareAdmin.rematch.field.externalId",
+  "shareAdmin.rematch.field.matchStatus",
+  "shareAdmin.rematch.field.matchConfidence",
+  "shareAdmin.rematch.field.evidence",
+  "shareAdmin.rematch.field.contentConfidence",
+  "shareAdmin.rematch.field.status",
+];
+
+const DISPLAY_LABELS = BASIC_LABELS;
+const IDENTITY_LABELS = [
+  "shareAdmin.rematch.field.title",
+  "shareAdmin.rematch.field.kind",
+  "shareAdmin.rematch.field.seasonNumber",
+  "shareAdmin.rematch.field.externalSource",
+  "shareAdmin.rematch.field.externalId",
+];
+const RECORD_LABELS = [
+  "shareAdmin.rematch.field.matchStatus",
+  "shareAdmin.rematch.field.matchConfidence",
+  "shareAdmin.rematch.field.evidence",
+  "shareAdmin.rematch.field.contentConfidence",
+  "shareAdmin.rematch.field.status",
+];
+
 export default defineComponent({
   name: "WorkTmdbRematchModal",
   props: {
@@ -79,19 +133,41 @@ export default defineComponent({
     const selectedShareIds = ref<string[]>([]);
     const scopeMode = ref<"representative" | "all" | "selected">("representative");
     const purgeForeignWorks = ref(false);
+    const presetMode = ref<Preset>("basic");
+    const showCustom = ref(false);
+    const showAdvanced = ref(false);
+    const showEvidence = ref(false);
 
-    // 默认用作品卡标题作为搜索词、代表资源作为选中项：
-    // AI 识别是可选辅助，用户不点识别也应能直接搜 TMDB 并应用匹配。
+    // 默认搜索词用作品卡标题；AI 识别是可选辅助，不跑也能搜。
     query.value = props.work.title || "";
     // 作品卡 id 是代表条目 id（share_item.id），写回资源要用代表资源 share.id
     selectedShareIds.value = [props.work.shareId];
 
-    for (const group of [ITEM_FIELDS, EDGE_FIELDS, SHARE_FIELDS]) {
-      for (const f of group) checked.value[`${f.labelKey}:${f.key}`] = f.default;
-    }
+    const applyPresetValues = (preset: PresetValue) => {
+      const active = preset === "basic" ? BASIC_LABELS : FULL_LABELS;
+      for (const f of ALL_FIELDS) checked.value[fieldId(f)] = false;
+      for (const label of active) {
+        const id = labelId(label);
+        if (id) checked.value[id] = true;
+      }
+    };
+    applyPresetValues("basic");
+
+    const selectPreset = (preset: Preset) => {
+      presetMode.value = preset;
+      showCustom.value = preset === "custom";
+      if (preset !== "custom") applyPresetValues(preset);
+    };
 
     const hasResultOf = (source: SearchableMetaSource) =>
       Boolean(allResult.value?.sources[source]?.results.length);
+
+    const sourceOptions = computed(() =>
+      META_SOURCE_OPTIONS.filter((opt) => opt.value === "tmdb" || hasResultOf(opt.value)),
+    );
+
+    const primaryResult = computed(() => selectedResults.value[0] ?? null);
+    const identification = computed(() => identified.value?.identification ?? null);
 
     const runIdentify = async () => {
       identifying.value = true;
@@ -151,7 +227,7 @@ export default defineComponent({
     };
 
     const maskOf = (fields: FieldDef[]) =>
-      fields.filter((f) => checked.value[`${f.labelKey}:${f.key}`]).map((f) => f.key);
+      fields.filter((f) => checked.value[fieldId(f)]).map((f) => f.key);
 
     // 卡面 shareId 是代表资源 share.id（32 位十六进制），与条目 id 不同源；
     // 识别失败时用它兜底，保证「手动输入 query → 搜索 → 勾选 TMDB → 应用」最短路径可用。
@@ -177,9 +253,7 @@ export default defineComponent({
     };
 
     const submit = async () => {
-      // AI 识别只是辅助手段，不再是应用匹配的硬前置：
-      // 用户手动搜到正确 TMDB 条目并勾选后，即使识别未跑/失败也必须能写回。
-      const data = identified.value;
+      // AI 识别只是辅助手段，不再是应用匹配的硬前置。
       if (!selectedResults.value.length) {
         message.warning(bridgeT("shareAdmin.rematch.msgSelectResult", "请至少勾选一个 TMDB 结果"));
         return;
@@ -190,7 +264,8 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        // 未跑 AI 识别时没有绑定边信息：不下发 edge mask，避免提交一个无法应用的勾选
+        // 未跑 AI 识别时没有绑定边信息：不下发 edge mask，避免提交一个无法应用的勾选。
+        const data = identified.value;
         const edgeMask = data?.edges?.length ? maskOf(EDGE_FIELDS) : [];
         const edgePatches: RebindEdgePatch[] = edgeMask.length
           ? (data?.edges ?? [])
@@ -221,7 +296,7 @@ export default defineComponent({
           },
           edgePatches,
           purgeForeignWorks: purgeForeignWorks.value,
-          // 危险项必须与 fieldMask.share 同步透传，否则后端 rebindWithMask 收到勾选也不写
+          // 危险项必须与 fieldMask.share 同步透传，否则后端 rebindWithMask 收到勾选也不写。
           manualMatch: shareMask.includes("manualMatch"),
           overwriteShareTitle: shareMask.includes("title"),
           searchQuery: query.value.trim(),
@@ -235,47 +310,65 @@ export default defineComponent({
       }
     };
 
-    const renderFields = (title: string, fields: FieldDef[]) => (
+    const fieldsByLabels = (labels: string[]) =>
+      labels.map((label) => FIELD_BY_LABEL.get(label)).filter((f): f is FieldDef => Boolean(f));
+
+    const renderField = (f: FieldDef) => (
+      <Checkbox
+        key={fieldId(f)}
+        class="work-rematch__field"
+        checked={checked.value[fieldId(f)]}
+        onChange={(e: { target: { checked: boolean } }) => {
+          checked.value[fieldId(f)] = e.target.checked;
+          presetMode.value = "custom";
+          showCustom.value = true;
+        }}
+      >
+        {bridgeT(f.labelKey, f.label)}
+      </Checkbox>
+    );
+
+    const renderFieldGroup = (title: string, labels: string[]) => (
       <div class="work-rematch__field-group">
-        <div class="work-rematch__section-title">{title}</div>
-        <div class="work-rematch__fields">
-          {fields.map((f) => (
-            <Checkbox
-              key={f.key}
-              class="work-rematch__field"
-              checked={checked.value[`${f.labelKey}:${f.key}`]}
-              onChange={(e: { target: { checked: boolean } }) => {
-                checked.value[`${f.labelKey}:${f.key}`] = e.target.checked;
-              }}
-            >
-              {bridgeT(f.labelKey, f.label)}
-            </Checkbox>
-          ))}
-        </div>
+        <div class="work-rematch__group-title">{title}</div>
+        <div class="work-rematch__fields">{fieldsByLabels(labels).map(renderField)}</div>
       </div>
     );
 
-    const identification = computed(() => identified.value?.identification ?? null);
+    const renderDangerCheckbox = (labelKey: string) => {
+      const f = FIELD_BY_LABEL.get(labelKey);
+      if (!f) return null;
+      return (
+        <Checkbox
+          key={fieldId(f)}
+          class="work-rematch__field"
+          checked={checked.value[fieldId(f)]}
+          onChange={(e: { target: { checked: boolean } }) => {
+            checked.value[fieldId(f)] = e.target.checked;
+          }}
+        >
+          {bridgeT(f.labelKey, f.label)}
+        </Checkbox>
+      );
+    };
 
     return () => (
       <div class="work-rematch">
         <div class="work-rematch__head">
-          <div>
-            <div class="work-rematch__title">
-              {bridgeT("shareAdmin.rematch.title", "重新匹配 TMDB")}
-            </div>
-            <div class="work-rematch__subtitle">{props.work.title}</div>
+          <span class="work-rematch__eyebrow">
+            {bridgeT("shareAdmin.rematch.workLabel", "作品")}
+          </span>
+          <div class="work-rematch__work-title" title={props.work.title}>
+            {props.work.title}
           </div>
-          <Button size="small" type="text" onClick={() => props.onClose?.()}>
-            {bridgeT("common.close", "关闭")}
-          </Button>
         </div>
 
         <div class="work-rematch__body">
-          {/* 步骤 1：AI 识别，只产 query，用户可改 */}
+          {/* 步骤 1：找到作品。搜索是主操作，AI 识别降级为辅助入口 */}
           <section class="work-rematch__step">
-            <div class="work-rematch__section-title">
-              {bridgeT("shareAdmin.rematch.stepIdentify", "1. AI 识别片名")}
+            <div class="work-rematch__step-head">
+              <span class="work-rematch__step-index">1</span>
+              <span>{bridgeT("shareAdmin.rematch.stepFind", "找到作品")}</span>
             </div>
             <div class="work-rematch__search">
               <Input
@@ -284,27 +377,39 @@ export default defineComponent({
                 placeholder={bridgeT("shareAdmin.rematch.queryPlaceholder", "搜索词（可人工修正）")}
                 onPressEnter={handleSearch}
               />
-              <Button size="small" loading={identifying.value} onClick={runIdentify}>
-                {bridgeT("shareAdmin.rematch.aiIdentify", "AI 识别")}
-              </Button>
               <Button size="small" type="primary" loading={searching.value} onClick={handleSearch}>
                 {bridgeT("shareAdmin.rematch.search", "搜索")}
               </Button>
             </div>
-            {identification.value && (
+            <div class="work-rematch__ai-row">
+              <Button size="small" type="link" loading={identifying.value} onClick={runIdentify}>
+                {bridgeT("shareAdmin.rematch.aiLink", "AI 识别片名")}
+              </Button>
+              {identification.value && (
+                <>
+                  <Tag color={identification.value.source === "llm" ? "success" : "warning"}>
+                    {identification.value.source === "llm"
+                      ? bridgeT("shareAdmin.rematch.llmSource", "AI 识别")
+                      : bridgeT("shareAdmin.rematch.fallbackSource", "本地降级")}
+                  </Tag>
+                  <span class="work-rematch__ai-summary">
+                    {identification.value.query} · {identification.value.mediaType === "tv" ? "TV" : "Movie"} ·{" "}
+                    {Number(identification.value.confidence).toFixed(2)}
+                  </span>
+                  <Button
+                    size="small"
+                    type="link"
+                    onClick={() => (showEvidence.value = !showEvidence.value)}
+                  >
+                    {showEvidence.value
+                      ? bridgeT("shareAdmin.rematch.hideEvidence", "收起依据")
+                      : bridgeT("shareAdmin.rematch.viewEvidence", "查看依据")}
+                  </Button>
+                </>
+              )}
+            </div>
+            {showEvidence.value && identification.value && (
               <div class="work-rematch__evidence">
-                <Tag color={identification.value.source === "llm" ? "success" : "warning"}>
-                  {identification.value.source === "llm"
-                    ? bridgeT("shareAdmin.rematch.llmSource", "AI 识别")
-                    : bridgeT("shareAdmin.rematch.fallbackSource", "本地降级")}
-                </Tag>
-                <span>
-                  {bridgeT("shareAdmin.rematch.mediaType", "类型")}：
-                  {identification.value.mediaType === "tv" ? "TV" : "Movie"}
-                  {" · "}
-                  {bridgeT("shareAdmin.rematch.confidence", "置信度")}
-                  {Number(identification.value.confidence).toFixed(2)}
-                </span>
                 <span>{identification.value.reason}</span>
                 {identification.value.evidence.length > 0 && (
                   <span class="work-rematch__paths">
@@ -314,67 +419,28 @@ export default defineComponent({
                 )}
               </div>
             )}
-            <div class="work-rematch__scope">
-              <span>{bridgeT("shareAdmin.rematch.scope", "作用范围")}：</span>
-              <Radio.Group
-                value={scopeMode.value}
-                onChange={(e: { target: { value: "representative" | "all" | "selected" } }) =>
-                  (scopeMode.value = e.target.value)
-                }
-              >
-                <Radio.Button value="representative">
-                  {bridgeT("shareAdmin.rematch.scopeOne", "仅代表资源")}
-                </Radio.Button>
-                <Radio.Button value="all">
-                  {bridgeT("shareAdmin.rematch.scopeAll", "全部资源")}
-                </Radio.Button>
-                <Radio.Button value="selected">
-                  {bridgeT("shareAdmin.rematch.scopeSelected", "指定资源")}
-                </Radio.Button>
-              </Radio.Group>
-              <span>
-                {targetShareIds.value.length} / {effectiveShareIds.value.length}{" "}
-                {bridgeT("shareAdmin.rematch.resourceCount", "个网盘资源")}
-              </span>
-            </div>
-            {scopeMode.value === "selected" && (
-              <div class="work-rematch__fields">
-                {effectiveShareIds.value.map((shareId) => (
-                  <Checkbox
-                    key={shareId}
-                    class="work-rematch__field"
-                    checked={selectedShareIds.value.includes(shareId)}
-                    onChange={() => toggleShare(shareId)}
-                  >
-                    {shareId.slice(0, 8)}
-                  </Checkbox>
-                ))}
-              </div>
-            )}
           </section>
 
-          {/* 步骤 2：勾选真实 TMDB 候选 */}
+          {/* 步骤 2：选择真实 TMDB 候选，首个为主匹配 */}
           <section class="work-rematch__step">
-            <div class="work-rematch__section-title">
-              {bridgeT("shareAdmin.rematch.stepCandidates", "2. 勾选 TMDB 结果（首位为主匹配）")}
+            <div class="work-rematch__step-head">
+              <span class="work-rematch__step-index">2</span>
+              <span>{bridgeT("shareAdmin.rematch.stepPick", "选择 TMDB 结果（首个为主匹配）")}</span>
             </div>
             {allResult.value && (
               <div class="work-rematch__sources">
-                {META_SOURCE_OPTIONS.map((opt) => {
-                  const outcome = allResult.value?.sources[opt.value];
-                  return (
-                    <Tag
-                      key={opt.value}
-                      color={activeSource.value === opt.value ? "primary" : undefined}
-                      class="work-rematch__source-tag"
-                      title={outcome && !outcome.ok ? outcome.error ?? undefined : undefined}
-                      onClick={() => (activeSource.value = opt.value)}
-                    >
-                      {opt.label}
-                      {hasResultOf(opt.value) ? " •" : ""}
-                    </Tag>
-                  );
-                })}
+                {sourceOptions.value.map((opt) => (
+                  <Tag
+                    key={opt.value}
+                    color={activeSource.value === opt.value ? "primary" : undefined}
+                    class="work-rematch__source-tag"
+                    title={allResult.value?.sources[opt.value]?.ok === false ? allResult.value?.sources[opt.value]?.error ?? undefined : undefined}
+                    onClick={() => (activeSource.value = opt.value)}
+                  >
+                    {opt.label}
+                    {hasResultOf(opt.value) ? " •" : ""}
+                  </Tag>
+                ))}
               </div>
             )}
             <MetaResultList
@@ -384,76 +450,162 @@ export default defineComponent({
               error={allResult.value?.sources[activeSource.value]?.error ?? null}
               onToggle={handleToggle}
             />
-          </section>
-
-          {/* 轻量 diff 预览：让用户看到主匹配会写入什么，再决定勾选哪些字段 */}
-          {selectedResults.value.length > 0 && (
-            <div class="work-rematch__preview">
-              <div class="work-rematch__section-title">
-                {bridgeT("shareAdmin.rematch.preview", "将写入的 TMDB 信息（主匹配）")}
-              </div>
-              <div>
-                {bridgeT("shareAdmin.rematch.titleCompare", "片名")}：
-                {selectedResults.value[0].title}
-                {" ← "}
-                {props.work.title}
-              </div>
-              <div>
-                {bridgeT("shareAdmin.rematch.typeCompare", "类型/年份")}：
-                {selectedResults.value[0].mediaType} / {selectedResults.value[0].year ?? "-"}
-              </div>
-            </div>
-          )}
-
-          {/* 步骤 3：字段勾选 */}
-          <section class="work-rematch__step">
-            <div class="work-rematch__section-title">
-              {bridgeT("shareAdmin.rematch.stepFields", "3. 勾选要替换的字段（未勾选保持原值）")}
-            </div>
-            {renderFields(bridgeT("shareAdmin.rematch.workFields", "作品信息"), ITEM_FIELDS)}
-            {renderFields(bridgeT("shareAdmin.rematch.bindFields", "网盘资源绑定"), EDGE_FIELDS)}
-            {renderFields(bridgeT("shareAdmin.rematch.shareFields", "资源主绑定"), SHARE_FIELDS)}
-            {identified.value && identified.value.edges.length > 0 && (
-              <div class="work-rematch__field-group">
-                <div class="work-rematch__section-title">
-                  {bridgeT("shareAdmin.rematch.edgeTargets", "参与替换的绑定边")}
-                </div>
-                <div class="work-rematch__fields">
-                  {(identified.value?.edges ?? []).map((edge) => (
-                    <Checkbox
-                      key={edge.id}
-                      class="work-rematch__field"
-                      checked={selectedEdgeIds.value.includes(edge.id)}
-                      onChange={() => toggleEdge(edge.id)}
-                    >
-                      {edge.shareId.slice(0, 8)} · {edge.itemId.slice(0, 8)}
-                      {edge.evidence === null ? bridgeT("shareAdmin.rematch.primaryEdge", "（主绑定）") : ""}
-                    </Checkbox>
-                  ))}
-                </div>
+            {primaryResult.value && (
+              <div class="work-rematch__selection">
+                <span class="work-rematch__selection-badge">
+                  {bridgeT("shareAdmin.rematch.primaryBadge", "主匹配")}
+                </span>
+                <span class="work-rematch__selection-title">{primaryResult.value.title}</span>
+                <span class="work-rematch__selection-meta">
+                  {primaryResult.value.mediaType}
+                  {primaryResult.value.year ? ` · ${primaryResult.value.year}` : ""}
+                </span>
               </div>
             )}
-            <div class="work-rematch__field-group work-rematch__danger">
-              <div class="work-rematch__section-title">
-                {bridgeT("shareAdmin.rematch.danger", "危险选项（默认关闭）")}
-              </div>
-              <Checkbox
-                class="work-rematch__field"
-                checked={purgeForeignWorks.value}
-                onChange={(e: { target: { checked: boolean } }) => {
-                  purgeForeignWorks.value = e.target.checked;
-                }}
-              >
-                {bridgeT("shareAdmin.rematch.purge", "清除未选中的全部绑定边（误配纠正时用）")}
-              </Checkbox>
+          </section>
+
+          {/* 步骤 3：更新内容预设；内部字段与危险项默认不露 */}
+          <section class="work-rematch__step">
+            <div class="work-rematch__step-head">
+              <span class="work-rematch__step-index">3</span>
+              <span>{bridgeT("shareAdmin.rematch.stepUpdate", "确认更新内容")}</span>
             </div>
+            <Radio.Group
+              class="work-rematch__presets"
+              value={presetMode.value}
+              onChange={(e: { target: { value: Preset } }) => selectPreset(e.target.value)}
+            >
+              <Radio value="basic" class="work-rematch__preset">
+                <span class="work-rematch__preset-title">
+                  {bridgeT("shareAdmin.rematch.presetBasic", "仅更新影片信息（推荐）")}
+                </span>
+                <span class="work-rematch__preset-hint">
+                  {bridgeT("shareAdmin.rematch.presetBasicHint", "海报、简介、评分等，不改变作品归组")}
+                </span>
+              </Radio>
+              <Radio value="full" class="work-rematch__preset">
+                <span class="work-rematch__preset-title">
+                  {bridgeT("shareAdmin.rematch.presetFull", "更新全部可识别信息")}
+                </span>
+                <span class="work-rematch__preset-hint">
+                  {bridgeT("shareAdmin.rematch.presetFullHint", "含作品归属与匹配记录，适合纠正错配")}
+                </span>
+              </Radio>
+              <Radio value="custom" class="work-rematch__preset">
+                <span class="work-rematch__preset-title">
+                  {bridgeT("shareAdmin.rematch.presetCustom", "自定义")}
+                </span>
+                <span class="work-rematch__preset-hint">
+                  {bridgeT("shareAdmin.rematch.presetCustomHint", "按字段勾选，适合特殊场景")}
+                </span>
+              </Radio>
+            </Radio.Group>
+
+            {showCustom.value && (
+              <div class="work-rematch__custom">
+                {renderFieldGroup(
+                  bridgeT("shareAdmin.rematch.fieldGroupDisplay", "展示信息"),
+                  DISPLAY_LABELS,
+                )}
+                {renderFieldGroup(
+                  bridgeT("shareAdmin.rematch.fieldGroupIdentity", "作品归属（会重新归组）"),
+                  IDENTITY_LABELS,
+                )}
+                {renderFieldGroup(
+                  bridgeT("shareAdmin.rematch.fieldGroupRecord", "匹配记录（高级）"),
+                  RECORD_LABELS,
+                )}
+              </div>
+            )}
+
+            <div class="work-rematch__advanced">
+              <Button
+                size="small"
+                type="link"
+                onClick={() => (showAdvanced.value = !showAdvanced.value)}
+              >
+                {showAdvanced.value
+                  ? bridgeT("shareAdmin.rematch.hideAdvanced", "收起高级选项")
+                  : bridgeT("shareAdmin.rematch.advanced", "高级选项")}
+              </Button>
+              {showAdvanced.value && (
+                <div class="work-rematch__advanced-body">
+                  <div class="work-rematch__advanced-hint">
+                    {bridgeT("shareAdmin.rematch.advancedHint", "以下操作会改变自动匹配行为或删除绑定，默认关闭")}
+                  </div>
+                  {renderDangerCheckbox("shareAdmin.rematch.field.manualMatch")}
+                  {renderDangerCheckbox("shareAdmin.rematch.field.shareTitle")}
+                  <Checkbox
+                    class="work-rematch__field"
+                    checked={purgeForeignWorks.value}
+                    onChange={(e: { target: { checked: boolean } }) => {
+                      purgeForeignWorks.value = e.target.checked;
+                    }}
+                  >
+                    {bridgeT("shareAdmin.rematch.purge", "清除未选中的全部绑定边（误配纠正时用）")}
+                  </Checkbox>
+                </div>
+              )}
+            </div>
+
+            {effectiveShareIds.value.length > 1 && (
+              <div class="work-rematch__scope">
+                <span>{bridgeT("shareAdmin.rematch.scope", "作用范围")}：</span>
+                <Radio.Group
+                  value={scopeMode.value}
+                  onChange={(e: { target: { value: "representative" | "all" | "selected" } }) =>
+                    (scopeMode.value = e.target.value)
+                  }
+                >
+                  <Radio.Button value="representative">
+                    {bridgeT("shareAdmin.rematch.scopeOne", "仅代表资源")}
+                  </Radio.Button>
+                  <Radio.Button value="all">
+                    {bridgeT("shareAdmin.rematch.scopeAll", "全部资源")}
+                  </Radio.Button>
+                  <Radio.Button value="selected">
+                    {bridgeT("shareAdmin.rematch.scopeSelected", "指定资源")}
+                  </Radio.Button>
+                </Radio.Group>
+                <span>
+                  {targetShareIds.value.length} / {effectiveShareIds.value.length}{" "}
+                  {bridgeT("shareAdmin.rematch.resourceCount", "个网盘资源")}
+                </span>
+                {scopeMode.value === "selected" && (
+                  <div class="work-rematch__scope-list">
+                    {effectiveShareIds.value.map((shareId) => (
+                      <Checkbox
+                        key={shareId}
+                        class="work-rematch__field"
+                        checked={selectedShareIds.value.includes(shareId)}
+                        onChange={() => toggleShare(shareId)}
+                      >
+                        {shareId.slice(0, 8)}
+                      </Checkbox>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         </div>
 
         <div class="work-rematch__footer">
-          <Button type="primary" loading={submitting.value} onClick={submit}>
-            {bridgeT("shareAdmin.rematch.apply", "应用匹配")}
-          </Button>
+          <span class="work-rematch__hint">
+            {primaryResult.value
+              ? bridgeT("shareAdmin.rematch.impactSummary", "将更新 {n} 个网盘资源", {
+                  n: targetShareIds.value.length,
+                })
+              : bridgeT("shareAdmin.rematch.hintSelectResult", "选择结果后可应用匹配")}
+          </span>
+          <div class="work-rematch__actions">
+            <Button onClick={() => props.onClose?.()}>
+              {bridgeT("common.cancel", "取消")}
+            </Button>
+            <Button type="primary" loading={submitting.value} onClick={submit}>
+              {bridgeT("shareAdmin.rematch.apply", "应用匹配")}
+            </Button>
+          </div>
         </div>
       </div>
     );

@@ -655,7 +655,29 @@
         "tmdbMeta": "TMDB 元数据（主绑定）",
         "manualMatch": "标记为手动匹配（后续自动富化将跳过）",
         "shareTitle": "用 TMDB 标题覆盖资源原标题"
-      }
+      },
+      "workLabel": "作品",
+      "stepFind": "找到作品",
+      "stepPick": "选择 TMDB 结果（首个为主匹配）",
+      "stepUpdate": "确认更新内容",
+      "aiLink": "AI 识别片名",
+      "viewEvidence": "查看依据",
+      "hideEvidence": "收起依据",
+      "presetBasic": "仅更新影片信息（推荐）",
+      "presetBasicHint": "海报、简介、评分等，不改变作品归组",
+      "presetFull": "更新全部可识别信息",
+      "presetFullHint": "含作品归属与匹配记录，适合纠正错配",
+      "presetCustom": "自定义",
+      "presetCustomHint": "按字段勾选，适合特殊场景",
+      "fieldGroupDisplay": "展示信息",
+      "fieldGroupIdentity": "作品归属（会重新归组）",
+      "fieldGroupRecord": "匹配记录（高级）",
+      "advanced": "高级选项",
+      "hideAdvanced": "收起高级选项",
+      "advancedHint": "以下操作会改变自动匹配行为或删除绑定，默认关闭",
+      "primaryBadge": "主匹配",
+      "impactSummary": "将更新 {n} 个网盘资源",
+      "hintSelectResult": "选择结果后可应用匹配"
     }
   }
 }

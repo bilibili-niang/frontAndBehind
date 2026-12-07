@@ -655,7 +655,29 @@
         "tmdbMeta": "TMDB メタデータ（メイン）",
         "manualMatch": "手動マッチとして記録（今後の自動富化をスキップ）",
         "shareTitle": "TMDB タイトルで元リソース名を上書き"
-      }
+      },
+      "workLabel": "作品",
+      "stepFind": "作品を探す",
+      "stepPick": "TMDB 結果を選択（先頭がメイン）",
+      "stepUpdate": "更新内容を確認",
+      "aiLink": "AI で作品名を特定",
+      "viewEvidence": "根拠を見る",
+      "hideEvidence": "根拠を閉じる",
+      "presetBasic": "映画情報のみ更新（推奨）",
+      "presetBasicHint": "ポスター・概要・評価など、作品のグループ化は変更しません",
+      "presetFull": "特定できる情報をすべて更新",
+      "presetFullHint": "作品の所属とマッチ記録も更新。誤マッチ修正向け",
+      "presetCustom": "カスタム",
+      "presetCustomHint": "項目ごとに選択する特殊向けオプション",
+      "fieldGroupDisplay": "表示情報",
+      "fieldGroupIdentity": "作品の所属（再グループ化）",
+      "fieldGroupRecord": "マッチ記録（上級）",
+      "advanced": "詳細オプション",
+      "hideAdvanced": "詳細オプションを閉じる",
+      "advancedHint": "自動マッチ動作の変更や紐付け削除を行います。既定はオフです",
+      "primaryBadge": "メイン",
+      "impactSummary": "{n} 件のクラウドリソースを更新します",
+      "hintSelectResult": "結果を選択すると適用できます"
     }
   }
 }
