@@ -1,0 +1,97 @@
+/**
+ * LLM works 作品单元归约单测（2026-12-07，方案 §P0-2）
+ * 运行：cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test ../../.test/crossPlatformBackend/unit/service/ai-review-work-unit-normalize.test.ts
+ */
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { isCodeLikeWorkTitle, normalizeLlmWorks } from '@/service/Share/AiReviewService/worksUnit'
+import type { RawWork } from '@/service/Share/CodeReview/works'
+
+const work = (title: string, evidence: string, overrides: Partial<RawWork> = {}): RawWork => ({
+  title,
+  kind: 'movie',
+  confidence: 0.9,
+  seasonNumber: null,
+  seasons: null,
+  episodes: null,
+  evidence,
+  sizeHint: null,
+  ...overrides
+})
+
+describe('isCodeLikeWorkTitle', () => {
+  it('识别纯序号、技术词与纯集号', () => {
+    for (const t of ['01- 高码率', '07- 高码率', 'S01E03', '第03集', '4K HDR']) {
+      assert.equal(isCodeLikeWorkTitle(t), true, `应判无信号：${t}`)
+    }
+  })
+
+  it('保留有实义的片名与部号', () => {
+    for (const t of ['第6部：万罚朝中', '一眉道人', '大明锦衣卫 0001：检查百户贺六']) {
+      assert.equal(isCodeLikeWorkTitle(t), false, `应保留：${t}`)
+    }
+  })
+})
+
+describe('normalizeLlmWorks', () => {
+  it('生产样本：20 个分集噪声文件收敛为一部剧（episodes=文件数）', () => {
+    const items = Array.from({ length: 20 }, (_, i) =>
+      work(`${String(i + 1).padStart(2, '0')}- 高码率`, `百花杀/${String(i + 1).padStart(2, '0')}-4K.高码率.mp4`, { episodes: 1 })
+    )
+    const r = normalizeLlmWorks({ works: items, shareTitle: '百花杀2026' })
+    assert.equal(r.works.length, 1)
+    assert.equal(r.works[0].title, '百花杀')
+    assert.equal(r.works[0].kind, 'tv')
+    assert.equal(r.works[0].episodes, 20)
+    assert.equal(r.mergedWorks.length, 19)
+    assert.equal(r.rejectedWorks.length, 0)
+  })
+
+  it('SxxExx 连续集号按父目录收敛', () => {
+    const r = normalizeLlmWorks({
+      works: [1, 2, 3].map((n) => work(`S01E0${n}`, `某剧/S01E0${n}.mp4`, { episodes: 1 })),
+      shareTitle: '某剧 第一季'
+    })
+    assert.equal(r.works.length, 1)
+    assert.equal(r.works[0].title, '某剧')
+    assert.equal(r.works[0].episodes, 3)
+  })
+
+  it('不同片名合集逐部保留，不误并', () => {
+    const r = normalizeLlmWorks({
+      works: [
+        work('一眉道人', '合集/一眉道人1989.mp4'),
+        work('精灵变', '合集/精灵变.Banana.Spirit.1992.mkv')
+      ],
+      shareTitle: '林正英电影大全'
+    })
+    assert.equal(r.works.length, 2)
+    assert.deepEqual(r.works.map((w) => w.title), ['一眉道人', '精灵变'])
+  })
+
+  it('音频章节改走 music，不进 TMDB 影视路由', () => {
+    const r = normalizeLlmWorks({
+      works: [work('大明锦衣卫 0001：检查百户贺六', '大明锦衣卫/0001.wma')],
+      shareTitle: '大明锦衣卫 001-180'
+    })
+    assert.equal(r.works.length, 1)
+    assert.equal(r.works[0].kind, 'music')
+    assert.ok(r.mergedWorks[0].rejectReasons[0].includes('音频章节'))
+  })
+
+  it('低置信单元进审计不建边；同名同季重复项合并', () => {
+    const r = normalizeLlmWorks({
+      works: [
+        work('低信号', '某/低信号.mp4', { confidence: 0.6 }),
+        work('鬼灭之刃', '某/鬼灭之刃A.mp4', { kind: 'tv', seasonNumber: 2, episodes: 12 }),
+        work('鬼灭之刃', '某/鬼灭之刃B.mp4', { kind: 'tv', seasonNumber: 2, episodes: 12 })
+      ],
+      shareTitle: '鬼灭之刃'
+    })
+    assert.equal(r.works.length, 1)
+    assert.equal(r.works[0].episodes, 12)
+    assert.equal(r.rejectedWorks.length, 1)
+    assert.ok(r.rejectedWorks[0].rejectReasons[0].includes('confidence'))
+    assert.equal(r.mergedWorks.length, 1)
+  })
+})
