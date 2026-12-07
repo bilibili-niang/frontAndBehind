@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { isCodeLikeWorkTitle, normalizeLlmWorks } from '@/service/Share/AiReviewService/worksUnit'
+import { isCodeLikeWorkTitle, normalizeLlmWorks, pickShowNameFromPath } from '@/service/Share/AiReviewService/worksUnit'
 import type { RawWork } from '@/service/Share/CodeReview/works'
 import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
 
@@ -31,6 +31,23 @@ describe('isCodeLikeWorkTitle', () => {
     for (const t of ['第6部：万罚朝中', '一眉道人', '大明锦衣卫 0001：检查百户贺六']) {
       assert.equal(isCodeLikeWorkTitle(t), false, `应保留：${t}`)
     }
+  })
+})
+
+describe('pickShowNameFromPath', () => {
+  it('跳过 Season/S01/4K 无信息季目录，上溯到真实剧名', () => {
+    assert.equal(pickShowNameFromPath('火凤辽源 第二季/Season 2', '国漫（2025）'), '火凤辽源')
+    assert.equal(pickShowNameFromPath('某剧/某剧/S01/4K', '某剧 第1季'), '某剧')
+  })
+
+  it('剥掉年份/季词，保留开头字母（不误伤 A计划 类合法片名）', () => {
+    assert.equal(pickShowNameFromPath('Z择日飞升（2026）', '择日飞升'), 'Z择日飞升')
+    assert.equal(pickShowNameFromPath('一斩苍穹（2026）/Season 1', '一斩苍穹'), '一斩苍穹')
+  })
+
+  it('父路径与标题均无信号时返回空串（交给调用方拒绝）', () => {
+    assert.equal(pickShowNameFromPath('S1/4K', '10- 高码率'), '')
+    assert.equal(pickShowNameFromPath('', '2025 10 03-第6期'), '')
   })
 })
 

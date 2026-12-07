@@ -60,6 +60,35 @@ function hasTitleSignal(s: string): boolean {
 }
 
 /**
+ * 从证据父路径由近及远挑出第一个「有作品信号」的祖先目录名作为剧名。
+ *
+ * 背景（2026-12-07 只读回放发现）：原实现只取直接父级，遇到 `Season 2`/`S01`/`4K`
+ * 这类无信息季目录时会污染剧名（「火凤辽源 第二季」→「Season 2」），或直接 fallback
+ * 到本身即噪声的 shareTitle（「10- 高码率」）。网盘路径常见形态是
+ * `剧名/剧名/S01/4K/S01E01.mp4`，真实剧名在更上层，故改为就近上溯。
+ *
+ * 跳过规则复用本模块的 TECHNICAL_ONLY/CODE_ONLY 与 hasTitleSignal（单一真源）：
+ * 纯技术词、纯序号/集号、`Season N`、无信号段一律跳过；全无信号则返回空串由调用方拒绝。
+ */
+export function pickShowNameFromPath(parent: string, shareTitle: string): string {
+  const segments = String(parent ?? '').split(/[\\/]/).filter(Boolean).reverse()
+  for (const seg of segments) {
+    const cleaned = stripNoise(deinterfereTitle(seg)).trim()
+    if (!cleaned) continue
+    const noSeason = cleaned.replace(/第\s*[0-9一二三四五六七八九十两]+\s*季/gi, '').trim()
+    const candidate = noSeason || cleaned
+    if (TECHNICAL_ONLY.test(candidate) || CODE_ONLY.test(candidate.replace(/[\s._\-—:：]/g, ''))) continue
+    if (/^season\s*\d+$/i.test(candidate)) continue
+    if (!hasTitleSignal(candidate)) continue
+    return candidate
+  }
+  // 父路径无有效祖先时回退分享标题；若标题本身是纯序号/技术词，返回空串让调用方拒绝
+  const fallback = String(shareTitle ?? '').trim()
+  if (isCodeLikeWorkTitle(fallback)) return ''
+  return fallback
+}
+
+/**
  * 判断单元标题是否「无作品信号」：纯数字、纯集号、纯技术词、或清洗后无文字。
  * 例：`01- 高码率`、cleanSearchQuery→`高码率` → codeLike；`第6部：万罚朝中` → 非 codeLike。
  */
@@ -111,7 +140,7 @@ export function normalizeLlmWorks(input: {
     if (isCodeLikeWorkTitle(w.title)) {
       const { parent } = splitPath(w.evidence)
       const key = parent || `__root__${shareTitle}`
-      const parentName = stripNoise(deinterfereTitle(parent.split('/').pop() ?? '')).trim() || shareTitle
+      const parentName = pickShowNameFromPath(parent, shareTitle)
       const g = codeGroups.get(key) ?? { parentName, items: [] }
       g.items.push(w)
       codeGroups.set(key, g)
@@ -127,9 +156,9 @@ export function normalizeLlmWorks(input: {
       rejectedWorks.push(audit(items[0], '无作品信号（纯序号/技术词）且无同父目录兄弟单元可归并'))
       continue
     }
-    const showName = hasTitleSignal(g.parentName) ? g.parentName : shareTitle
-    if (!showName) {
-      items.forEach((w) => rejectedWorks.push(audit(w, '纯序号单元找不到父目录/分享标题作为剧名')))
+    const showName = g.parentName
+    if (!showName || isCodeLikeWorkTitle(showName)) {
+      items.forEach((w) => rejectedWorks.push(audit(w, '纯序号单元的父目录/分享标题均无作品信号，拒绝产出噪声剧名')))
       continue
     }
     const seasonNumber = items.find((w) => w.seasonNumber != null)?.seasonNumber
