@@ -270,7 +270,8 @@
       "mobileMenu": "菜单",
       "classicGroup": "站内经典",
       "login": "登录",
-      "register": "注册"
+      "register": "注册",
+      "clearSearchAria": "清空搜索词"
     },
     "homeList": {
       "pageTitle": "资源分享",

@@ -91,6 +91,31 @@
     }
   }
 
+  &__search-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--spacing) * 10);
+    height: 52px;
+    padding: 0;
+    flex: none;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: var(--board-text-soft);
+    transition: color var(--interaction-transition) var(--interaction-easing);
+
+    svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    &:hover {
+      color: var(--board-text);
+    }
+  }
+
   &__search-btn {
     height: 52px;
     padding: 0 calc(var(--spacing) * 5);

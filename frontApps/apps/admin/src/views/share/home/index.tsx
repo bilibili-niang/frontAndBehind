@@ -394,13 +394,14 @@ export default defineComponent({
       await loadWorks(1);
     };
 
-    const handleCountryChange = async (country: string) => {
-      selectedCountry.value = country;
+    // allowClear 清空时 antd 回传 undefined，?? "" 兜底保持 ref<string> 与下游筛选口径
+    const handleCountryChange = async (country: string | undefined) => {
+      selectedCountry.value = country ?? "";
       await loadWorks(1);
     };
 
-    const handleYearRangeChange = async (range: string) => {
-      selectedYearRange.value = range;
+    const handleYearRangeChange = async (range: string | undefined) => {
+      selectedYearRange.value = range ?? "";
       await loadWorks(1);
     };
 
@@ -508,6 +509,7 @@ export default defineComponent({
                   options={translateOptions(COUNTRY_OPTIONS, t)}
                   size={isNarrowViewport.value ? "middle" : "large"}
                   placeholder={t("shareAdmin.filter.countryAll")}
+                  allowClear
                   onChange={handleCountryChange}
                 />
                 <Select
@@ -517,6 +519,7 @@ export default defineComponent({
                   options={translateOptions(YEAR_RANGE_OPTIONS, t)}
                   size={isNarrowViewport.value ? "middle" : "large"}
                   placeholder={t("dict.yearAll")}
+                  allowClear
                   onChange={handleYearRangeChange}
                 />
                 {/* 标签筛选（单选） */}

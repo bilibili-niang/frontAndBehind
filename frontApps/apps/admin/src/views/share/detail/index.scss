@@ -223,6 +223,18 @@ html[theme="dark"] .share-detail {
   color: var(--color-text-secondary);
 }
 
+// 网盘图标：header 是浅色 paper，fallback 云朵是白描边；
+// 用文字色淡底托住——浅色主题文字色深→托住白描边，暗色主题 chip 已深→白描边直接可见
+.share-detail__platform-icon {
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-text-base) 12%, transparent);
+  box-sizing: content-box;
+}
+
 .share-detail__status-dot {
   width: var(--ice-spacing-xs);
   height: var(--ice-spacing-xs);
