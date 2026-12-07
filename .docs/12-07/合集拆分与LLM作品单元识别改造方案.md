@@ -215,3 +215,12 @@ normalizeLlmWorks(input: {
 - 复现脚本在 `.temp/share-notfound-reclip/replay-normalize.ts`、`replay-diag.ts`（gitignore），汇总 `replay-normalize-summary.txt`。
 
 > 可交付结论：方案 §6「分集噪声归零、真实合集拆分不减少、有声书不落影视、单测/typecheck/lint 全绿」通过标准达成。P4 仅改纯函数、无 schema/接口变更，随本次提交推送。
+
+## 11. 随机作品识别现状抽查（用户追加，只读）
+
+用户问「随机取作品是否还有明显未识别的」。全站 item 46827 条、notFound 21809 条，固定种子真随机抽 150 条 notFound（`/admin/share/items?current=<页>`，非 `recoverable-notfound` 窄口径），用真实 `deriveTitleVariants`+`guardFirstHitByTitle` 探测。详见 `.docs/12-07/随机作品识别现状抽查报告.md`。
+
+- 结果：真实链路能命中 28 条（18.7%），其中精确命中 19 条、子串 7 条、guard 宽松错配 2 条。
+- **关键判定：全是存量，非当前链路缺陷**。19 条精确命中全部创建于 2026-10-10/10-12 且从未更新；28 条 groupKey 全是 `t:` 标题轨、17 条带网盘排序字母前缀（`t:g钢铁侠` 等），正是老清洗+notFound 封闭通道的受害形态。P0~P4 作用于新建/新刮路径，存量不自动重搜。
+- 踩坑：抽查脚本误用 `page` 分页（接口实际用 `current`，`page`/`offset` 被忽略），首轮 150 条其实是第一页重复 8 次；换 `current` 后确认真随机。AGENTS.md §15 已有 `current/size` 口径登记，脚本自身未遵守，非项目规范问题。
+- 建议（未执行）：精确命中 19 条可走现成 `POST /admin/share/items/enrich` 低频重刮；排序字母前缀是否需剥属独立决策（P4 刻意保留以保护「A计划」）；guard 宽松错配属「错配」另案。
