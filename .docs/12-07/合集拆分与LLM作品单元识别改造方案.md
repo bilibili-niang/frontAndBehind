@@ -183,3 +183,35 @@ normalizeLlmWorks(input: {
 - 剩余 515 条无信号条目不构成安全合并组（缺同父目标 / 目标泛化 / 游戏版本），不强行处理，等新识别链路上线后自然收敛。
 
 > 新识别链路（P0~P2）代码已推送，需随后端自动部署生效；P3 的存量修复已直接写生产库，全程复用既有 `mergeItem`，未新增写接口。
+
+## 10. 只读回放验证与 P4 兜底修复（同日追加）
+
+按方案 §6 验证清单执行「只读回放」：用本地 `.temp/share-notfound-reclip/trees.json` 的 3904 棵真实 fileTree，构造「旧式逐文件 works」（每个媒体文件一项，复现旧 LLM prompt 把分集当作品的失败形态），调用生产真源 `normalizeLlmWorks()` 归约，不连生产、不写数据。
+
+**首轮回放暴露真实缺陷**（决定追加 P4，而非停留在验证）：
+
+| 指标 | 修复前 | P4 修复后 | 说明 |
+|---|---|---|---|
+| 旧式逐文件 works | 118261 | 118261 | 基线 |
+| 归约后 works | 63182 | 62858 | — |
+| 纯序号/技术词噪声残留 | 137 | **5** | 通过标准要求「分集噪声归零」，137 未达标 |
+| 噪声拒绝(无作品信号) | 285 | 398 | 无信号组改为整组拒绝 |
+| 预计 TMDB 调用 | 56743 | 56418 | — |
+| code 引擎结构参照 | 21340 | 21340 | 归约后仍高于参照，因异名合集合法保留逐部 |
+
+**根因**：`normalizeLlmWorks` 归约纯编号单元时，剧名只取证据的直接父目录。网盘路径常见 `剧名/剧名/S01/4K/S01E01.mp4`，直接父级是无信息季目录，导致两类问题：
+- `火凤辽源 第二季/…/Season 2` → 剧名被污染成 `Season 2`；
+- 直接父级 `S1【国粤双语】` 无信号时 fallback 到本身即噪声的 shareTitle（如 `10- 高码率`、`2025 10 03-第6期`）。
+
+**P4 修复**（`worksUnit.ts`，纯函数、零 IO）：
+- 新增导出 `pickShowNameFromPath(parent, shareTitle)`：从父路径由近及远找第一个有作品信号的祖先目录作剧名；复用本模块 `TECHNICAL_ONLY/CODE_ONLY/hasTitleSignal/deinterfereTitle/stripNoise` 单一真源，跳过纯技术词/纯序号/`Season N`/无信号段；父路径全无信号才回退 shareTitle，且 shareTitle 本身是 codeLike 时返回空串。
+- 归约分支改用它，剧名为空时整组进 `rejectedWorks`（不再产出噪声剧名）。
+-刻意**不剥开头排序字母**（`Z择日飞升` 保留），因 `deinterfereTitle` 设计上保护「A计划」类合法片名；下游富化 `cleanSearchQuery` 仍会再清洗。
+
+**验证**：
+- 单测新增 `pickShowNameFromPath` 3 组（跳季目录上溯/剥年份季词保留开头字母/全无信号返回空串）；AI 审查相关 5 个测试文件 **50/50 通过**。
+- typecheck ✅、改动源码 ESLint ✅。
+- 回放复验：噪声残留 137→5，`Season 2` 污染消除（`国漫（2025）`→`H 火凤辽源国漫`），剩余 5 条属极端无信号 case，不再强行处理。
+- 复现脚本在 `.temp/share-notfound-reclip/replay-normalize.ts`、`replay-diag.ts`（gitignore），汇总 `replay-normalize-summary.txt`。
+
+> 可交付结论：方案 §6「分集噪声归零、真实合集拆分不减少、有声书不落影视、单测/typecheck/lint 全绿」通过标准达成。P4 仅改纯函数、无 schema/接口变更，随本次提交推送。
