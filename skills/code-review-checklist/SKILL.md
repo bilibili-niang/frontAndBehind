@@ -19,6 +19,7 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 ## Source of truth
 
 - AGENTS.md §7-§11（前后端核心规则）
+- AGENTS.md §15（跨链路共享概念单一真源 / 禁止兜底逻辑）
 - `skills/INDEX.md`
 
 ## 强制审查项（Must Check）
@@ -73,7 +74,13 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 - [ ] 改动公共 API → 更新 CHANGELOG
 - [ ] 文档改动放 `.docs/<月-日>/`
 
-### H. 提交规范
+### H. 跨链路共享概念单一真源（AGENTS.md §15）
+
+- [ ] **无第二实现**：动「归一/清洗/判定/格式化」类逻辑前已全仓 Grep，确认没有重复造轮子
+- [ ] **调用方 import 真源**：需扩展就在真源文件加导出，没有内联重写
+- [ ] **新真源已登记**：若引入新概念真源，已回写 AGENTS.md §15 的「现有登记」清单
+
+### I. 提交规范
 
 - [ ] 改动分主题 commit（不堆叠）
 - [ ] commit message 用 conventional 格式
