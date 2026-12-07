@@ -22,6 +22,7 @@ import ShareItemMap from '@/schema/share/ShareItemMap'
 import Share, { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
+import { shouldAdoptByPrimary } from '@/service/Share/shared/primaryAdopt'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import {
@@ -124,6 +125,7 @@ function toExternalSource(source: string | null | undefined): ItemExternalSource
 function normTitle(s: string): string {
   return String(s ?? '').replace(/[\u00a0\u2002-\u200a\u202f\u3000]/g, ' ').trim().slice(0, 200)
 }
+
 
 /** 值是否值得落库（null/undefined/空串/空数组视为无值；externalSource 的 none 视为无正 ID） */
 function isMeaningful(key: string, v: unknown): boolean {
@@ -334,8 +336,16 @@ export default class ShareItemService {
     return itemId
   }
 
-  /** 富化后的 works → 条目 + 出现边（批量；每条 work 一条边，evidence=该 work 的树路径） */
-  async upsertItemsFromWorks(shareId: string, works: WorkItem[]): Promise<void> {
+  /**
+   * 富化后的 works → 条目 + 出现边（批量；每条 work 一条边，evidence=该 work 的树路径）。
+   * primary（2026-12-07）：资源主绑定条目，无自身外部 ID 且标题同作的 work 直接挂到该 e: 条目，
+   * 不再新建 t: 卡——根治「诡秘之主」与「诡秘之主 第1季」同资源双卡分裂。
+   */
+  async upsertItemsFromWorks(
+    shareId: string,
+    works: WorkItem[],
+    primary?: { itemId: string | null; title: string | null; kind: string }
+  ): Promise<void> {
     for (const w of works ?? []) {
       if (!w?.title) continue
       const kind = String(w.mediaType ?? 'other')
@@ -345,6 +355,23 @@ export default class ShareItemService {
       const source = toExternalSource(w.source)
       const notFound = (w as any).notFound === true
       const matchStatus: ItemMatchStatus = externalId ? 'matched' : notFound ? 'notFound' : 'pending'
+      // 同作品归一：主绑定 e: 条目存在 + work 无自身正 ID + 标题强归一互含 + kind 一致 → 直接挂 e: 边
+      if (
+        primary?.itemId && primary.title &&
+        shouldAdoptByPrimary(w, { itemId: primary.itemId, title: primary.title, kind: primary.kind }, externalId)
+      ) {
+        const adoptedEvidence: ItemEvidence | null = w.evidence
+          ? { paths: [String(w.evidence)], ...(w.sizeHint ? { sizeHint: w.sizeHint } : {}) }
+          : null
+        await this.upsertEdge(
+          shareId,
+          primary.itemId,
+          adoptedEvidence,
+          typeof w.contentConfidence === 'number' ? w.contentConfidence : null
+        )
+        logDebug(`${this.logTag} works 归一到主绑定 shareId=${shareId.slice(0, 8)} work="${w.title}" → item=${primary.itemId.slice(0, 8)}`)
+        continue
+      }
       const itemId = await this.resolveItem({
         title: normTitle(w.title),
         kind,
@@ -423,7 +450,12 @@ export default class ShareItemService {
   async syncShareItems(shareId: string, meta: TmdbMetaColumn | null, works: WorkItem[]): Promise<string | null> {
     try {
       const primaryItemId = await this.upsertPrimaryItem(shareId, meta)
-      await this.upsertItemsFromWorks(shareId, works)
+      // 2026-12-07：把主绑定身份传给 works 写入，同作品 work 归一到 e: 条目，杜绝同资源 t:/e: 双卡
+      await this.upsertItemsFromWorks(shareId, works, primaryItemId ? {
+        itemId: primaryItemId,
+        title: meta?.title ?? null,
+        kind: String(meta?.mediaType ?? 'movie')
+      } : undefined)
       // 逐 share 行降 debug：persistResource 管线每条资源都触发，info 曾日产 2 千行（2026-10-12）
       logDebug(`${this.logTag} syncShareItems shareId=${shareId.slice(0, 8)} works=${works?.length ?? 0}`)
       return primaryItemId

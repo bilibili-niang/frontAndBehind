@@ -23,6 +23,7 @@ import { ContentDedupJob } from './contentDedup.job'
 import { QuarkKeepAliveJob } from './quarkKeepAlive.job'
 import { QuarkDirectUrlWarmJob } from './quarkDirectUrlWarm.job'
 import { ItemAutoMatchJob } from './itemAutoMatch.job'
+import { ItemDedupJob } from './itemDedup.job'
 import { MetaEnrichJob } from './metaEnrich.job'
 import { TelegramChannelJob } from './telegramChannel.job'
 import { WorkflowTriggerJob } from './workflowTrigger.job'
@@ -48,6 +49,7 @@ export const jobRegistry: Record<string, JobConstructor> = {
   quarkKeepAlive: QuarkKeepAliveJob,
   quarkDirectUrlWarm: QuarkDirectUrlWarmJob,
   itemAutoMatch: ItemAutoMatchJob,
+  itemDedup: ItemDedupJob,
   metaEnrich: MetaEnrichJob,
   telegramChannel: TelegramChannelJob,
   workflowTrigger: WorkflowTriggerJob,
