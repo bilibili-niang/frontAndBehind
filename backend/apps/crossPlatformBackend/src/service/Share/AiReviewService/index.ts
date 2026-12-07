@@ -29,6 +29,7 @@ import { createShareAiReviewEventKey } from '@/realtime/eventKey'
 import { enrichWorks } from './enrich'
 import { detectTreeContentKind } from './treeKind'
 import { buildTreeEvidenceText } from './treeEvidence'
+import { normalizeLlmWorks } from './worksUnit'
 import { shareItemService } from '@/service/Share/ItemService'
 import { messageService } from '@/service/Message/MessageService'
 import { metaCacheService } from '@/service/Share/MetaCacheService'
@@ -477,6 +478,17 @@ class AiReviewService {
                   raw = retry.text
                   result = parseReviewOutput(raw)
                 }
+
+                // 2026-12-07 P0-2：LLM 单元归约（分集收敛/同名合并/低信号拒绝），先于富化与建边
+                const normalized = normalizeLlmWorks({
+                  works: Array.isArray(result.works) ? result.works : [],
+                  shareTitle: share.title || '',
+                  tree: tiny.tree,
+                  treeKind
+                })
+                result.works = normalized.works
+                result.mergedWorks = normalized.mergedWorks
+                result.rejectedWorks = normalized.rejectedWorks
 
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
                 // 0922 T6.2：LLM 引擎恢复 works 产出；franchiseTitle 传给富化（相对部名重搜）→
