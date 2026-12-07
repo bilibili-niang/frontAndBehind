@@ -303,8 +303,15 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
     }
   }
 
-  /** 按标题富化（并发查 movie/tv，popularity 高者胜，再取详情） */
-  async enrichByTitle(rawTitle: string): Promise<TmdbMetaColumn> {
+  /**
+   * 按标题富化（并发查 movie/tv，popularity 高者胜，再取详情）。
+   *
+   * force=true 强制回源（2026-12-07 缓存污染治理）：跳过进程内 LRU + 持久缓存、
+   * 失效旧缓存键、用实时首位结果覆盖写回。用于「重刮/手动重富化」这类明确要求
+   * 重来的场景——否则缓存里一条历史错配（如 q:废世界→废柴的世界1999）会被
+   * 后续所有同词富化无限复用，且手动重富化也绕不开。默认 false 保持旧行为。
+   */
+  async enrichByTitle(rawTitle: string, force = false): Promise<TmdbMetaColumn> {
     const title = cleanTitle(rawTitle)
     const notFound: TmdbMetaColumn = {
       tmdbId: 0,
@@ -324,17 +331,26 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
     }
     if (!title) return notFound
 
-    const cached = this.cache.get(title)
-    if (cached) return cached
+    const cacheKey = metaCacheKeys.query(title)
+    if (force) {
+      // 绕过两级缓存并失效旧键：清进程内 LRU + 在途单飞，删持久缓存错配行。
+      // 之后必然回源，实时结果由下方 put 覆盖写回（正数刷新）。
+      this.cache.delete(title)
+      this.inflight.delete(title)
+      await metaCacheService.invalidate('tmdb', cacheKey)
+    } else {
+      const cached = this.cache.get(title)
+      if (cached) return cached
 
-    const existing = this.inflight.get(title)
-    if (existing) return existing
+      const existing = this.inflight.get(title)
+      if (existing) return existing
 
-    // 0922 T5.2：二级持久缓存（进程内 LRU 未命中时查库，重启不丢；只缓存正向结果）
-    const dbHit = await metaCacheService.get('tmdb', metaCacheKeys.query(title))
-    if (dbHit && Number((dbHit as any).tmdbId) > 0) {
-      this.cache.set(title, dbHit as any)
-      return dbHit as any
+      // 0922 T5.2：二级持久缓存（进程内 LRU 未命中时查库，重启不丢；只缓存正向结果）
+      const dbHit = await metaCacheService.get('tmdb', cacheKey)
+      if (dbHit && Number((dbHit as any).tmdbId) > 0) {
+        this.cache.set(title, dbHit as any)
+        return dbHit as any
+      }
     }
 
     const task = (async () => {
@@ -452,10 +468,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
 
     // 标题优先 share.title，回退文件树根名；空标题走 enrichByTitle 短路 notFound
     const title = share.title || share.fileTree?.tree?.name || ''
-    // 强制重查：清进程内缓存/在途单飞，绕过 enrichByTitle 的 cache 短路（否则永远返回旧 meta）
-    this.cache.delete(cleanTitle(title))
-    this.inflight.delete(cleanTitle(title))
-    const meta = await this.enrichByTitle(title)
+    // 强制重查：force 绕过进程内 LRU + 持久缓存并失效旧键（否则手动重富化永远拿缓存里的旧/错配 meta）
+    const meta = await this.enrichByTitle(title, true)
     await this.shareRepo.update(share.id, { tmdbMeta: meta, metaMatchStatus: metaMatchStatusOf(meta) })
     detailOnlyLogger.info(`[TmdbMetaService] 立即富化 ${share.id.slice(0, 8)} "${title}" → ${meta.notFound ? '未找到' : `${meta.title}(${meta.year})`}`)
     // item 化（0923 步骤6 收尾）：立即富化后 upsert share_item 主绑定镜像行（同 enrichShareLazy）
