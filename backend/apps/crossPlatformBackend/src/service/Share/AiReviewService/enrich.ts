@@ -14,6 +14,7 @@ import { searchBookMeta } from '@/service/Share/MetaProvider/googlebooksProvider
 import { searchDoubanBookMeta } from '@/service/Share/MetaProvider/doubanMetaProvider'
 import { gameProvider } from '@/service/Share/MetaProvider/gameProvider'
 import { cleanName, dice } from '@/service/PanCrawl/search/titleMatcher'
+import { cleanSearchQuery } from '@/service/Share/ItemAutoMatchService/cleanTitle'
 import { parseCnNumber } from '@/service/Share/CodeReview/works'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { resolveWorkKindByTree, type TreeContentKind } from './treeKind'
@@ -57,8 +58,11 @@ export function normalizeWorkQueryTitle(raw: string, fallback = ''): string {
   const restore = (s: string) => s.replace(/哆啦aaa梦/giu, '哆啦A梦')
   // cleanName 把装饰符替换成空格（「鬼灭★之刃」→「鬼灭 之刃」），汉字间空白要粘回去
   const joinHan = (s: string) => s.replace(/(?<=\p{Script=Han})\s+(?=\p{Script=Han})/gu, '')
+  // 2026-12-07 未识别治理：cleanName 不剥技术词/站点水印/HTML 实体，
+  // 「钢琴家 HDR」「冲锋车 Two Thumbs Up 2015 -AilMWeb」整串送 TMDB 必空。
+  // 先过 cleanSearchQuery 剥噪声（保留中英双语主体），再走既有 cleanName 清洗。
   const refine = (s: string) => restore(
-    joinHan(cleanName(protect(s)))
+    joinHan(cleanName(cleanSearchQuery(protect(s))))
       .replace(/(?:字幕)?文本$/u, '')
       .replace(/\s*v\d[\d\s.]*$/iu, '')
       .trim()

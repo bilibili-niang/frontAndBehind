@@ -251,6 +251,37 @@ class ShareItemController {
   }
 
   /**
+   * 可恢复 notFound 预览（2026-12-07 未识别治理）：只列"标题带可剥离噪声"的 notFound，
+   * 这些是弱清洗坑害的存量条目，强清洗重刮可救。只读，供管理员确认后用
+   * POST /admin/share/items/enrich 按 ID 批量触发（禁止全量 24k 重搜打爆搜索源）。
+   */
+  @routeConfig({
+    method: 'get',
+    path: '/admin/share/items/recoverable-notfound',
+    summary: '可恢复 notFound 预览（标题带噪声的存量条目，供批量重刮）',
+    tags: ['资源分享-条目管理']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @responses(commonResponse({
+    data: z.array(z.object({
+      id: z.string(),
+      title: z.string(),
+      cleanedTitle: z.string().describe('强清洗后的查询词（重刮将用它）')
+    }))
+  }))
+  async recoverableNotFound(ctx: Context) {
+    try {
+      const query = ctx.parsed?.query as { limit?: string; kind?: string } | undefined
+      const limit = normalizePositiveInt(query?.limit, 100)
+      const kind = query?.kind === 'movie' || query?.kind === 'tv' ? query.kind : undefined
+      const rows = await itemEnrichJob.listRecoverableNotFound(Math.min(ITEM_ENRICH_MAX, limit), kind)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取可恢复条目成功', data: rows })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取可恢复条目失败', data: null })
+    }
+  }
+
+  /**
    * 批量 TMDB 刮削（多选触发，异步任务）：逐条 enrichByTitle 回填海报/评分/年份，
    * 状态只升不降（verified 跳过）；进度经 WS share:item-enrich:{jobId}:* 推送。
    * 需求：.docs/09-29/条目批量TMDB刮削需求.md
