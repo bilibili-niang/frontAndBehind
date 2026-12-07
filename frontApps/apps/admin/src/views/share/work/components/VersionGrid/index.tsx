@@ -8,6 +8,7 @@
 import { defineComponent, type PropType } from "vue";
 import { ResourceCard } from "@pkg/ui";
 import { SHARE_STATUS } from "@/constants/share";
+import { platformIconFor } from "@/constants/platformIcons";
 import { formatSeasonCoverage } from "@/views/share/seasons";
 import type { ItemVersion, ItemVersionAdmin, WorkVersion } from "@/api/share";
 import { useI18n } from "vue-i18n";
@@ -57,7 +58,11 @@ export default defineComponent({
               }}
             >
               {/* 0924 选中式：卡不再跳转/外跳，点击仅选中，明细与文件树在下方展示 */}
-              <ResourceCard item={v} seen={props.isSeen(v.id)} />
+              <ResourceCard
+                item={v}
+                seen={props.isSeen(v.id)}
+                platformIcon={platformIconFor(v.platform)}
+              />
               {/* 管理端口径（0925）：下架版本在组内可见可管理，左上角状态徽章 */}
               {Number((v as { status?: number }).status) === SHARE_STATUS.OFFLINE && (
                 <span class="share-work__cell-offline">{t("sharePublic.card.version.offline")}</span>

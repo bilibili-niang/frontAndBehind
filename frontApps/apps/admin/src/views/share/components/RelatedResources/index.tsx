@@ -20,6 +20,7 @@
 import { defineComponent, onMounted, ref, watch } from "vue";
 import { ResourceCard } from "@pkg/ui";
 import { getShareDetail, listShares, type ShareItem } from "@/api/share";
+import { platformIconFor } from "@/constants/platformIcons";
 import "./index.scss";
 import { useI18n } from "vue-i18n";
 
@@ -122,6 +123,7 @@ export default defineComponent({
                   key={item.id}
                   item={item}
                   to={`/share/detail/${item.id}`}
+                  platformIcon={platformIconFor(item.platform)}
                 />
               ))}
             </div>

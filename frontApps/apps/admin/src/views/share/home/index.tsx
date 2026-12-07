@@ -12,6 +12,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, useRoute } from "vue-router";
@@ -345,6 +346,36 @@ export default defineComponent({
       await loadWorks(1);
     };
 
+    // 搜索框 × 清空：v-model 归零后需主动重拉，否则输入框空了列表还停在旧关键词结果。
+    // 用 watch 监听「非空→空」跃迁而非 change 事件——antd Input 点 × 时 change.target 是清除图标，
+    // 不是 input，读 target.value 拿不到空串。
+    watch(keyword, (val, prev) => {
+      if (prev && !val) void handleSearch();
+    });
+
+    // 筛选重置：任一关键词/下拉非默认值即显示「清空筛选」，一键回到全量首屏。
+    const hasActiveFilter = computed(
+      () =>
+        Boolean(keyword.value) ||
+        Boolean(selectedPlatform.value) ||
+        selectedSort.value !== "createdAt" ||
+        Boolean(selectedGenre.value) ||
+        Boolean(selectedCountry.value) ||
+        Boolean(selectedYearRange.value) ||
+        Boolean(selectedTagId.value),
+    );
+    const clearFilters = async () => {
+      keyword.value = "";
+      selectedPlatform.value = "";
+      selectedSort.value = "createdAt";
+      selectedGenre.value = "";
+      selectedCountry.value = "";
+      selectedYearRange.value = "";
+      selectedTagId.value = "";
+      clearListSnapshotStorage();
+      await handleSearch();
+    };
+
     const handlePlatformChange = async (platform: string) => {
       selectedPlatform.value = platform;
       await loadWorks(1);
@@ -426,6 +457,7 @@ export default defineComponent({
                   class="share-home__search-input"
                   aria-label={t("sharePublic.homeList.searchAria")}
                   v-model={keyword.value}
+                  allowClear
                   placeholder={t("sharePublic.homeList.searchPlaceholder")}
                   size={isNarrowViewport.value ? "middle" : "large"}
                   onPressEnter={handleSearch}
@@ -499,6 +531,17 @@ export default defineComponent({
                     allowClear
                     onChange={handleTagChange}
                   />
+                )}
+                {/* 清空筛选：仅任一筛选激活时出现，一键回到全量；空态不占视觉噪音 */}
+                {hasActiveFilter.value && (
+                  <Button
+                    class="share-home__clear-filters"
+                    type="text"
+                    size={isNarrowViewport.value ? "default" : "large"}
+                    onClick={clearFilters}
+                  >
+                    {t("sharePublic.homeList.clearFilters")}
+                  </Button>
                 )}
               </div>
             </div>

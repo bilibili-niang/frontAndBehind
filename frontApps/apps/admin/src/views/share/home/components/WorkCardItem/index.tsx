@@ -6,7 +6,7 @@ import { PLATFORM_LABELS } from "@pkg/config";
 import { tmdbImageUrl } from "@pkg/utils";
 import { formatBytes } from "../../../detail/utils";
 import type { ShareItemCard } from "@/api/share";
-import { FALLBACK_PLATFORM_ICON, PLATFORM_ICONS } from "./platformIcons";
+import { FALLBACK_PLATFORM_ICON, PLATFORM_ICONS } from "@/constants/platformIcons";
 import "./index.scss";
 import { useI18n } from "vue-i18n";
 

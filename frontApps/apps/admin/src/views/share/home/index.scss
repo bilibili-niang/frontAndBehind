@@ -100,6 +100,13 @@
   width: 100%;
 }
 
+// 清空筛选：占一个 grid 单元，自身不撑满，靠左排布与筛选下拉形成「操作项」区分
+.share-home__clear-filters {
+  justify-self: start;
+  align-self: center;
+  white-space: nowrap;
+}
+
 // 筛选区窄屏压缩（≤480，与 tsx narrowQuery 一致；卡片网格的 640 是防单列塌陷，勿同步改）——
 // 控件降为 middle 规格（tsx 侧同步）、纵向堆叠（输入框+按钮通栏首行、筛选下拉通栏次行组内换行）、内边距收紧
 @media (max-width: 480px) {

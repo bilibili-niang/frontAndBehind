@@ -15,6 +15,7 @@ import { ResourceCard } from '@pkg/ui'
 import LandingHeader from '@/components/landing/LandingHeader'
 import ShareLoadMore from '../components/LoadMore'
 import { useSeenResources } from '@/composables/useSeenResources'
+import { platformIconFor } from '@/constants/platformIcons'
 import { suggestShares, type ShareSuggestItem } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
 import './index.scss'
@@ -93,6 +94,18 @@ export default defineComponent({
       router.push({ path: '/share/search', query: { keyword: kw } })
     }
 
+    // allowClear 清空：v-model 归零但路由 query 仍在，需同步退回无搜索态，
+    // 否则结果区还挂着上次的关键词列表（watch route.query 不会因输入清空而触发）。
+    // 用 watch 监听「非空→空」跃迁而非 change.target.value（antd × 点击时 target 是清除图标）。
+    watch(keyword, (val, prev) => {
+      if (!prev || val) return
+      suggestions.value = []
+      hasSearched.value = false
+      store.list = []
+      store.total = 0
+      if (route.query.keyword) void router.replace({ path: '/share/search' })
+    })
+
     /** mousedown（先于 blur）直达详情 */
     const goSuggest = (item: ShareSuggestItem) => {
       suggestions.value = []
@@ -105,6 +118,7 @@ export default defineComponent({
         <div class="share-search__bar">
           <Input
             v-model={keyword.value}
+            allowClear
             placeholder={t("sharePublic.search.placeholder")}
             size="large"
             onPressEnter={handleSearch}
@@ -147,6 +161,7 @@ export default defineComponent({
                         item={item}
                         to={`/share/detail/${item.id}`}
                         seen={isSeen(item.id)}
+                        platformIcon={platformIconFor(item.platform)}
                       />
                     ))}
                   </div>

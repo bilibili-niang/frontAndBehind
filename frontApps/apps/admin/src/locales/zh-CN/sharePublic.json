@@ -285,7 +285,8 @@
       "sortViews": "浏览最多",
       "sortUpdated": "最近更新",
       "sortRating": "评分最高",
-      "emptyWorks": "暂无作品"
+      "emptyWorks": "暂无作品",
+      "clearFilters": "清空筛选"
     },
     "rank": {
       "tabHot": "热度榜",
