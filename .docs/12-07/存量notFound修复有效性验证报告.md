@@ -87,7 +87,35 @@
 2. **分批重刮**：管理员勾选后走 `POST /admin/share/items/enrich`，每批不超过 500 条（`ITEM_ENRICH_MAX`），观察 WS 进度里的 `enriched/notFound` 比例；
 3. **可选补强**（不在本次修复范围，需另立需求）：给 `cleanSearchQuery` 补 ① 复用 `cleanTitle` 季词正则 ② 中文技术词"杜比视界"等 ③ 中英双语时优先中文段。预计可把命中率从 65% 推到 70%+。
 
-## 六、验证产物
+## 六、补强：季词与中文技术词（2026-12-07 二次提交）
 
-- 脚本：`.temp/verify-notfound-recovery.ts`（主验证）、`verify-large-sample.ts`（大样本）、`verify-multivariant.ts`（多变体）、`verify-missed-diag.ts`（未命中诊断）、`probe-cleaned-miss.ts` / `probe-derive-variants.ts`（残留分析）。
+用户要求"顺手补掉"第四节的同一根因残留（季词未剥、中文技术词未入表）。遵循 AGENTS.md §15 单一真源：
+
+- **季词**：把 `cleanTitle` 第 5 步循环内的三条季词正则抽成模块级 `stripSeasonTokens()`，`cleanTitle` 与 `cleanSearchQuery` 共用——不再复制正则。`cleanTitle` 既有行为不变（同正则、同顺序、同循环位置）。
+- **中文技术词**：`TECH_TOKENS` 补 `杜比视界/杜比全景声/杜比/臻彩视界/原盘/杜比音效`，`cleanSearchQuery` 复用同一 `TECH_RE`，零复制。
+- 测试：更新 1 条旧断言（"末日地堡 第3季"现在剥为"末日地堡"，符合实测），新增 2 组补强用例；相关单测 **43/43**、typecheck、lint 通过。
+
+### A/B 隔离验证（排除样本池变化的干扰）
+
+补强后重跑第四节的大样本脚本，整体命中率从 65.0% "掉"到 52.5%——**这是假象**：剥季词让更多"第N季"标题（含大量防爬混淆垃圾，本就救不回）进入 `recoverable` 池，前 120 条样本构成变了，不能直接比。
+
+改用 A/B 隔离脚本 `.temp/verify-fix-ab.ts`：固定 80 条标题含「第N季/杜比视界」的 notFound，唯一变量是清洗函数（旧版逐字保留作对照，判定/搜索完全一致）：
+
+| 指标 | 旧版清洗 | 补强后 |
+|---|---:|---:|
+| 命中数 | 0 | **11** |
+| 救回 | — | 11 |
+| 倒退 | — | **0** |
+
+典型救回：`钢琴家 HDR 杜比视界`（杜比视界→钢琴家）、`看不见的城市 ... 第1季`、`末日地堡 第3季`、`笑傲江湖 杜比视界`、`武动乾坤 第7季`。
+
+**结论**：补强真实有效、零倒退。第四节的 65% 与本节 A/B 的 11/80 口径不同（前者整体可恢复池、后者季词/技术词子集），不可直接相减。
+
+## 七、验证产物
+
+- 脚本：`.temp/verify-notfound-recovery.ts`（主验证）、`verify-large-sample.ts`（大样本）、`verify-multivariant.ts`（多变体）、`verify-missed-diag.ts`（未命中诊断）、`verify-fix-ab.ts`（补强 A/B 隔离）、`probe-cleaned-miss.ts` / `probe-derive-variants.ts`（残留分析）。
 - 全程**未对生产做任何写操作**；仅登录 + 只读查询 + 搜索接口。
+
+## 八、教训：数字变化先查口径再下结论
+
+补强后"命中率下降"的第一反应可能是回滚。但先查了样本池构成，才发现是 `recoverable` 判定随清洗能力变化而纳入了新样本——**同一指标名，样本池不同，数字不可比**。这与"单一真源"是同一类严谨性问题：数字要有可追溯的口径，不能只看表面趋势。

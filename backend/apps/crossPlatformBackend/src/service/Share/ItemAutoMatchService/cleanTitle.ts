@@ -17,12 +17,29 @@ const TECH_TOKENS = [
   'flac', 'dts', 'dd[257]\\.?[01]?', 'hdr', 'dv', '10bit', '8bit', '60fps', 'dc', 'uncut', 'extended',
   'remastered', 'ma', 'novel', '国语', '中字', '中英双字', '简繁', '繁体', '简体', '双语', '音轨',
   '字幕', '官中', '国语中字', '高清', '无水印', '无台标', '全集', '全\\d+集', '完结', '臻彩',
-  '国英', '粤英', '日英', 'crf\\d+', 'proper', 'repack', 'limited', 'imax', '3d'
+  '国英', '粤英', '日英', 'crf\\d+', 'proper', 'repack', 'limited', 'imax', '3d',
+  // 2026-12-07 补强：中文 HDR/视界标记（实测「钢琴家 HDR 杜比视界」残留"杜比视界"→ TMDB 0 命中）
+  '杜比视界', '杜比全景声', '杜比', '臻彩视界', '原盘', '杜比音效'
 ]
 const TECH_RE = new RegExp(`(^|[\\s._\\-])(${TECH_TOKENS.join('|')})([\\s._\\-]|$)`, 'gi')
 
 /** 站点/组名水印 */
 const SITE_RE = /[\w]*www\.[\w.]+|[\w]*66Ys\.Co|\[\w+-\w+\]|-{2,}.*$/g
+
+/**
+ * 季/集 token 清洗（单一真源，2026-12-07 补强）
+ *
+ * 三条正则原内联在 cleanTitle 第 5 步循环里；2026-12-07 实测发现 cleanSearchQuery
+ * 未复用导致「看不见的城市 ... 第1季」清洗后仍带季词 → TMDB 0 命中。抽出共享，
+ * cleanTitle 与 cleanSearchQuery 同调，杜绝第二实现（AGENTS.md §15）。
+ * 语义不变：纯季词标题 / 季集区间（第1-5季）/ 独立末尾季词（第1季、S01、全3季）。
+ */
+export function stripSeasonTokens(t: string): string {
+  return t
+    .replace(/^第[一二三四五六七八九十\d]+\s*季$|^S\d{1,2}$/i, ' ')
+    .replace(/(?<![0-9A-Za-z])(?:S\d{1,2}|第?[一二三四五六七八九十\d]+)\s*[-–~～]\s*(?:S?\d{1,2}|第?[一二三四五六七八九十\d]+)?\s*(?:季|部|集)?(?:\s|$)/g, ' ')
+    .replace(/(?:^|\s)(?:S\d{1,2}|第[一二三四五六七八九十\d]+季|全\d+季)(?=\s|$)/g, ' ')
+}
 
 /** 富化查询词额外技术词（平台/音轨标记，TECH_TOKENS 未覆盖；2026-12-07 未识别治理） */
 const EXTRA_TECH_RE = /(?:^|[\s._\-])(?:atvp|ddp\s*5\s*[01]?|h\s*[26]\d{2})(?=[\s._\-]|$)/gi
@@ -64,6 +81,7 @@ export function cleanSearchQuery(raw: string): string {
   while (prev !== t) {
     prev = t
     t = t.replace(TECH_RE, ' ').replace(SITE_RE, ' ')
+    t = stripSeasonTokens(t) // 2026-12-07 补强：与 cleanTitle 共用季词真源，消除「第1季」残留
     t = t.replace(/\s+/g, ' ').trim()
   }
   t = t.replace(/(?:^|\s)(?:19|20)\d{2}(?=\s|$)/g, ' ')
@@ -102,11 +120,8 @@ export function cleanTitle(raw: string): CleanResult {
   while (prev !== t) {
     prev = t
     t = t.replace(TECH_RE, ' ').replace(SITE_RE, ' ')
-    t = t.replace(/^第[一二三四五六七八九十\d]+\s*季$|^S\d{1,2}$/i, ' ')
-    // 季/集区间：S1-S5 / 第1-5季 / 1-5季 / 1-5部（合集打包形态，惊声尖笑1-5部→惊声尖笑）；
-    // 前置负向断言「非字母数字」——紧跟 CJK 的区间也命中，纯数字年份串（2012-2015）不受影响
-    t = t.replace(/(?<![0-9A-Za-z])(?:S\d{1,2}|第?[一二三四五六七八九十\d]+)\s*[-–~～]\s*(?:S?\d{1,2}|第?[一二三四五六七八九十\d]+)?\s*(?:季|部|集)?(?:\s|$)/g, ' ')
-    t = t.replace(/(?:^|\s)(?:S\d{1,2}|第[一二三四五六七八九十\d]+季|全\d+季)(?=\s|$)/g, ' ')
+    // 季/集 token（单一真源 stripSeasonTokens；含区间/纯季词/末尾季词三条正则）
+    t = stripSeasonTokens(t)
     t = t.replace(/(?:^|\s)(?: END|END| end)$/i, ' ')
     t = t.replace(/\s+/g, ' ').trim()
   }
