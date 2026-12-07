@@ -31,6 +31,18 @@ const MATCH_RANK: Record<string, number> = { verified: 3, matched: 2, pending: 1
 export const ITEM_ENRICH_MAX = 500
 
 /**
+ * CJK 主体段：从混排标题里取最长的纯中文段（≥2 字），作为兜底搜索变体（2026-12-07）。
+ * 多语种混排（中英/中韩/中日）整串送 TMDB 常 0 命中，单独中文段能命中
+ * （实测「鸟女 Sisters in Arms」整串 0、单独「鸟女」命中 11 条）。
+ * 只取 CJK 统一表意文字，假名/谚文/西里尔/拉丁均不进段——避免「東京リベンジ」这类
+ * 日文汉字段把假名一起带进查询词。
+ */
+export function cjkPrimarySegment(q: string): string {
+  const segs: string[] = String(q ?? '').match(/[\u4e00-\u9fff]{2,}/g) || []
+  return segs.sort((a, b) => b.length - a.length)[0] || ''
+}
+
+/**
  * 条目标题 → 搜索变体队列（原题优先）。
  * excel 站长名称常带「S1-S5 / 第1-5季 / 1-5 / +电影版 / 合集」等杂尾，cleanTitle 只剥发行噪声不剥这些，
  * 原样搜 TMDB 基本不命中。规则保守：只剥确定性的季数/范围/加号杂尾，剥后长度 <2 丢弃，
@@ -40,7 +52,7 @@ export function deriveTitleVariants(title: string): string[] {
   // 2026-12-07 未识别治理：原题常带技术词/站点水印/HTML 实体（「钢琴家 HDR」
   // 「冲锋车 Two Thumbs Up 2015 -AilMWeb」），原样搜 TMDB 必空。先过强清洗作为首选变体。
   const cleaned = cleanSearchQuery(title)
-  const variants = cleaned && cleaned !== title.trim() ? [cleaned, title] : [title]
+  const variants: string[] = cleaned && cleaned !== title.trim() ? [cleaned, title] : [title]
   const t = title.trim()
   const stripped = t
     .replace(/\s*(第[0-9一二三四五六七八九十]{1,3}\s*[-~—至]\s*[0-9一二三四五六七八九十]{1,3})?[季部]\s*(完结|全[0-9一二三四五六七八九十]{1,4})?$/g, '')
@@ -51,6 +63,10 @@ export function deriveTitleVariants(title: string): string[] {
     .replace(/\s{2,}/g, ' ')
     .trim()
   if (stripped.length >= 2 && stripped !== t) variants.push(stripped)
+  // 2026-12-07 下一轮：CJK 主体段兜底（放最后——整串通常更精确，且实测存在
+  // 「看不见的城市」「不要抬头」整串命中而 CJK 段不中的反例，命中即停保证零倒退）。
+  const cjk = cjkPrimarySegment(cleaned)
+  if (cjk && cjk !== cleaned && !variants.includes(cjk)) variants.push(cjk)
   return variants
 }
 
