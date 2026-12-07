@@ -166,6 +166,43 @@ export function guardFirstHitByTitle(
   return null
 }
 
+/**
+ * movie/tv 双首位选优（导出便于单测；2026-12-07「废世界」错配教训）。
+ * 两侧都过 guard 时旧逻辑按 popularity 选，但 tv 的《废柴的世界》1999 靠包含关系
+ * 过硬、popularity 又压过 movie 的《废世界》2025 → 错绑。新增规则：标题 cleanName
+ * 后与查询词**完全相等**的一侧为「精确命中」，精确侧优先于模糊侧（包含/dice），
+ * 两侧都精确或都不精确时才回退 popularity。误伤极低——精确同名本就是最强信号。
+ */
+export function pickBestSearchHit(
+  query: string,
+  movieTop: TmdbSearchItem | null,
+  tvTop: TmdbSearchItem | null
+): { item: TmdbSearchItem; type: 'movie' | 'tv' } | null {
+  if (!movieTop && !tvTop) return null
+  const q = cleanName(query)
+  const exact = (it: TmdbSearchItem | null) => {
+    if (!it || !q) return false
+    const zh = cleanName(String(it.title || it.name || ''))
+    const orig = cleanName(String(it.original_title || it.original_name || ''))
+    return zh === q || orig === q
+  }
+  const mExact = exact(movieTop)
+  const tExact = exact(tvTop)
+  if (mExact !== tExact) {
+    const picked = mExact ? movieTop! : tvTop!
+    return { item: picked, type: mExact ? 'movie' : 'tv' }
+  }
+  // 两侧都精确或都不精确：回退 popularity（旧行为）
+  if (movieTop && tvTop) {
+    return (tvTop.popularity ?? 0) > (movieTop.popularity ?? 0)
+      ? { item: tvTop, type: 'tv' }
+      : { item: movieTop, type: 'movie' }
+  }
+  if (movieTop) return { item: movieTop, type: 'movie' }
+  if (tvTop) return { item: tvTop, type: 'tv' }
+  return null
+}
+
 export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobState> {
   protected readonly logTag = '[TmdbMetaService]'
   protected readonly eventKey = createShareTmdbEnrichEventKey
@@ -363,16 +400,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
         // 首选命中相似度守卫：拒绝 popularity 顶上来的不相似候选（详见 guardFirstHitByTitle 注释）
         const movieTop: TmdbSearchItem | null = guardFirstHitByTitle(title, movie.results?.[0] ?? null)
         const tvTop: TmdbSearchItem | null = guardFirstHitByTitle(title, tv.results?.[0] ?? null)
-        const best =
-          movieTop && tvTop
-            ? (tvTop.popularity ?? 0) > (movieTop.popularity ?? 0)
-              ? { item: tvTop, type: 'tv' as const }
-              : { item: movieTop, type: 'movie' as const }
-            : movieTop
-              ? { item: movieTop, type: 'movie' as const }
-              : tvTop
-                ? { item: tvTop, type: 'tv' as const }
-                : null
+        // 选优：标题精确同名优先于 popularity（2026-12-07 废世界错配教训，见 pickBestSearchHit）
+        const best = pickBestSearchHit(title, movieTop, tvTop)
         if (!best) return notFound
 
         const detail: TmdbDetail = await this.tmdbGet(`/3/${best.type}/${best.item.id}`, { language: 'zh-CN' })

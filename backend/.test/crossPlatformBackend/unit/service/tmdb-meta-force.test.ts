@@ -17,7 +17,7 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 
-import TmdbMetaService from '@/service/Share/TmdbMetaService'
+import TmdbMetaService, { pickBestSearchHit } from '@/service/Share/TmdbMetaService'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { patchNetworkGuard, restoreNetworkGuard } from '../../helpers/no-network'
 
@@ -136,4 +136,44 @@ test('force：失效键口径与 metaCacheKeys.query 一致（trim+小写+去空
     ;(svc as any).cache.clear()
     s.restore()
   }
+})
+
+// ===== 选优：标题精确匹配优先于 popularity（2026-12-07 废世界错配）=====
+
+test('pickBestSearchHit：movie 精确 / tv 模糊 → 选 movie（废世界 vs 废柴的世界）', () => {
+  const movie: any = { id: 1170215, title: '废世界 2025', popularity: 5 }
+  const tv: any = { id: 28625, name: '废柴的世界', popularity: 999 }
+  const got = pickBestSearchHit('废世界', movie, tv)
+  assert.equal(got?.type, 'movie', '精确同名应压过高 popularity 的包含匹配')
+  assert.equal(got?.item.id, 1170215)
+})
+
+test('pickBestSearchHit：tv 精确 / movie 模糊 → 选 tv', () => {
+  const movie: any = { id: 1, title: '功夫熊猫传奇', popularity: 999 }
+  const tv: any = { id: 2, name: '功夫熊猫', popularity: 3 }
+  const got = pickBestSearchHit('功夫熊猫', movie, tv)
+  assert.equal(got?.type, 'tv')
+  assert.equal(got?.item.id, 2)
+})
+
+test('pickBestSearchHit：两侧都精确 → 回退 popularity', () => {
+  const movie: any = { id: 1, title: '钢铁侠', popularity: 10 }
+  const tv: any = { id: 2, name: '钢铁侠', popularity: 20 }
+  const got = pickBestSearchHit('钢铁侠', movie, tv)
+  assert.equal(got?.type, 'tv')
+})
+
+test('pickBestSearchHit：两侧都不精确 → 回退 popularity', () => {
+  const movie: any = { id: 1, title: ' foo bar ', popularity: 10 }
+  const tv: any = { id: 2, name: 'baz qux', popularity: 20 }
+  const got = pickBestSearchHit('zzz', movie, tv)
+  assert.equal(got?.type, 'tv')
+})
+
+test('pickBestSearchHit：单侧存在直接返回该侧', () => {
+  const movie: any = { id: 1, title: '独行侠', popularity: 1 }
+  assert.equal(pickBestSearchHit('独行侠', movie, null)?.type, 'movie')
+  const tv: any = { id: 2, name: '独行侠', popularity: 1 }
+  assert.equal(pickBestSearchHit('独行侠', null, tv)?.type, 'tv')
+  assert.equal(pickBestSearchHit('独行侠', null, null), null)
 })
