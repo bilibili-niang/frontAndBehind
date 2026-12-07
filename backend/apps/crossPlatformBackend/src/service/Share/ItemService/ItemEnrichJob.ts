@@ -10,6 +10,8 @@
  */
 
 import { tmdbMetaService } from '../TmdbMetaService'
+import { cleanSearchQuery } from '@/service/Share/ItemAutoMatchService/cleanTitle'
+import { isRecoverableNotFound } from '@/service/Share/shared/recoverableNotFound'
 import ShareItem from '@/schema/share/ShareItem'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { createShareItemEnrichEventKey } from '@/realtime/eventKey'
@@ -35,7 +37,10 @@ export const ITEM_ENRICH_MAX = 500
  * 防「2012」「11.22.63」这类本身含数字的标题被误伤（不以范围/季数结尾则不动）。
  */
 export function deriveTitleVariants(title: string): string[] {
-  const variants = [title]
+  // 2026-12-07 未识别治理：原题常带技术词/站点水印/HTML 实体（「钢琴家 HDR」
+  // 「冲锋车 Two Thumbs Up 2015 -AilMWeb」），原样搜 TMDB 必空。先过强清洗作为首选变体。
+  const cleaned = cleanSearchQuery(title)
+  const variants = cleaned && cleaned !== title.trim() ? [cleaned, title] : [title]
   const t = title.trim()
   const stripped = t
     .replace(/\s*(第[0-9一二三四五六七八九十]{1,3}\s*[-~—至]\s*[0-9一二三四五六七八九十]{1,3})?[季部]\s*(完结|全[0-9一二三四五六七八九十]{1,4})?$/g, '')
@@ -54,6 +59,31 @@ export default class ItemEnrichJob extends SequentialItemJob<ItemEnrichJobState>
   protected readonly eventKey = createShareItemEnrichEventKey
   /** TMDB 外网限速节奏；重复标题走缓存也会等间隔（简单优先） */
   protected readonly intervalMs = 300
+
+  /**
+   * 筛选可恢复的 notFound 条目 ID（2026-12-07 未识别治理）
+   *
+   * 只捞"标题带可剥离噪声"的 notFound——弱清洗受害者的特征；纯标题问题
+   * （真实 TMDB 无此作品）不会被捞进来，避免全量 24k 重搜打爆搜索源。
+   * 分批返回供管理端确认后触发 startEnrich（重刮本身是异步任务）。
+   */
+  async listRecoverableNotFound(limit: number, kind?: 'movie' | 'tv'): Promise<Array<{ id: string; title: string; cleanedTitle: string }>> {
+    const where: Record<string, unknown> = { matchStatus: 'notFound', status: 0 }
+    if (kind) where.kind = kind
+    const rows = await ShareItem.findAll({
+      where,
+      attributes: ['id', 'title'],
+      order: [['createdAt', 'ASC']],
+      raw: true
+    }) as Array<{ id: string; title: string }>
+    const out: Array<{ id: string; title: string; cleanedTitle: string }> = []
+    for (const row of rows) {
+      if (!isRecoverableNotFound(row.title)) continue
+      out.push({ id: String(row.id), title: row.title, cleanedTitle: cleanSearchQuery(row.title) })
+      if (out.length >= Math.max(1, limit)) break
+    }
+    return out
+  }
 
   async startEnrich(ids: string[], owner?: JobOwner): Promise<JobStart> {
     if (this.isRunning()) return this.onConflictRunning() as JobStart

@@ -24,6 +24,52 @@ const TECH_RE = new RegExp(`(^|[\\s._\\-])(${TECH_TOKENS.join('|')})([\\s._\\-]|
 /** 站点/组名水印 */
 const SITE_RE = /[\w]*www\.[\w.]+|[\w]*66Ys\.Co|\[\w+-\w+\]|-{2,}.*$/g
 
+/** 富化查询词额外技术词（平台/音轨标记，TECH_TOKENS 未覆盖；2026-12-07 未识别治理） */
+const EXTRA_TECH_RE = /(?:^|[\s._\-])(?:atvp|ddp\s*5\s*[01]?|h\s*[26]\d{2})(?=[\s._\-]|$)/gi
+
+/** 尾部单连字符站点水印（-AilMWeb / 0-CSWEB / -ZmWeb 等） */
+const TAIL_SITE_RE = /(?:^|\s)\d*\s*[-–]\s*[A-Za-z][A-Za-z0-9]{2,}(?=\s|$)/g
+
+/** HTML 实体解码（&#39; / &amp; 等；网盘标题常见数据库转义残留） */
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&#(\d+);/g, (_m, n) => {
+      const cp = Number(n)
+      return cp > 0 && cp < 0x110000 ? String.fromCodePoint(cp) : ' '
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_m, n) => {
+      const cp = parseInt(n, 16)
+      return cp > 0 && cp < 0x110000 ? String.fromCodePoint(cp) : ' '
+    })
+    .replace(/&(?:amp|quot|lt|gt|nbsp|apos);/gi, ' ')
+}
+
+/**
+ * 富化搜索查询词强清洗（2026-12-07 作品未识别根因治理）
+ *
+ * 与 cleanTitle 的分工：cleanTitle 把中英拆成 main/english（供 autoMatch 多查询词验收），
+ * 本函数**保留中英双语主体、只剥噪声**——专门喂给 TMDB 富化搜索。
+ * 解决"钢琴家 HDR""冲锋车 Two Thumbs Up 2015 -AilMWeb"整串送 TMDB 必空的缺口。
+ * 单一真源：技术词复用 TECH_RE，不在本函数复制词表。
+ */
+export function cleanSearchQuery(raw: string): string {
+  let t = decodeEntities(String(raw ?? ''))
+  // 拉丁重音 NFD→ASCII：cleanName 的白名单 [^\p{Script=Han}A-Za-z0-9] 会把 í/é 切碎成空格
+  // （「Cidade Invisível」→「cidade invis vel」→ TMDB 0 命中）；归一化后原名仍可命中。
+  t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  t = t.replace(/\.(mp4|mkv|avi|rmvb|ts|wmv|flv|torrent|lnk|m2ts|iso)$/i, '')
+  t = t.replace(TAIL_SITE_RE, ' ')
+  t = t.replace(EXTRA_TECH_RE, ' ')
+  let prev = ''
+  while (prev !== t) {
+    prev = t
+    t = t.replace(TECH_RE, ' ').replace(SITE_RE, ' ')
+    t = t.replace(/\s+/g, ' ').trim()
+  }
+  t = t.replace(/(?:^|\s)(?:19|20)\d{2}(?=\s|$)/g, ' ')
+  return t.replace(/\s+/g, ' ').trim()
+}
+
 export interface CleanResult {
   main: string
   english: string

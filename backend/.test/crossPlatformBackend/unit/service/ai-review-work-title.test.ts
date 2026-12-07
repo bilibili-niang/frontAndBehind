@@ -10,6 +10,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { normalizeWorkQueryTitle } from '@/service/Share/AiReviewService/enrich'
+import { cleanSearchQuery } from '@/service/Share/ItemAutoMatchService/cleanTitle'
 
 test('生产失败样本：脏 works 标题信号不足时用分享标题兜底', () => {
   assert.equal(normalizeWorkQueryTitle('Zte五 4K.mp4', '抓特务'), '抓特务')
@@ -48,4 +49,30 @@ test('英文片名：无中文兜底时保留拉丁标题', () => {
 test('空输入不抛错', () => {
   assert.equal(normalizeWorkQueryTitle('', ''), '')
   assert.equal(normalizeWorkQueryTitle('★☆★', ''), '')
+})
+
+// 2026-12-07 作品未识别治理：cleanName 不剥技术词/站点水印/HTML实体/拉丁重音，
+// 导致「钢琴家 HDR」整串送 TMDB 必空 → 条目创建即 notFound 且永不重搜。
+test('生产未识别样本：技术词与站点水印被剥离后查询词可命中 TMDB', () => {
+  assert.equal(normalizeWorkQueryTitle('钢琴家 HDR', ''), '钢琴家')
+  assert.equal(normalizeWorkQueryTitle('Palmer 2021 ATVP DDP5 1 -UBWEB', ''), 'palmer')
+  assert.equal(normalizeWorkQueryTitle('冲锋车 Two Thumbs Up 2015 -AilMWeb', ''), '冲锋车 two thumbs up')
+  assert.equal(normalizeWorkQueryTitle('热泪伤痕 Dolores Claiborne 1995 -CSWEB', ''), '热泪伤痕 dolores claiborne')
+  assert.equal(normalizeWorkQueryTitle('普通人 Ordinary Person 2017 Viu -ZmWeb', ''), '普通人 ordinary person viu')
+})
+
+test('生产未识别样本：HTML 实体解码后不污染查询词', () => {
+  assert.equal(normalizeWorkQueryTitle("别放手 Don&#39;t Let Go", ''), "别放手 don let go")
+  assert.equal(normalizeWorkQueryTitle("女巫斗恶龙 The Shamer&#39;s Daughter", ''), '女巫斗恶龙 the shamer daughter')
+})
+
+test('生产未识别样本：拉丁重音 ASCII 化，避免 cleanName 切碎片名', () => {
+  // 「Cidade Invisível」原名带 í，切碎成「invis vel」TMDB 0 命中；ASCII 化后可命中
+  assert.equal(normalizeWorkQueryTitle('看不见的城市 Cidade Invisível 第1季', ''), '看不见的城市 cidade invisivel')
+})
+
+test('cleanSearchQuery 保留中英双语主体、只剥噪声（与 cleanTitle 的分工）', () => {
+  assert.equal(cleanSearchQuery('冲锋车 Two Thumbs Up 2015 -AilMWeb'), '冲锋车 Two Thumbs Up')
+  assert.equal(cleanSearchQuery('钢琴家 HDR'), '钢琴家')
+  assert.equal(cleanSearchQuery('末日地堡 第3季'), '末日地堡 第3季')
 })
