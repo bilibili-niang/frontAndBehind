@@ -28,6 +28,7 @@ import {
 } from "./utils";
 import { LINK_STATUS, LINK_STATUS_LABEL, PLATFORM_LABELS, SHARE_STATUS, platformText, linkStatusText } from "@/constants/share";
 import { SHARE_HOME_LIST_SNAPSHOT_KEY } from "@/views/share/home";
+import { platformIconFor } from "@/constants/platformIcons";
 import { useSeenResources } from "@/composables/useSeenResources";
 import { useSeoMeta } from "@/composables/useSeoMeta";
 import { useAuthStore } from "@/store/auth";
@@ -243,6 +244,7 @@ export default defineComponent({
       const freshness = getLinkFreshness(share.linkCheckedAt);
       const tree = share.fileTree?.tree || null;
       const platformLabel = platformText(share.platform, t);
+      const platformIcon = platformIconFor(share.platform);
       const statusLabel = linkStatusText(share.linkStatus, t);
       const statusLevel = LINK_STATUS_LABEL[share.linkStatus]
         ? share.linkStatus
@@ -281,7 +283,16 @@ export default defineComponent({
                   ))}
               </div>
               <div class="share-detail__meta-row">
-                <span class="share-detail__platform">{platformLabel}</span>
+                <span class="share-detail__platform" title={platformLabel}>
+                  {platformIcon && (
+                    <img
+                      class="share-detail__platform-icon"
+                      src={platformIcon}
+                      alt={platformLabel}
+                    />
+                  )}
+                  <span>{platformLabel}</span>
+                </span>
                 <span
                   class={[
                     "share-detail__status",

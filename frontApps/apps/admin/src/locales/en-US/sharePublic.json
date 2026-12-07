@@ -270,7 +270,8 @@
       "mobileMenu": "Menu",
       "classicGroup": "Site classics",
       "login": "Log in",
-      "register": "Sign up"
+      "register": "Sign up",
+      "clearSearchAria": "Clear search keyword"
     },
     "homeList": {
       "pageTitle": "Resource sharing",

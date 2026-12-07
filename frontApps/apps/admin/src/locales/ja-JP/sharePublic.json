@@ -270,7 +270,8 @@
       "mobileMenu": "メニュー",
       "classicGroup": "定番サイト",
       "login": "ログイン",
-      "register": "新規登録"
+      "register": "新規登録",
+      "clearSearchAria": "検索語をクリア"
     },
     "homeList": {
       "pageTitle": "リソース共有",

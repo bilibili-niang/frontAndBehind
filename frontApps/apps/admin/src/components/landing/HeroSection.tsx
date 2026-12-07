@@ -1,6 +1,7 @@
 import { computed, defineComponent, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { Icon } from '@pkg/ui'
 import { getShareLandingSummary, type ShareLandingSummary } from '@/api/share'
 import { PLATFORM_LABELS } from '@/constants/share'
 import './HeroSection.scss'
@@ -22,6 +23,7 @@ export default defineComponent({
     const { t } = useI18n()
     const router = useRouter()
     const keyword = ref('')
+    const searchInput = ref<HTMLInputElement | null>(null)
     /** loading=骨架占位；ready=真实数据；failed=数字占位「--」/平台条静态兜底 */
     const summaryState = ref<'loading' | 'ready' | 'failed'>('loading')
     const summary = ref<ShareLandingSummary | null>(null)
@@ -71,6 +73,12 @@ export default defineComponent({
       router.push({ path: '/share/home', query: kw ? { keyword: kw } : undefined })
     }
 
+    /** 显式清空：与首页/搜索页 × 清空交互对齐；不用 type=search 以免与浏览器原生 × 重复 */
+    const handleClear = () => {
+      keyword.value = ''
+      searchInput.value?.focus()
+    }
+
     return () => (
       <section class="hero-section">
         <div class="hero-section__inner">
@@ -84,8 +92,9 @@ export default defineComponent({
 
           <div class="hero-section__search" data-animate="fade-up" data-animate-delay="300">
             <input
+              ref={searchInput}
               class="hero-section__search-input"
-              type="search"
+              type="text"
               v-model={keyword.value}
               placeholder={t('sharePublic.landing.searchPlaceholder')}
               aria-label={t('sharePublic.landing.searchAria')}
@@ -93,6 +102,16 @@ export default defineComponent({
                 if (e.key === 'Enter') handleSearch()
               }}
             />
+            {keyword.value && (
+              <button
+                class="hero-section__search-clear"
+                type="button"
+                aria-label={t('sharePublic.landing.clearSearchAria')}
+                onClick={handleClear}
+              >
+                <Icon name="close" />
+              </button>
+            )}
             <button class="hero-section__search-btn" onClick={handleSearch}>
               {t('sharePublic.landing.searchBtn')}
             </button>
