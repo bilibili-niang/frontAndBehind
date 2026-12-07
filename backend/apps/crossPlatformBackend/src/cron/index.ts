@@ -46,6 +46,17 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     }
   },
   {
+    name: '重复作品条目收敛（内置）',
+    type: 'itemDedup',
+    description: '成员已全部归属某平台条目的标题键条目自动合并，消除同名双卡（零外部搜索，默认关闭待验证）',
+    scheduleType: 'cron',
+    schedule: '0 3 * * *',
+    enabled: false,
+    config: {
+      batchSize: 100
+    }
+  },
+  {
     name: 'Share 维护（内置）',
     type: 'shareMaintain',
     description: '长期无访问下架 / 举报阈值下架 / 分类统计巡检，迁移自旧内置调度',
