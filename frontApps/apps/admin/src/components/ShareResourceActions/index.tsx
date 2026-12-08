@@ -20,6 +20,7 @@ import { useI18n } from 'vue-i18n'
 import { Button, Menu, message, Modal, Popover } from '@pkg/ui'
 import { useModal, usePermissionStore } from '@pkg/core'
 import { commonDelete } from '@pkg/utils'
+import { SHARE_HOME_LIST_SNAPSHOT_KEY } from '@/views/share/home'
 import {
   adminBatchShareStatus,
   adminLinkCheck,
@@ -70,7 +71,16 @@ export default defineComponent({
     // 异步任务回调形参里有 t=total，翻译函数取别名 tr 防止遮蔽
     const { t: tr } = useI18n()
     const permissionStore = usePermissionStore()
-    const emitChanged = () => props.onChanged?.()
+    // 任一写操作成功后，首页列表快照即刻失效：详情页改变作品归属/状态后，
+    // 返回首页若仍水合旧快照会展示已不存在的卡（如资源迁到新作品后旧作品卡残留）。
+    const emitChanged = () => {
+      try {
+        sessionStorage.removeItem(SHARE_HOME_LIST_SNAPSHOT_KEY)
+      } catch {
+        // 隐私模式/禁用存储时静默降级
+      }
+      props.onChanged?.()
+    }
 
     // C 端接口只回线上资源，status 缺省视为 ONLINE
     const status = computed(() => props.record.status ?? SHARE_STATUS.ONLINE)
