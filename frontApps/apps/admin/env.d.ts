@@ -62,6 +62,12 @@ declare module '*.scss' {
 // 注意：本文件顶层有 import（模块文件），全局声明必须包进 declare global
 // 用 class 声明（而非 interface）以同时提供类型与构造值：new TMap.Map(...) / new TMap.LatLng(...)
 declare global {
+  // 首页列表快照构建号（vite.config.ts define 注入），读取时比对，跨版本快照自动失效。
+  // 方案见 .docs/12-08/首页列表快照根治方案.md
+  interface ImportMetaEnv {
+    readonly VITE_APP_SNAPSHOT_BUILD_ID: string
+  }
+
   namespace TMap {
     class Map {
       constructor(container: HTMLElement, options?: MapOptions)
