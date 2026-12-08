@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { analyzeRecoverable, isRecoverableNotFound } from '@/service/Share/shared/recoverableNotFound'
+import { analyzeBlindspot, analyzeRecoverable, isBlindspotNotFound, isRecoverableNotFound } from '@/service/Share/shared/recoverableNotFound'
 
 test('弱清洗受害者：带技术词/水印的标题判为可恢复，并给出清洗后查询词', () => {
   const cases = [
@@ -34,4 +34,36 @@ test('无有效搜索信号的标题不可恢复', () => {
 
 test('纯符号/单字标题清洗后过短不可恢复', () => {
   assert.equal(isRecoverableNotFound('G'), false)
+})
+
+test('无噪声盲区：干净影视名（含排序前缀/集号）判为盲区', () => {
+  for (const title of ['北京人在纽约', '破晓东方 18 Tacit0924', '像乌鸦一样思考ThinkLikeaCrow', '鸡毛飞上天', '模仿游戏']) {
+    const r = analyzeBlindspot(title)
+    assert.equal(r.blindspot, true, `${title}: ${r.reason}`)
+    assert.equal(isBlindspotNotFound(title), true, title)
+  }
+})
+
+test('无噪声盲区：带噪声标题不重复进盲区（归 recoverable 通道）', () => {
+  for (const title of ['钢琴家 HDR', 'Palmer 2021 ATVP DDP5 1 -UBWEB']) {
+    assert.equal(isRecoverableNotFound(title), true, title)
+    assert.equal(isBlindspotNotFound(title), false, title)
+  }
+})
+
+test('无噪声盲区：明确非影视标记 / 无信号标题排除', () => {
+  for (const title of ['有声小说《无人生还》阿加莎克里斯蒂', '某剧 AI短剧 完整版', 'Excel 教程', '广播剧 第一季']) {
+    assert.equal(isBlindspotNotFound(title), false, title)
+  }
+  assert.equal(isBlindspotNotFound('HDR 4K'), false)
+  assert.equal(isBlindspotNotFound('G'), false)
+  assert.equal(isBlindspotNotFound(''), false)
+})
+
+test('盲区与 recoverable 两条通道互斥（同一标题不会双计）', () => {
+  for (const title of ['北京人在纽约', '钢琴家 HDR', '有声小说《无人生还》', 'HDR 4K']) {
+    const a = isRecoverableNotFound(title)
+    const b = isBlindspotNotFound(title)
+    assert.equal(a && b, false, `${title} 同时进入两条通道`)
+  }
 })

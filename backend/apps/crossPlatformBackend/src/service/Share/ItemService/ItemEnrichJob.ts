@@ -11,7 +11,7 @@
 
 import { tmdbMetaService } from '../TmdbMetaService'
 import { cleanSearchQuery } from '@/service/Share/ItemAutoMatchService/cleanTitle'
-import { isRecoverableNotFound } from '@/service/Share/shared/recoverableNotFound'
+import { isBlindspotNotFound, isRecoverableNotFound } from '@/service/Share/shared/recoverableNotFound'
 import ShareItem from '@/schema/share/ShareItem'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { createShareItemEnrichEventKey } from '@/realtime/eventKey'
@@ -77,26 +77,30 @@ export default class ItemEnrichJob extends SequentialItemJob<ItemEnrichJobState>
   protected readonly intervalMs = 300
 
   /**
-   * 筛选可恢复的 notFound 条目 ID（2026-12-07 未识别治理）
+   * 筛选可恢复的 notFound 条目 ID（2026-12-07 未识别治理；2026-12-08 追加无噪声盲区）
    *
-   * 只捞"标题带可剥离噪声"的 notFound——弱清洗受害者的特征；纯标题问题
+   * 默认只捞"标题带可剥离噪声"的 notFound——弱清洗受害者的特征；纯标题问题
    * （真实 TMDB 无此作品）不会被捞进来，避免全量 24k 重搜打爆搜索源。
+   * includeBlindspot=true 时额外纳入"标题干净却创建即 notFound"的盲区条目，
+   * 仅作用于 kind∈{movie,tv}（非影视标题在谓词层已排除），默认关闭保持既有行为。
    * 分批返回供管理端确认后触发 startEnrich（重刮本身是异步任务）。
    */
-  async listRecoverableNotFound(limit: number, kind?: 'movie' | 'tv', offset = 0): Promise<Array<{ id: string; title: string; cleanedTitle: string }>> {
+  async listRecoverableNotFound(limit: number, kind?: 'movie' | 'tv', offset = 0, includeBlindspot = false): Promise<Array<{ id: string; title: string; cleanedTitle: string }>> {
     const where: Record<string, unknown> = { matchStatus: 'notFound', status: 0 }
     if (kind) where.kind = kind
+    else if (includeBlindspot) where.kind = ['movie', 'tv'] // 盲区模式限定影视两类，排除 comic/music/game
     const rows = await ShareItem.findAll({
       where,
-      attributes: ['id', 'title'],
+      attributes: ['id', 'title', 'kind'],
       order: [['createdAt', 'ASC']],
       raw: true
-    }) as Array<{ id: string; title: string }>
+    }) as Array<{ id: string; title: string; kind: string }>
     const safeOffset = Math.max(0, Math.floor(offset))
     const end = safeOffset + Math.max(1, limit)
     const out: Array<{ id: string; title: string; cleanedTitle: string }> = []
     for (const row of rows) {
-      if (!isRecoverableNotFound(row.title)) continue
+      const ok = isRecoverableNotFound(row.title) || (includeBlindspot && isBlindspotNotFound(row.title))
+      if (!ok) continue
       out.push({ id: String(row.id), title: row.title, cleanedTitle: cleanSearchQuery(row.title) })
       if (out.length >= end) break
     }

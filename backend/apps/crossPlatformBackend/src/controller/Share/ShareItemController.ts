@@ -132,7 +132,7 @@ class ShareItemController {
   @routeConfig({
     method: 'get',
     path: '/admin/share/items/recoverable-notfound',
-    summary: '可恢复 notFound 预览（标题带噪声的存量条目，供批量重刮）',
+    summary: '可恢复 notFound 预览（标题带噪声的存量条目；blindspot=true 追加无噪声影视盲区）',
     tags: ['资源分享-条目管理']
   })
   @middlewares([jwtMust, roleMust('admin')])
@@ -145,11 +145,12 @@ class ShareItemController {
   }))
   async recoverableNotFound(ctx: Context) {
     try {
-      const query = ctx.parsed?.query as { limit?: string; kind?: string; offset?: string } | undefined
+      const query = ctx.parsed?.query as { limit?: string; kind?: string; offset?: string; blindspot?: string } | undefined
       const limit = normalizePositiveInt(query?.limit, 100)
       const offset = normalizePositiveInt(query?.offset, 0, 100000)
       const kind = query?.kind === 'movie' || query?.kind === 'tv' ? query.kind : undefined
-      const rows = await itemEnrichJob.listRecoverableNotFound(Math.min(ITEM_ENRICH_MAX, limit), kind, offset)
+      const includeBlindspot = query?.blindspot === 'true'
+      const rows = await itemEnrichJob.listRecoverableNotFound(Math.min(ITEM_ENRICH_MAX, limit), kind, offset, includeBlindspot)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取可恢复条目成功', data: rows })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '获取可恢复条目失败', data: null })
