@@ -539,7 +539,7 @@ const SearchTable = defineComponent({
               return (
                 <Checkbox
                   checked={props.multipleValue.value.includes(value.record.id)}
-                  onChange={(e) => {
+                  onChange={() => {
                     props!.multiple?.(value)
                   }}
                   class="st-multiple-checkbox"
@@ -575,7 +575,7 @@ const SearchTable = defineComponent({
             <div class="st-check-all">
               <Checkbox
                 class="st-multiple-checkbox"
-                onChange={(e) => {
+                onChange={() => {
                   // 提交本页所有数据
                   props!.multiple?.(dataSourceRef.value)
                 }}

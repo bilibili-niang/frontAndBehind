@@ -426,7 +426,7 @@ export default defineComponent({
               <>
                 <Checkbox
                   checked={locale.value}
-                  onClick={(v) => {
+                  onClick={() => {
                     locale.value = !locale.value
                   }}
                 />
