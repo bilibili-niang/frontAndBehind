@@ -8,6 +8,7 @@ import { defineComponent } from 'vue'
 import { Select } from '@pkg/ui'
 import { useLocale } from '@/composables/useLocale'
 import type { AppLocale } from '@/locales'
+import './index.scss'
 
 const LOCALE_OPTIONS: { value: AppLocale; label: string }[] = [
   { value: 'zh-CN', label: '简体中文' },
