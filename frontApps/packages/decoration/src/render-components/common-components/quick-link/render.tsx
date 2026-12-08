@@ -9,7 +9,7 @@ import {
   watch
 } from 'vue'
 import './style.scss'
-import exampleImage from './example.png'
+import exampleImage from '../../../assets/quick-link-example.png'
 import { useAction, ActionItem, uuid } from '@pkg/core'
 import { DeckComponent } from '../../../stores/canvas'
 import { ImageDefine } from '@pkg/core'
