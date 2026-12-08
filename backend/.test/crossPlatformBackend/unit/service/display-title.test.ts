@@ -118,3 +118,52 @@ describe('displayTitleOf — 三端统一优先级', () => {
     )
   })
 })
+
+describe('displayTitleOf — 占位 meta 降级（2026-12-08 bug 修复）', () => {
+  // 富化失败 meta 形态（enrichByTitle notFound 分支）：tmdbId=0/notFound=true/title=原始脏标题
+  const raw = '40.烬九州第四十期（143集）'
+  const placeholder = { tmdbId: 0, tmdbNotFound: true, tmdbTitle: raw }
+
+  it('占位 meta 的 title 不能当正式名，降级保守清洗', () => {
+    assert.equal(displayTitleOf({ shareTitle: raw, ...placeholder }), '烬九州第四十期')
+    assert.equal(
+      displayTitleOf({
+        shareTitle: '03.盛世谋（84集）蓝博＆谭盐盐2026',
+        tmdbTitle: '03.盛世谋（84集）蓝博＆谭盐盐2026',
+        tmdbId: 0,
+        tmdbNotFound: true
+      }),
+      '盛世谋'
+    )
+  })
+
+  it('真命中 meta（tmdbId>0）端正式名，不被降级', () => {
+    assert.equal(
+      displayTitleOf({ shareTitle: raw, tmdbTitle: '烬九州', tmdbId: 423, tmdbNotFound: false }),
+      '烬九州'
+    )
+    // 合法短名也不被 cleanDisplayTitle 误伤
+    assert.equal(
+      displayTitleOf({ shareTitle: 'A计划 1080p', tmdbTitle: 'A计划', tmdbId: 60145 }),
+      'A计划'
+    )
+  })
+
+  it('mismatch 与占位 meta 任一成立即降级', () => {
+    assert.equal(
+      displayTitleOf({ shareTitle: raw, tmdbTitle: '泰坦尼克号', tmdbId: 0, tmdbNotFound: true, match: 'mismatch' }),
+      '烬九州第四十期'
+    )
+    assert.equal(
+      displayTitleOf({ shareTitle: raw, tmdbTitle: raw, tmdbId: 0, match: 'match' }),
+      '烬九州第四十期'
+    )
+  })
+
+  it('单判据边界：仅 tmdbNotFound=true 或仅 tmdbId=0 也降级；判据缺省保持旧行为', () => {
+    assert.equal(displayTitleOf({ shareTitle: raw, tmdbTitle: raw, tmdbNotFound: true }), '烬九州第四十期')
+    assert.equal(displayTitleOf({ shareTitle: raw, tmdbTitle: raw, tmdbId: 0 }), '烬九州第四十期')
+    // 缺省判据（老调用方只传 tmdbTitle）行为不变
+    assert.equal(displayTitleOf({ shareTitle: raw, tmdbTitle: '烬九州' }), '烬九州')
+  })
+})

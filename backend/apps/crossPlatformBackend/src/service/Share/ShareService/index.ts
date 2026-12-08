@@ -213,11 +213,13 @@ export default class ShareService {
         return {
           ...plain,
           tags: tagMap.get(r.id) ?? [],
-          // 2026-12-04 displayTitle 三端一致：优先 tmdb 正式名（mismatch 时降级），
+          // 2026-12-04 displayTitle 三端一致：优先 tmdb 正式名（mismatch/占位 meta 时降级），
           // 否则保守清洗 share.title；保留 title 原文供管理端/编辑场景消费
           displayTitle: displayTitleOf({
             shareTitle: plain.title,
             tmdbTitle: plain.tmdbMeta?.title,
+            tmdbId: plain.tmdbMeta?.tmdbId,
+            tmdbNotFound: plain.tmdbMeta?.notFound,
             aiReviewResult: plain.aiReviewResult
           })
         }
@@ -369,6 +371,8 @@ export default class ShareService {
         displayTitle: displayTitleOf({
           shareTitle: r.title,
           tmdbTitle: r.tmdbMeta?.title,
+          tmdbId: r.tmdbMeta?.tmdbId,
+          tmdbNotFound: r.tmdbMeta?.notFound,
           aiReviewResult: r.aiReviewResult
         }),
         platform: r.platform,

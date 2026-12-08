@@ -108,10 +108,12 @@ export async function detail(shareRepo: ShareRepository, id: string) {
   plain.tags = tags
   plain.worksFilms = worksFilms
   plain.shareItems = shareItems
-  // 2026-12-04 displayTitle 三端一致：详情页 h1 与小程序详情共用（mismatch 错绑降级清洗原文）
+  // 2026-12-04 displayTitle 三端一致：详情页 h1 与小程序详情共用（mismatch/占位 meta 降级清洗原文）
   plain.displayTitle = displayTitleOf({
     shareTitle: plain.title,
     tmdbTitle: plain.tmdbMeta?.title,
+    tmdbId: plain.tmdbMeta?.tmdbId,
+    tmdbNotFound: plain.tmdbMeta?.notFound,
     aiReviewResult: plain.aiReviewResult
   })
   return plain

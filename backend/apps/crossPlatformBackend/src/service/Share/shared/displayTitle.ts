@@ -82,6 +82,15 @@ export interface DisplayTitleInput {
   /** 刮削正式名（tmdbMeta.title）——通常最高优先级 */
   tmdbTitle?: unknown
   /**
+   * tmdbMeta.tmdbId（2026-12-08 占位 meta 绕过清洗 bug）：
+   * 富化失败写入的占位 meta 是 `{ tmdbId: 0, notFound: true, title: 原始标题 }`，
+   * 真命中 meta 的 tmdbId 是正整数。占位 meta 的 title 是原文脏标题，不能当正式名。
+   * 二者任一判占位即降级 cleanDisplayTitle；缺省时保持旧行为（兼容只传 tmdbTitle 的调用方）。
+   */
+  tmdbId?: unknown
+  /** tmdbMeta.notFound：true = 富化失败占位（标题即原始标题），禁止采信其 title */
+  tmdbNotFound?: unknown
+  /**
    * AI 审查结论（aiReviewResult）或其 match 值。
    * 关键：短剧常被爬虫错绑 tmdbMeta（短剧挂上"泰坦尼克号"），此时 match=mismatch，
    * 若仍信任 tmdbTitle 会把错名端上桌——必须降级用保守清洗的 share.title。
@@ -111,10 +120,15 @@ function readMatch(input: DisplayTitleInput): string {
   return ''
 }
 
-/** 统一展示标题：tmdb 正式名（除非 mismatch 错绑） > 保守清洗原始标题 */
+/** 统一展示标题：可用 tmdb 正式名 > 保守清洗原始标题 */
 export function displayTitleOf(input: DisplayTitleInput): string {
   const tmdb = typeof input.tmdbTitle === 'string' ? input.tmdbTitle.trim() : ''
+  // 占位 meta（富化失败）的 title 就是原始脏标题，采信它会绕过 cleanDisplayTitle——
+  // 判据来自调用方传入的 tmdbMeta.tmdbId / .notFound（三端已同步）。
+  const isPlaceholder =
+    input.tmdbNotFound === true ||
+    (input.tmdbId !== undefined && Number(input.tmdbId) <= 0)
   // mismatch = 文件树与 tmdbMeta 所指作品确定不一致，tmdb 标题是错绑，禁止采信
-  if (tmdb && readMatch(input) !== 'mismatch') return tmdb
+  if (tmdb && !isPlaceholder && readMatch(input) !== 'mismatch') return tmdb
   return cleanDisplayTitle(input.shareTitle)
 }
