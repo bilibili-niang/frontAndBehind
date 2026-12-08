@@ -15,6 +15,11 @@ import { visualizer } from 'rollup-plugin-visualizer'
 // 静默 Dart Sass 的 legacy-js-api 弃用警告（控制台不再刷屏）
 process.env.SASS_SILENCE_DEPRECATIONS = ['legacy-js-api', 'import'].join(',')
 
+// 首页列表快照构建号（模块级只算一次，避免 defineConfig 重复求值时 id 漂移）：
+// 每次构建取当前 UTC 秒级时间戳，写入 sessionStorage 快照并用于读取时版本比对，
+// 跨版本旧快照自动失效。方案见 .docs/12-08/首页列表快照根治方案.md
+const SNAPSHOT_BUILD_ID = String(Math.floor(Date.now() / 1000))
+
 // ============================================================================
 // Phase 4 SSG 流程说明（v1.0 简化版）
 // ----------------------------------------------------------------------------
@@ -123,7 +128,9 @@ export default defineConfig(({ mode }) => {
     base: publicBase,
     define: {
       'import.meta.env.VITE_APP_NAME': `"${rawAppName || ''}"`,
-      'import.meta.env.VITE_APP_PUBLIC_BASE': `"${publicBase}"`
+      'import.meta.env.VITE_APP_PUBLIC_BASE': `"${publicBase}"`,
+      // 快照构建号：字面量替换注入，读取时比对该值，跨版本旧快照自动废弃
+      'import.meta.env.VITE_APP_SNAPSHOT_BUILD_ID': `"${SNAPSHOT_BUILD_ID}"`
     },
     plugins: [
       // workflow()（Vercel Workflow SDK）已于 2026-12-04 移除：全仓业务代码零引用

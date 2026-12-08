@@ -29,7 +29,14 @@ import {
   SHARE_MODAL_WIDTH,
   translateOptions,
 } from "@/constants/share";
-import { getShareTagTypes, listSharePlatforms, listItems, type ShareTagItem, type ShareItemCard } from "@/api/share";
+import {
+  getShareTagTypes,
+  listSharePlatforms,
+  listItems,
+  type ShareTagItem,
+  type ShareItemCard,
+  type WorkListParams,
+} from "@/api/share";
 import WorkCardItem from "./components/WorkCardItem";
 import "./index.scss";
 
@@ -56,6 +63,8 @@ interface ListSnapshot {
   tagId: string;
   scrollTop: number;
   savedAt: number;
+  /** 写入时的构建号；读取时比对，跨版本旧快照自动废弃（方案见 .docs/12-08/首页列表快照根治方案.md） */
+  buildId: string;
   works: ShareItemCard[];
   worksTotal: number;
   pageSize: number;
@@ -92,6 +101,7 @@ function readListSnapshot(): ListSnapshot | null {
     !!snapshot &&
     typeof snapshot === "object" &&
     Number.isFinite(snapshot.savedAt) &&
+    typeof snapshot.buildId === "string" &&
     Number.isFinite(snapshot.page) &&
     Number.isFinite(snapshot.worksTotal) &&
     Number.isFinite(snapshot.pageSize) &&
@@ -99,6 +109,11 @@ function readListSnapshot(): ListSnapshot | null {
     Array.isArray(snapshot.tags) &&
     Array.isArray(snapshot.platforms);
   if (!valid) {
+    clearListSnapshotStorage();
+    return null;
+  }
+  // 构建号不符 = 快照由旧版本代码写入，结构/数据契约可能已变，直接废弃走真实请求
+  if (snapshot.buildId !== import.meta.env.VITE_APP_SNAPSHOT_BUILD_ID) {
     clearListSnapshotStorage();
     return null;
   }
@@ -262,6 +277,50 @@ export default defineComponent({
       scrollToTop();
     };
 
+    // 快照水合后的后台静默校验（SWR 模式）：首帧用水合快照渲染（零请求零骨架），
+    // 挂载后拉一次真实数据，若与快照有差异则用真实数据无感替换（不设 loading、不闪骨架、不动滚动）。
+    // 根治「同版本内数据被写操作变更（重匹配/刮削/上下架等）后，残留快照仍水合出旧卡」——
+    // 不依赖每个写操作都记得清快照，而是从读侧统一兜底。方案见 .docs/12-08/首页列表快照根治方案.md
+    const revalidateHydrated = async (
+      page: number,
+      hydratedWorks: ShareItemCard[],
+    ) => {
+      try {
+        const res = await listItems({
+          keyword: keyword.value || undefined,
+          sort: selectedSort.value || undefined,
+          platform: selectedPlatform.value || undefined,
+          genre: selectedGenre.value || undefined,
+          country: selectedCountry.value || undefined,
+          ...yearRangeToParams(selectedYearRange.value),
+          tagIds: selectedTagId.value ? [selectedTagId.value] : undefined,
+          current: page,
+          size: pageSize.value,
+          // cache-buster：绕过 CF 边缘 s-maxage=300 缓存，确保拿到回源真实数据。
+          // 后端 items 用 ctx.query 白名单取值，该参数被忽略，不影响契约。
+          _rv: Date.now(),
+        } as WorkListParams & { _rv: number });
+        if (!res?.isSuccess()) return;
+        const data = res.getData();
+        if (!data) return;
+        // 竞态守卫：校验在途期间用户可能搜索/翻页/筛选，此时 loadWorks 已把 works.value
+        // 换成新数组；引用不再等于水合快照即说明用户已操作，丢弃本次校验避免覆盖新结果。
+        if (works.value !== hydratedWorks) return;
+        // 签名比对：仅数据真有差异时替换，避免同数据触发无谓重渲染（hover 态等）。
+        // 覆盖 id/大小/版本数/标题——旧卡被摘边后 id 必然变化，可检出。
+        const signature = (list: ShareItemCard[]) =>
+          list
+            .map((w) => `${w.id}|${w.totalSize}|${w.versionCount}|${w.title}`)
+            .join(";");
+        if (signature(data.records) === signature(hydratedWorks)) return;
+        works.value = data.records;
+        worksTotal.value = data.total;
+        worksPage.value = data.current;
+      } catch {
+        // 校验失败静默：快照数据仍可用，不打断用户浏览
+      }
+    };
+
     const saveListSnapshot = () => {
       const snapshot: ListSnapshot = {
         page: worksPage.value,
@@ -274,6 +333,7 @@ export default defineComponent({
         tagId: selectedTagId.value,
         scrollTop: getScrollContainer()?.scrollTop ?? 0,
         savedAt: Date.now(),
+        buildId: import.meta.env.VITE_APP_SNAPSHOT_BUILD_ID,
         works: works.value,
         worksTotal: worksTotal.value,
         pageSize: pageSize.value,
@@ -322,10 +382,12 @@ export default defineComponent({
     }
 
     onMounted(async () => {
-      // 快照返回：列表已在 setup 同步水合，仅还原滚动位置，不发任何请求
+      // 快照返回：列表已在 setup 同步水合，首帧零请求；仅还原滚动位置，
+      // 并在后台静默校验一次真实数据（SWR），纠正同版本内的陈旧快照（如重匹配后残留的旧卡）。
       if (snapshot) {
         await nextTick();
         getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
+        void revalidateHydrated(snapshot.page, snapshot.works);
         return;
       }
       // 标签条加载失败不阻断首查(搜索与列表比标签条更重要；失败 toast 由 api 层统一提示)
