@@ -63,6 +63,36 @@ test('有效性闸门：纯符号/空串拒绝', () => {
   for (const q of ['', '   ', '（）']) assert.equal(hasEffectiveSearchSignal(q), false)
 })
 
+test('有效性闸门：防爬空格切割的中文片名合并后放行（零误伤，500 条 matched 回放发现）', () => {
+  // 生产 500 条 matched 抽样发现：悬案解码→Dept.Q（被逐字切开「悬 案 解 码」）曾被闸门误拒，合并后放行
+  for (const q of ['悬 案 解 码 hdr dv', '黑 镜', '绝 命 毒 师']) {
+    assert.equal(hasEffectiveSearchSignal(q), true, q)
+  }
+})
+
+test('有效性闸门：纯数字查询词拒绝（cleanName 剥技术词后的残渣，属高危错配源）', () => {
+  // 「编号17」→Mickey 17 经 cleanName 剥「编号」后成「17」，闸门拒绝纯数字是正确行为：
+  // 纯数字搜索命中随机影视是错配高危；该存量已是 matched 不受闸门影响（闸门只在重刮时生效）。
+  // 注意：4 位年份（如「2024」）长度达标判有效，是有意保留——真实作品可能以年份为题。
+  for (const q of ['17', '17 hdr dv']) {
+    assert.equal(hasEffectiveSearchSignal(q), false, q)
+  }
+})
+
+test('有效性闸门：单字+双字泛词组合不合并，仍拒绝', () => {
+  // 「全 英剧」= 1 单字 + 1 双字泛词，不能因合并规则漏掉
+  for (const q of ['全 英剧', '全 美剧', '季 韩剧']) {
+    assert.equal(hasEffectiveSearchSignal(q), false, q)
+  }
+})
+
+test('有效性闸门：逐字切开的泛词合并后仍是泛词，必须拒绝', () => {
+  // 「韩 剧」合并成「韩剧」在泛词表，不能因合并规则漏掉
+  for (const q of ['韩 剧', '特 辑', '漫 画']) {
+    assert.equal(hasEffectiveSearchSignal(q), false, q)
+  }
+})
+
 // ---------- ③ 守卫回放：A 类错配全部被拒 ----------
 const A_CASES: Array<[string, TmdbSearchItem]> = [
   ['圣诞特别篇', { id: 1, title: '呼叫助产士：2023圣诞特别篇' }],
