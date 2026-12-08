@@ -154,7 +154,7 @@ interface TmdbEnrichJobState extends JobState {
 const GENERIC_QUERY_TOKENS = new Set([
   // 媒体分类泛词（单独出现时不是作品名）
   '韩剧', '美剧', '英剧', '日剧', '泰剧', '港剧', '台剧', '国剧', '国产剧',
-  '国漫', '日漫', '美漫', '动漫', '动画', '电影', '电视剧', '剧集', '综艺', '纪录片', '影视', '影片', '短剧',
+  '国漫', '日漫', '美漫', '动漫', '漫画', '动画', '电影', '电视剧', '剧集', '综艺', '纪录片', '影视', '影片', '短剧',
   // 季集/描述残留（cleanName 未剥干净的残渣）
   '全', '季', '全集', '季全集', '特别篇', '特辑', '圣诞', '番外', '花絮', '预告', '正片',
   // 资源/平台词
@@ -165,7 +165,23 @@ const NON_FILM_QUERY_HINT = /公开课|资料大全|激活版|破解版|使用�
 export function hasEffectiveSearchSignal(q: string): boolean {
   if (!q) return false
   if (NON_FILM_QUERY_HINT.test(q)) return false
-  return q.split(/\s+/).some(token => {
+  // 资源站防爬常把片名逐字空格切开（「悬 案 解 码」→ Dept. Q、「黑 镜」→ 黑镜）。
+  // 合并「连续 ≥2 个单字汉字 token」，再对合并串整体查泛词表（「韩 剧」→「韩剧」仍拒）。
+  // 「全 英剧」是 1 单字 + 1 双字 token，不构成连续单字段，仍按泛词拒绝。
+  const mergedTokens: string[] = []
+  let singleRun = ''
+  const flush = () => {
+    if (!singleRun) return
+    if ([...singleRun].length >= 2) mergedTokens.push(singleRun)
+    else mergedTokens.push(singleRun)
+    singleRun = ''
+  }
+  for (const token of q.split(/\s+/).filter(Boolean)) {
+    if (/^[\u4e00-\u9fff]$/.test(token)) singleRun += token
+    else { flush(); mergedTokens.push(token) }
+  }
+  flush()
+  return mergedTokens.some(token => {
     if (!token || GENERIC_QUERY_TOKENS.has(token)) return false
     const hanCount = [...token].filter(ch => /[\u4e00-\u9fff]/.test(ch)).length
     return hanCount >= 2 || token.length >= 4
