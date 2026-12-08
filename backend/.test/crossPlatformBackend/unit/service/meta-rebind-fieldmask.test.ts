@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   buildRebindItemPatch,
   buildRebindAuditAfter,
+  shouldPurgeOnRebind,
   type RebindAuditSnapshot
 } from '../../../../apps/crossPlatformBackend/src/service/Share/MetaMatchService'
 
@@ -99,4 +100,19 @@ test('审计 after：clearManualMatch 解锁需选项+字段勾选双重门控�
 
   const both = buildRebindAuditAfter(before, meta, mask, { clearManualMatch: true, manualMatch: true })
   assert.equal(both[0].manualMatch, true)
+})
+
+test('purge 门控：换主绑定即使未勾危险项也要摘全旧边（空壳卡修复）', () => {
+  assert.equal(shouldPurgeOnRebind(true), true)
+  assert.equal(shouldPurgeOnRebind(true, false), true)
+})
+
+test('purge 门控：仅改附加字段且不勾危险项时不摘边', () => {
+  assert.equal(shouldPurgeOnRebind(false, false), false)
+  assert.equal(shouldPurgeOnRebind(false), false)
+})
+
+test('purge 门控：显式勾危险项强制摘边（兼容旧语义）', () => {
+  assert.equal(shouldPurgeOnRebind(false, true), true)
+  assert.equal(shouldPurgeOnRebind(true, true), true)
 })
