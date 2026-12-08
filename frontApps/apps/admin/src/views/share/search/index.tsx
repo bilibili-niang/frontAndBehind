@@ -136,7 +136,7 @@ export default defineComponent({
                   // mousedown 先于 Input blur 触发，保证点击可达（vue JSX 事件键为 onMousedown）
                   onMousedown={() => goSuggest(item)}
                 >
-                  <span class="share-search__suggest-name">{item.title}</span>
+                  <span class="share-search__suggest-name">{item.displayTitle || item.title}</span>
                   <span class="share-search__suggest-meta">
                     {item.year ? `${t("sharePublic.card.work.yearN", { y: item.year })} · ` : ''}{item.platform}
                   </span>

@@ -35,6 +35,8 @@ export interface ShareLandingSummary {
 export interface ShareSuggestItem {
   id: string;
   title: string;
+  /** 统一展示名（后端已处理 mismatch/占位 meta 降级）：短剧优先用它，title 保留原文 */
+  displayTitle?: string | null;
   platform: string;
   linkStatus: number;
   year: number | null;
@@ -160,6 +162,8 @@ export interface ShareRankItem {
   rank: number;
   id: string;
   title: string;
+  /** 统一展示名（后端已处理 mismatch/占位 meta 降级）：短剧优先用它，title 保留原文 */
+  displayTitle?: string | null;
   platform: string;
   viewCount: number;
   createdAt: string;

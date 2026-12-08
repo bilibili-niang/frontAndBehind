@@ -106,14 +106,14 @@ export default defineComponent({
                     <img
                       class="rank-poster"
                       src={tmdbImageUrl(item.posterPath) ?? undefined}
-                      alt={item.title}
+                      alt={item.displayTitle || item.title}
                       loading="lazy"
                     />
                   ) : (
                     <span class="rank-poster is-empty" aria-hidden />
                   )}
                   <span class="rank-info">
-                    <span class="rank-name">{item.title}</span>
+                    <span class="rank-name">{item.displayTitle || item.title}</span>
                     <span class="rank-meta">
                       {item.year ? `${t("sharePublic.card.work.yearN", { y: item.year })} · ` : ""}
                       {t("sharePublic.card.work.viewN", { n: item.viewCount })}

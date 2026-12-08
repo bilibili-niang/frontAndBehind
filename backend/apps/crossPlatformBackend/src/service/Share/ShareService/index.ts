@@ -905,6 +905,15 @@ export default class ShareService {
         rank: i + 1,
         id: r.id,
         title: r.title,
+        // 2026-12-08 displayTitle 覆盖 C 端全链路：榜单也走统一口径，
+        // 短剧/占位 meta 端出干净剧名而非序号+集数+演员串原始标题
+        displayTitle: displayTitleOf({
+          shareTitle: r.title,
+          tmdbTitle: r.tmdbMeta?.title,
+          tmdbId: r.tmdbMeta?.tmdbId,
+          tmdbNotFound: r.tmdbMeta?.notFound,
+          aiReviewResult: r.aiReviewResult
+        }),
         platform: r.platform,
         viewCount: Number(r.viewCount || 0),
         createdAt: r.createdAt,
