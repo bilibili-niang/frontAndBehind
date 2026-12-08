@@ -141,11 +141,44 @@ interface TmdbEnrichJobState extends JobState {
 }
 
 /**
+ * 查询词有效性闸门（导出便于单测；2026-12-08 盲区试刮 19 条错配教训）。
+ *
+ * 背景：`deriveTitleVariants` 会生成「圣诞特别篇」「韩剧」「【PC」「中文版」这类垃圾变体，
+ * 清洗后是空串或纯泛词，旧守卫 `if (!q) return item` 直接放行 + 双向包含让泛词命中热门影视
+ * （「韩剧」→生活不是韩剧、「特别篇」→呼叫助产士圣诞特别篇），实测错配 10 条。
+ * 闸门只拒「清洗后无有效作品名」的查询，正常短标题（黑镜/黄海/手机）含有效汉字照常放行。
+ *
+ * 判据（保守，token 级而非子串）：至少一个 token 不在泛词表且含 ≥2 汉字或 ≥4 位拉丁/数字。
+ * 强非影视描述词（公开课/激活版等）无论搭配什么都不可能是影视搜索词，直接拒。
+ */
+const GENERIC_QUERY_TOKENS = new Set([
+  // 媒体分类泛词（单独出现时不是作品名）
+  '韩剧', '美剧', '英剧', '日剧', '泰剧', '港剧', '台剧', '国剧', '国产剧',
+  '国漫', '日漫', '美漫', '动漫', '动画', '电影', '电视剧', '剧集', '综艺', '纪录片', '影视', '影片', '短剧',
+  // 季集/描述残留（cleanName 未剥干净的残渣）
+  '全', '季', '全集', '季全集', '特别篇', '特辑', '圣诞', '番外', '花絮', '预告', '正片',
+  // 资源/平台词
+  '中文版', '合集', '系列', '资料大全', '公开课', '分享', '更新', '今日', 'pc', 'app', 'tv版'
+])
+const NON_FILM_QUERY_HINT = /公开课|资料大全|激活版|破解版|使用技巧|本地部署/
+
+export function hasEffectiveSearchSignal(q: string): boolean {
+  if (!q) return false
+  if (NON_FILM_QUERY_HINT.test(q)) return false
+  return q.split(/\s+/).some(token => {
+    if (!token || GENERIC_QUERY_TOKENS.has(token)) return false
+    const hanCount = [...token].filter(ch => /[\u4e00-\u9fff]/.test(ch)).length
+    return hanCount >= 2 || token.length >= 4
+  })
+}
+
+/**
  * 首选命中相似度守卫（导出便于单测；2026-09-29 实测「黄海」错配教训）：
  * TMDB 搜索按 popularity 混排，短中文标题会被字沾边的热门条目顶掉——「黄海」(2010 电影)
  * 的搜索首位被《黄金神威：北海道刺青囚人争奪編》(tv 2024) 压过，popularity 对决永远输 → 错绑。
  * 对齐 enrich.ts game 路由 0920 同款口径（dice>=0.3 或包含关系），双比对 zh 标题与原始标题
  * （跨语言查询靠原名命中，如 Breaking Bad↔绝命毒师）；不过线返回 null，调用方按未找到处理。
+ * 2026-12-08 起先在入口加有效性闸门：清洗后空串/纯泛词变体直接拒，不透传到相似度判断。
  */
 export function guardFirstHitByTitle(
   query: string,
@@ -153,7 +186,12 @@ export function guardFirstHitByTitle(
 ): TmdbSearchItem | null {
   if (!item) return null
   const q = cleanName(query)
-  if (!q) return item // 清洗后空串（纯符号噪声标题）无从比对，维持旧行为
+  // 2026-12-08 有效性闸门：清洗后空串/纯泛词/季集残渣变体无有效作品名，放行只会被 popularity
+  // 顶成错配（「圣诞特辑」→史努比、「韩剧」→生活不是韩剧）。原 `if (!q) return item` 是漏洞。
+  if (!hasEffectiveSearchSignal(q)) {
+    detailOnlyLogger.info(`[TmdbMetaService] 有效性闸门拒绝首条候选 "${query}"（清洗后="${q}" 无有效作品名）`)
+    return null
+  }
   const zh = cleanName(String(item.title || item.name || ''))
   const orig = cleanName(String(item.original_title || item.original_name || ''))
   const includes = (a: string, b: string) => Boolean(a && b && (a.includes(b) || b.includes(a)))
