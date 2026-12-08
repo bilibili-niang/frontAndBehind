@@ -44,6 +44,15 @@ function hasSearchSignal(q: string): boolean {
 const NON_FILM_TITLE = /AI\s*短剧|动态漫|有声小说|有声书|广播剧|课程|教程|软件|APP|Excel|Photoshop/i
 
 /**
+ * 资源包分发特征（2026-12-08 B 类错配治理）：游戏/软件/资料包标题常带平台、版本号、
+ * 激活/破解、游戏术语、网盘客户端、容量标记——影视资源标题理论上不带这些词。
+ * 生产 matched 1200 条抽样命中 0，notFound 600 条抽样命中 1.2%（全为 B 类错配或泛标题），
+ * 零误伤证据充分。命中即不进重刮通道（带噪声 + 盲区均拦）。
+ * 注意：不纳"集数+完结"弱信号（matched 中有 `古墓丽影 8集全 第1季` 真影视，会误伤）。
+ */
+const RESOURCE_PACKAGE = /PC\s*\+|安卓|Windows|PS5|Switch|Xbox|联机版|中文联机|最新版\s*v?\d|v?\d+\.\d+\.\d+|v\d+重制|版本v?\d|激活版|纯净版|绿色版|破解版|去广告|去更新|永久激活|定制专版|注册码|序列号|本地部署|MOD|神器|修改器|作弊|汉化补丁|资料大全|使用技巧|公开课|讲义|电子书|网课|夸克网盘|迅雷云盘|百度网盘|阿里云盘|网盘TV版|\[\d+(\.\d+)?[MG]B\]|【\d+(\.\d+)?[MG]B】|\d+(\.\d+)?GB/i
+
+/**
  * 合集/系列标题：一个资源含多部作品，单作品绑定模型不适用，重刮必错配或无效。
  * 只在盲区通道排除（带噪声通道的历史行为不变）。
  */
@@ -54,6 +63,7 @@ export function analyzeRecoverable(title: string): RecoverableResult {
   const cleaned = cleanSearchQuery(raw)
   if (!cleaned) return { recoverable: false, cleanedTitle: '', reason: '清洗后为空' }
   if (!hasSearchSignal(cleaned)) return { recoverable: false, cleanedTitle: cleaned, reason: '清洗后无有效搜索信号' }
+  if (RESOURCE_PACKAGE.test(raw)) return { recoverable: false, cleanedTitle: cleaned, reason: '资源包分发特征，非影视作品' }
   if (cleaned === raw.trim()) return { recoverable: false, cleanedTitle: cleaned, reason: '标题无噪声，非弱清洗受害者' }
   if (cleaned.length < 2) return { recoverable: false, cleanedTitle: cleaned, reason: '清洗结果过短' }
   return { recoverable: true, cleanedTitle: cleaned, reason: '标题含可剥离噪声' }
@@ -76,6 +86,7 @@ export function analyzeBlindspot(title: string): BlindspotResult {
   if (!hasSearchSignal(cleaned)) return { blindspot: false, cleanedTitle: cleaned, reason: '清洗后无有效搜索信号' }
   if (cleaned.length < 2) return { blindspot: false, cleanedTitle: cleaned, reason: '清洗结果过短' }
   if (NON_FILM_TITLE.test(raw)) return { blindspot: false, cleanedTitle: cleaned, reason: '明确非影视标记' }
+  if (RESOURCE_PACKAGE.test(raw)) return { blindspot: false, cleanedTitle: cleaned, reason: '资源包分发特征，非影视作品' }
   if (COLLECTION_TITLE.test(raw)) return { blindspot: false, cleanedTitle: cleaned, reason: '合集/系列标题，非单作品' }
   if (cleaned !== raw.trim()) return { blindspot: false, cleanedTitle: cleaned, reason: '标题含可剥离噪声，归 recoverable 通道' }
   return { blindspot: true, cleanedTitle: cleaned, reason: '无噪声且为影视类查询词' }
