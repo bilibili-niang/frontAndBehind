@@ -90,6 +90,19 @@ function extractSurl(url: string): string | null {
   return url.match(/pan\.baidu\.com\/s\/1?([A-Za-z0-9_-]+)/)?.[1] || null
 }
 
+/**
+ * yunData 凭据提取（2026-12-08 兼容百度双页面格式）
+ * - 旧格式（09-03 实测）：`shareid:"21912669414"` / `share_uk:"1103309065356"`（键不带引号、值带引号）
+ * - 新格式（12-08 实测，线上多数样本）：`"shareid":40127588149` / `"share_uk":"3022620674"`（键带引号、值可能裸数字）
+ * 旧正则 /shareid:"([^"]+)"/ 在新格式下恒 miss，导致"分享页可达但缺 shareid/uk 未建树"批量堆积；
+ * 现统一按 JSON 形态宽松匹配：键可有可无引号，冒号两侧允许空白，值取数字。
+ */
+function extractShareKeys(html: string): { shareid: string | null; uk: string | null } {
+  const shareid = html.match(/["']?shareid["']?\s*:\s*["']?(\d+)/)?.[1] || null
+  const uk = html.match(/["']?share_uk["']?\s*:\s*["']?(\d+)/)?.[1] || null
+  return { shareid, uk }
+}
+
 function baiduCleanTitle(pageTitle: string): string {
   return stripReleaseNoise(pageTitle.replace(/_?免费高速下载.*$|_-?百度网盘.*$/, '').trim())
 }
@@ -308,8 +321,10 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
       jar.collect(pageRes)
       if (pageRes.status === 404 || pageRes.status === 410) return fail(LINK_STATUS.INVALID, `HTTP ${pageRes.status}`)
       html = await pageRes.text()
-      // 完整页（含 shareid 或非 init 形态）即可提前收工；骨架/风控页继续退避重取
-      if (/shareid:"|share_uk:"/.test(html.slice(0, 40000)) && !/wappass|百度安全验证/.test(html.slice(0, 2000))) break
+      // 完整页（含 shareid/uk 或非 init 形态）即可提前收工；骨架/风控页继续退避重取
+      // 2026-12-08：改用 extractShareKeys 兼容百度新页面格式（旧正则只认 shareid:" 形态）
+      const probeKeys = extractShareKeys(html.slice(0, 40000))
+      if (probeKeys.shareid && probeKeys.uk && !/wappass|百度安全验证/.test(html.slice(0, 2000))) break
     }
   }
 
@@ -336,8 +351,8 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
   const title = baiduCleanTitle(pageTitle) || null
 
   // ④ 列目录凭据（yunData 内嵌字段，demo step2 验证）
-  let shareid = html.match(/shareid:"([^"]+)"/)?.[1]
-  let uk = html.match(/share_uk:"([^"]+)"/)?.[1]
+  // 2026-12-08 兼容双格式：旧页 shareid:"xxx" / 新页 "shareid":123，"share_uk":"123"
+  let { shareid, uk } = extractShareKeys(html)
   // 百度分享页 SSR 间歇波动：同一链接时而返回完整页时而 JS 骨架页（无 shareid/uk，
   // 2026-09-08 实测同链三测两稳一降）。2026-11-05 强化：退避重试 2 次（1.2s/3s），命中完整页即可建树
   if ((!shareid || !uk) && opts.fetchTree) {
@@ -357,8 +372,9 @@ export async function baiduProbe(url: string, opts: ProberProbeOptions): Promise
           const retryInvalid = invalidTextsInBody.find(t => retryHtml.includes(t))
           if (!retryInvalid && !retryTitle.includes('请输入提取码')) {
             html = retryHtml
-            shareid = retryHtml.match(/shareid:"([^"]+)"/)?.[1]
-            uk = retryHtml.match(/share_uk:"([^"]+)"/)?.[1]
+            const retryKeys = extractShareKeys(retryHtml)
+            shareid = retryKeys.shareid
+            uk = retryKeys.uk
             if (shareid && uk) break
           }
         }
