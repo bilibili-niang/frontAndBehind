@@ -60,6 +60,16 @@ test('无噪声盲区：明确非影视标记 / 无信号标题排除', () => {
   assert.equal(isBlindspotNotFound(''), false)
 })
 
+test('无噪声盲区：合集/系列标题排除（单作品绑定不适用），但不误伤分集标题', () => {
+  for (const title of ['漫威宇宙合集', '人人影视600部电影珍藏', '星驰系列58部电影合集', '007系列詹姆斯邦德']) {
+    assert.equal(isBlindspotNotFound(title), false, title)
+  }
+  // 分集/单季/多季合集标题仍应进盲区（离线试刮 77 条精确命中中此类占比高）
+  for (const title of ['破晓东方 18 Tacit0924', '北京人在纽约', '1-3季全+圣诞特辑 英剧']) {
+    assert.equal(isBlindspotNotFound(title), true, title)
+  }
+})
+
 test('盲区与 recoverable 两条通道互斥（同一标题不会双计）', () => {
   for (const title of ['北京人在纽约', '钢琴家 HDR', '有声小说《无人生还》', 'HDR 4K']) {
     const a = isRecoverableNotFound(title)

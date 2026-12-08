@@ -43,6 +43,12 @@ function hasSearchSignal(q: string): boolean {
  */
 const NON_FILM_TITLE = /AI\s*短剧|动态漫|有声小说|有声书|广播剧|课程|教程|软件|APP|Excel|Photoshop/i
 
+/**
+ * 合集/系列标题：一个资源含多部作品，单作品绑定模型不适用，重刮必错配或无效。
+ * 只在盲区通道排除（带噪声通道的历史行为不变）。
+ */
+const COLLECTION_TITLE = /合集|系列|珍藏|典藏|\d+\s*部(电影|剧)|全\d+\s*(集|部)|精选|TOP\s*\d+/i
+
 export function analyzeRecoverable(title: string): RecoverableResult {
   const raw = String(title ?? '')
   const cleaned = cleanSearchQuery(raw)
@@ -70,6 +76,7 @@ export function analyzeBlindspot(title: string): BlindspotResult {
   if (!hasSearchSignal(cleaned)) return { blindspot: false, cleanedTitle: cleaned, reason: '清洗后无有效搜索信号' }
   if (cleaned.length < 2) return { blindspot: false, cleanedTitle: cleaned, reason: '清洗结果过短' }
   if (NON_FILM_TITLE.test(raw)) return { blindspot: false, cleanedTitle: cleaned, reason: '明确非影视标记' }
+  if (COLLECTION_TITLE.test(raw)) return { blindspot: false, cleanedTitle: cleaned, reason: '合集/系列标题，非单作品' }
   if (cleaned !== raw.trim()) return { blindspot: false, cleanedTitle: cleaned, reason: '标题含可剥离噪声，归 recoverable 通道' }
   return { blindspot: true, cleanedTitle: cleaned, reason: '无噪声且为影视类查询词' }
 }
