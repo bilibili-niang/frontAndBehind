@@ -318,6 +318,9 @@ export default class ShareRepository extends BaseRepository<Share> {
       posterPath: string | null
       year: number | null
       voteAverage: number | null
+      mediaType: string
+      source: string | null
+      contentTypeSource: string | null
     }>
     const maps = await ShareFilmMap.findAll({
       where: { shareId: { [Op.in]: shareIds } },
@@ -326,7 +329,10 @@ export default class ShareRepository extends BaseRepository<Share> {
     if (!maps.length) return []
     const films = await ShareFilm.findAll({
       where: { id: { [Op.in]: [...new Set(maps.map((m) => m.filmId))] } },
-      attributes: ['id', 'tmdbId', 'seasonNumber', 'title', 'originalTitle', 'genres', 'originCountries', 'posterPath', 'year', 'voteAverage']
+      // 2026-12-08 作品卡短剧衔接：带出 mediaType/source/contentTypeSource，供 buildWorkCards
+      // 精确放行回填的 tv 规则短剧伪 ID（source=rule+contentTypeSource=code），
+      // 历史 movie 课件/非影视伪 ID 仍被 tid>0 过滤挡住，避免 M5-3 垃圾边回潮
+      attributes: ['id', 'tmdbId', 'seasonNumber', 'title', 'originalTitle', 'genres', 'originCountries', 'posterPath', 'year', 'voteAverage', 'mediaType', 'source', 'contentTypeSource']
     })
     const filmById = new Map(films.map((f) => [f.get({ plain: true }).id as string, f.get({ plain: true })]))
     return maps
@@ -344,7 +350,10 @@ export default class ShareRepository extends BaseRepository<Share> {
           originCountries: (f.originCountries ?? null) as string[] | null,
           posterPath: (f.posterPath ?? null) as string | null,
           year: (f.year ?? null) as number | null,
-          voteAverage: (f.voteAverage ?? null) as number | null
+          voteAverage: (f.voteAverage ?? null) as number | null,
+          mediaType: String(f.mediaType || 'movie'),
+          source: (f.source ?? null) as string | null,
+          contentTypeSource: (f.contentTypeSource ?? null) as string | null
         }
       })
       .filter((r): r is NonNullable<typeof r> => r !== null)

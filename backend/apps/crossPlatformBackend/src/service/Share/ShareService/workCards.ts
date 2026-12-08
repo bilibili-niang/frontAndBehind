@@ -45,7 +45,7 @@ export function workRepComparator(a: any, b: any) {
 /** 资源行 + 影片关联行 → 聚合输入行（share 行携带 films 平行数组，兼容旧聚合逻辑的输入形态） */
 export function buildWorkInputRows(
   shareRows: Array<Record<string, any>>,
-  films: Array<{ shareId: string; tmdbId: number; seasonNumber: number; title: string; originalTitle: string | null; genres: string[] | null; originCountries: string[] | null; posterPath: string | null; year: number | null; voteAverage: number | null }>
+  films: Array<{ shareId: string; tmdbId: number; seasonNumber: number; title: string; originalTitle: string | null; genres: string[] | null; originCountries: string[] | null; posterPath: string | null; year: number | null; voteAverage: number | null; mediaType?: string; source?: string | null; contentTypeSource?: string | null }>
 ): Array<Record<string, any>> {
   const filmsByShare = new Map<string, typeof films>()
   for (const f of films) {
@@ -58,7 +58,7 @@ export function buildWorkInputRows(
     const list = filmsByShare.get(String(s.id))
     if (!list || list.length === 0) {
       // 无映射影片的资源单行（films 空聚合兜底）
-      rows.push({ ...s, filmTmdbId: null, filmSeason: null, filmTitle: null, filmOriginalTitle: null, filmGenres: null, filmCountries: null, filmPoster: null, filmYear: null, filmVote: null })
+      rows.push({ ...s, filmTmdbId: null, filmSeason: null, filmTitle: null, filmOriginalTitle: null, filmGenres: null, filmCountries: null, filmPoster: null, filmYear: null, filmVote: null, filmMediaType: null, filmSource: null, filmContentTypeSource: null })
       continue
     }
     for (const f of list) {
@@ -72,7 +72,10 @@ export function buildWorkInputRows(
         filmCountries: f.originCountries ?? null,
         filmPoster: f.posterPath,
         filmYear: f.year,
-        filmVote: f.voteAverage
+        filmVote: f.voteAverage,
+        filmMediaType: f.mediaType ?? null,
+        filmSource: f.source ?? null,
+        filmContentTypeSource: f.contentTypeSource ?? null
       })
     }
   }
@@ -87,7 +90,7 @@ export function buildWorkInputRows(
 export function aggregateWorkRows(rows: Array<Record<string, any>>): {
   list: Array<{ key: string; rep: any; group: { members: any[]; seasons: Set<number>; films: any[]; meta: any }; versionCount: number }>
 } {
-  interface WorkFilm { tmdbId: number; season: number; title: string; originalTitle: string | null; genres: string[]; countries: string[]; poster: string | null; year: number | null; vote: number | null }
+  interface WorkFilm { tmdbId: number; season: number; title: string; originalTitle: string | null; genres: string[]; countries: string[]; poster: string | null; year: number | null; vote: number | null; mediaType: string | null; source: string | null; contentTypeSource: string | null }
   interface ShareRow { id: string; title: string; platform: string; extractCode: string | null; linkStatus: number; linkCheckedAt: Date | null; viewCount: number; createdAt: Date; fileCountPath: number | null; totalSizePath: number | null; films: WorkFilm[] }
   const byShare = new Map<string, ShareRow>()
   for (const r of rows) {
@@ -97,7 +100,12 @@ export function aggregateWorkRows(rows: Array<Record<string, any>>): {
       byShare.set(r.id, s)
     }
     const tid = Math.floor(Number(r.filmTmdbId))
-    if (Number.isFinite(tid) && tid > 0) {
+    // 2026-12-08 作品卡短剧衔接：默认仍只接受正 TMDB ID；额外放行「回填的 tv 规则短剧」
+    // ——负数伪 ID 中仅 source=rule + contentTypeSource=code + mediaType=tv 的才进作品卡。
+    // 历史 movie 课件/非影视伪 ID（M5-3 当年拦截的垃圾）与 source=tmdb 的历史 tv 伪 ID 继续被挡。
+    const isRuleShortDrama = tid < 0 && String(r.filmMediaType ?? '') === 'tv'
+      && String(r.filmSource ?? '') === 'rule' && String(r.filmContentTypeSource ?? '') === 'code'
+    if (Number.isFinite(tid) && (tid > 0 || isRuleShortDrama)) {
       let genres: string[] = []
       if (Array.isArray(r.filmGenres)) genres = r.filmGenres.map(String)
       else if (typeof r.filmGenres === 'string') { try { genres = JSON.parse(r.filmGenres) ?? [] } catch { genres = [] } }
@@ -107,7 +115,10 @@ export function aggregateWorkRows(rows: Array<Record<string, any>>): {
       s.films.push({
         tmdbId: tid, season: Math.floor(Number(r.filmSeason)) || 0,
         title: r.filmTitle, originalTitle: r.filmOriginalTitle ?? null, genres, countries,
-        poster: r.filmPoster, year: r.filmYear, vote: r.filmVote
+        poster: r.filmPoster, year: r.filmYear, vote: r.filmVote,
+        mediaType: r.filmMediaType ? String(r.filmMediaType) : null,
+        source: r.filmSource ? String(r.filmSource) : null,
+        contentTypeSource: r.filmContentTypeSource ? String(r.filmContentTypeSource) : null
       })
     }
   }
