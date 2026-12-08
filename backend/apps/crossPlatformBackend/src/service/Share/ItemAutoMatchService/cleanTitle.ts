@@ -44,6 +44,18 @@ export function stripSeasonTokens(t: string): string {
 /** 富化查询词额外技术词（平台/音轨标记，TECH_TOKENS 未覆盖；2026-12-07 未识别治理） */
 const EXTRA_TECH_RE = /(?:^|[\s._\-])(?:atvp|ddp\s*5\s*[01]?|h\s*[26]\d{2})(?=[\s._\-]|$)/gi
 
+/**
+ * 发布组水印 + 音轨标记（2026-12-08 带噪声池真源核验：整串送 TMDB 必空）
+ *
+ * - 音轨：`2Audio` / `5Audios` / `N Audios`
+ * - 发布组-FRDS：`mUHD-FRDS` / `MNHD-FRDS` 等任意 `[A-Za-z0-9]{2,}-FRDS`（整体剥，不留残片）
+ * - GREENOTEA：发布组名
+ *
+ * 只用于 cleanSearchQuery（富化查询词），不动 TECH_TOKENS（被 cleanTitle 共用，影响面大）。
+ * 安全证据：matched 1200 条回放剥空 0、中文主体被剥坏 0，详见 .docs/12-08/清洗词表水印补强方案.md。
+ */
+const RELEASE_GROUP_RE = /(?:^|[\s._\-])(?:\d+\s*audios?|[A-Za-z0-9]{2,}[-_.]?frds|greentea|greenotea)(?=[\s._\-]|$)/gi
+
 /** 尾部单连字符站点水印（-AilMWeb / 0-CSWEB / -ZmWeb 等） */
 const TAIL_SITE_RE = /(?:^|\s)\d*\s*[-–]\s*[A-Za-z][A-Za-z0-9]{2,}(?=\s|$)/g
 
@@ -77,6 +89,7 @@ export function cleanSearchQuery(raw: string): string {
   t = t.replace(/\.(mp4|mkv|avi|rmvb|ts|wmv|flv|torrent|lnk|m2ts|iso)$/i, '')
   t = t.replace(TAIL_SITE_RE, ' ')
   t = t.replace(EXTRA_TECH_RE, ' ')
+  t = t.replace(RELEASE_GROUP_RE, ' ') // 2026-12-08 发布组水印/音轨标记（带噪声池 0% 命中根因）
   let prev = ''
   while (prev !== t) {
     prev = t
