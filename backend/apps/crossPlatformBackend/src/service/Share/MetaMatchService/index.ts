@@ -133,6 +133,16 @@ export function buildRebindAuditAfter(
   }))
 }
 
+/**
+ * 重匹配是否需要摘除旧作品归属边（纯函数，导出供单测）。
+ * 换主绑定（replaceMeta）= 产品层「把这个资源迁移到所选作品」→ 必须摘全旧边（含 evidence 富化边），
+ * 否则旧作品残留成空壳卡（详情页已迁走、首页仍显示）。仅改附加字段时不 purge；
+ * purgeForeignWorks 可作附加开关强制触发（兼容未换主绑定也要 purge 的调用方）。
+ */
+export function shouldPurgeOnRebind(replaceMeta: boolean, purgeForeignWorks?: boolean): boolean {
+  return replaceMeta || purgeForeignWorks === true
+}
+
 /** meta.source → item.externalSource（与 ItemService.toExternalSource 同口径） */
 function toItemExternalSource(source: string | null | undefined): string {
   return source === 'game' ? 'rawg' : String(source ?? 'none')
@@ -420,8 +430,9 @@ export default class MetaMatchService {
           }
         }
 
-        // purge 是独立危险项，默认关（每个资源各自按本次选中集合清理）
-        if (options.purgeForeignWorks && primaryItemId) {
+        // 换主绑定即「把资源迁移到所选作品」，默认摘掉本次选中集合外的全部归属边（含 evidence 边），
+        // 否则旧作品残留成空壳卡（详情页已迁走、首页仍显示大小）。保留本次主 item + 附加 items。
+        if (primaryItemId && shouldPurgeOnRebind(replaceMeta, options.purgeForeignWorks)) {
           await shareItemService.purgeForeignWorkEdges(
             sid,
             [primaryItemId, ...manualItemIds],
