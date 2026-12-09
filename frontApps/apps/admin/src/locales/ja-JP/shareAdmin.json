@@ -632,7 +632,7 @@
       "msgIdentifyFallback": "AI 特定を利用できないためタイトルを整形しました。検索語を手動で修正してください",
       "msgInputQuery": "検索キーワードを入力してください",
       "msgIdentifyFirst": "先に作品名を特定してください",
-      "msgSelectResult": "TMDB 結果を 1 件以上選択してください",
+      "msgSelectResult": "メタデータ結果を 1 件以上選択してください",
       "msgSelectResource": "クラウドリソースを 1 件以上選択してください",
       "field": {
         "title": "作品名（グループキーを再計算）",
@@ -658,7 +658,7 @@
       },
       "workLabel": "作品",
       "stepFind": "作品を探す",
-      "stepPick": "TMDB 結果を選択（先頭がメイン）",
+      "stepPick": "メタデータ結果を選択（先頭がメイン）",
       "stepUpdate": "更新内容を確認",
       "aiLink": "AI で作品名を特定",
       "viewEvidence": "根拠を見る",

@@ -16,7 +16,7 @@
     color: var(--color-text-tertiary);
 
     &--error {
-      color: var(--ice-color-error, #f5222d);
+      color: var(--ice-color-danger);
     }
   }
 
@@ -84,7 +84,7 @@
     }
 
     .result-item__order--primary {
-      color: #fff;
+      color: var(--ice-color-primary-text);
       background: var(--ice-color-primary);
     }
 
@@ -123,7 +123,7 @@
 
     &__rating {
       font-size: 14px;
-      color: #f59e0b;
+      color: var(--ice-color-warning);
       margin-left: auto;
     }
 

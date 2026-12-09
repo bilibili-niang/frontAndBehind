@@ -131,6 +131,20 @@
   background: var(--ice-color-primary-01);
 }
 
+// 无结果的来源仍可点（切过去看空态/错误），但视觉上退到次要层级
+.work-rematch__source-tag--empty {
+  color: var(--color-text-tertiary);
+}
+
+// 激活态用双类抬高特异性，压过 Tag 的 liquid-glass 中性背景；
+// 仍全部走主题变量，深浅主题自适应。
+.ice-tag.work-rematch__source-tag--active,
+.ice-tag.work-rematch__source-tag--active:hover {
+  color: var(--ice-color-primary);
+  background-color: var(--ice-color-primary-01);
+  border-color: var(--ice-color-primary);
+}
+
 .work-rematch__selection {
   display: flex;
   flex-wrap: wrap;

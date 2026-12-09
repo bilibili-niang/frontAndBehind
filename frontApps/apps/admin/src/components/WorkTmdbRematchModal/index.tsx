@@ -162,10 +162,6 @@ export default defineComponent({
     const hasResultOf = (source: SearchableMetaSource) =>
       Boolean(allResult.value?.sources[source]?.results.length);
 
-    const sourceOptions = computed(() =>
-      META_SOURCE_OPTIONS.filter((opt) => opt.value === "tmdb" || hasResultOf(opt.value)),
-    );
-
     const primaryResult = computed(() => selectedResults.value[0] ?? null);
     const identification = computed(() => identified.value?.identification ?? null);
 
@@ -255,7 +251,7 @@ export default defineComponent({
     const submit = async () => {
       // AI 识别只是辅助手段，不再是应用匹配的硬前置。
       if (!selectedResults.value.length) {
-        message.warning(bridgeT("shareAdmin.rematch.msgSelectResult", "请至少勾选一个 TMDB 结果"));
+        message.warning(bridgeT("shareAdmin.rematch.msgSelectResult", "请至少勾选一个匹配结果"));
         return;
       }
       if (!targetShareIds.value.length) {
@@ -425,16 +421,23 @@ export default defineComponent({
           <section class="work-rematch__step">
             <div class="work-rematch__step-head">
               <span class="work-rematch__step-index">2</span>
-              <span>{bridgeT("shareAdmin.rematch.stepPick", "选择 TMDB 结果（首个为主匹配）")}</span>
+              <span>{bridgeT("shareAdmin.rematch.stepPick", "选择匹配结果（首个为主匹配）")}</span>
             </div>
             {allResult.value && (
               <div class="work-rematch__sources">
-                {sourceOptions.value.map((opt) => (
+                {META_SOURCE_OPTIONS.map((opt) => (
                   <Tag
                     key={opt.value}
-                    color={activeSource.value === opt.value ? "primary" : undefined}
-                    class="work-rematch__source-tag"
-                    title={allResult.value?.sources[opt.value]?.ok === false ? allResult.value?.sources[opt.value]?.error ?? undefined : undefined}
+                    class={{
+                      "work-rematch__source-tag": true,
+                      "work-rematch__source-tag--active": activeSource.value === opt.value,
+                      "work-rematch__source-tag--empty": !hasResultOf(opt.value),
+                    }}
+                    title={
+                      allResult.value?.sources[opt.value]?.ok === false
+                        ? allResult.value?.sources[opt.value]?.error ?? undefined
+                        : undefined
+                    }
                     onClick={() => (activeSource.value = opt.value)}
                   >
                     {opt.label}

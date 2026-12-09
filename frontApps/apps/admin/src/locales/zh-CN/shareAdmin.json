@@ -632,7 +632,7 @@
       "msgIdentifyFallback": "AI 识别不可用，已按标题清洗，请人工修正搜索词",
       "msgInputQuery": "请输入搜索词",
       "msgIdentifyFirst": "请先识别片名",
-      "msgSelectResult": "请至少勾选一个 TMDB 结果",
+      "msgSelectResult": "请至少勾选一个匹配结果",
       "msgSelectResource": "请至少选择一个网盘资源",
       "field": {
         "title": "作品标题（重算归并键）",
@@ -658,7 +658,7 @@
       },
       "workLabel": "作品",
       "stepFind": "找到作品",
-      "stepPick": "选择 TMDB 结果（首个为主匹配）",
+      "stepPick": "选择匹配结果（首个为主匹配）",
       "stepUpdate": "确认更新内容",
       "aiLink": "AI 识别片名",
       "viewEvidence": "查看依据",

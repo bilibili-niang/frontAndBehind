@@ -632,7 +632,7 @@
       "msgIdentifyFallback": "AI identification unavailable; cleaned from title, please fix the query manually",
       "msgInputQuery": "Enter a search query",
       "msgIdentifyFirst": "Identify the title first",
-      "msgSelectResult": "Select at least one TMDB result",
+      "msgSelectResult": "Select at least one metadata result",
       "msgSelectResource": "Select at least one drive resource",
       "field": {
         "title": "Title (recomputes group key)",
@@ -658,7 +658,7 @@
       },
       "workLabel": "Work",
       "stepFind": "Find the work",
-      "stepPick": "Pick a TMDB result (first is primary)",
+      "stepPick": "Pick a metadata result (first is primary)",
       "stepUpdate": "Confirm what to update",
       "aiLink": "Identify title with AI",
       "viewEvidence": "View evidence",
