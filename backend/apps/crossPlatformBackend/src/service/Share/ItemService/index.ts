@@ -16,12 +16,12 @@
  * ShareItemController 专用，无公开口径限制（可见隐藏条目/隐藏边），重键等纯决策在 ./admin-helpers。
  * 失败语义与 attachShareFilms 一致：fire-and-forget 调用方约定，自吞异常仅告警。
  */
-import { Op, type Transaction } from 'sequelize'
+import { Op, literal, type Transaction } from 'sequelize'
 import ShareItem, { ITEM_EXTERNAL_SOURCE_VALUES, type ItemEvidence, type ItemExternalSource, type ItemKind, type ItemMatchStatus } from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import Share, {
   resolveMetaMatchStatus,
-  pickMatchedExternalItem,
+  pickBestEvidenceItem,
   type MetaMatchStatus,
   type TmdbMetaColumn
 } from '@/schema/share/Share'
@@ -599,6 +599,8 @@ export default class ShareItemService {
     if (itemIds.length === 0) return []
     return (await ShareItem.findAll({
       where: { id: itemIds, matchStatus: { [Op.in]: ['matched', 'verified'] } },
+      // verified 在前（人工/校验过的身份更可信），同级按置信度降序——避免插入序决定主绑定
+      order: [[literal("FIELD(matchStatus, 'verified', 'matched')"), 'ASC'], ['matchConfidence', 'DESC']],
       transaction,
       raw: true
     })) as any[]
@@ -649,7 +651,7 @@ export default class ShareItemService {
   ): Promise<MetaMatchStatus> {
     const share = await Share.findOne({
       where: { id: shareId },
-      attributes: ['id', 'tmdbMeta', 'manualMatch'],
+      attributes: ['id', 'title', 'tmdbMeta', 'manualMatch'],
       transaction: options?.transaction
     })
     if (!share) return 'unmatched'
@@ -661,7 +663,8 @@ export default class ShareItemService {
     const toUpdate: Record<string, unknown> = { metaMatchStatus: status }
     // writeBackMeta=false 用于「只改条目字段」的重匹配：状态按证据修正，但主绑定按操作者勾选保持不动
     if (options?.writeBackMeta !== false && status === 'matched' && !Boolean(share.get('manualMatch')) && (!meta || meta.notFound)) {
-      const adopted = this.metaFromExternalItem(pickMatchedExternalItem(items))
+      // 回写比状态判定保守：择优 + 要求条目标题与本资源标题对齐，对不齐只改状态不动主绑定
+      const adopted = this.metaFromExternalItem(pickBestEvidenceItem(items, share.get('title') as string))
       if (adopted) toUpdate.tmdbMeta = adopted
     }
     await Share.update(toUpdate, { where: { id: shareId }, transaction: options?.transaction })

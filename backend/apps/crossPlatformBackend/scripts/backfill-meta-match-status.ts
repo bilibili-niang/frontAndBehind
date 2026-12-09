@@ -75,14 +75,38 @@ function looksLikeBook(share: any): boolean {
   return isBookTree(tree)
 }
 
-async function loadMatchedItems(shareId: string): Promise<any[]> {
-  const edges = (await ShareItemMap.findAll({ where: { shareId }, attributes: ['itemId'], raw: true })) as any[]
-  const ids = edges.map(e => String(e.itemId)).filter(Boolean)
-  if (!ids.length) return []
-  return (await ShareItem.findAll({
-    where: { id: ids, matchStatus: { [Op.in]: ['matched', 'verified'] }, externalSource: { [Op.ne]: 'none' } },
+/**
+ * 按页批量取「e: 已匹配条目」：1 次 share_item_map + 1 次 share_item 替掉每行 2 次。
+ * 生产库是跨公网连（122.51.117.18:23303），逐行查会把 1 万行放大成 2 万次往返，
+ * 实测 11 分钟扫不完一页一页推进；批量后每页固定 2 次往返。
+ */
+async function loadMatchedItemsBatch(shareIds: string[]): Promise<Map<string, any[]>> {
+  const out = new Map<string, any[]>()
+  if (!shareIds.length) return out
+  const edges = (await ShareItemMap.findAll({
+    where: { shareId: shareIds },
+    attributes: ['shareId', 'itemId'],
     raw: true
   })) as any[]
+  if (!edges.length) return out
+  const byItem = new Map<string, any>()
+  const itemIds = Array.from(new Set(edges.map(e => String(e.itemId)).filter(Boolean)))
+  if (itemIds.length) {
+    const items = (await ShareItem.findAll({
+      where: { id: itemIds, matchStatus: { [Op.in]: ['matched', 'verified'] }, externalSource: { [Op.ne]: 'none' } },
+      raw: true
+    })) as any[]
+    for (const i of items) byItem.set(String(i.id), i)
+  }
+  for (const e of edges) {
+    const hit = byItem.get(String(e.itemId))
+    if (!hit) continue
+    const sid = String(e.shareId)
+    const cur = out.get(sid)
+    if (cur) cur.push(hit)
+    else out.set(sid, [hit])
+  }
+  return out
 }
 
 async function run(): Promise<void> {
@@ -99,13 +123,16 @@ async function run(): Promise<void> {
     })) as any[]
     if (!rows.length) break
 
+    const evidence = await loadMatchedItemsBatch(rows.map(r => String(r.id)))
+    console.log(`  进度 ${stat.scanned + rows.length} 行，本页有证据 ${evidence.size} 条`)
+
     for (const row of rows) {
       if (stat.scanned >= MAX) break
       stat.scanned += 1
       cursor = String(row.id)
       try {
         const meta = row.tmdbMeta ?? null
-        const items = await loadMatchedItems(String(row.id))
+        const items = evidence.get(String(row.id)) ?? []
 
         // A. 条目证据优先：已有 e: 命中条目 → 状态重算（matched + 主绑定回写，人工断言不覆盖）
         if (items.length) {

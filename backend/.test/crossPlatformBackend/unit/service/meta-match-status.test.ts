@@ -6,7 +6,9 @@
  * ② 条目证据优先：e: 条目已识别时，即使主绑定是 notFound 占位也判 matched（本次修复的核心）；
  * ③ t: 形态条目（externalSource=none）不算识别证据；
  * ④ 脏数据防御：空 source / 空 id / id='0' / 非 matched state 一律不算证据；
- * ⑤ pickMatchedExternalItem 取第一条有效证据；resolve 不再误报 unmatched。
+ * ⑤ pickMatchedExternalItem 取第一条有效证据；resolve 不再误报 unmatched；
+ * ⑥ 回写闸门：pickBestEvidenceItem 择优（verified > 置信度）+ 要求标题对齐，
+ *    对不齐返回 null（状态仍 matched，主绑定不动）——生产实测的低质条目固化问题。
  *
  * 纯函数零依赖，秒级；不触 DB / 网络。
  *
@@ -20,6 +22,9 @@ import {
   isExternalItemMatched,
   hasExternalMatchedItem,
   pickMatchedExternalItem,
+  pickBestEvidenceItem,
+  titlesAlign,
+  normalizeTitleForAlign,
   resolveMetaMatchStatus
 } from '@/schema/share/matchStatus'
 
@@ -74,4 +79,37 @@ test('pickMatchedExternalItem：取第一条有效证据，跳过 t: 条目', ()
   assert.equal(pickMatchedExternalItem([titleItem]), null)
   assert.equal(pickMatchedExternalItem([]), null)
   assert.equal(pickMatchedExternalItem(null), null)
+})
+
+test('titlesAlign：归一后包含或 ≥3 连续字符才算对齐', () => {
+  // 归一去掉序号、标点、集数噪声后包含
+  assert.equal(titlesAlign('29.我有一个仙境农庄（102集）黄小黄&杜远航2026', '我有一个仙境农庄'), true)
+  assert.equal(titlesAlign('《密钥之书》（azw3+epub+mobi+pdf)', '密钥之书'), true)
+  assert.equal(titlesAlign('T逃脱2024', '逃脱'), true)
+  // 低质条目：完全无关
+  assert.equal(titlesAlign('29.我有一个仙境农庄（102集）', 'Nooma Open 019'), false)
+  assert.equal(titlesAlign('29.我有一个仙境农庄（102集）', '016'), false)
+  assert.equal(titlesAlign('29.我有一个仙境农庄（102集）', '#005'), false)
+  // 空值防御
+  assert.equal(titlesAlign('', '016'), false)
+  assert.equal(titlesAlign(null, null), false)
+  assert.equal(normalizeTitleForAlign('Nooma  Open-019！'), 'noomaopen019')
+})
+
+test('pickBestEvidenceItem：verified 优先 → 置信度高优先，且必须标题对齐', () => {
+  const junk = { externalSource: 'tmdb', externalId: '380727', matchStatus: 'matched', matchConfidence: 0.8, title: 'Nooma Open 019' }
+  const real = { externalSource: 'tmdb', externalId: '999', matchStatus: 'matched', matchConfidence: 0.7, title: '我有一个仙境农庄' }
+  const manual = { externalSource: 'douban', externalId: '123', matchStatus: 'verified', matchConfidence: 0.3, title: '我有一个仙境农庄' }
+  const share = '29.我有一个仙境农庄（102集）黄小黄&杜远航2026'
+
+  // 低质条目即使排在前面也不会被选中
+  assert.equal(pickBestEvidenceItem([junk, real], share), real)
+  // verified 压过更高置信度的 matched
+  assert.equal(pickBestEvidenceItem([real, manual], share), manual)
+  // 全部对不齐 → null（调用方只改状态、不写主绑定）
+  assert.equal(pickBestEvidenceItem([junk], share), null)
+  // 无分享标题时无从对齐 → null（保守，不猜）
+  assert.equal(pickBestEvidenceItem([real]), null)
+  // t: 条目 / 脏数据不参与
+  assert.equal(pickBestEvidenceItem([{ externalSource: 'none', externalId: '', matchStatus: 'matched', title: '我有一个仙境农庄' }], share), null)
 })

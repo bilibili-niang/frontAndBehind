@@ -131,7 +131,14 @@ export interface TmdbMetaColumn {
  */
 import type { MetaMatchStatus } from './matchStatus'
 export type { MetaMatchStatus } from './matchStatus'
-export { resolveMetaMatchStatus, hasExternalMatchedItem, pickMatchedExternalItem, isExternalItemMatched } from './matchStatus'
+export {
+  resolveMetaMatchStatus,
+  hasExternalMatchedItem,
+  pickMatchedExternalItem,
+  pickBestEvidenceItem,
+  titlesAlign,
+  isExternalItemMatched
+} from './matchStatus'
 
 /**
  * 由 tmdbMeta 派生刮削状态（旧签名兼容层）。
