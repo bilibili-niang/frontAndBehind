@@ -677,7 +677,14 @@
       "advancedHint": "自動マッチ動作の変更や紐付け削除を行います。既定はオフです",
       "primaryBadge": "メイン",
       "impactSummary": "{n} 件のクラウドリソースを更新します",
-      "hintSelectResult": "結果を選択すると適用できます"
+      "hintSelectResult": "結果を選択すると適用できます",
+      "voteShort": "評価",
+      "resultsEmpty": "一致する結果がありません。検索語を修正して再試行してください",
+      "expandMore": "残り {n} 件を表示",
+      "collapseResults": "折りたたむ",
+      "selectedPrimary": "メインマッチ",
+      "selectedNth": "第 {n} 選択",
+      "selectedCount": "{n} 件選択中"
     }
   }
 }

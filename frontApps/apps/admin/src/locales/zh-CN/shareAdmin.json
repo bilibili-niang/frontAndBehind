@@ -677,7 +677,14 @@
       "advancedHint": "以下操作会改变自动匹配行为或删除绑定，默认关闭",
       "primaryBadge": "主匹配",
       "impactSummary": "将更新 {n} 个网盘资源",
-      "hintSelectResult": "选择结果后可应用匹配"
+      "hintSelectResult": "选择结果后可应用匹配",
+      "voteShort": "评分",
+      "resultsEmpty": "未找到匹配结果，可修正搜索词后重试",
+      "expandMore": "展开其余 {n} 条",
+      "collapseResults": "收起",
+      "selectedPrimary": "主匹配",
+      "selectedNth": "第 {n} 项",
+      "selectedCount": "已选 {n} 项"
     }
   }
 }

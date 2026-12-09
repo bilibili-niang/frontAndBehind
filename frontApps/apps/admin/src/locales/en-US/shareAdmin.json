@@ -677,7 +677,14 @@
       "advancedHint": "These change auto-match behavior or remove bindings. Off by default.",
       "primaryBadge": "Primary",
       "impactSummary": "Updates {n} drive resources",
-      "hintSelectResult": "Select a result to apply"
+      "hintSelectResult": "Select a result to apply",
+      "voteShort": "Rating",
+      "resultsEmpty": "No results found. Try adjusting the search query.",
+      "expandMore": "Show {n} more",
+      "collapseResults": "Collapse",
+      "selectedPrimary": "Primary match",
+      "selectedNth": "Choice {n}",
+      "selectedCount": "{n} selected"
     }
   }
 }

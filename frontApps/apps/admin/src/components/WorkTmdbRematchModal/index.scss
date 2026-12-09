@@ -1,11 +1,11 @@
-// 作品卡右键「重新匹配 TMDB」弹窗（2026-07 交互重构）
+// 作品卡右键「重新匹配 TMDB」弹窗（2026-07 交互重构；2026-12-09 布局改版）
 // 所有颜色/间距/圆角/字号走主题变量，禁止硬编码；类名写全，禁 &__ 缩写。
+// 2026-12-09：去组件层高度限制与内滚——滚动只发生在 .ice-modal-body（弹窗唯一滚动区），
+// footer 用 sticky 粘底常驻；结果区内滚由 RematchResultGrid 网格 + 渐进披露替代。
 .work-rematch {
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing) * 3);
-  max-height: 82vh;
-  overflow: hidden;
   width: 100%;
 }
 
@@ -35,13 +35,9 @@
 }
 
 .work-rematch__body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing) * 4);
-  padding-inline-end: calc(var(--spacing) / 2);
 }
 
 .work-rematch__step {
@@ -124,7 +120,8 @@
 
 .work-rematch__source-tag {
   cursor: pointer;
-  transition: background-color var(--interaction-transition-fast) var(--interaction-easing);
+  transition: background-color var(--interaction-transition-fast)
+    var(--interaction-easing);
 }
 
 .work-rematch__source-tag:hover {
@@ -145,42 +142,13 @@
   border-color: var(--ice-color-primary);
 }
 
-.work-rematch__selection {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--spacing) * 1.5);
-  padding: calc(var(--spacing) * 2);
-  border: 1px solid var(--ice-color-primary-02);
-  border-radius: var(--radius-sm);
-  background: var(--ice-color-primary-01);
-  font-size: var(--text-sm);
-}
-
-.work-rematch__selection-badge {
-  padding-inline: calc(var(--spacing) * 1.5);
-  border-radius: var(--radius-xl);
-  background: var(--ice-color-primary);
-  color: var(--ice-color-primary-text);
-  font-size: var(--text-xs);
-}
-
-.work-rematch__selection-title {
-  color: var(--color-text-base);
-  font-weight: var(--font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.work-rematch__selection-meta {
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-
 .work-rematch__presets {
-  display: flex;
-  flex-direction: column;
+  // 三个预设一行排列（auto-fit 窄屏自动换行），不再纵向堆叠
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(calc(var(--spacing) * 46), 1fr)
+  );
   gap: calc(var(--spacing) * 1.5);
 }
 
@@ -193,8 +161,10 @@
   border-radius: var(--radius-md);
   margin-inline-end: 0;
   color: var(--color-text-base);
-  transition: border-color var(--interaction-transition-fast) var(--interaction-easing),
-    background-color var(--interaction-transition-fast) var(--interaction-easing);
+  transition:
+    border-color var(--interaction-transition-fast) var(--interaction-easing),
+    background-color var(--interaction-transition-fast)
+      var(--interaction-easing);
 }
 
 .work-rematch__preset:hover {
@@ -239,7 +209,10 @@
 
 .work-rematch__fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--spacing) * 38), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(calc(var(--spacing) * 38), 1fr)
+  );
   gap: calc(var(--spacing) * 1.5);
 }
 
@@ -262,9 +235,18 @@
   gap: calc(var(--spacing) * 1.5);
   width: 100%;
   padding: calc(var(--spacing) * 2);
-  border: 1px solid color-mix(in srgb, var(--ice-color-danger, var(--ice-color-primary)) 32%, transparent);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--ice-color-danger, var(--ice-color-primary)) 32%,
+      transparent
+    );
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--ice-color-danger, var(--ice-color-primary)) 4%, var(--ice-color-bg-200));
+  background: color-mix(
+    in srgb,
+    var(--ice-color-danger, var(--ice-color-primary)) 4%,
+    var(--ice-color-bg-200)
+  );
 }
 
 .work-rematch__advanced-hint {
@@ -293,6 +275,10 @@
 }
 
 .work-rematch__footer {
+  // 粘在弹窗唯一滚动区（.ice-modal-body）底部：结果再多，操作按钮也常驻可见
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -300,6 +286,7 @@
   gap: calc(var(--spacing) * 2);
   padding-top: calc(var(--spacing) * 2);
   border-top: 1px solid var(--color-border-split);
+  background: var(--ui-popup-bg);
 }
 
 .work-rematch__hint {
