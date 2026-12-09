@@ -413,7 +413,9 @@ class AiReviewService {
                       title: share.tmdbMeta.title,
                       originalTitle: share.tmdbMeta.originalTitle ?? null,
                       mediaType: share.tmdbMeta.mediaType,
-                      year: share.tmdbMeta.year ?? null
+                      year: share.tmdbMeta.year ?? null,
+                      tmdbId: share.tmdbMeta.tmdbId,
+                      notFound: share.tmdbMeta.notFound
                     }
                   : null,
                 tree: tiny.tree
@@ -461,7 +463,9 @@ class AiReviewService {
                         title: share.tmdbMeta.title,
                         originalTitle: share.tmdbMeta.originalTitle ?? null,
                         mediaType: share.tmdbMeta.mediaType,
-                        year: share.tmdbMeta.year ?? null
+                        year: share.tmdbMeta.year ?? null,
+                        tmdbId: share.tmdbMeta.tmdbId,
+                        notFound: share.tmdbMeta.notFound
                       }
                     : null,
                   treeText: sampleTree(tiny.tree),
@@ -491,6 +495,18 @@ class AiReviewService {
                 result.works = normalized.works
                 result.mergedWorks = normalized.mergedWorks
                 result.rejectedWorks = normalized.rejectedWorks
+
+                // 2026-12-09 占位 meta 豁免兜底：LLM 若无视 prompt 仍对占位（日期/纯数字标题、
+                // tmdbId<=0/notFound）判 mismatch，强制改 not_applicable——「没绑定」不等于「绑错了」。
+                // works 不受影响，照常富化建边；仅避免 aiReviewStatus 被误标 unbound 卡死链路。
+                const llmMetaId = Number(share.tmdbMeta?.tmdbId)
+                if (share.tmdbMeta && (share.tmdbMeta.notFound === true || !Number.isFinite(llmMetaId) || llmMetaId <= 0)
+                  && result.match === 'mismatch') {
+                  result.match = 'not_applicable'
+                  result.matchConfidence = 0
+                  result.matchEvidence = ['tmdbMeta 为占位（富化失败），无有效作品绑定可供匹配校验']
+                  result.suggestedTitle = null
+                }
 
                 itemStatus = mapStatus(result, Boolean(share.manualMatch))
                 // 0922 T6.2：LLM 引擎恢复 works 产出；franchiseTitle 传给富化（相对部名重搜）→

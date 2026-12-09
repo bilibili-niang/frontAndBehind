@@ -408,38 +408,59 @@ export function deinterfereTitle(raw: string): string {
 }
 
 /**
+ * 日期/纯数字型标题判定（2026-12-09）：采集目录常以「2026年11月20日」「20261120」
+ * 「2026-11-20」命名，这类串有信息量（数字）却毫无作品语义。若作为 shareTitle 参照或
+ * 作品名候选，会因「自重合加成」压过文件树里的真实剧名（初雪落临川第一季），导致 AI
+ * 把日期当片名、match 误判 mismatch。只认纯日期形态，保护「2020东京奥运」「A计划」等合法名。
+ */
+export function isDateLikeTitle(raw: string): boolean {
+  const s = String(raw ?? '').trim()
+  if (!s) return false
+  return /^\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日?$/.test(s)
+    || /^\d{4}[-.]\d{1,2}[-.]\d{1,2}$/.test(s)
+    || /^\d{6,8}$/.test(s)
+}
+
+/**
  * 参照 shareTitle 的候选打分（2026-12-04 E3）：
  * 原 pickTitleCandidate 用「有汉字即可」低门槛，D斗🍍（含"斗"）会击败同在候选里的完整剧名。
  * 这里先对候选做去干扰，再按信息量 + 与 shareTitle 的重合度打分，让完整剧名胜出。
+ * 2026-12-09：日期型 shareTitle/候选不参与参照打分（采集日期无作品语义，见 isDateLikeTitle）。
  */
 export function pickTitleCandidateWithRef(candidates: string[], shareTitle: string): string {
   const refRaw = stripNoise(String(shareTitle ?? ''))
+  const refIsDate = isDateLikeTitle(refRaw) || isDateLikeTitle(String(shareTitle ?? ''))
   const ref = deinterfereTitle(refRaw)
   // 汉字+数字实义串（去掉所有字母与标点）——用于判定候选是否为 shareTitle 的干扰投影
   const hanBody = (s: string) => s.match(/[\p{Script=Han}\d]/gu)?.join('') ?? ''
-  const refBody = hanBody(ref)
+  const refBody = refIsDate ? '' : hanBody(ref)
 
   const scored = candidates
     .map((c) => {
       const cleaned = stripNoise(String(c ?? ''))
       if (cleaned.length < 2) return ''
+      // 日期型候选直接排除（它不是作品名；文件树里真实剧名会在其它候选里）
+      if (isDateLikeTitle(cleaned)) return ''
       const body = hanBody(deinterfereTitle(cleaned))
       // 开头孤立字母：候选 D斗破阴阳宅 vs shareTitle 斗破阴阳宅——汉字串一致但候选多了 D，
       // 判定为干扰投影，用 shareTitle 形态。A计划 的 A 在 shareTitle 里也有，不算投影，保留。
       const lead = cleaned.match(/^([A-Za-z])\s*(?=[\p{Script=Han}])/u)
       const refLead = refRaw.match(/^([A-Za-z])\s*(?=[\p{Script=Han}])/u)
       const isProjection = !!lead && !refLead && refBody.length >= 2 && body === refBody
-      if (isProjection) return ref || cleaned
+      if (isProjection && !refIsDate) return ref || cleaned
       return cleaned
     })
     .filter(Boolean)
+  // 候选全被排除（只剩日期/超短串）时回退原候选：此时无真实剧名可用，宁可保留原行为也不返回空
+  // （返回空会让 extractWorks fallback 到 stripNoise(shareTitle)，日期标题反而更容易上屏）
   if (!scored.length) return pickTitleCandidate(candidates)
 
-  // 打分：汉字+数字实义字符数（信息量）为主，与 shareTitle 的公共子串长度为辅
+  // 打分：汉字+数字实义字符数（信息量）为主，与 shareTitle 的公共子串长度为辅；
+  // 日期型 ref 无作品语义 → overlap 一律 0（否则日期自重合会压过真实剧名）
   const score = (s: string): number => {
     const body = hanBody(deinterfereTitle(s))
     let overlap = 0
-    if (refBody.length >= 2 && body.length >= 2) {
+    if (!refIsDate && refBody.length >= 2 && body.length >= 2) {
       // 最长公共子串长度（O(n²) 但候选仅个位数、长度 <100）
       for (let i = 0; i < body.length; i++) {
         for (let j = i + 1; j <= body.length; j++) {

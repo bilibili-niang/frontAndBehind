@@ -17,8 +17,8 @@ import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
 export interface ReviewInput {
   title: string
   platform: string
-  /** tmdbMeta 摘要（无绑定时为 null） */
-  tmdbMeta: { title: string; originalTitle: string | null; mediaType: string; year: number | null } | null
+  /** tmdbMeta 摘要（无绑定时为 null）；tmdbId<=0/notFound=true 为占位（富化失败），match 应豁免 */
+  tmdbMeta: { title: string; originalTitle: string | null; mediaType: string; year: number | null; tmdbId?: unknown; notFound?: unknown } | null
   /** fileTree 采样文本（逐行缩进树） */
   treeText: string
   /**
@@ -59,11 +59,12 @@ export function buildSystemPrompt(): string {
 资源的内容形态粗判：movie|tv|game|book|software|course|music|other（影视细分为 movie/tv）。判断依据优先级：文件扩展名与目录结构（.exe/.dmg/.apk→软件，.epub/.pdf/.mobi 批量→电子书，Season/S01/集数命名→剧集，.mp4/.mkv 影视等）＞ 目录命名 ＞ 分享标题。
 
 ## 审查 2：匹配校验（match）
-仅当数据中提供了 tmdbMeta 时，判断「文件树内容与 tmdbMeta 所指作品是否一致」。判定标准直接对照文件树证据与 tmdbMeta 标题/年份/季数：
+仅当数据中提供了**有效** tmdbMeta 时，判断「文件树内容与 tmdbMeta 所指作品是否一致」。判定标准直接对照文件树证据与 tmdbMeta 标题/年份/季数：
 - match：文件树与作品一致（含该作品的多季/多版本/花絮，均算一致）
 - mismatch：确定不一致——文件树是明确不同的另一部作品，或完全不是影视内容。必须给出推测的正确作品 suggestedTitle
 - uncertain：文件树过小、文件名全是乱码或无信息，无法判断
-- not_applicable：未提供 tmdbMeta
+- not_applicable：未提供 tmdbMeta，**或 tmdbMeta 是占位数据**
+**占位豁免（重要）**：数据中标注 tmdbMeta 为「占位」时（tmdbId≤0 或 notFound=true，典型如标题是采集日期「2026年11月20日」），它并不代表真的绑定了某部作品——这是富化失败的占位值，不是"绑错作品"。此时 match **必须输出 not_applicable**，禁止判 mismatch；works 照常识别输出。
 注意：一个分享包含多部作品（合集）属正常情况，只要 tmdbMeta 所指作品在文件树中存在即算 match，不因包含其它作品而判 mismatch。证据必须引用具体文件/目录名。
 
 ## 审查 3：违法审查（legal）
@@ -82,7 +83,7 @@ export function buildSystemPrompt(): string {
 
 ## 审查 4：内容识别（works）
 从文件树识别**作品**：一项 works = 一个可独立搜索的作品，**不是一个文件夹/文件**。按以下顺序判定单元粒度：
-1. 连续编号视频（「01.mp4」「S01E02」「第03集」「001-100集」）：同一部剧的**一个** works，kind=tv，episodes=文件数；title 取分享标题或全树高频完整剧名，禁止按文件逐项输出。
+1. 连续编号视频（「01.mp4」「S01E02」「第03集」「001-100集」）：同一部剧的**一个** works，kind=tv，episodes=文件数；title 取全树高频完整剧名，禁止按文件逐项输出。**分享标题为纯日期/纯数字（如「2026年11月20日」「20261120」）时禁止用作 works.title**——它是采集目录名不是作品名，必须从文件树的作品目录名提取（如「初雪落临川第一季（181集）」→「初雪落临川 第一季」）。
 2. 同一剧的不同季：剧名相同、seasonNumber 不同的多项；季副标题/篇章名不得另立作品。
 3. 分卷（cd1/cd2、上部/下部）、多版本、多语言轨、同片的 4K/1080P 双份：合并为一项。
 4. 多个**不同片名**的电影/剧集（合集）：每项一部，保留真实合集拆分；title 必须是具体作品名，不能是序号或画质词。
@@ -105,9 +106,13 @@ ${OUTPUT_SCHEMA}`
 }
 
 export function buildUserPrompt(input: ReviewInput): string {
-  const metaLine = input.tmdbMeta
-    ? `tmdbMeta：《${input.tmdbMeta.title}》（原文名 ${input.tmdbMeta.originalTitle || '无'}，${input.tmdbMeta.mediaType}${input.tmdbMeta.year ? '，' + input.tmdbMeta.year : ''}）`
-    : 'tmdbMeta：无（match 请输出 not_applicable）'
+  const metaId = Number(input.tmdbMeta?.tmdbId)
+  const metaPlaceholder = !!input.tmdbMeta && (input.tmdbMeta.notFound === true || !Number.isFinite(metaId) || metaId <= 0)
+  const metaLine = !input.tmdbMeta
+    ? 'tmdbMeta：无（match 请输出 not_applicable）'
+    : metaPlaceholder
+      ? `tmdbMeta：《${input.tmdbMeta.title}》（原文名 ${input.tmdbMeta.originalTitle || '无'}，${input.tmdbMeta.mediaType}${input.tmdbMeta.year ? '，' + input.tmdbMeta.year : ''}，tmdbId=${input.tmdbMeta.tmdbId ?? '无'}，notFound=${input.tmdbMeta.notFound ?? '无'}）——【占位：富化失败，非真实绑定，match 必须输出 not_applicable】`
+      : `tmdbMeta：《${input.tmdbMeta.title}》（原文名 ${input.tmdbMeta.originalTitle || '无'}，${input.tmdbMeta.mediaType}${input.tmdbMeta.year ? '，' + input.tmdbMeta.year : ''}）`
   const kindLabel = input.treeKind === 'game' ? '游戏（安装器/修改器/升级档等特征，works 一律 kind=game）' : input.treeKind === 'video' ? '影视（大体积视频/季集命名，禁止 kind=game）' : '未知'
   const evidenceBlock = input.treeEvidenceText
     ? `\n全树候选名频次摘要（系统统计，基于全树不受采样截断；高完整名与残缺串的频次对比、集数统计、形态统计是作品名与单元粒度判定的一等证据）：\n${input.treeEvidenceText}\n`

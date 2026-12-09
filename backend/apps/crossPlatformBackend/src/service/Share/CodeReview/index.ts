@@ -38,8 +38,8 @@ export interface CodeReviewInput {
   title: string
   /** 网盘平台 */
   platform: string
-  /** tmdbMeta 摘要（match 校验基线；无绑定为 null） */
-  tmdbMeta: { title: string; originalTitle: string | null; mediaType: string; year: number | null } | null
+  /** tmdbMeta 摘要（match 校验基线；无绑定为 null）；tmdbId<=0/notFound=true 为占位，match 豁免 */
+  tmdbMeta: { title: string; originalTitle: string | null; mediaType: string; year: number | null; tmdbId?: unknown; notFound?: unknown } | null
   /** 文件树根节点（无树传 null） */
   tree: FileTreeNode | null
 }
@@ -86,6 +86,16 @@ function checkMatch(
 ): { match: CodeReviewResult['match']; matchConfidence: number; matchEvidence: string[]; suggestedTitle: string | null; rules: string[] } {
   if (!tmdbMeta || !tmdbMeta.title) {
     return { match: 'not_applicable', matchConfidence: 0, matchEvidence: [], suggestedTitle: null, rules: ['match:no-meta'] }
+  }
+  // 占位 meta（富化失败：tmdbId<=0 或 notFound=true）不是真实作品绑定——如采集日期「2026年11月20日」。
+  // 拿它和文件树作品名比对必然 mismatch，会把「没绑定」误判成「绑错了」，故直接豁免（2026-12-09）。
+  const metaId = Number(tmdbMeta.tmdbId)
+  if (tmdbMeta.notFound === true || !Number.isFinite(metaId) || metaId <= 0) {
+    return {
+      match: 'not_applicable', matchConfidence: 0,
+      matchEvidence: ['tmdbMeta 为占位（富化失败），无有效作品绑定可供匹配校验'],
+      suggestedTitle: null, rules: ['match:placeholder-meta']
+    }
   }
   const metaNames = [tmdbMeta.title, tmdbMeta.originalTitle].filter((t): t is string => !!t && t.trim().length > 0).map((t) => cleanName(t))
   if (metaNames.length === 0) {
