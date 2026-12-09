@@ -15,7 +15,8 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
-import { onBeforeRouteLeave, useRoute } from "vue-router";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
+import { stripLocalePrefix } from "@/locales/localeUrl";
 import { Button, Empty, Spin, Select, Input, Pagination } from "@pkg/ui";
 import { useModal, usePermissionStore } from "@pkg/core";
 import LandingHeader from "@/components/landing/LandingHeader";
@@ -50,7 +51,9 @@ const PAGE_SIZE = 20;
 // 导出供详情页硬删除后失效快照（快照里的卡片已物理不存在，恢复会造成死链）
 export const SHARE_HOME_LIST_SNAPSHOT_KEY = "share-home:list-snapshot:v2";
 const LIST_SNAPSHOT_KEY = SHARE_HOME_LIST_SNAPSHOT_KEY;
-const LIST_SNAPSHOT_TTL = 10 * 60 * 1000;
+// 快照只是首帧加速手段：页码另由 URL ?page= 兜底（跨刷新/新标签/存储禁用也能回到原页），
+// 数据陈旧由 buildId + 水合后 SWR 校验纠正，因此 TTL 放宽到 1 小时，避免用户在详情页久留后丢现场
+const LIST_SNAPSHOT_TTL = 60 * 60 * 1000;
 
 interface ListSnapshot {
   page: number;
@@ -137,6 +140,13 @@ export default defineComponent({
   setup() {
     const { t } = useI18n();
     const route = useRoute();
+    const router = useRouter();
+    // URL 上的页码（?page=n）：作为页码的第二道事实来源——sessionStorage 被禁用/跨版本失效/
+    // 刷新重进时仍能回到原页；快照命中时优先走零请求水合
+    const urlPage = (() => {
+      const n = Number.parseInt(String(route.query.page ?? ""), 10);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    })();
     const permissionStore = usePermissionStore();
     const keyword = ref("");
     const selectedPlatform = ref("");
@@ -246,6 +256,19 @@ export default defineComponent({
     // 首查出结果前必须渲染加载骨架，而不是空态
     const worksLoaded = ref(false);
 
+    // 页码同步到 URL query（?page=n，第 1 页不带参数）：
+    // 浏览器返回会回到离开时那条 URL，即使快照过期/存储不可用也能按 URL 重新请求原页；
+    // 用 replace 不改写历史栈，避免每次翻页都多一条记录
+    const syncPageQuery = (page: number) => {
+      const next = page > 1 ? String(page) : "";
+      const current = typeof route.query.page === "string" ? route.query.page : "";
+      if (next === current) return;
+      const query = { ...route.query };
+      if (next) query.page = next;
+      else delete query.page;
+      void router.replace({ query });
+    };
+
     const loadWorks = async (page = 1) => {
       worksLoading.value = true;
       try {
@@ -268,6 +291,8 @@ export default defineComponent({
             works.value = data.records;
             worksTotal.value = data.total;
             worksPage.value = data.current;
+            // 页码落 URL：返回/刷新/新标签都能回到第 n 页（仅请求成功时同步，失败保留 URL 原值）
+            syncPageQuery(data.current);
           }
         }
       } finally {
@@ -350,8 +375,10 @@ export default defineComponent({
     const clearListSnapshot = () => clearListSnapshotStorage();
 
     onBeforeRouteLeave((to) => {
-      // 作品卡进 /share/work/:tmdbId、卡片兜底进 /share/detail/:id 保留现场；其他离开目标清除
-      if (to.path.startsWith("/share/work/") || to.path.startsWith("/share/detail/")) {
+      // 作品卡进 /share/work/:tmdbId、卡片兜底进 /share/detail/:id 保留现场；其他离开目标清除。
+      // 必须剥掉 /en、/ja 语言前缀再判断——否则英文/日文站离场时快照会被误清，返回直接掉回第 1 页
+      const targetPath = stripLocalePrefix(to.path);
+      if (targetPath.startsWith("/share/work/") || targetPath.startsWith("/share/detail/")) {
         saveListSnapshot();
       } else {
         clearListSnapshot();
@@ -359,10 +386,18 @@ export default defineComponent({
     });
 
     // 0930 详情/作品页返回：快照在 setup 内同步水合——首帧即完整列表（零请求零骨架
-    // 不触发刷新），滚动位置等挂载后还原。落地页带词进入是显式搜索意图，不水合
+    // 不触发刷新），滚动位置等挂载后还原。
+    // 带词进入（落地页搜索）时：只要快照关键词与 URL 关键词一致也允许水合，返回不再丢页码；
+    // 快照页码与 URL 页码不一致时以 URL 为准（走真实请求拉该页）
     const queryKeyword =
       typeof route.query.keyword === "string" ? route.query.keyword.trim() : "";
-    const snapshot = queryKeyword ? null : readListSnapshot();
+    const rawSnapshot = readListSnapshot();
+    const snapshot =
+      rawSnapshot &&
+      (!queryKeyword || rawSnapshot.keyword === queryKeyword) &&
+      (urlPage === 0 || rawSnapshot.page === urlPage)
+        ? rawSnapshot
+        : null;
     if (snapshot) {
       keyword.value = snapshot.keyword;
       selectedPlatform.value = snapshot.platform;
@@ -394,14 +429,16 @@ export default defineComponent({
       await loadTags();
       // 平台筛选项动态化：失败静默回落全平台常量
       await loadPlatformOptions();
+      // URL 带页码（?page=n，来自返回/刷新/深链）：按该页拉取，不回到第 1 页
+      const pageToLoad = urlPage || 1;
       // 落地页搜索带词进入：显式用户意图，直接按词检索作品
       if (queryKeyword) {
         keyword.value = queryKeyword;
         clearListSnapshot();
-        await loadWorks(1);
+        await loadWorks(pageToLoad);
         return;
       }
-      await loadWorks(1);
+      await loadWorks(pageToLoad);
     });
 
     const handleSearch = async () => {
