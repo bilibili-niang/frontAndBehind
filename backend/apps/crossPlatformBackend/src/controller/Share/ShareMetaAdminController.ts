@@ -7,6 +7,7 @@
  */
 
 import { body, middlewares, routeConfig, z } from 'koa-swagger-decorator'
+import { META_SOURCES } from '@zandian/contracts'
 import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
@@ -139,7 +140,7 @@ class ShareMetaAdminController {
   @body(z.object({
     shareIds: z.array(z.string().regex(/^[0-9a-f]{32}$/i)).min(1).max(200),
     items: z.array(z.object({
-      source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku']).optional(),
+      source: z.enum(META_SOURCES).optional(),
       externalId: z.number().int().positive(),
       mediaType: z.enum(['movie', 'tv', 'game', 'book'])
     })).min(1).max(10),
@@ -370,7 +371,7 @@ class ShareMetaAdminController {
   @body(z.object({
     shareId: z.string().nonempty(),
     items: z.array(z.object({
-      source: z.enum(['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'youku']).optional(),
+      source: z.enum(META_SOURCES).optional(),
       externalId: z.number().int().positive(),
       mediaType: z.enum(['movie', 'tv', 'game', 'book'])
     })).min(1).max(10),

@@ -49,9 +49,10 @@ const CONTRACTS_SHARE = read('backend/packages/contracts/src/share.ts')
 const BACKEND_ENUMS = read('backend/apps/crossPlatformBackend/src/config/shareEnums.ts')
 const FRONT_STATUS = read('frontApps/apps/admin/src/constants/share.ts')
 const FRONT_CONFIG = read('frontApps/packages/config/src/share.ts')
-const FRONT_ICONS = read('frontApps/apps/admin/src/views/share/home/components/WorkCardItem/platformIcons.ts')
+const FRONT_ICONS = read('frontApps/apps/admin/src/constants/platformIcons.ts')
 const UI_RESOURCE_CARD = read('frontApps/packages/ui/src/components/resource-card/index.tsx')
 const SHARE_ITEM_SCHEMA = read('backend/apps/crossPlatformBackend/src/schema/share/ShareItem.ts')
+const META_ADMIN_CONTROLLER = read('backend/apps/crossPlatformBackend/src/controller/Share/ShareMetaAdminController.ts')
 
 /** 抽取 `export const XXX = { ... } as const` 对象体的键集 */
 function objectKeys(src: string, constName: string): string[] {
@@ -201,6 +202,23 @@ test('来源标签哨兵：admin ITEM_EXTERNAL_SOURCE_TAG_LABEL 覆盖 item 侧�
   const expected = [...stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 7).map((s) => (s === 'game' ? 'rawg' : s)), 'custom', 'none']
   const missing = expected.filter((k) => !keys.includes(k))
   assert.deepEqual(missing, [], `ITEM_EXTERNAL_SOURCE_TAG_LABEL 缺失来源键: ${missing.join(',')}`)
+})
+
+test('来源 zod 派生哨兵：meta 搜索/绑定 DTO 的 source 必须 z.enum(META_SOURCES) 派生（手写数组漏 douban 回潮）', () => {
+  const canonical = 'z.enum(META_SOURCES)'
+  // meta-search(:142) 与 meta-manual-bind(:373) 两处 source 均须契约派生
+  const sourceLines = META_ADMIN_CONTROLLER.split('\n').filter((l) => /^\s*source:\s*z\./.test(l))
+  assert.ok(sourceLines.length >= 2, `meta controller 应有 ≥2 处 source 校验，实得 ${sourceLines.length}`)
+  for (const line of sourceLines) {
+    assert.ok(
+      line.includes(canonical),
+      `source DTO 手写字面值回潮（应 ${canonical}）：${line.trim()}`
+    )
+  }
+  assert.ok(
+    META_ADMIN_CONTROLLER.includes("from '@zandian/contracts'") && META_ADMIN_CONTROLLER.includes('META_SOURCES'),
+    'meta controller 应从 @zandian/contracts 引 META_SOURCES 真源'
+  )
 })
 
 // ==================== 校验点 6：平台挂靠哨兵 ====================
