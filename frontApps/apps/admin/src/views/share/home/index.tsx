@@ -51,9 +51,10 @@ const PAGE_SIZE = 20;
 // 导出供详情页硬删除后失效快照（快照里的卡片已物理不存在，恢复会造成死链）
 export const SHARE_HOME_LIST_SNAPSHOT_KEY = "share-home:list-snapshot:v2";
 const LIST_SNAPSHOT_KEY = SHARE_HOME_LIST_SNAPSHOT_KEY;
-// 快照只是首帧加速手段：页码另由 URL ?page= 兜底（跨刷新/新标签/存储禁用也能回到原页），
-// 数据陈旧由 buildId + 水合后 SWR 校验纠正，因此 TTL 放宽到 1 小时，避免用户在详情页久留后丢现场
-const LIST_SNAPSHOT_TTL = 60 * 60 * 1000;
+// 快照只是首帧加速 + 筛选/滚动位置的载体：页码另由 URL ?page= 兜底（跨刷新/新标签/存储禁用/快照过期
+// 都能回到原页），数据陈旧由 buildId + 水合后 SWR 校验纠正，所以 TTL 放宽到 24 小时——
+// 用户在详情页待多久都不影响回显；即便超 TTL，页码仍由 URL 保证
+const LIST_SNAPSHOT_TTL = 24 * 60 * 60 * 1000;
 
 interface ListSnapshot {
   page: number;
