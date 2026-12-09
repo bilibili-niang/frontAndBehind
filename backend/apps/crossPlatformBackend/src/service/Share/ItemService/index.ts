@@ -19,7 +19,12 @@
 import { Op, type Transaction } from 'sequelize'
 import ShareItem, { ITEM_EXTERNAL_SOURCE_VALUES, type ItemEvidence, type ItemExternalSource, type ItemKind, type ItemMatchStatus } from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
-import Share, { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
+import Share, {
+  resolveMetaMatchStatus,
+  pickMatchedExternalItem,
+  type MetaMatchStatus,
+  type TmdbMetaColumn
+} from '@/schema/share/Share'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import { shouldAdoptByPrimary, findPlaceholderPrimaryToDrop } from '@/service/Share/shared/primaryAdopt'
@@ -561,7 +566,120 @@ export default class ShareItemService {
     )
     // t: 组自此消失（成员过继到 e: 组）——首页旧 t: 卡需失效
     invalidateWorksCache()
+
+    // 状态同步（2026-12-09 语义修复）：条目层命中外部平台 = 该资源已识别。
+    // 此前本条路径只写条目、不回看 share.tmdbMeta，导致「已匹配图书」的资源刮削状态永久停在查无。
+    // 受影响资源 = 原 t: 边的全部 share + e: 条目的全部 share，逐条按「主绑定 + 条目证据」重算。
+    const targetEdges = (await ShareItemMap.findAll({ where: { itemId: targetId }, attributes: ['shareId'], raw: true })) as any[]
+    const shareIds = [...new Set([
+      ...myEdges.map((e: any) => String(e.shareId)),
+      ...targetEdges.map((e: any) => String(e.shareId))
+    ])].filter(Boolean)
+    for (const shareId of shareIds) {
+      try {
+        await this.recomputeShareMetaStatus(shareId)
+      } catch (e) {
+        // 状态回写失败不影响收录结果（条目/边已落库），只记告警留给回填脚本兜
+        logWarn(`${this.logTag} 自动收录后状态重算失败 share=${shareId.slice(0, 8)}`, { error: (e as Error).message })
+      }
+    }
+
     return 'upgraded'
+  }
+
+  /** 资源下已识别的外部条目（e: 条目且 matchStatus=matched/verified），用于状态重算与主绑定回写 */
+  private async listExternalMatchedItems(shareId: string, transaction?: Transaction): Promise<Record<string, any>[]> {
+    const edges = (await ShareItemMap.findAll({
+      where: { shareId },
+      attributes: ['itemId'],
+      transaction,
+      raw: true
+    })) as any[]
+    const itemIds = edges.map((e: any) => String(e.itemId)).filter(Boolean)
+    if (itemIds.length === 0) return []
+    return (await ShareItem.findAll({
+      where: { id: itemIds, matchStatus: { [Op.in]: ['matched', 'verified'] } },
+      transaction,
+      raw: true
+    })) as any[]
+  }
+
+  /**
+   * 条目 → 主绑定元数据（仅在主绑定为空/notFound 占位、且人工未断言时用于回写）。
+   * 只接受 TmdbMetaColumn 的四枚举 mediaType；comic/software/course/music 等条目形态
+   * 没有对应的主绑定类型，返回 null（调用方只写状态、不动 tmdbMeta）。
+   * externalId 非数字时用时间戳伪 ID（与 customBind 的稳定化口径一致，保证作品聚合独立成组）。
+   */
+  private metaFromExternalItem(item: Record<string, any> | null | undefined): TmdbMetaColumn | null {
+    if (!item) return null
+    const kind = String(item.kind ?? '')
+    if (!['movie', 'tv', 'game', 'book'].includes(kind)) return null
+    // item 侧 game 拼写为 rawg，主绑定侧为 game（toExternalSource 的反向映射）
+    const rawSource = String(item.externalSource ?? '').trim()
+    const source = rawSource === 'rawg' ? 'game' : rawSource
+    const numericId = Number(item.externalId)
+    const tmdbId = Number.isFinite(numericId) && numericId > 0 ? numericId : Date.now()
+    return {
+      tmdbId,
+      source: source as TmdbMetaColumn['source'],
+      mediaType: kind as TmdbMetaColumn['mediaType'],
+      title: String(item.title ?? ''),
+      originalTitle: item.originalTitle ?? null,
+      releaseDate: item.releaseDate ?? null,
+      year: item.year ?? null,
+      posterPath: item.posterPath ?? null,
+      backdropPath: null,
+      overview: item.overview ?? '',
+      voteAverage: item.voteAverage ?? null,
+      genres: Array.isArray(item.genres) ? item.genres : [],
+      retrievedAt: new Date().toISOString()
+    }
+  }
+
+  /**
+   * 重算单个资源的刮削状态（唯一入口，2026-12-09）：
+   * 依据 = 主绑定 tmdbMeta + 该资源全部条目证据，取最高等级结论（resolveMetaMatchStatus）。
+   * 当结论为 matched 但主绑定仍是空/notFound 占位、且 manualMatch=false 时，
+   * 用条目元数据回写 tmdbMeta——保证列表状态、详情展示、健康度 notFoundStale 口径一致。
+   * 人工断言（manualMatch=true）永不自动覆盖。
+   */
+  async recomputeShareMetaStatus(
+    shareId: string,
+    options?: { metaOverride?: TmdbMetaColumn | null; transaction?: Transaction; writeBackMeta?: boolean }
+  ): Promise<MetaMatchStatus> {
+    const share = await Share.findOne({
+      where: { id: shareId },
+      attributes: ['id', 'tmdbMeta', 'manualMatch'],
+      transaction: options?.transaction
+    })
+    if (!share) return 'unmatched'
+
+    const items = await this.listExternalMatchedItems(shareId, options?.transaction)
+    const meta = ('metaOverride' in (options ?? {}) ? options?.metaOverride : share.get('tmdbMeta')) as TmdbMetaColumn | null
+    const status = resolveMetaMatchStatus(meta, items)
+
+    const toUpdate: Record<string, unknown> = { metaMatchStatus: status }
+    // writeBackMeta=false 用于「只改条目字段」的重匹配：状态按证据修正，但主绑定按操作者勾选保持不动
+    if (options?.writeBackMeta !== false && status === 'matched' && !Boolean(share.get('manualMatch')) && (!meta || meta.notFound)) {
+      const adopted = this.metaFromExternalItem(pickMatchedExternalItem(items))
+      if (adopted) toUpdate.tmdbMeta = adopted
+    }
+    await Share.update(toUpdate, { where: { id: shareId }, transaction: options?.transaction })
+    return status
+  }
+
+  /** 批量重算（自动收录、回填脚本用）：逐条自吞异常，返回成功条数 */
+  async recomputeShareMetaStatuses(shareIds: string[]): Promise<number> {
+    let done = 0
+    for (const shareId of [...new Set(shareIds.filter(Boolean))]) {
+      try {
+        await this.recomputeShareMetaStatus(shareId)
+        done += 1
+      } catch (e) {
+        logWarn(`${this.logTag} 状态重算失败 share=${String(shareId).slice(0, 8)}`, { error: (e as Error).message })
+      }
+    }
+    return done
   }
 
   /**
@@ -1056,7 +1174,8 @@ export default class ShareItemService {
 
   /**
    * 覆盖式写资源主绑定（TMDB 重匹配专用）。
-   * tmdbMeta 必须是调用方读旧 JSON 合并后的完整对象；metaMatchStatus 由 metaMatchStatusOf 同步派生。
+   * tmdbMeta 必须是调用方读旧 JSON 合并后的完整对象；metaMatchStatus 由
+   * resolveMetaMatchStatus(meta, 条目证据) 同步派生（2026-12-09：条目已识别即 matched）。
    * manualMatch/share.title 仅在 patch 显式携带时写入（现有 manualBind 会强制改这两列，本方法不会）。
    */
   async replaceShareBinding(
@@ -1074,8 +1193,11 @@ export default class ShareItemService {
     const toUpdate: Record<string, unknown> = {}
     if ('tmdbMeta' in patch) {
       const meta = patch.tmdbMeta ?? null
+      // 状态考虑条目证据（2026-12-09）：重匹配若只改主绑定、条目边仍在，
+      // 不能把「条目已识别」的资源降级成 not_found
+      const items = await this.listExternalMatchedItems(shareId, options?.transaction)
       toUpdate.tmdbMeta = meta
-      toUpdate.metaMatchStatus = metaMatchStatusOf(meta)
+      toUpdate.metaMatchStatus = resolveMetaMatchStatus(meta, items)
     }
     if ('manualMatch' in patch) toUpdate.manualMatch = Boolean(patch.manualMatch)
     if ('title' in patch) toUpdate.title = normTitle(String(patch.title ?? ''))

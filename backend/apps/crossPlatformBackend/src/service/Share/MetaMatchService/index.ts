@@ -439,6 +439,13 @@ export default class MetaMatchService {
             { transaction: t }
           )
         }
+
+        // 只改条目、未替换主绑定（2026-12-09 语义修复）：条目证据变了但 tmdbMeta 按勾选保持不动，
+        // 状态必须按新证据重算——否则会出现「条目已匹配到图书、刮削状态仍显示查无」。
+        // writeBackMeta=false：尊重操作者的字段勾选，只修状态不擅自覆盖主绑定。
+        if (!replaceMeta) {
+          await shareItemService.recomputeShareMetaStatus(sid, { transaction: t, writeBackMeta: false })
+        }
       }
 
       return { primaryItemIds, appliedMetas, changedEdges }

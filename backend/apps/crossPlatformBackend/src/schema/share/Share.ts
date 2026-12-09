@@ -123,14 +123,20 @@ export interface TmdbMetaColumn {
 }
 
 /**
- * 刮削匹配状态（2026-10-10，aliyunpanshare Excel 导入需求）：
- * 标识影片信息是否走过外部 API 匹配刮削——区分「Excel 原始信息」与「TMDB/ Bangumi 等富化信息」。
- * unmatched=从未刮削（Excel/爬虫入库原貌） / matched=API 匹配成功（tmdbMeta 有内容） / not_found=查过但无结果
- * 与 tmdbMeta JSON 的派生关系由 metaMatchStatusOf 统一维护，写入点必须同步写本列。
+ * 刮削匹配状态（2026-10-10，aliyunpanshare Excel 导入需求；2026-12-09 语义修复）：
+ * 标识资源是否被识别出作品身份——区分「原始信息」与「已匹配的元数据」。
+ * unmatched=从未刮削 / matched=主绑定命中**或条目层已命中外部平台** / not_found=查过且全源无结果。
+ * 判定口径统一收口在 schema/share/matchStatus（纯函数，零依赖），本文件只做再导出与旧签名兼容：
+ * 写入点必须同步写本列，且涉及条目证据的路径应调用 resolveMetaMatchStatus(meta, items)。
  */
-export type MetaMatchStatus = 'unmatched' | 'matched' | 'not_found'
+export type { MetaMatchStatus }
+export { resolveMetaMatchStatus, hasExternalMatchedItem, pickMatchedExternalItem, isExternalItemMatched } from './matchStatus'
 
-/** 由 tmdbMeta 派生刮削状态（唯一口径——所有写 tmdbMeta 的路径经此同步 metaMatchStatus） */
+/**
+ * 由 tmdbMeta 派生刮削状态（旧签名兼容层）。
+ * 注意：本函数只看得见主绑定，看不到条目证据——条目层命中但主绑定仍是 notFound 占位的资源，
+ * 必须用 resolveMetaMatchStatus(meta, items) 才能得到正确结论（见 ItemService.recomputeShareMetaStatus）。
+ */
 export function metaMatchStatusOf(meta: TmdbMetaColumn | null | undefined): MetaMatchStatus {
   if (!meta) return 'unmatched'
   return meta.notFound ? 'not_found' : 'matched'

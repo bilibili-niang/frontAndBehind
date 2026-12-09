@@ -292,7 +292,7 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
     }
 
     // ③ 全源查无 → notFound 占位（防反复空查，语义与 enrichByTitle 一致）
-    const notFoundMeta = this.buildNotFoundMeta(cleanTitle)
+    const notFoundMeta = this.buildNotFoundMeta(cleanTitle, kind)
     await this.writeBack(id, notFoundMeta)
     return { outcome: 'not_found', source: null, metaTitle: null, reason: NOT_FOUND_RETRY_NOTE }
   }
@@ -328,7 +328,7 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
         detailOnlyLogger.warn(`${this.logTag} 入库书籍刮削源 ${source} 异常跳过: ${err?.message?.slice(0, 80)}`)
       }
     }
-    return { meta: this.buildNotFoundMeta(keyword), route: 'book', source: null }
+    return { meta: this.buildNotFoundMeta(keyword, 'book'), route: 'book', source: null }
   }
 
   /** 单源搜索取首个结果详情；无结果返回 null（区别于异常上抛） */
@@ -349,12 +349,20 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
     await shareItemService.syncShareItems(id, meta, [])
   }
 
-  /** 全源查无占位（形态与 enrichByTitle 的 notFound 对齐；retrievedAt 供 notFound 过期重查） */
-  private buildNotFoundMeta(title: string): TmdbMetaColumn {
+  /**
+   * 全源查无占位（形态与 enrichByTitle 的 notFound 对齐；retrievedAt 供 notFound 过期重查）
+   *
+   * 2026-12-09 语义修复：此前硬编码 mediaType='movie' + source='tmdb'，一本电子书查无会被
+   * 记成「电影 / TMDB 查无」，后续条目自动匹配还会按 movie 的源顺序拿书名去搜影视库。
+   * 现在按树形态落类型：书籍树 → mediaType='book'（source 留空，不冒充 TMDB）；
+   * 影视/未知 → 维持 mediaType='movie' + source='tmdb'（历史口径不变，避免影响既有消费方）。
+   */
+  private buildNotFoundMeta(title: string, kind: TreeKind = 'unknown'): TmdbMetaColumn {
+    const isBook = kind === 'book'
     return {
       tmdbId: 0,
-      source: 'tmdb',
-      mediaType: 'movie',
+      source: isBook ? undefined : 'tmdb',
+      mediaType: isBook ? 'book' : 'movie',
       title: title || '(未命名)',
       originalTitle: null,
       releaseDate: null,
