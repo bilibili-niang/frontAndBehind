@@ -411,6 +411,9 @@ export default defineComponent({
       worksTotal.value = snapshot.worksTotal;
       worksPage.value = snapshot.page;
       pageSize.value = snapshot.pageSize;
+      // 水合恢复的页码也写回 URL：从详情页点站内导航（而非浏览器返回）回到列表时 URL 无 ?page=，
+      // 补上之后用户再刷新/再新标签打开才不会掉回第 1 页
+      syncPageQuery(snapshot.page);
       worksLoaded.value = true;
       tagList.value = snapshot.tags;
       platformOptions.value = snapshot.platforms;
