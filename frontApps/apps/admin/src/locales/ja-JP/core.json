@@ -61,6 +61,7 @@
       "confirmTitle": "{tip}を実行しますか",
       "content": "{name} を{tip}してもよろしいですか？",
       "success": "完了"
-    }
+    },
+    "networkError": "ネットワークエラーが発生しました。しばらくしてからもう一度お試しください"
   }
 }

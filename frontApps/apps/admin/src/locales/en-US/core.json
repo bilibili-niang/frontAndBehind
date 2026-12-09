@@ -61,6 +61,7 @@
       "confirmTitle": "Confirm: {tip}?",
       "content": "Are you sure you want to {tip} {name}?",
       "success": "Done"
-    }
+    },
+    "networkError": "Network hiccup, please try again later"
   }
 }

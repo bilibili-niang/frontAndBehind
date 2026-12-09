@@ -61,6 +61,7 @@
       "confirmTitle": "是否确认{tip}",
       "content": "确定要{tip} {name} 吗？",
       "success": "操作成功"
-    }
+    },
+    "networkError": "网络开小差了，请稍后重试"
   }
 }

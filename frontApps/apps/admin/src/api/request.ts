@@ -70,6 +70,28 @@ const request: AxiosInstance = axios.create({
   }
 })
 
+/** 幂等请求网络瞬断自动重试（.docs/12-09/网络瞬断加固方案.md，2026-12-09）
+ *  与 packages/core/src/api/request.ts 同口径增补（AGENTS §17.7 三配置同口径）：
+ *  仅 GET/HEAD、仅网络层失败（无响应：连接重置/超时）与网关 502/503/504
+ *  （Cloudflare Tunnel 在后端重启窗口的瞬断），最多重试 2 次（退避 300ms/600ms）。
+ *  POST 等非幂等方法绝不重试。重试耗尽后由 reqResolve 映射友好文案。 */
+const NETWORK_RETRY_MAX = 2
+const NETWORK_RETRY_BACKOFF_MS = [300, 600] as const
+const NETWORK_RETRY_GATEWAY_STATUSES = [502, 503, 504] as const
+
+const shouldRetryNetworkFailure = (error: AxiosError & { config?: any }): boolean => {
+  const config = error.config
+  if (!config) return false
+  const retried: number = config.__networkRetried ?? 0
+  if (retried >= NETWORK_RETRY_MAX) return false
+  const method = String(config.method ?? 'get').toLowerCase()
+  if (method !== 'get' && method !== 'head') return false
+  if (axios.isCancel(error)) return false
+  // 无响应 = 连接重置/DNS/超时等网络层瞬断；有响应时只放过网关 5xx
+  if (!error.response) return true
+  return (NETWORK_RETRY_GATEWAY_STATUSES as readonly number[]).includes(error.response.status)
+}
+
 const err = async (error: AxiosError & { config?: any }) => {
   const status = error.response?.status
   const originalConfig = error.config || ({} as any)
@@ -90,6 +112,12 @@ const err = async (error: AxiosError & { config?: any }) => {
         }
       } catch {}
     }
+  }
+  if (shouldRetryNetworkFailure(error)) {
+    const config = originalConfig as any
+    config.__networkRetried = (config.__networkRetried ?? 0) + 1
+    await new Promise((resolve) => setTimeout(resolve, NETWORK_RETRY_BACKOFF_MS[config.__networkRetried - 1]))
+    return request(config)
   }
   return Promise.reject(error)
 }

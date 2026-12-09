@@ -6,9 +6,34 @@
  * 仅 error 存在或 success===false 才判失败，不再以 data 非空作为成功依据
  */
 
+import { bridgeT } from './i18nBridge'
+
 // 注意:为避免与 @pkg/ui 形成 ESM 循环依赖,这里改为函数内 dynamic import,
 // 模块加载时不再触发反向依赖
 const getMessage = () => import('@pkg/ui').then((m) => m.message)
+
+/**
+ * 判定网络层/网关层瞬断（.docs/12-09/网络瞬断加固方案.md）：
+ * 无响应（连接重置/DNS/超时，axios 原文 "Network Error"/"timeout of..."）
+ * 或 5xx 且响应体不含业务 msg（Cloudflare Tunnel 在后端重启窗口的网关瞬断）。
+ * 这类原文不暴露给用户，统一映射「网络开小差了，请稍后重试」。
+ */
+function isNetworkLevelError(err: any): boolean {
+  // AxiosError 兼容 axios 0.x（isAxiosError）与 1.x（name=AxiosError）两种标记
+  const isAxiosError = Boolean(err?.isAxiosError) || err?.name === 'AxiosError'
+  if (!isAxiosError || err?.__CANCEL__) return false
+  // 无响应 = 网络层瞬断（含超时 ECONNABORTED）
+  if (!err.response) return true
+  // 5xx 且响应体没有可用业务 msg（网关错误页/纯文本）视为瞬断；带业务 msg 的走通用分支
+  return err.response.status >= 500 && !getResponseMsg(err.response)
+}
+
+/** 从响应体信封取业务 msg（后端 JSON 错误体），取不到返回空串 */
+function getResponseMsg(response: any): string {
+  const data = response?.data
+  if (!data || typeof data !== 'object') return ''
+  return String(data.error || data.message || data.msg || data.Message || '')
+}
 
 /**
  * API 响应基础格式
@@ -180,6 +205,14 @@ export function reqResolve<T = any>(apiPromise: Promise<any>): ReqResolveResult<
         }
       })
       .catch((err: any) => {
+        // 网络层/网关层瞬断：不暴露 axios 原文（"Network Error"/"timeout of..."），
+        // 统一映射友好文案并打 isNetworkError 标记，调用方可据此识别瞬断
+        if (isNetworkLevelError(err)) {
+          const networkError = new Error(bridgeT('core.networkError', '网络开小差了，请稍后重试'))
+          ;(networkError as any).isNetworkError = true
+          reject(networkError)
+          return
+        }
         const errorMessage = getErrorMessage(err)
         reject(new Error(errorMessage))
       })
@@ -198,7 +231,11 @@ export function reqResolve<T = any>(apiPromise: Promise<any>): ReqResolveResult<
         return chain
       })
       .catch(async (err: any) => {
-        const msg = err?.message || getErrorMessage(err) || errorMsg
+        // 网络层/网关层瞬断：reqResolve 已映射友好文案并打标记，
+        // 此处兜底确保 toast 不出现 axios 英文原文（"Network Error"/"timeout of..."）
+        const msg = err?.isNetworkError
+          ? bridgeT('core.networkError', '网络开小差了，请稍后重试')
+          : err?.message || getErrorMessage(err) || errorMsg
         const message = await getMessage()
         message.error(msg)
         return null as any
