@@ -643,13 +643,14 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 失效链不烧外部接口预算；hasTree 用 2026-10-04 生成列真列（免 fileTree JSON 全列解析），
    * 该列模型未声明（STORED 不参与 ORM 写入），where 必须 literal 引用（见迁移档案注释）；
    * createdAt 升序 = 先到先刮，与建树队列（建完即入本队列）天然流水线衔接。
+   *
+   * 2026-12-09 查无超期重扫（默认关闭）：开关 META_ENRICH_RETRY_NOTFOUND=1 时，
+   * 同时收「not_found 且 retrievedAt 早于 NOT_FOUND_RETRY_MS」的资源——那边之前是终态，
+   * 书源后来补上/熔断解除都永远不会再刮。阈值与健康度 notFoundStale 同源，避免两套口径。
    */
   findUnmatchedWithTree(limit = 200) {
     return this.model.findAll({
-      where: {
-        metaMatchStatus: 'unmatched',
-        ...this.buildHasTreeLiveWhere()
-      },
+      where: this.buildEnrichQueueWhere(),
       order: [['createdAt', 'ASC']],
       limit
     } as any)
@@ -657,12 +658,32 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   /** 刮削队列余量计数（MetaEnrichJob 空批次判定用） */
   async countUnmatchedWithTree(): Promise<number> {
-    return (await this.model.count({
-      where: {
-        metaMatchStatus: 'unmatched',
-        ...this.buildHasTreeLiveWhere()
-      }
-    } as any)) as unknown as number
+    return (await this.model.count({ where: this.buildEnrichQueueWhere() } as any)) as unknown as number
+  }
+
+  /** 刮削队列 where：unmatched ∪（开关开启时）超期 not_found */
+  private buildEnrichQueueWhere(): Record<string, any> {
+    const live = this.buildHasTreeLiveWhere()
+    if (!this.notFoundRetryEnabled()) {
+      return { metaMatchStatus: 'unmatched', ...live }
+    }
+    const staleIso = new Date(Date.now() - NOT_FOUND_RETRY_MS).toISOString()
+    return {
+      ...live,
+      [Op.or]: [
+        { metaMatchStatus: 'unmatched' },
+        {
+          metaMatchStatus: 'not_found',
+          // 手写 JSON 路径：notFound 占位一律带 retrievedAt（buildNotFoundMeta / enrichByTitle 同形）
+          [Op.and]: [literal(`JSON_UNQUOTE(JSON_EXTRACT(\`share\`.\`tmdbMeta\`, '$.retrievedAt')) < '${staleIso}'`)]
+        }
+      ]
+    }
+  }
+
+  /** 查无超期重扫开关（默认关闭：开启会让所有超期 notFound 重新消耗元数据源配额，需运维显式打开） */
+  private notFoundRetryEnabled(): boolean {
+    return String(process.env.META_ENRICH_RETRY_NOTFOUND ?? '').trim() === '1'
   }
 
   /** 刮削队列公共 where：hasTree 生成列 literal + 非失效链（不烧外部接口预算） */
