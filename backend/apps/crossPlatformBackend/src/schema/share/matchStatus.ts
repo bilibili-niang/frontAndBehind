@@ -69,11 +69,15 @@ export interface ItemEvidenceLike extends ItemIdentityLike {
   matchConfidence?: number | string | null
 }
 
-/** 标题归一：去空白/标点/符号、拉丁转小写，只留字母与汉字（便于跨噪声比对） */
+/**
+ * 标题归一：去空白/标点/符号/**数字**、拉丁转小写，只留字母与汉字。
+ * 数字必须去掉——`001.mp4` 与 `001锂X` 共享 "001"、`1080p` 与 `Глубина 1080` 共享 "1080"，
+ * 这类重叠不是标题证据（2026-12-09 评估里正是它把垃圾条目放过闸门）。
+ */
 export function normalizeTitleForAlign(raw?: string | null): string {
   return String(raw ?? '')
     .toLowerCase()
-    .replace(/[\s\p{P}\p{S}]/gu, '')
+    .replace(/[\s\p{P}\p{S}0-9]/gu, '')
     .slice(0, 64)
 }
 
@@ -113,25 +117,77 @@ export function titlesAlign(shareTitle?: string | null, itemTitle?: string | nul
 }
 
 /**
+ * 条目标题是否与文件树里的某个文件名对上——第二信号。
+ * 场景：资源标题本身是脏的（`2026年11月21日`、`面战争三国 v1+7DLC` 这类抓取噪声），
+ * 但网盘目录里的文件名往往还留着真名（`铁丨血丨女丨枪丨手 4K(2024).mp4`）。
+ */
+export function alignsWithFileNames(itemTitle?: string | null, fileNames?: readonly string[] | null): boolean {
+  if (!itemTitle || !fileNames || !fileNames.length) return false
+  for (const name of fileNames) {
+    if (titlesAlign(name, itemTitle)) return true
+  }
+  return false
+}
+
+/**
+ * 文件名信号的**强度**判定：光「命中一个文件」不够，要看命中占整包比例。
+ * 单文件/小包（≤6 个文件）命中 1 个就说明这包就是这个作品；
+ * 大包（合集、资源站打包）必须命中 ≥2 个且过半，否则那只是包里夹带的一部。
+ */
+export function fileNameEvidenceStrong(itemTitle?: string | null, fileNames?: readonly string[] | null): boolean {
+  if (!itemTitle || !fileNames || !fileNames.length) return false
+  const hit = fileNames.filter(name => titlesAlign(name, itemTitle)).length
+  if (!hit) return false
+  const ratio = hit / fileNames.length
+  if (fileNames.length <= 6) return ratio >= 0.5
+  return hit >= 2 && ratio >= 0.5
+}
+
+/** 归一后是否还有实际内容（排除 `001`、`#005`、`016` 这类纯序号） */
+export function hasMeaningfulTitle(raw?: string | null): boolean {
+  return normalizeTitleForAlign(raw).length >= 2
+}
+
+export interface EvidencePickContext {
+  /** 资源标题（可能为脏：日期/序号） */
+  shareTitle?: string | null
+  /** 文件树里的文件名样例（第二信号来源） */
+  fileNames?: readonly string[] | null
+  /** 唯一证据兜底：仅一条外部证据 + 高置信 + 标题有内容时采信（跨语言标题的唯一出路） */
+  allowSoleEvidence?: boolean
+  /** 唯一证据兜底的最低置信度（默认 0.75） */
+  soleEvidenceMinConfidence?: number
+}
+
+/**
  * 回写主绑定用的证据优选（比 pickMatchedExternalItem 严格）：
- * 排序 = verified 优先 → 置信度高优先 → 标题与资源标题对齐优先；完全对不齐的返回 null，
- * 调用方只改状态、不动 tmdbMeta（宁可留空，不把错标题固化）。
- * 与 pickMatchedExternalItem 分开是刻意的：**状态判定**要宽松（有证据就是 matched），
- * **主绑定回写**要保守（写错一次就长期污染展示与作品聚合）。
+ * 采信条件（任一）：条目标题与资源标题对齐 / 与文件名对齐 / 唯一证据且高置信兜底。
+ * 都不满足返回 null —— 调用方只改状态、不动 tmdbMeta（宁可留空，不把错标题固化）。
+ * 排序 = verified 优先 → 置信度高 → 证据强度（资源标题 > 文件名 > 单独置信）。
+ * 与 pickMatchedExternalItem 分开是刻意的：**状态判定要宽松**（有证据就是 matched），
+ * **主绑定回写要保守**（写错一次就长期污染展示与作品聚合）。
  */
 export function pickBestEvidenceItem<T extends ItemEvidenceLike>(
   items?: readonly (T | null | undefined)[] | null,
-  shareTitle?: string | null
+  ctx?: EvidencePickContext | string | null
 ): T | null {
   if (!items) return null
+  // 兼容旧签名 pickBestEvidenceItem(items, shareTitle)
+  const opts: EvidencePickContext = typeof ctx === 'string' || ctx == null ? { shareTitle: ctx as any } : ctx
+  const evidence = items.filter((i): i is T => Boolean(i) && isExternalItemMatched(i))
+  if (!evidence.length) return null
+  // 合集（多条证据）只认资源标题对齐：文件名只是其中一部的名字，拿来当整包作品身份必错
+  const isCollection = evidence.length >= 3
   let best: T | null = null
   let bestScore = -1
-  for (const item of items) {
-    if (!item || !isExternalItemMatched(item)) continue
-    if (!titlesAlign(shareTitle, item.title)) continue
+  for (const item of evidence) {
+    let strength = 0
+    if (titlesAlign(opts.shareTitle, item.title)) strength = 20
+    else if (!isCollection && fileNameEvidenceStrong(item.title, opts.fileNames)) strength = 10
+    else continue
     const verified = String(item.matchStatus ?? '').trim() === 'verified' ? 1 : 0
     const conf = Number(item.matchConfidence ?? 0)
-    const score = verified * 1000 + (Number.isFinite(conf) ? conf * 100 : 0)
+    const score = verified * 1000 + (Number.isFinite(conf) ? conf * 100 : 0) + strength
     if (score > bestScore) {
       best = item
       bestScore = score

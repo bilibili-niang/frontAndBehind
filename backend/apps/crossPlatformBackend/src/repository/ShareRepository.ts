@@ -12,6 +12,9 @@ import Share from '@/schema/share/Share'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS, TREE_CAPABLE_PLATFORMS } from '@/config/shareEnums'
+
+/** 每轮刮削里给「超期查无重扫」的名额上限（新资源永远优先占满，重扫只吃剩余额度） */
+const RETRY_BATCH = 100
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { buildKeywordCondition } from '@/service/Share/ShareService/query'
 import { getShareSearchGates } from '@/service/Share/shared/searchGates'
@@ -644,46 +647,62 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 该列模型未声明（STORED 不参与 ORM 写入），where 必须 literal 引用（见迁移档案注释）；
    * createdAt 升序 = 先到先刮，与建树队列（建完即入本队列）天然流水线衔接。
    *
-   * 2026-12-09 查无超期重扫（默认关闭）：开关 META_ENRICH_RETRY_NOTFOUND=1 时，
-   * 同时收「not_found 且 retrievedAt 早于 NOT_FOUND_RETRY_MS」的资源——那边之前是终态，
-   * 书源后来补上/熔断解除都永远不会再刮。阈值与健康度 notFoundStale 同源，避免两套口径。
+   * 2026-12-09 查无超期重扫（默认开启，META_ENRICH_RETRY_NOTFOUND=0 可关）：
+   * 历史 notFound 是终态、错误永远洗不掉，所以超期后重新入队。但**不能和新资源抢队列**——
+   * 生产 9698 条超期，若按 createdAt 混排，新爬到的资源会被压到几天后。故分两段取：
+   * 先取 unmatched 填满 limit，剩余名额再给超期 notFound，且每轮最多 RETRY_BATCH 条
+   * （2 小时一轮 ≈ 每天 1200 条，约 8 天清一遍；配额紧张时关开关即可，不改代码）。
    */
-  findUnmatchedWithTree(limit = 200) {
-    return this.model.findAll({
-      where: this.buildEnrichQueueWhere(),
+  async findUnmatchedWithTree(limit = 200) {
+    const primary = (await this.model.findAll({
+      where: { metaMatchStatus: 'unmatched', ...this.buildHasTreeLiveWhere() },
       order: [['createdAt', 'ASC']],
       limit
-    } as any)
+    } as any)) as any[]
+    if (primary.length >= limit || !this.notFoundRetryEnabled()) return primary
+    const retry = (await this.model.findAll({
+      where: this.buildNotFoundRetryWhere(),
+      order: [['createdAt', 'ASC']],
+      limit: Math.min(limit - primary.length, RETRY_BATCH)
+    } as any)) as any[]
+    return [...primary, ...retry]
   }
 
-  /** 刮削队列余量计数（MetaEnrichJob 空批次判定用） */
+  /** 刮削队列余量计数（MetaEnrichJob 空批次判定用）：新资源 + 可重扫的超期查无 */
   async countUnmatchedWithTree(): Promise<number> {
-    return (await this.model.count({ where: this.buildEnrichQueueWhere() } as any)) as unknown as number
+    const primary = (await this.model.count({
+      where: { metaMatchStatus: 'unmatched', ...this.buildHasTreeLiveWhere() }
+    } as any)) as unknown as number
+    if (!this.notFoundRetryEnabled()) return primary
+    const retry = (await this.model.count({ where: this.buildNotFoundRetryWhere() } as any)) as unknown as number
+    return primary + retry
   }
 
-  /** 刮削队列 where：unmatched ∪（开关开启时）超期 not_found */
-  private buildEnrichQueueWhere(): Record<string, any> {
-    const live = this.buildHasTreeLiveWhere()
-    if (!this.notFoundRetryEnabled()) {
-      return { metaMatchStatus: 'unmatched', ...live }
-    }
+  /** 超期查无重扫 where（阈值与健康度 notFoundStale 同源；ISO 时间串可字典序比较） */
+  private buildNotFoundRetryWhere(): Record<string, any> {
     const staleIso = new Date(Date.now() - NOT_FOUND_RETRY_MS).toISOString()
+    // 两个 literal 必须**合成一条**：分别塞进 [Op.and] 数组时 Sequelize 会给每个 literal
+    // 外加一层括号，最终 WHERE 括号错位（实测 ER_PARSE_ERROR，near ") ORDER BY"）
     return {
-      ...live,
-      [Op.or]: [
-        { metaMatchStatus: 'unmatched' },
-        {
-          metaMatchStatus: 'not_found',
-          // 手写 JSON 路径：notFound 占位一律带 retrievedAt（buildNotFoundMeta / enrichByTitle 同形）
-          [Op.and]: [literal(`JSON_UNQUOTE(JSON_EXTRACT(\`share\`.\`tmdbMeta\`, '$.retrievedAt')) < '${staleIso}'`)]
-        }
+      linkStatus: { [Op.in]: [LINK_STATUS.VALID, LINK_STATUS.UNCHECKED] },
+      metaMatchStatus: 'not_found',
+      // notFound 占位一律带 retrievedAt（实测 9801 条无一缺失）；缺失行不进重扫，避免误伤
+      [Op.and]: [
+        literal(
+          "`share`.`hasTree` = 1 AND JSON_UNQUOTE(JSON_EXTRACT(`share`.`tmdbMeta`, '$.retrievedAt')) < '" +
+            staleIso +
+            "'"
+        )
       ]
     }
   }
 
-  /** 查无超期重扫开关（默认关闭：开启会让所有超期 notFound 重新消耗元数据源配额，需运维显式打开） */
+  /**
+   * 查无超期重扫开关（2026-12-09 起默认开启）：超期 notFound 重新入队，靠时间洗掉错误结论。
+   * 关掉用 META_ENRICH_RETRY_NOTFOUND=0（配额紧张时可临时关闭，不必改代码重发）。
+   */
   private notFoundRetryEnabled(): boolean {
-    return String(process.env.META_ENRICH_RETRY_NOTFOUND ?? '').trim() === '1'
+    return String(process.env.META_ENRICH_RETRY_NOTFOUND ?? '').trim() !== '0'
   }
 
   /** 刮削队列公共 where：hasTree 生成列 literal + 非失效链（不烧外部接口预算） */

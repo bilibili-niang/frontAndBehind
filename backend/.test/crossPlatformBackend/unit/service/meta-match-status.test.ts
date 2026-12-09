@@ -23,6 +23,8 @@ import {
   hasExternalMatchedItem,
   pickMatchedExternalItem,
   pickBestEvidenceItem,
+  alignsWithFileNames,
+  fileNameEvidenceStrong,
   titlesAlign,
   normalizeTitleForAlign,
   resolveMetaMatchStatus
@@ -93,7 +95,10 @@ test('titlesAlign：归一后包含或 ≥3 连续字符才算对齐', () => {
   // 空值防御
   assert.equal(titlesAlign('', '016'), false)
   assert.equal(titlesAlign(null, null), false)
-  assert.equal(normalizeTitleForAlign('Nooma  Open-019！'), 'noomaopen019')
+  // 数字不参与对齐：001/1080 这类重叠不是标题证据
+  assert.equal(normalizeTitleForAlign('Nooma  Open-019！'), 'noomaopen')
+  assert.equal(titlesAlign('001.mp4', '001锂X'), false)
+  assert.equal(titlesAlign('Глубина 1080.mkv', '1080p'), false)
 })
 
 test('pickBestEvidenceItem：verified 优先 → 置信度高优先，且必须标题对齐', () => {
@@ -112,4 +117,29 @@ test('pickBestEvidenceItem：verified 优先 → 置信度高优先，且必须�
   assert.equal(pickBestEvidenceItem([real]), null)
   // t: 条目 / 脏数据不参与
   assert.equal(pickBestEvidenceItem([{ externalSource: 'none', externalId: '', matchStatus: 'matched', title: '我有一个仙境农庄' }], share), null)
+})
+
+test('文件名信号：单文件/小包命中即采信，大包必须过半且 ≥2 命中', () => {
+  const item = '英雄祖先与弟兄民族'
+  assert.equal(alignsWithFileNames(item, ['英雄祖先与弟兄民族：根基历史的文本与情境.epub']), true)
+  assert.equal(alignsWithFileNames(item, ['1.mp4', '2.mp4']), false)
+  // 小包（≤6）命中 1 个且过半
+  assert.equal(fileNameEvidenceStrong(item, ['英雄祖先与弟兄民族.azw3', 'cover.jpg']), true)
+  // 大包（>6）只命中 1 个 → 视为夹带，不算
+  assert.equal(fileNameEvidenceStrong(item, Array(10).fill('无关.mp4').concat(['英雄祖先与弟兄民族.pdf']).slice(0, 11)), false)
+  // 大包命中过半 → 采信
+  const many = ['英雄祖先与弟兄民族1.mp4', '英雄祖先与弟兄民族2.mp4', 'x.mp4', 'y.mp4']
+  assert.equal(fileNameEvidenceStrong(item, many), true)
+})
+
+test('pickBestEvidenceItem：文件名通路可用，合集（≥3 条证据）只认资源标题', () => {
+  const book = { externalSource: 'douban', externalId: '555', matchStatus: 'matched', matchConfidence: 0.8, title: '英雄祖先与弟兄民族' }
+  const files = ['英雄祖先与弟兄民族：根基历史的文本与情境.epub', '英雄祖先与弟兄民族：根基历史的文本与情境.pdf']
+  assert.equal(pickBestEvidenceItem([book], { shareTitle: '我知道你是谁', fileNames: files }), book)
+  // 合集：3 条证据时文件名通路关闭
+  const a = { ...book, title: '甲作品' }
+  const b = { ...book, externalId: '1', title: '乙作品' }
+  const c = { ...book, externalId: '2', title: '丙作品' }
+  const many = ['甲作品.mkv', '乙作品.mkv', '丙作品.mkv']
+  assert.equal(pickBestEvidenceItem([a, b, c], { shareTitle: '某合集2026', fileNames: many }), null)
 })

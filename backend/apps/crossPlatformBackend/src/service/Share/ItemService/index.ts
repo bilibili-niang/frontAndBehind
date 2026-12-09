@@ -588,6 +588,27 @@ export default class ShareItemService {
   }
 
   /** 资源下已识别的外部条目（e: 条目且 matchStatus=matched/verified），用于状态重算与主绑定回写 */
+  /**
+   * 取文件树里的文件名（回写闸门的第二信号）：最多 400 个（要算「命中占整包比例」）；
+   * 只看文件名本身，不做路径拼接——对齐用的是标题包含/公共子串，路径噪声反而会稀释匹配。
+   */
+  private collectTreeFileNames(tree: any, limit = 400): string[] {
+    const names: string[] = []
+    const walk = (node: any) => {
+      if (!node || names.length >= limit) return
+      if (node.type === 'file') {
+        if (typeof node.name === 'string' && node.name) names.push(node.name)
+        return
+      }
+      for (const child of node.children ?? []) {
+        if (names.length >= limit) return
+        walk(child)
+      }
+    }
+    walk(tree)
+    return names
+  }
+
   private async listExternalMatchedItems(shareId: string, transaction?: Transaction): Promise<Record<string, any>[]> {
     const edges = (await ShareItemMap.findAll({
       where: { shareId },
@@ -651,7 +672,7 @@ export default class ShareItemService {
   ): Promise<MetaMatchStatus> {
     const share = await Share.findOne({
       where: { id: shareId },
-      attributes: ['id', 'title', 'tmdbMeta', 'manualMatch'],
+      attributes: ['id', 'title', 'tmdbMeta', 'manualMatch', 'fileTree'],
       transaction: options?.transaction
     })
     if (!share) return 'unmatched'
@@ -663,8 +684,15 @@ export default class ShareItemService {
     const toUpdate: Record<string, unknown> = { metaMatchStatus: status }
     // writeBackMeta=false 用于「只改条目字段」的重匹配：状态按证据修正，但主绑定按操作者勾选保持不动
     if (options?.writeBackMeta !== false && status === 'matched' && !Boolean(share.get('manualMatch')) && (!meta || meta.notFound)) {
-      // 回写比状态判定保守：择优 + 要求条目标题与本资源标题对齐，对不齐只改状态不动主绑定
-      const adopted = this.metaFromExternalItem(pickBestEvidenceItem(items, share.get('title') as string))
+      // 回写比状态判定保守：择优 + 三路证据（资源标题 / 文件树文件名 / 唯一证据高置信），
+      // 都对不上就只改状态不动主绑定。资源标题常是脏的（日期、序号），文件名往往还留着真名
+      const adopted = this.metaFromExternalItem(
+        pickBestEvidenceItem(items, {
+          shareTitle: share.get('title') as string,
+          fileNames: this.collectTreeFileNames((share.get('fileTree') as any)?.tree),
+          allowSoleEvidence: true
+        })
+      )
       if (adopted) toUpdate.tmdbMeta = adopted
     }
     await Share.update(toUpdate, { where: { id: shareId }, transaction: options?.transaction })
