@@ -88,9 +88,14 @@ export const stripConcatUrlTail = (value: string): string => {
   try { decoded = decodeURIComponent(value) } catch { /* 保留原样 */ }
   // 第二个 http 出现点（跳过开头的 http://|https://）
   const secondHttp = decoded.indexOf('http', 8)
-  if (secondHttp > 8) {
+  // 2026-12-09 补充：中文标点分句残渣（",115："、"；夸克网盘链接为" 等）也整段截掉——
+  // 这类尾巴会被 URL 保留进 path，既污染展示，又让 extractCode 误取别站提取码
+  // （生产 9 条阿里分享因此报 InvalidResource.SharePwd）
+  const cjkPunct = decoded.slice(8).search(/[，；：。、！？（）【】\u3000]/)
+  const cutAt = secondHttp > 8 ? secondHttp : (cjkPunct >= 0 ? cjkPunct + 8 : -1)
+  if (cutAt > 8) {
     // 按解码比例映射回原串位置（百分号编码使两串长度不等），再剥尾部编码残渣
-    const cutRaw = Math.round(secondHttp * (value.length / decoded.length))
+    const cutRaw = Math.round(cutAt * (value.length / decoded.length))
     return value.slice(0, cutRaw).replace(/%[0-9A-Fa-f]{0,2}$/, '')
   }
   return value
