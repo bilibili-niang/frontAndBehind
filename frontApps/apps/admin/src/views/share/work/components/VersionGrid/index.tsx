@@ -6,7 +6,7 @@
  * 类名沿用页面 share-work__* 完整前缀（样式来自页面 index.scss，本组件不建 scss）。
  */
 import { defineComponent, type PropType } from "vue";
-import { ResourceCard } from "@pkg/ui";
+import { ResourceCard } from "@pkg/core";
 import { SHARE_STATUS } from "@/constants/share";
 import { platformIconFor } from "@/constants/platformIcons";
 import { formatSeasonCoverage } from "@/views/share/seasons";

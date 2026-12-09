@@ -89,3 +89,7 @@ export * from './src/constants'
 export { default as useAppStore, openSettings, closeSettings, initApp } from './src/stores/app'
 
 export { default as Card } from './src/components/card'
+// 资源卡/海报卡（2026-12-09 P2 纠错层：依赖 LINK_STATUS/PLATFORM_LABELS/tmdbImageUrl 业务契约，
+// 不满足 @pkg/ui「纯展示」判据，自 ui 迁入）
+export { default as ResourceCard } from './src/components/resource-card'
+export { default as PosterCard } from './src/components/poster-card'

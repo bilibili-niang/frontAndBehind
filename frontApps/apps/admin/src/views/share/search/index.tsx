@@ -11,7 +11,7 @@ import { useI18n } from "vue-i18n";
 import { Input, Spin, Empty, Button } from '@pkg/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useShareStore } from '@/store/share'
-import { ResourceCard } from '@pkg/ui'
+import { ResourceCard } from '@pkg/core'
 import LandingHeader from '@/components/landing/LandingHeader'
 import ShareLoadMore from '../components/LoadMore'
 import { useSeenResources } from '@/composables/useSeenResources'

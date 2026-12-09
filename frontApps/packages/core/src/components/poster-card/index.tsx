@@ -1,8 +1,7 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
 import { RouterLink } from "vue-router";
 import { bridgeT } from "@pkg/utils";
-import { useCardTilt } from "../../composables/use-card-tilt";
-import EmptyImage from "../empty/Image";
+import { useCardTilt, EmptyImage } from "@pkg/ui";
 import "../resource-card/index.scss";
 
 /**

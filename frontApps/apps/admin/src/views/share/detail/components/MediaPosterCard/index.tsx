@@ -1,5 +1,5 @@
 import { computed, defineComponent, PropType, ref, watch } from "vue";
-import { PosterCard } from "@pkg/ui";
+import { PosterCard } from "@pkg/core";
 import type { TmdbMeta } from "@/api/share";
 import PosterPlaceholder from "./Placeholder";
 import "./index.scss";

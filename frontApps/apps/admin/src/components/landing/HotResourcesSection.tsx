@@ -1,7 +1,7 @@
 import { defineComponent, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ResourceCard } from '@pkg/ui'
+import { ResourceCard } from '@pkg/core'
 import { listShares, type ShareItem } from '@/api/share'
 import { platformIconFor } from '@/constants/platformIcons'
 import './HotResourcesSection.scss'

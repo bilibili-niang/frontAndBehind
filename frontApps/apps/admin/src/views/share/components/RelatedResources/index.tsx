@@ -18,7 +18,7 @@
  * 三态：骨架屏（加载）/ 网格（有数据）/ 不渲染（无标签或查不到同标签资源）。
  */
 import { defineComponent, onMounted, ref, watch } from "vue";
-import { ResourceCard } from "@pkg/ui";
+import { ResourceCard } from "@pkg/core";
 import { getShareDetail, listShares, type ShareItem } from "@/api/share";
 import { platformIconFor } from "@/constants/platformIcons";
 import "./index.scss";

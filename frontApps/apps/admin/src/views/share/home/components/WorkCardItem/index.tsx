@@ -1,7 +1,6 @@
 import { computed, defineComponent, type PropType } from "vue";
 import { useRouter } from "vue-router";
-import { useContextMenu } from "@pkg/core";
-import { PosterCard } from "@pkg/ui";
+import { useContextMenu, PosterCard } from "@pkg/core";
 import { PLATFORM_LABELS } from "@pkg/config";
 import { tmdbImageUrl } from "@pkg/utils";
 import { formatBytes } from "../../../detail/utils";
