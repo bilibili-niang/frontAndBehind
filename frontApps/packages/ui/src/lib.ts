@@ -13,8 +13,6 @@ void PREFIX_CLS
 void ConfigProvider
 
 export { default as Button } from './components/button/index'
-export { default as RainbowButton } from './components/rainbowButton/index'
-export { default as ButtonEffect } from './components/buttonEffect/index'
 
 export { default as CollapseCard } from './components/collapseCard/index'
 
@@ -38,7 +36,6 @@ export { default as JsonView } from './components/json-view'
 export { default as Radio } from './components/radio'
 // 必须显式导出：否则 Checkbox 会经末尾 export * 裸透传 antd，主题覆盖与 liquid-glass 失效
 export { default as Checkbox } from './components/checkbox'
-export { default as TestFloat } from './components/test-float'
 export { default as ColorPicker } from './components/colorPicker'
 export { default as UploadImage } from './components/uploadImage'
 export { default as ExpandList } from './components/expandList'
