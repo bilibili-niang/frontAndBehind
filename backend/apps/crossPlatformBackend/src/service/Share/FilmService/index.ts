@@ -21,6 +21,7 @@ import Share from '@/schema/share/Share'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { } from '@/utils'
+import seq from '@/config/db'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 
 /** works 项（审查产物）的最小结构（与 enrich.ts 富化后形态对齐；M2 扩展非影视 kind 透传） */
@@ -227,6 +228,45 @@ export default class FilmService {
       if (!maps.length) continue
       const online = await Share.count({ where: { id: maps.map((m) => m.shareId), status: 0 } })
       await ShareFilm.update({ onlineVersionCount: online }, { where: { id: filmId } })
+    }
+  }
+
+  /**
+   * 批量重算在线版本数（2026-12-09 计数漂移治本）：单条 SQL 覆盖式 UPDATE，
+   * 口径与 refreshOnlineCount 完全一致（share 未软删 + status=0 的边数）。
+   * 管理端上架/下架、软删/恢复、硬删等写路径共用——逐影片 ORM 两段查询在 500 条批量下
+   * 会挂几十秒，这里一次性算完（实测 3550 部约 2s）。
+   * 注意：filmIds 必须由调用方在**删边之前**取好，硬删后边已消失、只能靠入参兜底算 0。
+   */
+  async refreshOnlineCountBulk(filmIds: string[]): Promise<void> {
+    const uniq = [...new Set(filmIds.filter(Boolean).map(String))]
+    if (!uniq.length) return
+    try {
+      await seq.query(
+        `UPDATE share_film f SET f.onlineVersionCount = (
+           SELECT COUNT(*) FROM share_film_map m
+             JOIN share s ON s.id = m.shareId
+            WHERE m.filmId = f.id AND s.status = 0 AND s.deletedAt IS NULL
+         )
+         WHERE f.id IN (?)`,
+        { replacements: [uniq] }
+      )
+    } catch (e) {
+      // 计数是列表展示/筛选的增强字段，写失败不阻塞主流程（与 refreshOnlineCount 同口径）
+      logWarn(`${this.logTag} refreshOnlineCountBulk 失败 n=${uniq.length}`, { error: (e as Error).message })
+    }
+  }
+
+  /** 按 share 反查受影响 film 后批量重算（上架/下架/软删/恢复等状态类写路径用；边仍在，可直接按 shareId 查） */
+  async refreshOnlineCountForShares(shareIds: string[]): Promise<void> {
+    const uniq = [...new Set(shareIds.filter(Boolean).map(String))]
+    if (!uniq.length) return
+    try {
+      const maps = await ShareFilmMap.findAll({ where: { shareId: uniq }, attributes: ['filmId'], raw: true })
+      const filmIds = [...new Set(maps.map((m: any) => String(m.filmId)))]
+      if (filmIds.length) await this.refreshOnlineCountBulk(filmIds)
+    } catch (e) {
+      logWarn(`${this.logTag} refreshOnlineCountForShares 失败 n=${uniq.length}`, { error: (e as Error).message })
     }
   }
 

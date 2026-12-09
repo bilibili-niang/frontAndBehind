@@ -18,6 +18,7 @@ import { partitionIllegalForOnline, ILLEGAL_REVIEW_STATUS } from './onlineGuard'
 import type { ReviewStatusRow } from './onlineGuard'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { shareItemService } from '@/service/Share/ItemService'
+import { filmService } from '@/service/Share/FilmService'
 import { BusinessError } from '@behind/utils'
 import { invalidateSitemapCache } from '@/service/Share/SeoSitemapService'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
@@ -144,6 +145,8 @@ export async function adminSetStatus(shareRepo: ShareRepository, id: string, sta
   // P0-2：上架方向硬拦截违规行（命中抛 409，不写库、不推 SEO）；下架方向不受影响
   if (status === SHARE_STATUS.ONLINE) await partitionOnlineByIds([id], true)
   const updated = await shareRepo.update(id, { status } as any)
+  // 2026-12-09：上/下架直接改变在线口径，受影响影片计数按实况重算（此前只在挂接时刷，上下架不刷 → 偏高漂移）
+  await filmService.refreshOnlineCountForShares([id])
   invalidateWorksCache()
   // 上架即推（2026-11-20 收录优化④）：fire-and-forget，失败不影响上架主流程
   if (status === SHARE_STATUS.ONLINE) notifySeoNewContent([id])
@@ -158,6 +161,8 @@ export async function adminRemove(shareRepo: ShareRepository, id: string) {
   const share = await shareRepo.findById(id, { paranoid: false })
   if (!share) throw new BusinessError('分享不存在', 404)
   await share.destroy()
+  // 2026-12-09：软删即从 C 端口径消失，受影响影片计数需重算（此前漏刷是漂移主因之一）
+  await filmService.refreshOnlineCountForShares([id])
   invalidateWorksCache()
   return { id }
 }
@@ -182,6 +187,8 @@ export async function adminBatchRemove(shareRepo: ShareRepository, ids: string[]
   )
   if (toDelete.length) {
     await Share.destroy({ where: { id: toDelete } })
+    // 2026-12-09：批量软删后统一重算受影响影片（一条 SQL 覆盖，500 条毫秒级）
+    await filmService.refreshOnlineCountForShares(toDelete)
     invalidateSitemapCache()
     invalidateWorksCache()
   }
@@ -204,6 +211,8 @@ export async function adminBatchRestore(shareRepo: ShareRepository, ids: string[
       { status: SHARE_STATUS.ONLINE },
       { id: okIds, deletedAt: null }
     )
+    // 2026-12-09：批量恢复后统一重算受影响影片
+    await filmService.refreshOnlineCountForShares(okIds)
     invalidateSitemapCache()
     invalidateWorksCache()
   }
@@ -215,7 +224,7 @@ export async function adminBatchRestore(shareRepo: ShareRepository, ids: string[
  * （与 ItemService.removeEdge 同语义，防 C 端首页出现无主垃圾条目）；标签/影片（legacy）边直接删。
  * share_report 保留（审计痕迹；查询不联表 share，悬挂引用无害）。
  */
-async function purgeShareRelations(id: string): Promise<{ orphanItems: number }> {
+async function purgeShareRelations(id: string): Promise<{ orphanItems: number; filmIds: string[] }> {
   const edges = await ShareItemMap.findAll({ where: { shareId: id }, attributes: ['itemId'], raw: true })
   const itemIds = [...new Set(edges.map((e: any) => String(e.itemId)))]
   await ShareItemMap.destroy({ where: { shareId: id } })
@@ -228,8 +237,11 @@ async function purgeShareRelations(id: string): Promise<{ orphanItems: number }>
     }
   }
   await ShareTagMap.destroy({ where: { shareId: id } })
+  // 2026-12-09 计数漂移治本：删边前先把受影响影片取出来，删完才能按 filmId 算 0
+  const filmEdges = await ShareFilmMap.findAll({ where: { shareId: id }, attributes: ['filmId'], raw: true })
+  const filmIds = [...new Set(filmEdges.map((e: any) => String(e.filmId)))]
   await ShareFilmMap.destroy({ where: { shareId: id } })
-  return { orphanItems }
+  return { orphanItems, filmIds }
 }
 
 /**
@@ -240,9 +252,11 @@ async function purgeShareRelations(id: string): Promise<{ orphanItems: number }>
 export async function adminHardDelete(shareRepo: ShareRepository, id: string) {
   const share = await shareRepo.findById(id, { paranoid: false })
   if (!share) throw new BusinessError('分享不存在', 404)
-  const { orphanItems } = await purgeShareRelations(id)
+  const { orphanItems, filmIds } = await purgeShareRelations(id)
   await share.destroy({ force: true })
-  logInfo(`[ShareService] 硬删除 shareId=${id.slice(0, 8)} 孤儿条目=${orphanItems}`)
+  // 2026-12-09：硬删即该资源下线，受影响影片在线版本数按实况重算（边已删，只能按 filmId 兜底）
+  await filmService.refreshOnlineCountBulk(filmIds)
+  logInfo(`[ShareService] 硬删除 shareId=${id.slice(0, 8)} 孤儿条目=${orphanItems} 重算影片=${filmIds.length}`)
   invalidateWorksCache()
   return { id, orphanItems }
 }
@@ -280,11 +294,15 @@ export async function adminBatchHardDelete(shareRepo: ShareRepository, ids: stri
   if (orphans.length) await ShareItem.destroy({ where: { id: orphans } })
 
   // 4. 标签/影片关联清理 + 主行批量物理删除（事务保证原子性；seq 即 config/db 单例）
+  // 2026-12-09：删边前先取受影响影片，事务提交后统一重算在线版本数
+  const filmEdges = await ShareFilmMap.findAll({ where: { shareId: toDelete }, attributes: ['filmId'], raw: true })
+  const touchedFilmIds = [...new Set(filmEdges.map((e: any) => String(e.filmId)))]
   await seq.transaction(async (t) => {
     await ShareTagMap.destroy({ where: { shareId: toDelete }, transaction: t })
     await ShareFilmMap.destroy({ where: { shareId: toDelete }, transaction: t })
     await Share.destroy({ where: { id: toDelete }, force: true, transaction: t })
   })
+  await filmService.refreshOnlineCountBulk(touchedFilmIds)
 
   logInfo(`[ShareService] 批量硬删除 ${toDelete.length} 条（跳过 ${skipped}，孤儿条目 ${orphans.length}）`)
   invalidateWorksCache()
@@ -302,7 +320,10 @@ export async function adminRestore(shareRepo: ShareRepository, id: string) {
   invalidateWorksCache()
   // 恢复即上架，同样立即推（2026-11-20 收录优化④）
   notifySeoNewContent([id])
-  return shareRepo.update(id, { status: SHARE_STATUS.ONLINE } as any)
+  const restored = await shareRepo.update(id, { status: SHARE_STATUS.ONLINE } as any)
+  // 2026-12-09：恢复后重新进入在线口径，受影响影片计数重算
+  await filmService.refreshOnlineCountForShares([id])
+  return restored
 }
 
 /**
@@ -336,6 +357,8 @@ export async function adminBatchSetStatus(shareRepo: ShareRepository, ids: strin
   if (!okIds.length) return { affected: 0, blocked: blockedIds }
   const affected = await shareRepo.updateWhere({ status }, { id: okIds, deletedAt: null })
   if (affected > 0) {
+    // 2026-12-09：批量上/下架同样改变在线口径，统一重算受影响影片
+    await filmService.refreshOnlineCountForShares(okIds)
     invalidateSitemapCache()
     invalidateWorksCache()
     // 批量上架即推（2026-11-20 收录优化④）：一次推整批，fire-and-forget
