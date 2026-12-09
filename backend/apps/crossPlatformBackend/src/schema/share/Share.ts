@@ -129,6 +129,7 @@ export interface TmdbMetaColumn {
  * 判定口径统一收口在 schema/share/matchStatus（纯函数，零依赖），本文件只做再导出与旧签名兼容：
  * 写入点必须同步写本列，且涉及条目证据的路径应调用 resolveMetaMatchStatus(meta, items)。
  */
+import type { MetaMatchStatus } from './matchStatus'
 export type { MetaMatchStatus } from './matchStatus'
 export { resolveMetaMatchStatus, hasExternalMatchedItem, pickMatchedExternalItem, isExternalItemMatched } from './matchStatus'
 
