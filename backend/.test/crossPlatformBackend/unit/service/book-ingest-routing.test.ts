@@ -226,7 +226,7 @@ describe('enrichForIngest 入库分流', () => {
     assert.deepEqual(calls, ['googlebooks:search:无情月球', 'googlebooks:detail'])
   })
 
-  it('书籍全源查无 → 写 notFound 占位，形态与既有行为一致', async () => {
+  it('书籍全源查无 → 写 notFound 占位，按书形态落类型（2026-12-09 修正：不再冒充电影/TMDB）', async () => {
     providers.googlebooks = stubProvider('googlebooks', 'empty', makeMeta('googlebooks', ''))
     providers.douban = stubProvider('douban', 'empty', makeMeta('douban', ''))
     stubTmdb(makeMeta('tmdb', '星际穿越'))
@@ -237,7 +237,9 @@ describe('enrichForIngest 入库分流', () => {
     assert.equal(out.source, null)
     assert.equal(out.meta.notFound, true)
     assert.equal(out.meta.tmdbId, 0)
-    assert.equal(out.meta.mediaType, 'movie')
+    assert.equal(out.meta.mediaType, 'book')
+    // 书型占位不冒充 TMDB 来源（旧口径 source='tmdb' 会让后续按影视源顺序拿书名去搜电影库）
+    assert.equal(out.meta.source, undefined)
     assert.equal(out.meta.posterPath, null)
     assert.equal(out.meta.title, '《无情月球》（azw3+epub+mobi+pdf)')
     assert.deepEqual(calls, [
