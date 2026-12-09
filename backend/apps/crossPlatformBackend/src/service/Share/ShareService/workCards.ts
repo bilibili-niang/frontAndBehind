@@ -7,10 +7,8 @@
  * 避免 index ↔ workCards 循环 import。
  */
 
-import { Op } from 'sequelize'
-import Share from '@/schema/share/Share'
 import { shareItemService } from '@/service/Share/ItemService'
-import { displayTitleOf } from '@/service/Share/shared/displayTitle'
+import { cleanDisplayTitle } from '@/service/Share/shared/displayTitle'
 import type ShareRepository from '@/repository/ShareRepository'
 import { BusinessError } from '@behind/utils'
 
@@ -364,19 +362,10 @@ export async function buildWorkVersions(shareRepo: ShareRepository, memberItems:
  */
 export async function buildWorkCards(works: Array<{ workKey: string; items: any[]; rep: any; members: Array<Record<string, any>> }>): Promise<Array<Record<string, any>>> {
   if (!works.length) return []
-  // 2026-12-09 首页 displayTitle 补齐：按当页代表资源（≤卡数）批查 share 的 tmdbMeta/aiReviewResult，
-  // 与 detail/search/rank 同口径用 displayTitleOf 产出干净展示名。只当页批查，聚合构建/快照零改动。
-  const repShareIdOf = (w: (typeof works)[number]) => String([...w.members].sort(itemRepComparator)[0]?.id ?? '')
-  const repShareIds = [...new Set(works.map(repShareIdOf).filter(Boolean))]
-  const shareJudge = new Map<string, { tmdbMeta: any; aiReviewResult: any; title: any }>()
-  if (repShareIds.length) {
-    const rows = (await Share.findAll({
-      where: { id: { [Op.in]: repShareIds } },
-      attributes: ['id', 'title', 'tmdbMeta', 'aiReviewResult'],
-      raw: true
-    })) as any[]
-    for (const r of rows) shareJudge.set(String(r.id), r)
-  }
+  // 2026-12-09 首页 displayTitle 补齐：首页卡按 item.title 展示（已 normTitle 清洗的作品名）。
+  // 不再采信 share 的 tmdbMeta 作正式名——资源级主绑定在合集/错绑场景与 item 作品不一致
+  // （实测游戏条目挂电视剧 meta、剧名挂日期占位 meta），会产出错误展示名。
+  // 用 cleanDisplayTitle 保守清洗 item.title：脏短剧标题洗净，正常影视零变化，顺带洗净存量脏卡。
   const cards: Array<Record<string, any>> = []
   for (const w of works) {
     const members = w.members
@@ -386,17 +375,8 @@ export async function buildWorkCards(works: Array<{ workKey: string; items: any[
       (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc).getTime() ? it.createdAt : acc),
       w.items[0]?.createdAt ?? w.rep.createdAt
     )
-    // 展示名：与 detail/search/rank 同口径——真 tmdb 正式名 > 保守清洗原始标题。
-    // 占位 meta（tmdbId<=0/notFound）/ mismatch 自动降级清洗，短剧不再裸显脏标题。
-    const judge = shareJudge.get(String(rep.id))
-    const meta = judge ? (typeof judge.tmdbMeta === 'string' ? (() => { try { return JSON.parse(judge.tmdbMeta) } catch { return null } })() : judge.tmdbMeta) : null
-    const displayTitle = displayTitleOf({
-      shareTitle: judge?.title ?? w.rep.title,
-      tmdbTitle: meta?.title,
-      tmdbId: meta?.tmdbId,
-      tmdbNotFound: meta?.notFound,
-      aiReviewResult: judge?.aiReviewResult
-    })
+    // 展示名：保守清洗 item.title（作品名），不采信资源级 tmdbMeta（错绑场景会产出错误名）
+    const displayTitle = cleanDisplayTitle(w.rep.title)
     cards.push({
       id: w.rep.id,
       displayTitle,
