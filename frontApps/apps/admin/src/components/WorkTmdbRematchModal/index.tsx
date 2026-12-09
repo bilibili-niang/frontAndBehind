@@ -5,6 +5,10 @@
  * 信息架构原则：默认只露出用户能理解的 3 个更新预设；
  * 内部字段（归并键/外部 ID/绑定状态/证据路径）与危险操作折叠到高级区，避免误操作。
  *
+ * 2026-12-09 布局与搜索交互改版（.docs/12-09/重匹配弹窗布局与搜索交互改版方案.md）：
+ * 收敛为弹窗唯一滚动区（footer 粘底）；结果改紧凑网格（少平铺/多折叠，见 RematchResultGrid）；
+ * 触发搜索即清空旧结果与旧勾选。
+ *
  * 设计纪律：LLM 只产 query，最终 TMDB ID 必须来自真实搜索结果；
  * manualMatch / 覆盖资源原标题 / purgeForeignWorks 默认关闭，需显式勾选。
  *
@@ -25,7 +29,8 @@ import {
   type WorkTmdbIdentifyResult,
 } from "@/api/share";
 import { META_SOURCE_OPTIONS } from "@/constants/share";
-import MetaResultList from "../TmdbManualMatchModal/components/MetaResultList";
+import { metaResultKeyOf } from "@/components/TmdbManualMatchModal/components/MetaResultList";
+import RematchResultGrid from "./components/RematchResultGrid";
 import "./index.scss";
 
 // labelKey 为唯一稳定键（两个字段都叫 title，不能只靠 key）；中文仅作兜底
@@ -117,6 +122,8 @@ export default defineComponent({
   props: {
     work: { type: Object as PropType<ShareItemCard>, required: true },
     onSuccess: { type: Function as PropType<() => void>, default: undefined },
+    /** 重绑后主条目 id 变化：详情页据此 replace URL，避免停留在失效的 t: 键 */
+    onKeyChange: { type: Function as PropType<(newKey: string) => void>, default: undefined },
     onClose: { type: Function as PropType<() => void>, default: undefined },
   },
   setup(props) {
@@ -193,6 +200,10 @@ export default defineComponent({
         message.warning(bridgeT("shareAdmin.rematch.msgInputQuery", "请输入搜索词"));
         return;
       }
+      // 触发搜索即清空旧结果与旧勾选（2026-12-09）：新搜索 = 新上下文，
+      // 避免 loading 期间旧结果残留、过期勾选被误应用。
+      allResult.value = null;
+      selectedResults.value = [];
       searching.value = true;
       try {
         const res = await adminTmdbSearchAll({ query: query.value.trim() });
@@ -208,10 +219,8 @@ export default defineComponent({
     };
 
     const handleToggle = (item: TmdbSearchItem) => {
-      const key = `${item.source}:${item.externalId}`;
-      const index = selectedResults.value.findIndex(
-        (s) => `${s.source}:${s.externalId}` === key,
-      );
+      const key = metaResultKeyOf(item);
+      const index = selectedResults.value.findIndex((s) => metaResultKeyOf(s) === key);
       if (index > -1) selectedResults.value.splice(index, 1);
       else selectedResults.value.push(item);
     };
@@ -298,6 +307,10 @@ export default defineComponent({
           searchQuery: query.value.trim(),
         });
         if (res?.isSuccess()) {
+          // 主绑定从 t: 标题键迁到 e: 外部 ID 键后，旧 URL 会失效；
+          // 用后端返回的主条目 id（32hex，后端四轨解析支持）替换当前地址。
+          const primaryId = res?.getData?.()?.primaryItemIds?.[0];
+          if (primaryId) props.onKeyChange?.(String(primaryId));
           props.onSuccess?.();
           props.onClose?.();
         }
@@ -441,29 +454,21 @@ export default defineComponent({
                     onClick={() => (activeSource.value = opt.value)}
                   >
                     {opt.label}
-                    {hasResultOf(opt.value) ? " •" : ""}
+                    {hasResultOf(opt.value)
+                      ? `（${allResult.value?.sources[opt.value]?.results.length ?? 0}）`
+                      : ""}
                   </Tag>
                 ))}
               </div>
             )}
-            <MetaResultList
-              results={allResult.value?.sources[activeSource.value]?.results ?? []}
-              selected={selectedResults.value}
-              loading={searching.value}
-              error={allResult.value?.sources[activeSource.value]?.error ?? null}
-              onToggle={handleToggle}
-            />
-            {primaryResult.value && (
-              <div class="work-rematch__selection">
-                <span class="work-rematch__selection-badge">
-                  {bridgeT("shareAdmin.rematch.primaryBadge", "主匹配")}
-                </span>
-                <span class="work-rematch__selection-title">{primaryResult.value.title}</span>
-                <span class="work-rematch__selection-meta">
-                  {primaryResult.value.mediaType}
-                  {primaryResult.value.year ? ` · ${primaryResult.value.year}` : ""}
-                </span>
-              </div>
+            {(searching.value || allResult.value !== null) && (
+              <RematchResultGrid
+                results={allResult.value?.sources[activeSource.value]?.results ?? []}
+                selected={selectedResults.value}
+                loading={searching.value}
+                error={allResult.value?.sources[activeSource.value]?.error ?? null}
+                onToggle={handleToggle}
+              />
             )}
           </section>
 
@@ -596,9 +601,11 @@ export default defineComponent({
         <div class="work-rematch__footer">
           <span class="work-rematch__hint">
             {primaryResult.value
-              ? bridgeT("shareAdmin.rematch.impactSummary", "将更新 {n} 个网盘资源", {
+              ? `${bridgeT("shareAdmin.rematch.selectedCount", "已选 {n} 项", {
+                  n: selectedResults.value.length,
+                })} · ${bridgeT("shareAdmin.rematch.impactSummary", "将更新 {n} 个网盘资源", {
                   n: targetShareIds.value.length,
-                })
+                })}`
               : bridgeT("shareAdmin.rematch.hintSelectResult", "选择结果后可应用匹配")}
           </span>
           <div class="work-rematch__actions">

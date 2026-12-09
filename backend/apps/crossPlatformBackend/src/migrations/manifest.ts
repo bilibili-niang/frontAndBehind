@@ -36,6 +36,7 @@ import m20261113c from './2026-11-13-003-market-event-impact-direction'
 import m20261119 from './2026-11-19-001-user-drop-dual-track'
 import m20261203 from './2026-12-03-001-share-search-fulltext'
 import m20261206 from './2026-12-06-001-schema-alignment'
+import m20261209 from './2026-12-09-001-share-work-key-alias'
 import type { MigrationEntry, MigrationModule, MigrationPhase } from './types'
 
 /** 迁移记录表名：database-check.ts 的孤儿表清理必须将其加入保护名单 */
@@ -74,7 +75,8 @@ export const MIGRATIONS: MigrationEntry[] = [
   entry('2026-11-13-003-market-event-impact-direction.ts', 'pre', true, m20261113c as MigrationModule),
   entry('2026-11-19-001-user-drop-dual-track.ts', 'pre', true, m20261119 as MigrationModule),
   entry('2026-12-03-001-share-search-fulltext.ts', 'post', false, m20261203 as MigrationModule),
-  entry('2026-12-06-001-schema-alignment.ts', 'pre', false, m20261206 as MigrationModule)
+  entry('2026-12-06-001-schema-alignment.ts', 'pre', false, m20261206 as MigrationModule),
+  entry('2026-12-09-001-share-work-key-alias.ts', 'pre', false, m20261209 as MigrationModule)
 ]
 
 /** 允许标记为 legacy 的历史文件白名单：新增迁移禁止再标 legacy */

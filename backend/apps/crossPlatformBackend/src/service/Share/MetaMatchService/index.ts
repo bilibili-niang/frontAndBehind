@@ -27,6 +27,12 @@ import {
   type SearchableMetaSource
 } from '@/service/Share/MetaProvider'
 import { shareItemService } from '@/service/Share/ItemService'
+import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
+import {
+  findItemGroupKey,
+  findPrimaryGroupKeyByShareId,
+  recordWorkKeyAlias
+} from '@/service/Share/shared/workKeyAlias'
 import { messageService } from '@/service/Message/MessageService'
 
 /** 单来源搜索结果（含失败状态：allSettled 容错后仍保留来源键位，前端据此渲染 tag 红点/错误提示） */
@@ -377,6 +383,11 @@ export default class MetaMatchService {
           metaId: oldMeta?.tmdbId ?? null
         })
 
+        // 旧作品键快照：仅换主绑定时会产生 t: → e: 的键迁移，事务内先记下旧键。
+        const oldWorkKey = replaceMeta
+          ? workKeyOfGroupKey((await findPrimaryGroupKeyByShareId(sid, { transaction: t })) ?? '')
+          : null
+
         await shareItemService.replaceShareBinding(
           sid,
           {
@@ -393,6 +404,14 @@ export default class MetaMatchService {
         if (replaceMeta) {
           primaryItemId = await shareItemService.upsertPrimaryItem(sid, newMeta, { transaction: t })
           if (primaryItemId) primaryItemIds.push(primaryItemId)
+          if (oldWorkKey && primaryItemId) {
+            const newWorkKey = workKeyOfGroupKey(
+              (await findItemGroupKey(primaryItemId, { transaction: t })) ?? ''
+            )
+            if (newWorkKey && newWorkKey !== oldWorkKey) {
+              await recordWorkKeyAlias(oldWorkKey, newWorkKey, { transaction: t })
+            }
+          }
           const itemMask = fieldMask.item ?? []
           if (primaryItemId && itemMask.length) {
             await shareItemService.replaceItemFields(

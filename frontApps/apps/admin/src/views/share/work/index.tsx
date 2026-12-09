@@ -373,11 +373,16 @@ export default defineComponent({
       } as unknown as import("@/api/share").ShareItemCard;
       modalHost.open({
         title: t("shareAdmin.actions.rematchTmdb"),
-        width: SHARE_MODAL_WIDTH.TMDB_MANUAL_MATCH,
+        // 单列三步表单用重匹配窄栏宽度（12-09 修复：此前误用 92vw 手动匹配宽度拉满全屏）
+        width: SHARE_MODAL_WIDTH.WORK_REMATCH,
         centered: true,
         content: (close) => (
           <WorkTmdbRematchModal
             work={rematchWork}
+            onKeyChange={(newKey) => {
+              // 重绑后旧 t: 键可能已被硬删：立刻换成主条目 id，刷新也不会 404
+              void router.replace(`/share/work/${newKey}`);
+            }}
             onSuccess={() => {
               // 清首页列表快照并静默重拉本页，避免快照恢复出未更新的旧卡
               sessionStorage.removeItem(SHARE_HOME_LIST_SNAPSHOT_KEY);

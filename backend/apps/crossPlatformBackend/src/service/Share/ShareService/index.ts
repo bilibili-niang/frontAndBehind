@@ -20,6 +20,7 @@ import { shareItemService, isPrimaryItemRow } from '@/service/Share/ItemService'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
+import { escapeLike as escapeAliasLike, resolveWorkKeyAlias } from '@/service/Share/shared/workKeyAlias'
 import { getShareSearchGates } from '@/service/Share/shared/searchGates'
 import { displayTitleOf } from '@/service/Share/shared/displayTitle'
 import { registerWorksRebuild, getVersionsCache, setVersionsCache } from '@/service/Share/shared/worksCache'
@@ -707,6 +708,20 @@ export default class ShareService {
     const item = await shareItemService.findItemByKey(groupKey)
     if (item) {
       return workKeyOfGroupKey(String(item.groupKey || ''))
+    }
+    // 旧 t:/e: 键在重匹配后可能随条目硬删而消失：沿别名链跳到新键，
+    // 必须有真实条目背书才认，避免孤立别名返回 200 空页。
+    let aliasKey = await resolveWorkKeyAlias(groupKey)
+    for (let i = 0; aliasKey && i < 5; i++) {
+      const aliasProbe = await ShareItem.findOne({
+        where: { groupKey: { [Op.like]: `${escapeAliasLike(aliasKey)}:%` }, status: 0 },
+        attributes: ['id'],
+        raw: true
+      })
+      if (aliasProbe) return aliasKey
+      const next = await resolveWorkKeyAlias(aliasKey)
+      if (!next || next === aliasKey) break
+      aliasKey = next
     }
     const escaped = groupKey.replace(/[\\%_]/g, '\\$&')
     const probeAsWorkKey = await ShareItem.findOne({
