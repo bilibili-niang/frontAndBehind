@@ -66,7 +66,7 @@ export default defineComponent({
       <PosterCard
         rootClass="work-card-item"
         image={posterUrl.value}
-        ariaLabel={t("sharePublic.card.work.workAria", { title: props.work.title, n: props.work.versionCount })}
+        ariaLabel={t("sharePublic.card.work.workAria", { title: props.work.displayTitle || props.work.title, n: props.work.versionCount })}
         role="link"
         tabindex={0}
         onClick={open}
@@ -95,7 +95,7 @@ export default defineComponent({
                   {props.work.seasonNumber > 0 ? t("sharePublic.card.work.seasonN", { n: props.work.seasonNumber }) : props.work.year ? t("sharePublic.card.work.yearN", { y: props.work.year }) : t("sharePublic.card.work.workTag")}
                 </span>
               </div>
-              <h3 class="card-info-title">{props.work.title}</h3>
+              <h3 class="card-info-title">{props.work.displayTitle || props.work.title}</h3>
               {/* 0922 T2.2：评分与大小常显（hover 不再是唯一获知途径）；年份/版本数已在海报角标 */}
               <div class="card-info-meta-line">
                 <span>

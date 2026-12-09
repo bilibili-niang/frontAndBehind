@@ -53,3 +53,47 @@ export function shouldAdoptByPrimary(
   if (short < 2) return false
   return a.includes(b) || b.includes(a)
 }
+
+/** 占位 meta 判定（2026-12-09 首页短剧双卡根治）：富化失败写入的占位 meta
+ *  `{tmdbId:0,notFound:true,title:原始脏标题}` 不可作为正式作品身份。
+ *  与 displayTitleOf 的占位判据同源（tmdbId<=0 或 notFound=true）。 */
+export function isPlaceholderMeta(meta: { tmdbId?: unknown; notFound?: unknown } | null | undefined): boolean {
+  if (!meta) return true
+  if (meta.notFound === true) return true
+  const id = Number(meta.tmdbId)
+  return !Number.isFinite(id) || id <= 0
+}
+
+/**
+ * 占位主绑定是否应让位给 works 干净条目（2026-12-09 首页短剧双卡根治，纯函数）。
+ *
+ * 背景：占位 meta 建 t:脏标题 主绑定卡 + works 建 t:干净剧名 证据卡 → 首页双卡。
+ * 实测 3488/3488 双卡 share 都有 works 边，故"占位 + 同作 works 唯一命中"时删脏主绑定边零误伤。
+ * 保守条件（全满足才返回）：
+ *   1. primaryItemId 非空 且 meta 为占位（真 TMDB 命中不动）；
+ *   2. works 中恰有 1 条无自身正外部 ID、有真实 title 的候选（合集/多候选不动）；
+ *   3. 该候选标题与 meta 标题强归一后相等或互含（短侧 ≥2 字）。
+ * 命中返回待删的脏主绑定 itemId；否则 null。
+ */
+export function findPlaceholderPrimaryToDrop(
+  meta: { tmdbId?: unknown; notFound?: unknown; title?: unknown } | null | undefined,
+  works: Array<{ title?: string; tmdbId?: unknown; mediaType?: string | null }> | null | undefined,
+  primaryItemId: string | null
+): string | null {
+  if (!primaryItemId || !isPlaceholderMeta(meta)) return null
+  const metaTitle = String(meta?.title ?? '')
+  const metaKey = identityKey(metaTitle)
+  if (!metaTitle || !metaKey) return null
+  const candidates = (works ?? []).filter((w) => {
+    if (!w?.title) return false
+    const ownId = Number(w.tmdbId)
+    if (Number.isFinite(ownId) && ownId > 0) return false // 有自身正 ID 的作品本就该独立成卡
+    const wk = identityKey(String(w.title))
+    if (!wk) return false
+    if (wk === metaKey) return true
+    const short = Math.min(wk.length, metaKey.length)
+    return short >= 2 && (wk.includes(metaKey) || metaKey.includes(wk))
+  })
+  if (candidates.length !== 1) return null // 无候选或多候选（合集）一律不动
+  return primaryItemId
+}

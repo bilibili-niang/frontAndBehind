@@ -111,6 +111,8 @@ export interface ShareItemCard {
   /** 影片键：e:<source>:<externalId> / t:<title>:<kind>（已去季），跳 /share/work/:key 用 */
   groupKey: string;
   title: string;
+  /** 统一展示名（2026-12-09）：真 tmdb 正式名 > 保守清洗原始标题；短剧不再裸显脏标题。回退 title */
+  displayTitle?: string | null;
   kind: string;
   seasonNumber: number;
   externalSource: string | null;

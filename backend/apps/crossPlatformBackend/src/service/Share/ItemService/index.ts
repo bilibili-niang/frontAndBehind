@@ -22,7 +22,7 @@ import ShareItemMap from '@/schema/share/ShareItemMap'
 import Share, { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
-import { shouldAdoptByPrimary } from '@/service/Share/shared/primaryAdopt'
+import { shouldAdoptByPrimary, findPlaceholderPrimaryToDrop } from '@/service/Share/shared/primaryAdopt'
 import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
@@ -348,7 +348,8 @@ export default class ShareItemService {
     shareId: string,
     works: WorkItem[],
     primary?: { itemId: string | null; title: string | null; kind: string }
-  ): Promise<void> {
+  ): Promise<string[]> {
+    const writtenItemIds: string[] = []
     for (const w of works ?? []) {
       if (!w?.title) continue
       const kind = String(w.mediaType ?? 'other')
@@ -374,6 +375,7 @@ export default class ShareItemService {
           typeof w.contentConfidence === 'number' ? w.contentConfidence : null
         )
         logDebug(`${this.logTag} works 归一到主绑定 shareId=${shareId.slice(0, 8)} work="${w.title}" → item=${primary.itemId.slice(0, 8)}`)
+        writtenItemIds.push(primary.itemId)
         continue
       }
       const itemId = await this.resolveItem({
@@ -402,7 +404,9 @@ export default class ShareItemService {
         evidence,
         typeof w.contentConfidence === 'number' ? w.contentConfidence : null
       )
+      writtenItemIds.push(itemId)
     }
+    return writtenItemIds
   }
 
   /**
@@ -455,18 +459,50 @@ export default class ShareItemService {
     try {
       const primaryItemId = await this.upsertPrimaryItem(shareId, meta)
       // 2026-12-07：把主绑定身份传给 works 写入，同作品 work 归一到 e: 条目，杜绝同资源 t:/e: 双卡
-      await this.upsertItemsFromWorks(shareId, works, primaryItemId ? {
+      const writtenItemIds = await this.upsertItemsFromWorks(shareId, works, primaryItemId ? {
         itemId: primaryItemId,
         title: meta?.title ?? null,
         kind: String(meta?.mediaType ?? 'movie')
       } : undefined)
+
+      // 2026-12-09 首页短剧双卡根治：占位 meta（富化失败）建的 t:脏标题 主绑定卡，
+      // 与 works 建的 t:干净剧名 证据卡同作双卡。实测 3488/3488 双卡 share 都有 works 边，
+      // 故"占位 + 同作 works 唯一命中"时删脏主绑定镜像边（evidence=null），孤儿硬删。
+      // 真 TMDB 命中 / 无 works / 合集多候选一律不动（纯函数保守判定）。
+      const dropItemId = findPlaceholderPrimaryToDrop(meta, works, primaryItemId)
+      // 防御：works 必须写出「不同于脏主绑定」的条目才删——若 works 归一到了 primary 自己
+      // （如 works.kind 也=movie），删镜像边会让该资源失去唯一卡。
+      const hasCleanWorkCard = dropItemId && writtenItemIds.some((id) => String(id) !== String(dropItemId))
+      if (dropItemId && hasCleanWorkCard) {
+        await this.dropPrimaryMirror(shareId, dropItemId)
+        invalidateWorksCache()
+      }
+
       // 逐 share 行降 debug：persistResource 管线每条资源都触发，info 曾日产 2 千行（2026-10-12）
-      logDebug(`${this.logTag} syncShareItems shareId=${shareId.slice(0, 8)} works=${works?.length ?? 0}`)
-      return primaryItemId
+      logDebug(`${this.logTag} syncShareItems shareId=${shareId.slice(0, 8)} works=${works?.length ?? 0} dropped=${dropItemId ? 1 : 0}`)
+      return dropItemId ? null : primaryItemId
     } catch (e) {
       logWarn(`${this.logTag} syncShareItems 失败 shareId=${shareId}`, { error: (e as Error).message })
       return null
     }
+  }
+
+  /**
+   * 删某资源指向指定条目的主绑定镜像边（evidence=null），条目再无其他边则硬删孤儿。
+   * 2026-12-09 首页短剧双卡根治：与 upsertPrimaryItem 的 staleMirrors 清理同语义，抽成方法复用。
+   * 只删 evidence=null 的镜像边——带证据的 works 边 / manual 断言边保留。
+   */
+  private async dropPrimaryMirror(shareId: string, itemId: string): Promise<void> {
+    const mirrors = await ShareItemMap.findAll({
+      where: { shareId, itemId, evidence: null },
+      attributes: ['id'],
+      raw: true
+    })
+    if (!mirrors.length) return
+    await ShareItemMap.destroy({ where: { id: { [Op.in]: mirrors.map((m: any) => String(m.id)) } } })
+    const rest = await ShareItemMap.count({ where: { itemId } })
+    if (rest === 0) await ShareItem.destroy({ where: { id: itemId } })
+    logInfo(`${this.logTag} 双卡归一摘脏主绑定 shareId=${shareId.slice(0, 8)} item=${itemId.slice(0, 8)} 镜像边=${mirrors.length}`)
   }
 
   /**
