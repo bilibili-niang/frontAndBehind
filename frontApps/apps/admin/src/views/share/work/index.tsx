@@ -42,6 +42,7 @@ import { useSeenResources } from "@/composables/useSeenResources";
 import type { ContentWork } from "@/views/share/components/ContentList";
 import type { RouteMeta } from "@/router/routeMeta";
 import WorkHeaderCard from "./components/WorkHeaderCard";
+import CastCrewSection from "./components/CastCrewSection";
 import VersionGrid from "./components/VersionGrid";
 import WorkTmdbRematchModal from "@/components/WorkTmdbRematchModal";
 import { SHARE_MODAL_WIDTH } from "@/constants/share";
@@ -475,6 +476,8 @@ export default defineComponent({
             >
               <WorkHeaderCard work={work.value} onBack={goBack} />
             </div>
+            {/* 演职员（2026-12-10）：接口副信息 credits；无数据时组件内部整块不渲染 */}
+            <CastCrewSection credits={work.value?.credits ?? null} />
             <VersionGrid
               versions={work.value.versions}
               selectedId={selectedVersion.value?.id ?? ""}

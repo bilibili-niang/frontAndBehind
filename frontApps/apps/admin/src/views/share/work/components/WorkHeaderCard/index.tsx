@@ -5,6 +5,11 @@
  * 返回动作 emit("back") 上抛由页面处理。posterUrl/kindLabel/versionCount/validCount
  * 四个纯派生 computed 随区块迁移（仅本区块消费）。
  * 类名沿用页面 share-work__* 完整前缀（样式来自页面 index.scss，本组件不建 scss）。
+ *
+ * 2026-12-10 详情页信息补全：接口开始返回 genres/genreTags/originCountries/releaseDate/
+ * runtime/spokenLanguages/collectionName（此前只有标题/年份/海报/评分），头部按信息重要性分三层：
+ * ① 标题；② 一行基础档案（类型/年份/评分/版本/有效链接）；③ 分类 chips（视觉突出、可扫读），
+ * 再一行副档案（上映/地区/片长/语言/系列）；简介最后。分类为空时该行整行不渲染，不留空行。
  */
 import { computed, defineComponent, type PropType } from "vue";
 import { Button, Icon } from "@pkg/ui";
@@ -22,6 +27,35 @@ interface WorkHeaderData {
   kind?: string;
   posterPath?: string | null;
   versions?: Array<{ linkStatus?: number }> | null;
+  /** 2026-12-10 副信息（后端 pickWorkSideMeta 输出；旧接口无这些字段时全部按空处理） */
+  genres?: string[] | null;
+  genreTags?: string[] | null;
+  originCountries?: string[] | null;
+  releaseDate?: string | null;
+  runtime?: number | null;
+  spokenLanguages?: string[] | null;
+  collectionName?: string | null;
+}
+
+/** 地区码 → 中文地区名（Intl 不可用时退回原始码，不阻断渲染） */
+function regionName(code: string): string {
+  try {
+    return new (Intl as unknown as { DisplayNames: new (l: string[], o: { type: string }) => { of: (c: string) => string | undefined } }).DisplayNames(["zh-CN"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** 片长展示：>=60 分钟拆「X 小时 Y 分钟」；剧集的单集时长加「/集」语义由调用方决定 */
+function runtimeText(minutes: number, t: (k: string, named?: Record<string, unknown>) => string): string {
+  if (minutes >= 60) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return m
+      ? t("sharePublic.work.runtimeHourMin", { h, m })
+      : t("sharePublic.work.runtimeHour", { h });
+  }
+  return t("sharePublic.work.runtimeMin", { m: minutes });
 }
 
 export default defineComponent({
@@ -48,6 +82,35 @@ export default defineComponent({
       () =>
         props.work.versions?.filter((v) => v.linkStatus === LINK_STATUS.VALID)
           .length ?? 0,
+    );
+
+    // 分类 chips：标准类目（后端已翻译归一）+ 次要标签（bangumi 标签等，弱化展示）
+    const genres = computed(() => props.work.genres?.filter(Boolean) ?? []);
+    const genreTags = computed(() =>
+      (props.work.genreTags ?? []).filter((tag) => tag && !genres.value.includes(tag)).slice(0, 4),
+    );
+
+    // 副档案行：上映日期 / 地区 / 片长 / 语言 / 系列（逐项有值才渲染，避免出现空占位）
+    const regions = computed(() =>
+      (props.work.originCountries ?? []).filter(Boolean).map(regionName).slice(0, 3),
+    );
+    const runtimeLabel = computed(() => {
+      const r = Number(props.work.runtime);
+      if (!Number.isFinite(r) || r <= 0) return null;
+      const text = runtimeText(r, t as any);
+      const isTv = String((props.work as { kind?: string }).kind ?? "") === "tv";
+      return isTv ? t("sharePublic.work.runtimePerEpisode", { v: text }) : text;
+    });
+    const languages = computed(() => (props.work.spokenLanguages ?? []).filter(Boolean).slice(0, 2));
+    const releaseLabel = computed(() => {
+      const d = props.work.releaseDate;
+      if (!d) return null;
+      // 只有年份（部分源只回年份）时不重复展示「XXXX 年 01 月 01 日」
+      return /^\d{4}$/.test(d) ? t("sharePublic.card.work.yearN", { y: d }) : d;
+    });
+    const sideMeta = computed(() =>
+      [releaseLabel.value, regions.value.length ? regions.value.join(" / ") : null, runtimeLabel.value, languages.value.length ? languages.value.join(" / ") : null]
+        .filter(Boolean) as string[],
     );
 
     return () => (
@@ -83,6 +146,28 @@ export default defineComponent({
               <span>{t("sharePublic.card.work.versionN", { n: versionCount.value })}</span>
               <span>{t("sharePublic.card.work.validLinks", { n: validCount.value })}</span>
             </p>
+            {/* 分类 chips：标准类目为主色实描边，次要标签弱化；两者都空则整行不渲染 */}
+            {genres.value.length || genreTags.value.length ? (
+              <p class="share-work__genres">
+                {genres.value.map((g) => (
+                  <span class="share-work__genre-chip" key={g}>{g}</span>
+                ))}
+                {genreTags.value.map((g) => (
+                  <span class="share-work__genre-tag" key={g}>{g}</span>
+                ))}
+              </p>
+            ) : null}
+            {/* 副档案：上映 / 地区 / 片长 / 语言 + 系列归属（续集/合集场景可点去系列页由后续迭代接入） */}
+            {sideMeta.value.length || props.work.collectionName ? (
+              <p class="share-work__side-meta">
+                {sideMeta.value.map((item) => (
+                  <span key={item}>{item}</span>
+                ))}
+                {props.work.collectionName ? (
+                  <span class="share-work__collection">{t("sharePublic.work.collectionN", { name: props.work.collectionName })}</span>
+                ) : null}
+              </p>
+            ) : null}
             {/* 影片详情（0924）：TMDB 简介直接展示在头部 */}
             {props.work.overview && <p class="share-work__overview">{props.work.overview}</p>}
           </div>

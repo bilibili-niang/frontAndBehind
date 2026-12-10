@@ -19,7 +19,7 @@ import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheServic
 import { BusinessError } from '@behind/utils'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import ShareRepository from '@/repository/ShareRepository'
-import { metaMatchStatusOf, type TmdbMetaColumn } from '@/schema/share/Share'
+import { metaMatchStatusOf, type TmdbCredits, type TmdbMetaColumn } from '@/schema/share/Share'
 import { probeShare } from '@/service/Share/LinkCheck/panShareProber'
 import { cleanName, dice, matchTitle } from '@/service/PanCrawl/search/titleMatcher'
 import { LINK_STATUS, NOT_FOUND_RETRY_MS } from '@/config/shareEnums'
@@ -85,53 +85,10 @@ export interface TmdbSearchItem {
   first_air_date?: string
 }
 
-interface TmdbDetail {
-  id: number
-  title?: string
-  name?: string
-  original_title?: string
-  original_name?: string
-  release_date?: string
-  first_air_date?: string
-  poster_path?: string | null
-  backdrop_path?: string | null
-  overview?: string
-  vote_average?: number
-  genres?: Array<{ id: number; name: string }>
-  /** movie 详情自带：所属 TMDB 合集（三级模型 P1 起采集） */
-  belongs_to_collection?: { id: number; name: string; poster_path?: string | null; backdrop_path?: string | null } | null
-  /** 出品国家/地区 ISO 3166-1 码（CN/US/HK/KR/JP…，2026-10-15 国家筛选需求采集） */
-  origin_country?: string[]
-}
+import { tmdbDetailAppendParams, tmdbDetailToMeta, type TmdbDetail } from './mapping'
+export { tmdbDetailAppendParams, tmdbDetailToMeta }
+export type { TmdbDetail }
 
-/**
- * TMDB 详情响应 → 落库 TmdbMetaColumn 的字段映射（单一来源）
- *
- * 2026-09-04 工程化收敛：原在 enrichByTitle 内联 + titleMatcher.toMeta 复制两份，
- * 抽出共享；fallbackTitle 用于标题缺省（enrichByTitle 传原始标题，matcher 传空串）
- */
-export function tmdbDetailToMeta(detail: TmdbDetail, type: 'movie' | 'tv', fallbackTitle = ''): TmdbMetaColumn {
-  const releaseDate = detail.release_date || detail.first_air_date || null
-  return {
-    tmdbId: detail.id,
-    source: 'tmdb',
-    mediaType: type,
-    title: detail.title || detail.name || fallbackTitle,
-    originalTitle: detail.original_title || detail.original_name || null,
-    releaseDate,
-    year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
-    posterPath: detail.poster_path ?? null,
-    backdropPath: detail.backdrop_path ?? null,
-    overview: detail.overview || '',
-    voteAverage: detail.vote_average ?? null,
-    genres: (detail.genres || []).map(g => g.name),
-    originCountry: Array.isArray(detail.origin_country) ? detail.origin_country : null,
-    // movie 详情白拿的合集归属（tv 无此字段）；供系列同步任务消费
-    collectionId: detail.belongs_to_collection?.id ?? null,
-    collectionName: detail.belongs_to_collection?.name ?? null,
-    retrievedAt: new Date().toISOString()
-  }
-}
 
 /** 按 IDs 富化任务内部状态 */
 interface TmdbEnrichJobState extends JobState {
@@ -458,7 +415,7 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
         const best = pickBestSearchHit(title, movieTop, tvTop)
         if (!best) return notFound
 
-        const detail: TmdbDetail = await this.tmdbGet(`/3/${best.type}/${best.item.id}`, { language: 'zh-CN' })
+        const detail: TmdbDetail = await this.tmdbGet(`/3/${best.type}/${best.item.id}`, tmdbDetailAppendParams(best.type))
         const meta = tmdbDetailToMeta(detail, best.type, rawTitle)
         this.cache.set(title, meta)
         // 0922 T5.2：正向结果落持久缓存（fire-and-forget，不阻塞响应）

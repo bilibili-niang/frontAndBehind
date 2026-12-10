@@ -29,6 +29,7 @@ import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import { shouldAdoptByPrimary, findPlaceholderPrimaryToDrop } from '@/service/Share/shared/primaryAdopt'
 import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
+import { buildExtraMetaFromTmdbMeta } from '@/service/Share/shared/metaExtra'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import {
@@ -169,8 +170,25 @@ export default class ShareItemService {
     const patch: Record<string, unknown> = {}
     // 元数据：null 字段补上（不覆盖已有值）
     for (const key of META_FILL_KEYS) {
+      // extraMeta 是 JSON 扩展位（collectionName/credits/runtime… 各自独立键），
+      // 整体判空会让「已有 collectionName」的行永远写不进 credits（2026-12-10 详情页需求），故走键级合并
+      if (key === 'extraMeta') continue
       const incoming = base[key]
       if (isMeaningful(key, incoming) && !isMeaningful(key, row.get(key as any))) patch[key] = incoming
+    }
+    // extraMeta 键级浅合并：只补缺失键，不覆盖已有值（管理员/其他来源写入的键优先）
+    const incomingExtra = base.extraMeta && typeof base.extraMeta === 'object' ? base.extraMeta : null
+    if (incomingExtra) {
+      const current = row.get('extraMeta') as Record<string, unknown> | null
+      const merged: Record<string, unknown> = { ...(current ?? {}) }
+      let changed = false
+      for (const [k, v] of Object.entries(incomingExtra)) {
+        if (!isMeaningful(`extraMeta.${k}`, merged[k]) && isMeaningful(`extraMeta.${k}`, v)) {
+          merged[k] = v
+          changed = true
+        }
+      }
+      if (changed) patch.extraMeta = merged
     }
     // 外部 ID：t: 键归并的行可能缺正 ID（首次 rule 识别 none，后被 tmdb 命中）——补齐不覆盖
     if (isMeaningful('externalSource', base.externalSource) && !isMeaningful('externalSource', row.externalSource)) {
@@ -311,7 +329,7 @@ export default class ShareItemService {
       overview: meta.overview || null,
       voteAverage: meta.voteAverage ?? null,
       genres: Array.isArray(meta.genres) ? meta.genres : null,
-      extraMeta: (meta as any).collectionName ? { collectionName: (meta as any).collectionName } : null
+      extraMeta: buildExtraMetaFromTmdbMeta(meta)
     }, options)
     // 重绑替换语义（0926）：主绑定边是 tmdbMeta 的镜像。重绑指向不同条目时必须摘掉指向
     // 旧条目的镜像边，否则资源同时挂在两个作品组——旧组卡片不消失，手动重绑「看起来没生效」

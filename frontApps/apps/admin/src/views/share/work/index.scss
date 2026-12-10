@@ -663,3 +663,234 @@
     background: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
   }
 }
+
+// ============ 作品详情页副信息（2026-12-10：分类 chips / 副档案 / 演职员表）============
+
+// 分类行：标准类目用主色描边胶囊（可扫读），bangumi 等次要标签弱化为虚线小标签
+.share-work__genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ice-spacing-sm);
+  margin-top: var(--ice-spacing-md) !important;
+}
+
+.share-work__genre-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 calc(var(--ice-spacing-sm) + 2px);
+  border: 1px solid color-mix(in srgb, var(--share-work-accent) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--share-work-accent) 8%, transparent);
+  color: var(--share-work-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+}
+
+.share-work__genre-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--ice-spacing-sm);
+  border: 1px dashed var(--color-border-base);
+  border-radius: 999px;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  line-height: 20px;
+}
+
+// 副档案行（上映/地区/片长/语言/系列）：与基础档案行同字号，用 · 分隔
+.share-work__side-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ice-spacing-sm);
+  margin-top: var(--ice-spacing-sm) !important;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.share-work__side-meta span::after {
+  margin-left: var(--ice-spacing-sm);
+  color: var(--color-text-tertiary);
+  content: "·";
+}
+
+.share-work__side-meta span:last-child::after {
+  content: none;
+}
+
+.share-work__collection {
+  color: var(--share-work-accent);
+}
+
+// 演职员区块：纸面卡片，与头卡同视觉语言（细边框 + 柔和阴影）
+.share-work__cast {
+  margin-bottom: clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
+  padding: clamp(var(--ice-spacing-md), 2vw, var(--ice-spacing-lg)) clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
+  border: 1px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
+  background: var(--share-work-paper);
+  box-shadow: var(--ui-shadow-soft);
+}
+
+.share-work__cast-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ice-spacing-sm);
+}
+
+.share-work__section-title {
+  margin: 0;
+  color: var(--share-work-ink);
+  font-size: var(--text-lg, 1.125rem);
+  font-weight: var(--font-weight-bold);
+}
+
+.share-work__cast-count {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+// 展开按钮靠右，避免与标题抢注意力
+.share-work__cast-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.share-work__cast-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ice-spacing-lg);
+  margin-top: var(--ice-spacing-md);
+}
+
+// 关键职员行：岗位列固定宽度对齐（导演/编剧/制片 左对齐成表）
+.share-work__crew-rows {
+  display: grid;
+  gap: var(--ice-spacing-sm);
+  margin: 0;
+}
+
+.share-work__crew-row {
+  display: grid;
+  grid-template-columns: clamp(56px, 8vw, 76px) minmax(0, 1fr);
+  gap: var(--ice-spacing-sm);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.share-work__crew-row dt {
+  color: var(--color-text-tertiary);
+}
+
+.share-work__crew-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-base);
+}
+
+// 演员网格：自适应列宽（桌面 8 列左右，窄屏自然降列）；折叠时恰好一行
+.share-work__cast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: var(--ice-spacing-md) var(--ice-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share-work__cast-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.share-work__cast-avatar {
+  width: 100%;
+  max-width: 84px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--share-work-paper-alt);
+  object-fit: cover;
+}
+
+// 无头像占位：姓名首字 + 主题色淡底，避免网格里出现纯灰空洞
+.share-work__cast-avatar--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--share-work-accent);
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: var(--font-weight-bold);
+}
+
+.share-work__cast-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-text-base);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-work__cast-role {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 展开后的完整职员分组：双列（部门 + 岗位：姓名），窄屏单列
+.share-work__crew-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--ice-spacing-lg);
+  padding-top: var(--ice-spacing-md);
+  border-top: 1px dashed var(--color-border-base);
+}
+
+.share-work__crew-group h3 {
+  margin: 0 0 var(--ice-spacing-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.04em;
+}
+
+.share-work__crew-group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.share-work__crew-job {
+  margin-right: var(--ice-spacing-sm);
+  color: var(--color-text-tertiary);
+}
+
+@media (width <= 640px) {
+  .share-work__cast {
+    padding: var(--ice-spacing-md);
+  }
+
+  .share-work__cast-grid {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
+
+  .share-work__cast-toggle {
+    margin-left: 0;
+  }
+
+  .share-work__cast-head {
+    flex-wrap: wrap;
+  }
+}

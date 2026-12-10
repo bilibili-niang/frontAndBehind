@@ -20,6 +20,7 @@ import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import Share from '@/schema/share/Share'
 import type { TmdbMetaColumn } from '@/schema/share/Share'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+import { buildExtraMetaFromTmdbMeta } from '@/service/Share/shared/metaExtra'
 import { } from '@/utils'
 import seq from '@/config/db'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
@@ -110,6 +111,25 @@ async function findOrCreateFilm(item: {
     if (existing.overview === null && item.overview) fills.overview = item.overview
     if ((existing.genres === null || (existing.genres ?? []).length === 0) && item.genres?.length) fills.genres = item.genres
     if ((existing.originCountries === null || (existing.originCountries ?? []).length === 0) && item.originCountries?.length) fills.originCountries = item.originCountries
+    // extraMeta 键级浅合并（2026-12-10 详情页需求）：credits/runtime/spokenLanguages 写进扩展位，
+    // 只补缺失键——管理员人工编辑或他源写入的键不覆盖
+    if (item.extraMeta && typeof item.extraMeta === 'object') {
+      const current = (existing.extraMeta && typeof existing.extraMeta === 'object' ? existing.extraMeta : {}) as Record<string, unknown>
+      const merged: Record<string, unknown> = { ...current }
+      let changed = false
+      for (const [k, v] of Object.entries(item.extraMeta)) {
+        if (v === null || v === undefined || v === '') continue
+        const old = merged[k]
+        const oldEmpty = old === null || old === undefined || old === ''
+          || (Array.isArray(old) && old.length === 0)
+          || (typeof old === 'object' && !Array.isArray(old) && Object.keys(old as object).length === 0)
+        if (oldEmpty) {
+          merged[k] = v
+          changed = true
+        }
+      }
+      if (changed) fills.extraMeta = merged
+    }
     if (existing.collectionId === null && item.collectionId != null) {
       fills.collectionId = item.collectionId
       fills.collectionName = item.collectionName ?? null
@@ -153,6 +173,8 @@ export default class FilmService {
           originCountries: meta.originCountry ?? null,
           collectionId: meta.collectionId ?? null,
           collectionName: meta.collectionName ?? null,
+          // 演职员/片长/语言（2026-12-10）：作品头行是详情页唯一数据源，必须随作品一起落
+          extraMeta: buildExtraMetaFromTmdbMeta(meta),
           source: meta.source || 'tmdb'
         })
         edges.set(filmId, { filmId, isPrimary: true, evidence: null })

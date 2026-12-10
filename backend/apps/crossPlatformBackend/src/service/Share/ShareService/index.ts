@@ -30,7 +30,7 @@ import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
-import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersions, numOrNull, pickWorkMeta, pluckWorkCard, sumTotalSize, workGroupHit } from './workCards'
+import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersions, numOrNull, pickWorkMeta, pickWorkSideMeta, pluckWorkCard, sumTotalSize, workGroupHit } from './workCards'
 import { getWorksAggregate } from './worksAggregate'
 import { createLandingCache, parseLandingSnapshot, type LandingPayload } from '../shared/landingCache'
 import { adminBatchHardDelete, adminBatchRemove, adminBatchRestore, adminBatchSetStatus, adminHardDelete, adminRemove, adminRestore, adminSetStatus, detail, publicViewByHash, reportView } from './adminMutate'
@@ -568,6 +568,9 @@ export default class ShareService {
       year: head?.year ?? null,
       posterPath: head?.posterPath ?? null,
       rating: numOrNull(head?.voteAverage),
+      overview: head?.overview || null,
+      // 影片行口径（share_film）副信息；副列由 pickWorkSideMeta 统一取首个非空值
+      ...pickWorkSideMeta(head ? [head] : [], head, head?.mediaType),
       versions: members.map((plain) => ({
         id: plain.id,
         title: plain.title,
@@ -854,6 +857,18 @@ export default class ShareService {
         posterPath: meta?.posterPath ?? null,
         rating: numOrNull(meta?.voteAverage),
         overview: meta?.overview || null,
+        // 单资源兜底组：副信息直接从 tmdbMeta 取（与条目口径同字段形状）
+        ...pickWorkSideMeta([{
+          genres: meta?.genres,
+          originCountries: meta?.originCountry,
+          releaseDate: meta?.releaseDate,
+          extraMeta: {
+            credits: meta?.credits,
+            runtime: meta?.runtime,
+            spokenLanguages: meta?.spokenLanguages,
+            collectionName: meta?.collectionName
+          }
+        }], null, meta?.mediaType || 'other'),
         versions: rows.map((plain) => ({
           id: String(plain.id),
           title: meta?.title || plain.title,
@@ -882,7 +897,11 @@ export default class ShareService {
     const escapedWork = workKey.replace(/[\\%_]/g, '\\$&')
     const memberItems = (await ShareItem.findAll({
       where: { groupKey: { [Op.like]: `${escapedWork}:%` }, status: 0 },
-      attributes: ['id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId', 'year', 'posterPath', 'voteAverage', 'overview', 'matchStatus'],
+      // 2026-12-10 详情页副信息：genres/originCountries/releaseDate/extraMeta（演职员·片长·语言）
+      attributes: [
+        'id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId',
+        'year', 'releaseDate', 'posterPath', 'voteAverage', 'overview', 'genres', 'originCountries', 'extraMeta', 'matchStatus'
+      ],
       raw: true
     })) as any[]
     if (!memberItems.length) throw new BusinessError('作品不存在或暂无资源', 404)
@@ -901,6 +920,8 @@ export default class ShareService {
       posterPath: rep?.posterPath ?? null,
       rating: numOrNull(rep?.voteAverage),
       overview: rep?.overview || null,
+      // 2026-12-10 作品详情页副信息（分类/地区/上映/合集/演职员/片长/语言）
+      ...pickWorkSideMeta(memberItems, rep, rep?.kind),
       versions
     }
     setVersionsCache(cacheKey, payload)

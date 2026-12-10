@@ -9,6 +9,12 @@
 
 import { shareItemService } from '@/service/Share/ItemService'
 import { cleanDisplayTitle } from '@/service/Share/shared/displayTitle'
+import { normalizeGenresForDisplay } from '@/service/Share/shared/genreDisplay'
+import {
+  readCreditsFromExtra,
+  readLanguagesFromExtra,
+  readRuntimeFromExtra
+} from '@/service/Share/shared/metaExtra'
 import type ShareRepository from '@/repository/ShareRepository'
 import { BusinessError } from '@behind/utils'
 
@@ -237,6 +243,56 @@ export function pickWorkMeta(items: any[]): any {
   })
   scored.sort((a, b) => b.score - a.score)
   return scored[0]?.it ?? null
+}
+
+/**
+ * 作品详情页副信息（2026-12-10）：分类/地区/上映/合集/演职员/片长/语言。
+ *
+ * 数据来源两个口径并存：
+ * - 条目口径（itemVersionsByScope）：memberItems 是 share_item 行（genres 填充率 82%），
+ *   演职员/片长/语言在 extraMeta 扩展位；
+ * - 影片行口径（workVersionsViaMap）：head 是 share_film 行（genres 填充率 45%，extraMeta 同扩展位）。
+ * 因此按「代表条目 → 其余作品项」顺序取第一个非空值，避免某一季条目缺字段导致整页空白。
+ */
+export function pickWorkSideMeta(items: any[], rep: any, kind: string | null | undefined): {
+  genres: string[]
+  genreTags: string[]
+  originCountries: string[]
+  releaseDate: string | null
+  collectionName: string | null
+  credits: ReturnType<typeof readCreditsFromExtra>
+  runtime: number | null
+  spokenLanguages: string[] | null
+} {
+  const rows = [rep, ...items].filter(Boolean) as any[]
+  const firstArray = (key: 'genres' | 'originCountries'): string[] => {
+    for (const it of rows) {
+      const v = it?.[key]
+      if (Array.isArray(v) && v.length) return v as string[]
+    }
+    return []
+  }
+  const extras = rows
+    .map((it) => (it?.extraMeta && typeof it.extraMeta === 'object' ? (it.extraMeta as Record<string, unknown>) : null))
+    .filter(Boolean) as Record<string, unknown>[]
+  const credits = extras.map((e) => readCreditsFromExtra(e)).find(Boolean) ?? null
+  const runtime = extras.map((e) => readRuntimeFromExtra(e)).find((v) => v != null) ?? null
+  const spokenLanguages = extras.map((e) => readLanguagesFromExtra(e)).find(Boolean) ?? null
+  const collectionName =
+    extras.map((e) => (typeof e.collectionName === 'string' ? e.collectionName : null)).find(Boolean) ?? null
+  const releaseDate = rows.map((it) => (it?.releaseDate ? String(it.releaseDate) : null)).find(Boolean) ?? null
+
+  const { genres, genreTags } = normalizeGenresForDisplay(firstArray('genres'), kind)
+  return {
+    genres,
+    genreTags,
+    originCountries: firstArray('originCountries'),
+    releaseDate,
+    collectionName,
+    credits,
+    runtime,
+    spokenLanguages
+  }
 }
 
 /**

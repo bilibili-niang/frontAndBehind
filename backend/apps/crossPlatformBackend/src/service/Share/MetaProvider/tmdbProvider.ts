@@ -4,7 +4,7 @@
  * HTTP/凭据/缓存/固定 IP 直连全部复用 TmdbMetaService.tmdbGet（单一来源），
  * 详情转落库形态复用 tmdbDetailToMeta；本文件只做搜索结果归一化。
  */
-import { tmdbDetailToMeta, tmdbMetaService } from '@/service/Share/TmdbMetaService'
+import { tmdbDetailAppendParams, tmdbDetailToMeta, tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import type { MetaProvider, MetaSearchResult, MetaSearchType } from './types'
 
 export const tmdbProvider: MetaProvider = {
@@ -45,7 +45,7 @@ export const tmdbProvider: MetaProvider = {
 
   /** TMDB 端点只认 movie/tv——game/book 走各自 Provider，不会路由到本实现（impl 参数窄于接口契约，bivariant 合法） */
   async fetchDetail(externalId, type: 'movie' | 'tv') {
-    const detail = await tmdbMetaService.tmdbGet(`/3/${type}/${externalId}`, { language: 'zh-CN' })
+    const detail = await tmdbMetaService.tmdbGet(`/3/${type}/${externalId}`, tmdbDetailAppendParams(type))
     return tmdbDetailToMeta(detail, type)
   }
 }

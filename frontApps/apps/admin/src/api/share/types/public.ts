@@ -93,13 +93,59 @@ export interface WorkVersion {
   coveredSeasons: number[];
 }
 
-export interface WorkVersions {
+/** 演职员-演员（TMDB cast 子集，2026-12-10 作品详情页） */
+export interface WorkCreditCast {
+  /** TMDB person id */
+  id: number;
+  name: string;
+  /** 角色名（可能为空串） */
+  character: string;
+  /** 头像相对路径（经 tmdbImageUrl 拼接） */
+  profilePath: string | null;
+  /** TMDB 原始排序（主演在前） */
+  order: number;
+}
+
+/** 演职员-职员（只含导演/编剧/制片/摄影/配乐等关键岗位） */
+export interface WorkCreditCrew {
+  id: number;
+  name: string;
+  /** 岗位：Director / Writer / Screenplay / Producer … */
+  job: string;
+  /** 部门：Directing / Writing / Production … */
+  department: string;
+  profilePath: string | null;
+}
+
+export interface WorkCredits {
+  cast: WorkCreditCast[];
+  crew: WorkCreditCrew[];
+}
+
+/** 作品副信息（分类/地区/上映/合集/演职员/片长/语言）：条目口径与影片行口径共有 */
+export interface WorkSideMeta {
+  /** 已归一的展示分类（TMDB 标准中文名，无则空数组） */
+  genres: string[];
+  /** 非标准标签（bangumi 标签等，次要展示） */
+  genreTags: string[];
+  /** 出品国家/地区 ISO 码（US/CN/HK…） */
+  originCountries: string[];
+  releaseDate: string | null;
+  collectionName: string | null;
+  credits: WorkCredits | null;
+  /** 片长分钟（tv 为单集时长） */
+  runtime: number | null;
+  spokenLanguages: string[] | null;
+}
+
+export interface WorkVersions extends Partial<WorkSideMeta> {
   tmdbId: number;
   tmdbTitle: string | null;
   year: number | null;
   posterPath: string | null;
   /** TMDB 评分（0-10，works 富化项兜底来源；无评分 null） */
   rating: number | null;
+  overview?: string | null;
   versions: WorkVersion[];
 }
 
@@ -138,7 +184,7 @@ export interface ItemVersion extends Omit<WorkVersion, "coveredSeasons"> {
   extractCode?: string | null;
 }
 
-export interface ItemVersions {
+export interface ItemVersions extends Partial<WorkSideMeta> {
   groupKey: string;
   title: string | null;
   kind: string;

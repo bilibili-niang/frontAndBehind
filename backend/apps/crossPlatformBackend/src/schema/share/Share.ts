@@ -118,8 +118,46 @@ export interface TmdbMetaColumn {
   collectionId?: number | null
   /** TMDB 合集名（与 collectionId 同源） */
   collectionName?: string | null
+  /** 片长（分钟；movie runtime / tv episode_run_time 首项；2026-12-10 详情页需求） */
+  runtime?: number | null
+  /** 语言（zh-CN 名称，如 ['汉语普通话','英语']；spoken_languages 采集） */
+  spokenLanguages?: string[] | null
+  /** 原始语言 ISO 639-1（如 'zh'、'en'） */
+  originalLanguage?: string | null
+  /** 演职员（2026-12-10 详情页需求：append_to_response=credits 采集，只存展示必需子集） */
+  credits?: TmdbCredits | null
   /** 拉取时间 ISO 字符串 */
   retrievedAt: string
+}
+
+/** 演员（TMDB cast 子集） */
+export interface TmdbCreditCast {
+  /** TMDB person id（头像路径缺省时前端可拼占位） */
+  id: number
+  name: string
+  /** 角色名（zh-CN 下可能为空串） */
+  character: string
+  /** 头像相对路径（w185 等尺寸由前端拼接） */
+  profilePath: string | null
+  /** TMDB 原始排序（主演在前） */
+  order: number
+}
+
+/** 职员（TMDB crew 子集，只留展示价值高的岗位） */
+export interface TmdbCreditCrew {
+  id: number
+  name: string
+  /** 岗位，如 Director / Writer / Screenplay / Producer */
+  job: string
+  /** 部门，如 Directing / Writing / Production */
+  department: string
+  profilePath: string | null
+}
+
+/** 演职员聚合（cast 按 order 截断，crew 按关键岗位过滤去重） */
+export interface TmdbCredits {
+  cast: TmdbCreditCast[]
+  crew: TmdbCreditCrew[]
 }
 
 /**
