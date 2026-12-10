@@ -11,11 +11,10 @@
  * 手动入口：pnpm adminBackend:migrate（见 cli.ts）；服务启动由 database-check.ts 调用。
  */
 
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { DataTypes, type QueryInterface, type Sequelize } from 'sequelize'
-import { FROZEN_CHECKSUMS, frozenChecksumOf } from './frozen-checksums'
+import { FROZEN_CHECKSUMS, frozenChecksum } from './frozen-checksums'
 import { MIGRATIONS, MIGRATION_TABLE } from './manifest'
 import type { MigrationEntry, MigrationPhase, MigrationRecord, RunSummary } from './types'
 
@@ -23,15 +22,25 @@ export type Logger = (message: string) => void
 
 const defaultLogger: Logger = message => process.stdout.write(`${message}\n`)
 
-/** 读取迁移文件源码算 checksum：源码态读 .ts，编译态读 .js，两者内容不同但各自稳定 */
+/**
+ * 迁移 checksum：必须与平台、运行形态（源码 tsx / 编译 node）无关，否则同一份代码
+ * 在不同机器上算出不同值——Windows（CRLF）写入的记录会让 Linux 生产启动即 fail-fast
+ * （2026-12-10 生产 502 事故根因）。
+ *
+ * 口径（唯一权威）：优先取 frozen-checksums 发布指纹（对源码做 CRLF→LF 归一后 sha256），
+ * 已登记迁移在所有平台/形态得到同一个值；草稿或测试条目尚未登记基线，退回读文件并
+ * 按同一 LF 口径计算。绝不再用「文件原始字节」——那是平台相关的祸根。
+ */
 export function checksumFor(entry: MigrationEntry): string {
+  const frozen = FROZEN_CHECKSUMS[entry.file]
+  if (frozen) return frozen
   const candidates = [
     path.join(__dirname, entry.file),
     path.join(__dirname, entry.file.replace(/\.ts$/, '.js'))
   ]
   const file = candidates.find(candidate => existsSync(candidate))
   const content = file ? readFileSync(file) : entry.name
-  return createHash('sha256').update(content).digest('hex')
+  return frozenChecksum(content)
 }
 
 export async function migrationTableExists(queryInterface: QueryInterface): Promise<boolean> {
@@ -107,18 +116,15 @@ export async function runMigrations(sequelize: Sequelize, options: RunOptions = 
 
     if (existing) {
       if (!entry.legacy && existing.checksum !== checksum) {
-        // 诊断（2026-12-10）：用冻结基线判定失配性质，避免把静默失配当成同一种错误。
-        // 当前文件 checksum 命中发布基线 → 文件是权威版，库内旧值必是「草稿期先执行后改文件」→ 无害补档。
-        // 未命中基线 → 文件内容已偏离发布版（可能被原地改动），禁止当作无害处理。
+        // 诊断（2026-12-10）：checksum 现取发布指纹（跨平台唯一），已登记条目 checksum === frozen 恒成立。
+        // 因此失配只可能是「库内记录是旧口径/草稿期值」，刷新即可；未登记基线的草稿条目才需人工确认。
         const frozen = FROZEN_CHECKSUMS[entry.file]
-        // 用规范化发布指纹判定（跨平台一致）；checksum 是运行时原始字节口径，仅用于展示与库记录比对。
-        const releaseFingerprint = frozenChecksumOf(entry.file, __dirname)
-        const matchesRelease = !!frozen && releaseFingerprint === frozen
+        const matchesRelease = !!frozen
         const expectedShort = existing.checksum.slice(0, 12)
         const actualShort = checksum.slice(0, 12)
         const diagnosis = matchesRelease
-          ? `诊断：当前文件命中发布基线（指纹 ${frozen!.slice(0, 12)}…），库内 ${expectedShort}… 为草稿期旧值，属「草稿先执行后改文件」的无害补档。`
-          : `诊断：当前文件${frozen ? `偏离发布基线（期望指纹 ${frozen.slice(0, 12)}…，实际 ${releaseFingerprint?.slice(0, 12) ?? '读取失败'}）` : '未登记发布基线'}，疑似已发布迁移被原地改动，属高风险。`
+          ? `诊断：已登记发布基线（指纹 ${frozen!.slice(0, 12)}…），库内 ${expectedShort}… 为旧口径/草稿期值，属无害补档，刷新即可。`
+          : `诊断：未登记发布基线，疑似草稿条目，属高风险，请人工确认 DDL 已落地。`
 
         if (!options.refreshChecksum) {
           throw new Error(

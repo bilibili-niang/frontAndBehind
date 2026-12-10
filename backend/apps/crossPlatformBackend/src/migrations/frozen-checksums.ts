@@ -11,11 +11,12 @@
  *   - 已发布迁移若要变更结构，只能新增一个新迁移文件，禁止原地修改
  *   - runner 失配诊断用「发布指纹是否命中基线」区分草稿补档 vs 高风险改动
  *
- * 口径（重要，与 runner.checksumFor 刻意不同）：
- *   - runner.checksumFor = sha256(文件原始字节)，用于数据库记录，平台相关（Windows CRLF / Linux LF 值不同）。
- *   - 发布指纹 frozenChecksum = 先把 CRLF 归一为 LF，再 sha256 → 跨平台稳定。
- *   两者职责分离：数据库记录反映「这台机器执行的字节」，发布指纹反映「代码内容本身」。
- *   绝不要用发布指纹覆盖数据库 checksum，否则会让既有记录全部失配。
+ * 口径（2026-12-10 统一，曾因双口径导致生产 502）：
+ *   - frozenChecksum = 先把 CRLF 归一为 LF，再 sha256 → 跨平台稳定。
+ *   - runner.checksumFor 已改为直接取本基线的发布指纹；数据库 checksum 与发布指纹现在是同一个值。
+ *   历史教训：旧版 checksumFor 用「文件原始字节」，Windows 开发机连生产库执行迁移时
+ *   写入 CRLF 口径记录，Linux 生产 checkout 出 LF 文件算出不同值 → 启动即 fail-fast、API 全挂。
+ *   绝不要再退回「原始字节」口径。
  *
  * 生成命令（仓库根，规范化 LF 口径，跨平台一致）：
  *   for f in $(git ls-tree --name-only HEAD backend/apps/crossPlatformBackend/src/migrations/ \

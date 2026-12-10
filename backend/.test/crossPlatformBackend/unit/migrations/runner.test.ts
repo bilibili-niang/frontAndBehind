@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
+import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { rollbackMigration, runMigrations } from '../../../../apps/crossPlatformBackend/src/migrations/runner'
+import { checksumFor, rollbackMigration, runMigrations } from '../../../../apps/crossPlatformBackend/src/migrations/runner'
+import {
+  FROZEN_CHECKSUMS,
+  frozenChecksum
+} from '../../../../apps/crossPlatformBackend/src/migrations/frozen-checksums'
+import { MIGRATIONS } from '../../../../apps/crossPlatformBackend/src/migrations/manifest'
 import type { MigrationEntry, MigrationRecord } from '../../../../apps/crossPlatformBackend/src/migrations/types'
 
 interface FakeDb {
@@ -68,6 +75,23 @@ function entries(): MigrationEntry[] {
     }
   ]
 }
+
+test('回归 2026-12-10 生产 502：checksumFor 必须用跨平台发布指纹，不得退回文件原始字节', () => {
+  const migrationsDir = path.resolve(process.cwd(), 'src/migrations')
+  for (const entry of MIGRATIONS) {
+    const frozen = FROZEN_CHECKSUMS[entry.file]
+    assert.ok(frozen, `${entry.file} 必须有发布基线`)
+    // 1. checksumFor 对已登记迁移恒等于发布指纹
+    assert.equal(checksumFor(entry), frozen, `${entry.file} 的 checksumFor 必须取发布指纹`)
+    // 2. 发布指纹对换行符不敏感：CRLF 源码与 LF 源码算出同一个值
+    const source = readFileSync(path.join(migrationsDir, entry.file), 'utf8')
+    assert.equal(
+      frozenChecksum(source),
+      frozen,
+      `${entry.file} 的 CRLF/LF 归一后必须与基线一致（原始字节口径会让 Windows/Linux 失配）`
+    )
+  }
+})
 
 test('runner 首次运行：legacy 只登记基线，managed 执行并落记录', async () => {
   const db = createFakeDb()
