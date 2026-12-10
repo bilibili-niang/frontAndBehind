@@ -171,6 +171,16 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
         );
       },
     },
+    {
+      // 收录时间（入库 createdAt）：默认排序即该列降序（index.tsx defaultDescs），表头可切换升降；
+      // 2026-12-10 从操作列前移到来源之后——原位置在横向滚动区外，用户反馈"看不到该列"
+      dataIndex: "createdAt",
+      key: "createdAt",
+      title: t("shareAdmin.col.createdAt"),
+      width: 160,
+      sorter: true,
+      customRender: ({ text }: any) => formatDate(text) || "-",
+    },
     { dataIndex: "viewCount", title: t("shareAdmin.col.viewCount"), width: 80, sorter: true },
     {
       dataIndex: "status",
@@ -276,13 +286,6 @@ export const useTableColumns = (deps: TableColumnsDeps) => {
           "-"
         );
       },
-    },
-    {
-      dataIndex: "createdAt",
-      title: t("shareAdmin.col.createdAt"),
-      width: 160,
-      sorter: true,
-      customRender: ({ text }: any) => formatDate(text) || "-",
     },
     {
       dataIndex: "actions",
