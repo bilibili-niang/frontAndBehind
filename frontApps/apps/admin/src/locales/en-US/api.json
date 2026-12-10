@@ -150,7 +150,8 @@
       "workListFail": "Failed to load works",
       "workDetailFail": "Failed to load work detail",
       "workUpdateFail": "Failed to update work",
-      "workStatusFail": "Failed to update work status"
+      "workStatusFail": "Failed to update work status",
+      "jobItemLlmMatchFail": "Failed to start LLM identify & match"
     },
     "market": {
       "dailySnapshotFail": "Failed to load daily snapshot",

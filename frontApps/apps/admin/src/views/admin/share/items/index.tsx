@@ -30,8 +30,11 @@ import {
   adminMergeShareItem,
   adminSetShareItemStatus,
   adminEnrichShareItems,
+  adminItemLlmMatch,
   type ItemEnrichProgress,
   type ItemEnrichFinished,
+  type ItemLlmMatchProgress,
+  type ItemLlmMatchFinished,
   type ShareItemAdminRow
 } from '@/api/share'
 import type { RouteMeta } from '@/router/routeMeta'
@@ -243,13 +246,54 @@ export default defineComponent({
       clearSelection()
     }
 
+    // ========== 多选 LLM 识别并匹配（2026-12-10，纠正标题 + TMDB 匹配 + 撞键合并） ==========
+    // WS 复用 item-enrich topic（按 jobId 隔离），summary 形状独立；msgKey 与刮削区分避免串解析
+    const itemLlmMatchJob = useShareAsyncJob<ItemLlmMatchProgress, ItemLlmMatchFinished>({
+      msgKey: 'admin-share-items-llm-match',
+      emptyMessage: t('shareAdmin.item.llmMatchEmpty'),
+      runningLabel: t('shareAdmin.item.llmMatchRunning'),
+      topicPrefix: 'share:item-enrich',
+      // 单条 LLM + 两次 TMDB 请求，30s/条 + 60s 缓冲（与资源页重匹配同参）
+      estimateMsPerItem: 30_000,
+      bufferMs: 60_000,
+      start: () => adminItemLlmMatch(selectedRowKeys.value),
+      formatProgress: (s, c, total) =>
+        t('shareAdmin.item.llmMatchProgress', {
+          current: c,
+          total,
+          matched: s.matched,
+          merged: s.merged,
+          notFound: s.notFound,
+          failed: s.failed,
+        }),
+      formatDone: (s, total) =>
+        t('shareAdmin.item.llmMatchDone', {
+          total,
+          matched: s.matched,
+          merged: s.merged,
+          notFound: s.notFound,
+          failed: s.failed,
+        }),
+      onFinished: () => refresh()
+    })
+
+    const handleLlmMatchSelected = () => {
+      const ids = selectedRowKeys.value
+      if (!ids.length || !assertBatchLimit(ids, 50, t('shareAdmin.item.llmMatchVerb'))) return
+      itemLlmMatchJob.run()
+      clearSelection()
+    }
+
     // toolbar 渲染函数插槽（选中计数/按钮禁用态随 ref 响应更新）
     const renderToolbar = () => (
       <div class="admin-share-items-batch-bar">
         {selectedRowKeys.value.length > 0 && (
           <BatchSelection count={selectedRowKeys.value.length} onClear={clearSelection}>
-            <Button type="primary" disabled={itemEnrichJob.active.value} onClick={handleEnrichSelected}>
+            <Button disabled={itemEnrichJob.active.value || itemLlmMatchJob.active.value} onClick={handleEnrichSelected}>
               {t('shareAdmin.item.enrichBtn')}
+            </Button>
+            <Button type="primary" disabled={itemEnrichJob.active.value || itemLlmMatchJob.active.value} onClick={handleLlmMatchSelected}>
+              {t('shareAdmin.item.llmMatchBtn')}
             </Button>
           </BatchSelection>
         )}

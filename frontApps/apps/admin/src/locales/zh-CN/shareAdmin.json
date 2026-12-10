@@ -264,7 +264,13 @@
       "fieldTags": "类型标签",
       "fieldTagsPh": "逗号分隔，如：科幻, 冒险",
       "fieldOverview": "简介",
-      "fieldOverviewPh": "剧情/内容简介"
+      "fieldOverviewPh": "剧情/内容简介",
+      "llmMatchBtn": "LLM 识别并匹配",
+      "llmMatchVerb": "识别",
+      "llmMatchEmpty": "没有可识别的条目",
+      "llmMatchRunning": "LLM 识别匹配中",
+      "llmMatchProgress": "识别匹配 {current}/{total}（纠正 {matched} / 合并 {merged} / 未找到 {notFound} / 失败 {failed}）…",
+      "llmMatchDone": "识别匹配完成：纠正 {matched} / 合并 {merged} / 未找到 {notFound} / 失败 {failed}，共 {total} 条"
     },
     "edge": {
       "normal": "正常",

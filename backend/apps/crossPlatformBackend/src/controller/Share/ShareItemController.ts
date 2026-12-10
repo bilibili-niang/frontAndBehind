@@ -26,6 +26,8 @@ import { getErrorMessage, getErrorCode } from '@/types/controller'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { itemEnrichJob, ITEM_ENRICH_MAX } from '@/service/Share/ItemService/ItemEnrichJob'
+import { itemLlmMatchJob, ITEM_LLM_MATCH_MAX } from '@/service/Share/ItemService/ItemLlmMatchJob'
+import type { KoaContextWithUser } from '@/types'
 
 /** 32 位十六进制条目/资源 id（CHAR(32) 主键，uuid 去连字符） */
 const idParam = z.string().regex(/^[0-9a-fA-F]{32}$/, 'id 格式非法')
@@ -320,6 +322,47 @@ class ShareItemController {
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg, data: start })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '条目刮削失败', data: null })
+    }
+  }
+
+  /**
+   * 条目维度 LLM 识别并匹配（2026-12-10，条目管理页顶部按钮）：
+   * 逐条 LLM 还原片名 → TMDB 搜索 → 纠正标题/类型/外部ID/元数据，撞键则合并去重。
+   * 与 enrich（纯正则、只补元数据不改标题）严格区分；进度 WS 复用 item-enrich topic，按 jobId 隔离。
+   * 注册在 /:id 详情路由之前，避免被 :id 抢占。
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/items/llm-match',
+    summary: '条目 LLM 识别并匹配（异步任务，纠正标题并完成 TMDB 匹配，撞键合并）',
+    tags: ['资源分享-条目管理']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(idParam).min(1).max(ITEM_LLM_MATCH_MAX).describe('条目 ID 列表（多选，上限 50）')
+  }))
+  @responses(commonResponse({
+    data: z.object({
+      jobId: z.string().describe('任务 ID（空字符串 = 条目不存在）'),
+      total: z.number().int().describe('本次处理条数'),
+      reused: z.boolean().describe('是否复用了正在运行的任务')
+    })
+  }))
+  async llmMatch(ctx: Context) {
+    try {
+      const { ids } = ctx.parsed?.body as { ids: string[] }
+      const start = await itemLlmMatchJob.startMatch(
+        [...new Set(ids)],
+        { userId: String((ctx as KoaContextWithUser).decode?.id || ''), type: 'item-llm-match', label: 'LLM 识别并匹配' }
+      )
+      const msg = start.reused
+        ? '已有识别任务进行中，已复用该任务'
+        : start.jobId
+          ? `已开始识别 ${start.total} 个条目`
+          : '条目不存在'
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg, data: start })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || 'LLM 识别并匹配失败', data: null })
     }
   }
 }

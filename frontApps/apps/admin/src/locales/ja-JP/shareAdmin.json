@@ -264,7 +264,13 @@
       "fieldTags": "タイプタグ",
       "fieldTagsPh": "カンマ区切り、例: SF, アドベンチャー",
       "fieldOverview": "紹介文",
-      "fieldOverviewPh": "あらすじ/内容紹介"
+      "fieldOverviewPh": "あらすじ/内容紹介",
+      "llmMatchBtn": "LLM認識とマッチ",
+      "llmMatchVerb": "認識",
+      "llmMatchEmpty": "認識対象がありません",
+      "llmMatchRunning": "LLM認識とマッチ中",
+      "llmMatchProgress": "認識マッチ {current}/{total}（修正 {matched} / 統合 {merged} / 未一致 {notFound} / 失敗 {failed}）…",
+      "llmMatchDone": "認識マッチ完了：修正 {matched} / 統合 {merged} / 未一致 {notFound} / 失敗 {failed}、計 {total} 件"
     },
     "edge": {
       "normal": "正常",

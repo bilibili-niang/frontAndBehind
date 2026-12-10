@@ -150,7 +150,8 @@
       "workListFail": "获取作品列表失败",
       "workDetailFail": "获取作品详情失败",
       "workUpdateFail": "更新作品失败",
-      "workStatusFail": "更新作品状态失败"
+      "workStatusFail": "更新作品状态失败",
+      "jobItemLlmMatchFail": "发起 LLM 识别并匹配失败"
     },
     "market": {
       "dailySnapshotFail": "日线快照获取失败",

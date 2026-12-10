@@ -266,6 +266,29 @@ export const adminEnrichShareItems = (ids: string[]): Promise<ResponseChain<Exce
     errorMsg: bridgeT('api.share.jobItemBatchFail', "发起条目批量刮削失败"),
   });
 
+// ============ 条目 LLM 识别并匹配（.docs/12-10/条目页LLM识别并匹配方案.md） ============
+
+/** 单条进度 summary（WS share:item-enrich:{jobId}:progress，按 msgKey 区分于普通刮削） */
+export interface ItemLlmMatchProgress {
+  matched: number;
+  merged: number;
+  notFound: number;
+  skipped: number;
+  failed: number;
+}
+
+/** 任务结束汇总（WS share:item-enrich:{jobId}:finished） */
+export interface ItemLlmMatchFinished extends ItemLlmMatchProgress {
+  total: number;
+}
+
+/** 条目 LLM 识别并匹配（异步任务，纠正标题 + TMDB 匹配 + 撞键合并；上限 50） */
+export const adminItemLlmMatch = (ids: string[]): Promise<ResponseChain<ExcelImportJobStart> | null> =>
+  reqResolve(request.post("/api/admin/share/items/llm-match", { ids })).reqToast({
+    showSuccess: false,
+    errorMsg: bridgeT('api.share.jobItemLlmMatchFail', "发起 LLM 识别并匹配失败"),
+  });
+
 
 
 /** 夸克分享文件在线播放地址（转存直链方案：直连 CDN 优先，流代理降级） */

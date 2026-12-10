@@ -264,7 +264,13 @@
       "fieldTags": "Type tags",
       "fieldTagsPh": "Comma separated, e.g. sci-fi, adventure",
       "fieldOverview": "Overview",
-      "fieldOverviewPh": "Plot / synopsis"
+      "fieldOverviewPh": "Plot / synopsis",
+      "llmMatchBtn": "LLM identify & match",
+      "llmMatchVerb": "identify",
+      "llmMatchEmpty": "Nothing to identify",
+      "llmMatchRunning": "LLM identifying & matching",
+      "llmMatchProgress": "Identifying {current}/{total} (corrected {matched} / merged {merged} / not found {notFound} / failed {failed})…",
+      "llmMatchDone": "Identify done: corrected {matched} / merged {merged} / not found {notFound} / failed {failed}, {total} total"
     },
     "edge": {
       "normal": "Normal",
