@@ -299,11 +299,16 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
    * 逐行相同的实现（含 token 缓存），现统一走本方法（凭据/缓存/回退单一来源）
    */
   async tmdbGet(apiPath: string, params: Record<string, string> = {}): Promise<any> {
-    const url = new URL(apiPath, `https://${HOST}`)
+    // 出口域名覆盖（仅回填/受限网络的脚本用）：线上默认走 api.themoviedb.org + fixedIp；
+    // 某些云主机到 CloudFront 固定 IP 不通（503 upstream connect error），可用 api.tmdb.org 镜像域名。
+    // 未设置本环境变量时行为与历史完全一致（生产进程不设置）。
+    const overrideHost = process.env.TMDB_HOST_OVERRIDE || ''
+    const host = overrideHost || HOST
+    const url = new URL(apiPath, `https://${host}`)
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
 
     const cfg = await this.getConfig()
-    const first = cfg.fixedIp || HOST
+    const first = overrideHost || cfg.fixedIp || HOST
 
     const doRequest = (host: string) =>
       new Promise<any>((resolve, reject) => {
@@ -311,8 +316,8 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
           {
             host,
             path: url.pathname + url.search,
-            servername: HOST,
-            headers: { host: HOST, accept: 'application/json', authorization: `Bearer ${cfg.accessToken}` },
+            servername: host,
+            headers: { host, accept: 'application/json', authorization: `Bearer ${cfg.accessToken}` },
             timeout: REQUEST_TIMEOUT_MS
           },
           res => {
@@ -345,9 +350,9 @@ export default class TmdbMetaService extends SequentialItemJob<TmdbEnrichJobStat
         }
       })
     } catch (firstError) {
-      if (first === HOST) throw firstError
+      if (first === host) throw firstError
       detailOnlyLogger.warn(`[TmdbMetaService] 固定 IP ${first} 失败，回退 DNS: ${(firstError as Error).message}`)
-      return doRequest(HOST)
+      return doRequest(host)
     }
   }
 
