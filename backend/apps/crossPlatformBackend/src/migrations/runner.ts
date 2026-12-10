@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { DataTypes, type QueryInterface, type Sequelize } from 'sequelize'
-import { FROZEN_CHECKSUMS } from './frozen-checksums'
+import { FROZEN_CHECKSUMS, frozenChecksumOf } from './frozen-checksums'
 import { MIGRATIONS, MIGRATION_TABLE } from './manifest'
 import type { MigrationEntry, MigrationPhase, MigrationRecord, RunSummary } from './types'
 
@@ -111,12 +111,14 @@ export async function runMigrations(sequelize: Sequelize, options: RunOptions = 
         // 当前文件 checksum 命中发布基线 → 文件是权威版，库内旧值必是「草稿期先执行后改文件」→ 无害补档。
         // 未命中基线 → 文件内容已偏离发布版（可能被原地改动），禁止当作无害处理。
         const frozen = FROZEN_CHECKSUMS[entry.file]
-        const matchesRelease = frozen === checksum
+        // 用规范化发布指纹判定（跨平台一致）；checksum 是运行时原始字节口径，仅用于展示与库记录比对。
+        const releaseFingerprint = frozenChecksumOf(entry.file, __dirname)
+        const matchesRelease = !!frozen && releaseFingerprint === frozen
         const expectedShort = existing.checksum.slice(0, 12)
         const actualShort = checksum.slice(0, 12)
         const diagnosis = matchesRelease
-          ? `诊断：当前文件命中发布基线（${actualShort}…），库内 ${expectedShort}… 为草稿期旧值，属「草稿先执行后改文件」的无害补档。`
-          : `诊断：当前文件${frozen ? `偏离发布基线（${frozen.slice(0, 12)}…）` : '未登记发布基线'}，疑似已发布迁移被原地改动，属高风险。`
+          ? `诊断：当前文件命中发布基线（指纹 ${frozen!.slice(0, 12)}…），库内 ${expectedShort}… 为草稿期旧值，属「草稿先执行后改文件」的无害补档。`
+          : `诊断：当前文件${frozen ? `偏离发布基线（期望指纹 ${frozen.slice(0, 12)}…，实际 ${releaseFingerprint?.slice(0, 12) ?? '读取失败'}）` : '未登记发布基线'}，疑似已发布迁移被原地改动，属高风险。`
 
         if (!options.refreshChecksum) {
           throw new Error(

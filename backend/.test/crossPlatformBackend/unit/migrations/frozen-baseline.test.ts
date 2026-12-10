@@ -1,30 +1,36 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import { FROZEN_CHECKSUMS, MIGRATION_INFRA_FILES } from '../../../../apps/crossPlatformBackend/src/migrations/frozen-checksums'
+import {
+  FROZEN_CHECKSUMS,
+  MIGRATION_INFRA_FILES,
+  frozenChecksum,
+  frozenChecksumOf
+} from '../../../../apps/crossPlatformBackend/src/migrations/frozen-checksums'
 import { MIGRATIONS } from '../../../../apps/crossPlatformBackend/src/migrations/manifest'
-import { checksumFor } from '../../../../apps/crossPlatformBackend/src/migrations/runner'
 
 /**
  * 冻结基线哨兵（2026-12-10）
  *
  * 拦截两类回潮：
- *   1. 已发布迁移文件被原地改动（哪怕只是格式化）——校验实际 checksum === 基线
+ *   1. 已发布迁移文件被原地改动（哪怕只是格式化）——校验发布指纹 === 基线
  *   2. 新增迁移未登记基线 / 基线有幽灵条目——校验集合一致
  *
- * 这是「发布后冻结」契约的机器约束。checksumFor 口径与 runner 运行时一致，
- * 因此本测试红灯 == 生产环境 checksum 必然失配，不会误报。
+ * 这是「发布后冻结」契约的机器约束。发布指纹先把 CRLF 归一为 LF 再 sha256，
+ * 跨平台稳定（Windows 工作区 / Linux CI 得到相同值），不会因 checkout 换行符差异误报。
  */
 
-test('冻结基线：磁盘上每个已登记迁移的 checksum 必须与基线一致（禁止原地改已发布迁移）', () => {
+const migrationsDir = path.resolve(process.cwd(), 'src/migrations')
+
+test('冻结基线：磁盘上每个已登记迁移的发布指纹必须与基线一致（禁止原地改已发布迁移）', () => {
   const drifted: string[] = []
   for (const entry of MIGRATIONS) {
-    const actual = checksumFor(entry)
     const expected = FROZEN_CHECKSUMS[entry.file]
+    const actual = frozenChecksumOf(entry.file, migrationsDir)
     if (!expected) {
       drifted.push(`${entry.file}: 未登记基线`)
+    } else if (actual === null) {
+      drifted.push(`${entry.file}: 文件缺失`)
     } else if (actual !== expected) {
       drifted.push(`${entry.file}: 基线 ${expected.slice(0, 12)}… ≠ 实际 ${actual.slice(0, 12)}…`)
     }
@@ -48,10 +54,10 @@ test('冻结基线：基础设施文件不得混入基线', () => {
   }
 })
 
-test('冻结基线：口径自检——sha256 源码字节与 runner.checksumFor 一致', () => {
-  const entry = MIGRATIONS.find(item => !item.legacy)
-  assert.ok(entry)
-  const source = readFileSync(path.resolve(process.cwd(), 'src/migrations', entry!.file))
-  const direct = createHash('sha256').update(source).digest('hex')
-  assert.equal(direct, checksumFor(entry!), '冻结基线口径必须与运行时 checksumFor 逐字一致')
+test('冻结基线：发布指纹对换行符不敏感（CRLF 与 LF 得到同一值）', () => {
+  const lf = 'line1\nline2\n'
+  const crlf = 'line1\r\nline2\r\n'
+  const cr = 'line1\rline2\r'
+  assert.equal(frozenChecksum(lf), frozenChecksum(crlf))
+  assert.equal(frozenChecksum(lf), frozenChecksum(cr))
 })
