@@ -407,9 +407,9 @@ export default class ShareRepository extends BaseRepository<Share> {
     const rows = await ShareFilm.findAll({
       where: { tmdbId: Math.floor(tmdbId), deletedAt: null as any },
       order: [['seasonNumber', 'ASC']],
-      attributes: ['tmdbId', 'seasonNumber', 'title', 'posterPath', 'year', 'voteAverage']
+      attributes: ['tmdbId', 'seasonNumber', 'title', 'posterPath', 'year', 'voteAverage', 'overview', 'genres', 'originCountries', 'releaseDate', 'extraMeta', 'mediaType']
     })
-    return rows.map((r) => r.get({ plain: true })) as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null }>
+    return rows.map((r) => r.get({ plain: true })) as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null; overview?: string | null; genres?: string[] | null; originCountries?: string[] | null; releaseDate?: string | null; extraMeta?: Record<string, unknown> | null; mediaType?: string | null }>
   }
 
   /** P5-8.6：admin 详情页 + C 端「包含作品」区数据 — map × film 两段 schema 查询（季行携带各自简介/年份/评分；M2 补 extraMeta 供非影视纯文本行取 sizeHint）

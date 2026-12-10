@@ -8,7 +8,8 @@
  * itemCount/latestItemCreatedAt 走全量内存排（与 C 端 latestCreatedAt 同口径，便于核对）。
  * 编辑白名单：title/kind/status；写后 invalidateWorksCache 使 C 端即时收敛。
  */
-import { Op } from 'sequelize'
+import { Op, QueryTypes } from 'sequelize'
+import sequelize from '@/config/db'
 import ShareWork from '@/schema/share/ShareWork'
 import ShareItem from '@/schema/share/ShareItem'
 import type { ItemKind } from '@/schema/share/ShareItem'
@@ -132,19 +133,51 @@ class WorkAdminService {
       return { records, total: count, current: params.current, size: params.size }
     }
 
-    // 复杂排序：全量投影 + 统计 + 内存排序 + 切片（作品量级 3~4 万，低频管理页可接受）
-    const all = (await ShareWork.findAll({
-      where,
-      attributes: [...WORK_ATTRIBUTES],
-      raw: true
-    })) as unknown as Array<Record<string, unknown>>
-    await fillStats(all)
-    all.sort((a, b) => {
-      const primary = compareValues(a[field], b[field], order)
-      return primary !== 0 ? primary : String(a.id).localeCompare(String(b.id))
-    })
-    const records = all.slice(offset, offset + params.size) as WorkAdminRow[]
-    return { records, total: all.length, current: params.current, size: params.size }
+    // 复杂排序（2026-12-11 自测修复）：原实现全量拉 3.8 万作品 + 全量成员行内存排序，
+    // 生产库实测单次 17~60s 且三连点击就压垮连接池。改为「SQL 聚合 + 索引排序 + 分页切片」：
+    // share_item(workId) 有索引，JOIN 聚合计出 itemCount/MAX(createdAt) 后直接 ORDER BY LIMIT。
+    const kwSql = String(params.keyword ?? '').trim()
+    const whereParts: string[] = []
+    const whereVals: any[] = []
+    if (kwSql) {
+      whereParts.push('(w.title LIKE ? OR w.canonicalKey LIKE ?)')
+      whereVals.push(`%${kwSql}%`, `%${kwSql}%`)
+    }
+    if (params.kind) {
+      whereParts.push('w.kind = ?')
+      whereVals.push(params.kind)
+    }
+    if (params.status !== undefined) {
+      whereParts.push('w.status = ?')
+      whereVals.push(params.status)
+    }
+    const whereSql = whereParts.length ? `WHERE ${whereParts.join(' AND ')}` : ''
+    const sortCol = field === 'itemCount' ? 'itemCount' : 'latestItemCreatedAt'
+    const dir = order === 'asc' ? 'ASC' : 'DESC'
+
+    const rows = (await sequelize.query(
+      `SELECT w.id, w.kind, w.title, w.canonicalKey, w.status, w.createdAt, w.updatedAt,
+              COUNT(i.id) AS itemCount, MAX(i.createdAt) AS latestItemCreatedAt
+         FROM share_work w
+         LEFT JOIN share_item i ON i.workId = w.id
+         ${whereSql}
+         GROUP BY w.id, w.kind, w.title, w.canonicalKey, w.status, w.createdAt, w.updatedAt
+         ORDER BY ${sortCol} ${dir}, w.id ASC
+         LIMIT ? OFFSET ?`,
+      { replacements: [...whereVals, params.size, offset], type: QueryTypes.SELECT }
+    )) as Array<Record<string, unknown>>
+
+    const [{ total }] = (await sequelize.query(
+      `SELECT COUNT(*) AS total FROM share_work w ${whereSql}`,
+      { replacements: whereVals, type: QueryTypes.SELECT }
+    )) as Array<{ total: number }>
+
+    const records = rows.map((r) => ({
+      ...r,
+      itemCount: Number(r.itemCount ?? 0),
+      latestItemCreatedAt: r.latestItemCreatedAt ? String(r.latestItemCreatedAt) : null
+    })) as unknown as WorkAdminRow[]
+    return { records, total: Number(total ?? 0), current: params.current, size: params.size }
   }
 
   /** 作品详情：作品全字段 + 成员条目概要（id/title/kind/createdAt，管理视角含隐藏） */

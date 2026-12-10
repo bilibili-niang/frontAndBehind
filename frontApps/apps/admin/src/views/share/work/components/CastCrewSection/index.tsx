@@ -21,10 +21,10 @@ import type { WorkCredits } from "@/api/share";
 const COLLAPSED_CAST_COUNT = 8;
 /** 关键职员岗位的展示顺序与本地化 key（未列出的岗位归入展开后的完整职员表） */
 const FEATURED_JOBS: Array<{ job: string[]; key: string }> = [
-  { job: ["Director", "Creator"], key: "sharePublic.work.jobDirector" },
-  { job: ["Writer", "Screenplay", "Story"], key: "sharePublic.work.jobWriter" },
-  { job: ["Producer", "Executive Producer"], key: "sharePublic.work.jobProducer" },
-  { job: ["Original Music Composer"], key: "sharePublic.work.jobMusic" }
+  { job: ["Director", "Creator"], key: "sharePublic.card.work.jobDirector" },
+  { job: ["Writer", "Screenplay", "Story"], key: "sharePublic.card.work.jobWriter" },
+  { job: ["Producer", "Executive Producer"], key: "sharePublic.card.work.jobProducer" },
+  { job: ["Original Music Composer"], key: "sharePublic.card.work.jobMusic" }
 ];
 
 export default defineComponent({
@@ -41,12 +41,12 @@ export default defineComponent({
       return (
       <section class="share-work__cast">
         <div class="share-work__cast-head">
-          <h2 class="share-work__section-title">{t("sharePublic.work.castTitle")}</h2>
+          <h2 class="share-work__section-title">{t("sharePublic.card.work.castTitle")}</h2>
           <span class="share-work__cast-count">
-            {t("sharePublic.work.castCount", { n: credits?.cast.length ?? 0 })}
+            {t("sharePublic.card.work.castCount", { n: credits?.cast.length ?? 0 })}
           </span>
           <Button class="share-work__cast-toggle" size="small" onClick={() => (expanded.value = !expanded.value)}>
-            {expanded.value ? t("sharePublic.work.castCollapse") : t("sharePublic.work.castExpand")}
+            {expanded.value ? t("sharePublic.card.work.castCollapse") : t("sharePublic.card.work.castExpand")}
             <Icon name={expanded.value ? "arrow-up" : "arrow-down"} />
           </Button>
         </div>
@@ -130,7 +130,7 @@ function crewGroups(credits: WorkCredits) {
 
 /** 部门名本地化（TMDB 部门是英文固定枚举，未知部门原样展示） */
 function departmentLabel(dept: string, t: (k: string) => string) {
-  const key = `sharePublic.work.dept${dept.replace(/[^a-zA-Z]/g, "")}`;
+  const key = `sharePublic.card.work.dept${dept.replace(/[^a-zA-Z]/g, "")}`;
   const label = t(key);
   // vue-i18n 未命中时返回 key 本身
   return label.startsWith("sharePublic.") ? dept : label;
@@ -138,7 +138,7 @@ function departmentLabel(dept: string, t: (k: string) => string) {
 
 /** 岗位名本地化（同上，未知岗位原样展示） */
 function jobLabel(job: string, t: (k: string) => string) {
-  const key = `sharePublic.work.job${job.replace(/[^a-zA-Z]/g, "")}`;
+  const key = `sharePublic.card.work.job${job.replace(/[^a-zA-Z]/g, "")}`;
   const label = t(key);
   return label.startsWith("sharePublic.") ? job : label;
 }

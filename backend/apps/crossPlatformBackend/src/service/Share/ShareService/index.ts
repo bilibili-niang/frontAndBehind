@@ -29,7 +29,7 @@ import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
-import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersions, numOrNull, pickWorkMeta, pluckWorkCard, sumTotalSize, workGroupHit } from './workCards'
+import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersions, numOrNull, pickWorkMeta, pickWorkSideMeta, pluckWorkCard, sumTotalSize, workGroupHit } from './workCards'
 import { getWorksAggregate } from './worksAggregate'
 import { createLandingCache, parseLandingSnapshot, type LandingPayload } from '../shared/landingCache'
 import { adminBatchHardDelete, adminBatchRemove, adminBatchRestore, adminBatchSetStatus, adminHardDelete, adminRemove, adminRestore, adminSetStatus, detail, publicViewByHash, reportView } from './adminMutate'
@@ -567,6 +567,19 @@ export default class ShareService {
       year: head?.year ?? null,
       posterPath: head?.posterPath ?? null,
       rating: numOrNull(head?.voteAverage),
+      ...(() => {
+        const side = pickWorkSideMeta(head ? [head] : [], head, (head as any)?.mediaType)
+        return {
+          genres: side.genres,
+          genreTags: side.genreTags,
+          originCountries: side.originCountries,
+          releaseDate: side.releaseDate,
+          collectionName: side.collectionName,
+          credits: side.credits,
+          runtime: side.runtime,
+          spokenLanguages: side.spokenLanguages
+        }
+      })(),
       versions: members.map((plain) => ({
         id: plain.id,
         title: plain.title,
@@ -819,12 +832,14 @@ export default class ShareService {
     // 作品的全部季条目（按 workId 精确查，替代旧的 groupKey LIKE 前缀）→ 边并集 → 成员资源行
     const memberItems = (await ShareItem.findAll({
       where: { workId: validWorkId, status: 0 },
-      attributes: ['id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId', 'year', 'posterPath', 'voteAverage', 'overview', 'matchStatus'],
+      attributes: ['id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId', 'year', 'posterPath', 'voteAverage', 'overview', 'matchStatus', 'genres', 'originCountries', 'releaseDate', 'extraMeta'],
       raw: true
     })) as any[]
     if (!memberItems.length) throw new BusinessError('作品不存在或暂无资源', 404)
     const rep = pickWorkMeta(memberItems)
     const versions = await buildWorkVersions(this.shareRepo, memberItems, rep, forAdmin)
+    // 作品侧元数据（2026-12-10）：演职员/片长/语言/分类/地区/上映日，按代表条目→其余成员取首个非空
+    const side = pickWorkSideMeta(memberItems, rep, rep?.kind)
 
     const payload = {
       // 身份字段：workId 恒定；groupKey 取代表条目当前键（可变，仅内部/兼容展示）
@@ -840,6 +855,14 @@ export default class ShareService {
       posterPath: rep?.posterPath ?? null,
       rating: numOrNull(rep?.voteAverage),
       overview: rep?.overview || null,
+      genres: side.genres,
+      genreTags: side.genreTags,
+      originCountries: side.originCountries,
+      releaseDate: side.releaseDate,
+      collectionName: side.collectionName,
+      credits: side.credits,
+      runtime: side.runtime,
+      spokenLanguages: side.spokenLanguages,
       versions
     }
     setVersionsCache(cacheKey, payload)
