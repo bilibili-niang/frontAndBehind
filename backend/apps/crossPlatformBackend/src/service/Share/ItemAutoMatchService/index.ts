@@ -94,8 +94,8 @@ function acceptable(q: string, itemYear: number | null, cand: SearchCandidate): 
 
 /** 源优先级（kind → 依次验收的候选源；2026-10-09 书籍接豆瓣——中文书覆盖天花板，bangumi 补漫画/轻小说） */
 const SOURCE_ORDER: Record<string, string[]> = {
-  movie: ['tmdb', 'youku', 'bangumi'],
-  tv: ['tmdb', 'youku', 'bangumi'],
+  movie: ['tmdb', 'douban', 'youku', 'bangumi'],
+  tv: ['tmdb', 'douban', 'youku', 'bangumi'],
   book: ['douban', 'googlebooks', 'bangumi'],
   game: ['game']
 }

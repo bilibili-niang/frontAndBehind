@@ -18,6 +18,7 @@ import ShareItemMap from '@/schema/share/ShareItemMap'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import type { ItemEvidence } from '@/schema/share/ShareItem'
 import ShareRepository from '@/repository/ShareRepository'
+import { isBookLikeTitle } from '@/service/Share/MetaEnrichService/bookTitle'
 import {
   getMetaProvider,
   isMetaSource,
@@ -242,10 +243,11 @@ export default class MetaMatchService {
     if (!title) throw new BusinessError('资源无标题，无法自动刮削', 400)
 
     const result = await getMetaProvider(source).search(title, 'multi', 1)
-    // 来源定位的媒体类型：douban/googlebooks 只出书籍，其余来源出影视——
+    // 来源定位的媒体类型：googlebooks 只出书籍；douban 2026-12-10 影视/书籍双端点——
+    // 按资源标题形态择向（书名号/电子书格式等书籍特征 → 书，否则影视），避免「书籍资源被绑成电影」
     // bangumi 2026-10-09 放开书籍类型后搜索混入书籍条目，影视向刮削必须跳过（否则书会绑上影视资源）
-    const bookOnlySource = source === 'douban' || source === 'googlebooks'
-    const first = result.results.find(r => (bookOnlySource ? r.mediaType === 'book' : r.mediaType !== 'book'))
+    const wantBook = source === 'googlebooks' || (source === 'douban' && isBookLikeTitle(title))
+    const first = result.results.find(r => (wantBook ? r.mediaType === 'book' : r.mediaType !== 'book'))
     if (!first) {
       throw new BusinessError(`来源 ${source} 未找到「${title}」的匹配结果，可改用手动匹配挑选`, 404)
     }

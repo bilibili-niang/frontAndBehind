@@ -114,7 +114,7 @@ class ShareImageProxyController {
 
   // ========== 豆瓣封面代理（doubanio 图床强制 *.douban.com Referer，浏览器直挂 418/403，2026-10-09） ==========
 
-  /** 豆瓣书籍封面代理：/api/share/douban-image/view/subject/l/public/xxx.jpg → doubanio 同路径（带豆瓣 Referer） */
+  /** 豆瓣封面代理（书籍 view/subject/*、影视 view/photo/*）：/api/share/douban-image/<图片路径> → doubanio 同路径（带豆瓣 Referer） */
   @routeConfig({
     method: 'get',
     path: '/share/douban-image/:doubanPath(.*)',
@@ -124,8 +124,9 @@ class ShareImageProxyController {
   async doubanImage(ctx: Context) {
     try {
       const imgPath = String((ctx.params as any).doubanPath || '')
-      // 安全校验：只允许 view/subject/<size>/public/<file>.<ext> 形态，防 SSRF
-      if (!/^view\/subject\/[a-z]+\/public\/[\w-]+\.(jpg|png|webp)$/i.test(imgPath)) {
+      // 安全校验：只允许 view/subject/<size>/public/<file> 或 view/photo/<ratio>/public/<file> 形态，防 SSRF
+      // （2026-12-10 影视接入：suggest 的 img 与详情 cover_url 走 view/photo/m_ratio_poster/public/*）
+      if (!/^view\/(subject\/[a-z]+|photo\/[a-z_]+)\/public\/[\w-]+\.(jpg|png|webp)$/i.test(imgPath)) {
         ctx.status = ResponseCode.BAD_REQUEST
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '非法图片路径' })
         return
@@ -140,7 +141,8 @@ class ShareImageProxyController {
           let res: Response
           try {
             res = await fetch(`https://${host}/${p}`, {
-              headers: { Referer: 'https://book.douban.com/', 'User-Agent': DOUBAN_IMAGE_UA, accept: 'image/*' },
+              // photo 路径是影视图（movie.douban.com 为准），subject 路径是书籍图
+              headers: { Referer: /^view\/photo\//i.test(imgPath) ? 'https://movie.douban.com/' : 'https://book.douban.com/', 'User-Agent': DOUBAN_IMAGE_UA, accept: 'image/*' },
               signal: AbortSignal.timeout(12000)
             })
           } catch {

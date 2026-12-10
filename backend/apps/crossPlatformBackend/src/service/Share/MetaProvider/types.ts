@@ -33,8 +33,11 @@ export interface MetaSearchResult {
   totalPages: number
 }
 
-/** 搜索类型：movie/tv 精确过滤；multi=不过滤（全平台并行搜索用，各 Provider 自行降级） */
-export type MetaSearchType = 'movie' | 'tv' | 'multi'
+/**
+ * 搜索类型：movie/tv 精确过滤；multi=不过滤（全平台并行搜索用，各 Provider 自行降级）；
+ * book=书籍端点（2026-12-10 豆瓣双端点：豆瓣影视/书籍走不同 suggest，需由调用方声明意图）
+ */
+export type MetaSearchType = 'movie' | 'tv' | 'multi' | 'book'
 
 /** 绑定详情取用的媒体类型（与手动绑定入参 ManualBindItem.mediaType 同域；影视/游戏/书籍各 Provider 各取所需） */
 export type MetaDetailType = 'movie' | 'tv' | 'game' | 'book'

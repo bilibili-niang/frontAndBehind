@@ -276,11 +276,12 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
     const chain: SearchableMetaSource[] = []
     if (kind === 'book') chain.push('googlebooks', 'douban')
     if (kind !== 'book' && hasJapaneseSignal(tree, cleanTitle)) chain.push('bangumi')
+    if (kind !== 'book') chain.push('douban') // 豆瓣影视：中文片名/演员/语言覆盖最好（2026-12-10 接入真 ID + 详情）
     if (kind !== 'book') chain.push('youku')
 
     for (const source of chain) {
       try {
-        const meta = await this.searchAndFetch(source, cleanTitle)
+        const meta = await this.searchAndFetch(source, cleanTitle, 'film')
         if (meta) {
           await this.writeBack(id, meta)
           return { outcome: 'matched', source, metaTitle: meta.title, reason: `${source} 命中` }
@@ -319,7 +320,7 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
     const query = cleanBookQuery(keyword)
     for (const source of ['googlebooks', 'douban'] as const) {
       try {
-        const meta = await this.searchAndFetch(source, query)
+        const meta = await this.searchAndFetch(source, query, 'book')
         if (meta) {
           detailOnlyLogger.trace(`${this.logTag} 入库书籍刮削命中: ${source} query=${query}`)
           return { meta, route: 'book', source }
@@ -331,13 +332,18 @@ export default class MetaEnrichService extends SequentialItemJob<MetaEnrichJobSt
     return { meta: this.buildNotFoundMeta(keyword, 'book'), route: 'book', source: null }
   }
 
-  /** 单源搜索取首个结果详情；无结果返回 null（区别于异常上抛） */
-  private async searchAndFetch(source: SearchableMetaSource, title: string): Promise<TmdbMetaColumn | null> {
+  /**
+   * 单源搜索取首个结果详情；无结果返回 null（区别于异常上抛）
+   *
+   * 2026-12-10 豆瓣重构：douban 现在影视/书籍双端点，搜索类型必须由调用方声明——
+   * 否则书籍链会用 douban 的 'multi'（实际走影视 suggest）拿到电影，再按 mediaType 过滤成空。
+   * kind='book' → 搜 book 端点、只取 book 结果；kind='film' → 搜 multi、只取非 book 结果。
+   */
+  private async searchAndFetch(source: SearchableMetaSource, title: string, kind: 'book' | 'film'): Promise<TmdbMetaColumn | null> {
     if (!title) return null
     const provider = getMetaProvider(source)
-    const result = await provider.search(title, 'multi', 1)
-    const bookOnly = source === 'googlebooks' || source === 'douban'
-    const first = result.results.find(r => (bookOnly ? r.mediaType === 'book' : r.mediaType !== 'book'))
+    const result = await provider.search(title, kind === 'book' ? 'book' : 'multi', 1)
+    const first = result.results.find(r => (kind === 'book' ? r.mediaType === 'book' : r.mediaType !== 'book'))
     if (!first) return null
     return provider.fetchDetail(first.externalId, first.mediaType)
   }
