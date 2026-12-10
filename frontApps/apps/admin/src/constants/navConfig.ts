@@ -34,7 +34,7 @@ export const navRoutePrefix = (path: string) => `/${path.split('/').filter(Boole
 export const NAV_CONFIG: NavItem[] = [
   // —— 主功能平铺 ——
   { key: 'resume', label: '简历', labelKey: 'menu.nav.resume', group: 'main', path: '/resume/home', requiresLogin: true },
-  { key: 'quiz', label: 'AI 测试', labelKey: 'menu.nav.quiz', group: 'main', path: '/quiz' },
+  { key: 'quiz', label: 'ai性格分析', labelKey: 'menu.nav.quiz', group: 'main', path: '/quiz' },
   {
     key: 'share',
     label: '网盘分享',

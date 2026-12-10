@@ -86,7 +86,7 @@ const router = createRouter({
  *   requiresAuth:false，但 core 守卫先于 app 层执行且只认本白名单，
  *   漏加导致分享链接访客被弹登录框并跳走。前缀匹配只放行 view，
  *   /resume/list、/resume/create 等需登录页不受影响。
- * /quiz：落地页导航「AI 测试」公开入口（navConfig 未标 requiresLogin，同批修复）。
+ * /quiz：落地页导航「ai性格分析」公开入口（navConfig 未标 requiresLogin，同批修复）。
  * /s：资源分享公开详情页（meta 声明 requiresAuth:false，兑现声明）。
  */
 const PUBLIC_PATHS = [

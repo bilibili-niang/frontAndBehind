@@ -65,7 +65,7 @@ const unwrap = <T,>(res: ResponseChain<T> | null | undefined): T | null =>
   res?.isSuccess() ? res.getData() : null
 
 /**
- * AI 个性分析（/quiz，首页 header「AI 测试」入口；2026-10-27）
+ * AI 个性分析（/quiz，首页 header「ai性格分析」入口；2026-10-27）
  * 选主题 → AI 逐题出题（出一条展示一条）→ 答题 → 提交分析。
  * 会话与答案持久化 localStorage，刷新后凭 id+ownerToken 恢复。
  */
