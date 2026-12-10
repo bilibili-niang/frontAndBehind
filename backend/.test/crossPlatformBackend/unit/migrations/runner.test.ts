@@ -119,6 +119,37 @@ test('runner checksum 防篡改：已执行 managed 内容变更即失败，refr
   assert.notEqual(db.records.find(record => record.name.endsWith('-new'))?.checksum, 'tampered')
 })
 
+test('runner checksum 诊断：失配信息含性质判定，刷新日志含旧→新审计轨迹', async () => {
+  const db = createFakeDb()
+  await runMigrations(db.seq, { phase: 'pre', entries: entries(), logger: () => undefined })
+  const target = db.records.find(record => record.name.endsWith('-new'))
+  assert.ok(target)
+  target!.checksum = 'tampered0123456789'
+
+  // 虚构迁移不在冻结基线 → 应给出「未登记发布基线/高风险」诊断
+  await assert.rejects(
+    runMigrations(db.seq, { phase: 'pre', entries: entries(), logger: () => undefined }),
+    error => {
+      const msg = (error as Error).message
+      assert.match(msg, /managed/)
+      assert.match(msg, /诊断：/)
+      assert.match(msg, /未登记发布基线|偏离发布基线/)
+      assert.match(msg, /SOP/)
+      return true
+    }
+  )
+
+  // 刷新时 logger 必须输出 旧→新 轨迹，杜绝无差别静默刷新
+  const logs: string[] = []
+  await runMigrations(db.seq, {
+    phase: 'pre', entries: entries(), refreshChecksum: true, logger: line => logs.push(line)
+  })
+  assert.ok(
+    logs.some(line => line.includes('checksum 已刷新：') && line.includes('→')),
+    '刷新必须打印 旧→新 校验和审计轨迹'
+  )
+})
+
 test('runner dry-run：不执行 up、不写记录', async () => {
   const db = createFakeDb()
   const summary = await runMigrations(db.seq, { phase: 'pre', entries: entries(), dryRun: true, logger: () => undefined })

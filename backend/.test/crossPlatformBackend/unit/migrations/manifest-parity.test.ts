@@ -8,7 +8,7 @@ const migrationsDir = path.resolve(
   process.cwd(),
   'src/migrations'
 )
-const INFRA_FILES = new Set(['manifest.ts', 'runner.ts', 'types.ts', 'cli.ts'])
+const INFRA_FILES = new Set(['manifest.ts', 'runner.ts', 'types.ts', 'cli.ts', 'frozen-checksums.ts'])
 
 function migrationFiles(): string[] {
   return readdirSync(migrationsDir)

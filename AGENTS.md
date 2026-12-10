@@ -254,6 +254,10 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
 - 测试现状（2026-11-10 实测修正）：后端测试全量在 `backend/.test/crossPlatformBackend/`（fixtures/helpers/http/integration/setup/unit 六目录，121 个 *.test.ts，tsx --test）；仓库根 `.test/` 已空；新测试按 §10.1 放 `.test/`
 
+- **数据库迁移治理（2026-12-06 执行器上线，2026-12-10 加固）**：结构变更一律走 `src/migrations/` 手写迁移 + `manifest.ts` 登记（`legacy:false`，**新增禁止再标 legacy**）；`sequelize.sync()` 只建缺失表/索引、不用 `alter:true`。启动时序 `runMigrations(pre) → sync → runMigrations(post) → 孤儿表清理 → 基础数据`，`schema_migrations` 必须在 `dropUnregisteredTables()` keepList。命令：`pnpm adminBackend:migrate` / `:status` / `-- --dry-run` / `-- --down <name>`（生产须 `--allow-prod`）。
+  - **已发布迁移冻结**：`src/migrations/frozen-checksums.ts` 固化全部已登记迁移的 sha256，`frozen-baseline.test.ts` 校验磁盘文件 checksum 必须等于基线——**改已发布迁移（含格式化）提交前必红灯**；结构变更只能新增迁移文件 + 登记基线。历史 20 条 legacy 迁移只登记不重放（`2026-07-17-001` 直接 createTable，重放会炸存量库）。
+  - **checksum 失配处置 SOP**：①先判环境——`adminBackend:dev` 连 `.env.development`（**共享 dev 库 `122.51.117.18:23303`**），migrate CLI 默认连 `.env`（本地 3306），刷新必须显式指定正确 env；②`migrate:status` 查 appliedAt/checksum；③逐项核对实际 schema 与迁移 DDL 是否一致（`SHOW INDEX` 查索引，`information_schema.STATISTICS` 在此库会漏报）；④DDL 全落地 + 记录早于文件提交 = 草稿补档（无害），DDL 未落地 = 真没跑完（禁止刷新，新增迁移补齐或回滚重跑）；⑤受控刷新 `NODE_ENV=development npx dotenv -e .env.development -- npx tsx ./src/migrations/cli.ts --refresh-checksum`（runner 会打印旧→新审计轨迹）；⑥跑 `.temp/db-migration-audit/verify-bootstrap.mts` 确认自检通过、二次刷新无新变更。
+  - 已执行迁移禁止改内容（runner 校验 checksum，变更即启动失败）；`@zandian/contracts`/`@behind/utils` 改动后须 `npm run build`（后端 tsconfig paths 指 dist/*.d.ts）。详见 `.docs/12-06/本地库Schema迁移专项方案.md`、`.docs/12-10/迁移checksum防复发工程化方案.md`。
 ### 8.2 文件管理后端（fileManagerServer）— 已删除
 
 > 2026-10-27 随项目整体移除：前后端目录、根/工作区脚本、测试目录（`.test/frontApps/file-manager/`）、CI job 同步清理；其 MySQL 库（`FM_DB_*`）未随代码删除。历史实现溯 git 历史。

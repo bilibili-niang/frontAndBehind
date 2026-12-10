@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { DataTypes, type QueryInterface, type Sequelize } from 'sequelize'
+import { FROZEN_CHECKSUMS } from './frozen-checksums'
 import { MIGRATIONS, MIGRATION_TABLE } from './manifest'
 import type { MigrationEntry, MigrationPhase, MigrationRecord, RunSummary } from './types'
 
@@ -106,17 +107,31 @@ export async function runMigrations(sequelize: Sequelize, options: RunOptions = 
 
     if (existing) {
       if (!entry.legacy && existing.checksum !== checksum) {
+        // 诊断（2026-12-10）：用冻结基线判定失配性质，避免把静默失配当成同一种错误。
+        // 当前文件 checksum 命中发布基线 → 文件是权威版，库内旧值必是「草稿期先执行后改文件」→ 无害补档。
+        // 未命中基线 → 文件内容已偏离发布版（可能被原地改动），禁止当作无害处理。
+        const frozen = FROZEN_CHECKSUMS[entry.file]
+        const matchesRelease = frozen === checksum
+        const expectedShort = existing.checksum.slice(0, 12)
+        const actualShort = checksum.slice(0, 12)
+        const diagnosis = matchesRelease
+          ? `诊断：当前文件命中发布基线（${actualShort}…），库内 ${expectedShort}… 为草稿期旧值，属「草稿先执行后改文件」的无害补档。`
+          : `诊断：当前文件${frozen ? `偏离发布基线（${frozen.slice(0, 12)}…）` : '未登记发布基线'}，疑似已发布迁移被原地改动，属高风险。`
+
         if (!options.refreshChecksum) {
           throw new Error(
-            `[迁移] ${entry.name} 已执行且内容已变更（期望 ${existing.checksum.slice(0, 12)}… / 实际 ${checksum.slice(0, 12)}…）。` +
-            '禁止修改已执行迁移，请新增迁移；确属格式化等无害改动可用 --refresh-checksum 更新记录。'
+            `[迁移] ${entry.name}（${entry.phase}/${entry.legacy ? 'legacy' : 'managed'}）已执行且内容已变更` +
+            `（期望 ${expectedShort}… / 实际 ${actualShort}…）。${diagnosis}` +
+            '禁止修改已执行迁移，请新增迁移；确属草稿补档/格式化等无害改动，' +
+            '先按 AGENTS.md「迁移 checksum 失配 SOP」核对 DDL 已落地，再用 --refresh-checksum 更新记录。'
           )
         }
         await queryInterface.sequelize.query(
           `UPDATE \`${MIGRATION_TABLE}\` SET checksum = :checksum WHERE name = :name`,
           { replacements: { checksum, name: entry.name } }
         )
-        log(`[迁移] ${entry.name} checksum 已刷新`)
+        // 审计轨迹：明确打印每次刷新的 旧→新，杜绝无差别静默刷新（本次事故一口气刷了 4 条却无痕迹）。
+        log(`[迁移] ${entry.name} checksum 已刷新：${expectedShort}… → ${actualShort}…（${matchesRelease ? '命中发布基线/草稿补档' : '偏离基线/请人工确认'}）`)
       }
       summary.skipped.push(entry.name)
       log(`[迁移] ${entry.name} 已执行，跳过`)
