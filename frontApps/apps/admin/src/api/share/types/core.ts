@@ -106,6 +106,8 @@ export interface ShareItem {
 /** 资源↔作品条目边（share_item + share_item_map 投影；evidence=null=主绑定镜像边） */
 export interface ShareItemEdge {
   id: string;
+  /** 归属作品不可变身份（2026-12-10），跳详情页用此 */
+  workId: string;
   groupKey: string;
   title: string;
   originalTitle: string | null;

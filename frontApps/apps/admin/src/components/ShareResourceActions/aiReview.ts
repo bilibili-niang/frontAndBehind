@@ -85,8 +85,8 @@ export function useAiReview(options: UseAiReviewOptions) {
           if (navigateToWorkAfterAiReview()) {
             void (async () => {
               const detail = await adminGetShareDetail(recordId())
-              const gk = (detail?.isSuccess() ? detail.getData()?.shareItems ?? [] : [])[0]?.groupKey
-              if (gk) void router.push(`/share/work/${encodeURIComponent(gk)}`)
+              const workId = (detail?.isSuccess() ? detail.getData()?.shareItems ?? [] : [])[0]?.workId
+              if (workId) void router.push(`/share/work/${workId}`)
             })()
           }
         })

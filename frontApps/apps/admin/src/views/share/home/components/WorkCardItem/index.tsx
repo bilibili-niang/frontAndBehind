@@ -29,10 +29,9 @@ export default defineComponent({
     );
 
     const open = () => {
-      // groupKey 即影片键（去季；新 e: 4 段 e:tmdb:tv:1396 / 旧 e: 3 段 / t: 3 段）；
-      // 组键含冒号需编码；缺组键回退条目 id；双缺兜底资源详情
-      if (props.work.groupKey) void router.push(`/share/work/${encodeURIComponent(props.work.groupKey)}`);
-      else if (props.work.id) void router.push(`/share/work/${props.work.id}`);
+      // 作品身份 workId（share_work.id，不可变）为详情页唯一标识（2026-12-10），
+      // 不再用派生的 groupKey（重匹配 t:→e: 会漂移）。缺 workId 的历史卡兜底资源详情。
+      if (props.work.workId) void router.push(`/share/work/${props.work.workId}`);
       else void router.push(`/share/detail/${props.work.id}`);
     };
 

@@ -126,7 +126,10 @@ export default defineComponent({
         title: t('seo.shareWorkTitle', { title }),
         description: desc || t('seo.shareWorkDescription', { title }),
         image: val.posterPath ? tmdbImageUrl(val.posterPath) : undefined,
-        url: `/share/work/${route.params.key as string}`,
+        // 规范 URL 用作品不可变身份 workId（2026-12-10）；回退当前路由 key
+        url: ('canonicalUrl' in val && val.canonicalUrl)
+          ? val.canonicalUrl
+          : `/share/work/${route.params.key as string}`,
         type: 'website',
         siteName: t('seo.siteName')
       }
@@ -380,11 +383,9 @@ export default defineComponent({
         content: (close) => (
           <WorkTmdbRematchModal
             work={rematchWork}
-            onKeyChange={(newKey) => {
-              // 重绑后旧 t: 键可能已被硬删：立刻换成主条目 id，刷新也不会 404
-              void router.replace(`/share/work/${newKey}`);
-            }}
             onSuccess={() => {
+              // 作品身份 workId 恒定（2026-12-10）：重绑不改 URL，只清快照并重拉本页
+              // （旧 t: 键 replace 逻辑已移除——身份与匹配状态解耦后不再需要）
               // 清首页列表快照并静默重拉本页，避免快照恢复出未更新的旧卡
               sessionStorage.removeItem(SHARE_HOME_LIST_SNAPSHOT_KEY);
               void refreshSelected();

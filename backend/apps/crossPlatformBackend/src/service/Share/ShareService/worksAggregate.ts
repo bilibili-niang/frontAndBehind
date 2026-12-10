@@ -11,7 +11,6 @@ import ShareItem from '@/schema/share/ShareItem'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import type ShareRepository from '@/repository/ShareRepository'
 import { shareItemService } from '@/service/Share/ItemService'
-import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { worksCacheState, type WorksAggregateRow } from '@/service/Share/shared/worksCache'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 import { pickWorkMeta } from './workCards'
@@ -23,7 +22,7 @@ const WORKS_CACHE_TTL_MS = 5 * 60 * 1000
 const WORKS_SNAPSHOT_KEY = 'share:worksAggregateSnapshot'
 // 2026-11-27 bump 2→3：e: 组键纳入 kind（e:tmdb:X → e:tmdb:tv:X），旧快照以旧 workKey 为对象 key，
 // version 校验相等会静默误用旧数据，必须强制失效重建。
-const WORKS_SNAPSHOT_VERSION = 3
+const WORKS_SNAPSHOT_VERSION = 4
 /** 快照落库节流：只为桥接重启窗口，不值得每次 5 分钟重算都全量写库 */
 const WORKS_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000
 /** 快照成员行投影白名单：拼卡/代表比较器只消费这些字段。全列版（findWorkShareRowsThin
@@ -35,7 +34,7 @@ const WORKS_SNAPSHOT_MEMBER_FIELDS = ['id', 'platform', 'extractCode', 'linkStat
  * genres 仅 genre 内存筛选路径需要，由调用方另行追加
  */
 const ITEM_CARD_ATTRIBUTES: string[] = [
-  'id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId',
+  'id', 'workId', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId',
   'year', 'posterPath', 'voteAverage', 'createdAt'
 ]
 
@@ -108,14 +107,15 @@ async function buildWorksAggregate(shareRepo: ShareRepository): Promise<WorksAgg
     raw: true
   })) as any[]
 
-  // 去季分组：workKey = groupKey 剥末段季号
+  // 作品分组（2026-12-10）：按不可变的 workId 分组，替代旧的 workKey 派生键。
+  // 回填后每个条目都有 workId；同源多季条目共享同一 workId，天然聚到一部作品。
   const workMap = new Map<string, any[]>()
   for (const it of items) {
-    const wk = workKeyOfGroupKey(String(it.groupKey || ''))
-    if (!wk) continue
-    const arr = workMap.get(wk) ?? []
+    const wid = String(it.workId || '')
+    if (!wid) continue
+    const arr = workMap.get(wid) ?? []
     arr.push(it)
-    workMap.set(wk, arr)
+    workMap.set(wid, arr)
   }
 
   const allItemIds = items.map((it) => String(it.id))
@@ -140,21 +140,21 @@ async function buildWorksAggregate(shareRepo: ShareRepository): Promise<WorksAgg
     hotByItem.set(String(e.itemId), (hotByItem.get(String(e.itemId)) ?? 0) + view)
   }
 
-  // 成员归属：边 → 条目 → workKey；按 shareId 去重
-  const workKeyByItem = new Map<string, string>()
-  for (const [wk, members] of workMap) for (const it of members) workKeyByItem.set(String(it.id), wk)
+  // 成员归属：边 → 条目 → workId；按 shareId 去重
+  const workIdByItem = new Map<string, string>()
+  for (const [wid, members] of workMap) for (const it of members) workIdByItem.set(String(it.id), wid)
   const membersByWork = new Map<string, Array<Record<string, any>>>()
   for (const e of allEdges) {
-    const wk = workKeyByItem.get(String(e.itemId))
+    const wid = workIdByItem.get(String(e.itemId))
     const share = shareById.get(String(e.shareId))
-    if (!wk || !share) continue
-    const arr = membersByWork.get(wk) ?? []
+    if (!wid || !share) continue
+    const arr = membersByWork.get(wid) ?? []
     if (!arr.some((m) => String(m.id) === String(share.id))) arr.push(share)
-    membersByWork.set(wk, arr)
+    membersByWork.set(wid, arr)
   }
 
   const works: WorksAggregateRow[] = []
-  for (const [workKey, memberItems] of workMap) {
+  for (const [workId, memberItems] of workMap) {
     const rep = pickWorkMeta(memberItems)
     if (!rep) continue
     const hot = memberItems.reduce((sum, it) => sum + (hotByItem.get(String(it.id)) ?? 0), 0)
@@ -162,7 +162,12 @@ async function buildWorksAggregate(shareRepo: ShareRepository): Promise<WorksAgg
       (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc ?? 0).getTime() ? it.createdAt : acc),
       memberItems[0]?.createdAt ?? null
     )
-    works.push({ workKey, items: memberItems, rep, hot, latestCreatedAt, members: membersByWork.get(workKey) ?? [] })
+    works.push({
+      workId,
+      // workKey 兼容字段：取代表条目的去季键（当前形态），仅供内部排序参考，不再是身份
+      workKey: String(rep.groupKey || '').replace(/:[^:]*$/, ''),
+      items: memberItems, rep, hot, latestCreatedAt, members: membersByWork.get(workId) ?? []
+    })
   }
   // 无成员不成卡（资源全部下架/软删的影片），构建期剔除使 total 精确
   const result = works.filter((w) => w.members.length > 0)

@@ -19,8 +19,7 @@ import Share from '@/schema/share/Share'
 import { shareItemService, isPrimaryItemRow } from '@/service/Share/ItemService'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
-import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
-import { escapeLike as escapeAliasLike, resolveWorkKeyAlias } from '@/service/Share/shared/workKeyAlias'
+import ShareWork from '@/schema/share/ShareWork'
 import { getShareSearchGates } from '@/service/Share/shared/searchGates'
 import { displayTitleOf } from '@/service/Share/shared/displayTitle'
 import { registerWorksRebuild, getVersionsCache, setVersionsCache } from '@/service/Share/shared/worksCache'
@@ -30,7 +29,7 @@ import { buildShareListWhere } from './query'
 import { shareTagService } from '@/service/Share/ShareTagService'
 import { BusinessError } from '@behind/utils'
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
-import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersions, numOrNull, pickWorkMeta, pickWorkSideMeta, pluckWorkCard, sumTotalSize, workGroupHit } from './workCards'
+import { aggregateWorkRows, buildWorkCards, buildWorkInputRows, buildWorkVersions, numOrNull, pickWorkMeta, pluckWorkCard, sumTotalSize, workGroupHit } from './workCards'
 import { getWorksAggregate } from './worksAggregate'
 import { createLandingCache, parseLandingSnapshot, type LandingPayload } from '../shared/landingCache'
 import { adminBatchHardDelete, adminBatchRemove, adminBatchRestore, adminBatchSetStatus, adminHardDelete, adminRemove, adminRestore, adminSetStatus, detail, publicViewByHash, reportView } from './adminMutate'
@@ -568,9 +567,6 @@ export default class ShareService {
       year: head?.year ?? null,
       posterPath: head?.posterPath ?? null,
       rating: numOrNull(head?.voteAverage),
-      overview: head?.overview || null,
-      // 影片行口径（share_film）副信息；副列由 pickWorkSideMeta 统一取首个非空值
-      ...pickWorkSideMeta(head ? [head] : [], head, head?.mediaType),
       versions: members.map((plain) => ({
         id: plain.id,
         title: plain.title,
@@ -696,108 +692,46 @@ export default class ShareService {
   }
 
   /**
-   * :key 多轨（32hex 条目 id / 完整 groupKey / 影片键 workKey / id- 兜底外）→ 影片键，双探测防脏匹配。
-   * 2026-11-27：e: 键纳入 kind 后新 workKey 为 4 段（e:tmdb:tv:1396）、完整组键 5 段；
-   * 旧 3 段 workKey / 4 段组键仍需兼容（历史收藏 URL），通过 e:<source>:%:<id>:% 探测映射到新键。
+   * :key 即作品 id（workId，32hex）——验证作品存在且有正常状态的条目背书，返回 workId。
+   * 2026-12-10 身份不可变改造：作品身份从派生的 groupKey 迁移到 share_work.id，
+   * 旧的 t:/e:/条目 id/完整组键多轨解析与别名链全部移除（用户拍板"旧的不必考虑"）。
+   * 只有 share_work 存在、且至少有一个 status=0 成员条目的作品才算有效，防止空作品 200。
    */
-  private async resolveWorkKeyByKey(groupKey: string): Promise<string | null> {
-    if (/^[0-9a-f]{32}$/i.test(groupKey)) {
-      const item = await shareItemService.findItemById(groupKey)
-      return item ? workKeyOfGroupKey(String(item.groupKey || '')) : null
-    }
-    // 先按完整 groupKey 查条目（含该键本身是 workKey 时查不到的分支），再按前缀探测键形态。
-    // 两步探测都必须有真实条目背书：不存在的键（如 e:tmdb:999999999）剥季段后会退化成
-    // e:tmdb 这种超短前缀，误匹配全库条目返回 200 脏数据（0924 自测踩中）→ 探测失败即 null
-    const item = await shareItemService.findItemByKey(groupKey)
-    if (item) {
-      return workKeyOfGroupKey(String(item.groupKey || ''))
-    }
-    // 旧 t:/e: 键在重匹配后可能随条目硬删而消失：沿别名链跳到新键，
-    // 必须有真实条目背书才认，避免孤立别名返回 200 空页。
-    let aliasKey = await resolveWorkKeyAlias(groupKey)
-    for (let i = 0; aliasKey && i < 5; i++) {
-      const aliasProbe = await ShareItem.findOne({
-        where: { groupKey: { [Op.like]: `${escapeAliasLike(aliasKey)}:%` }, status: 0 },
-        attributes: ['id'],
-        raw: true
-      })
-      if (aliasProbe) return aliasKey
-      const next = await resolveWorkKeyAlias(aliasKey)
-      if (!next || next === aliasKey) break
-      aliasKey = next
-    }
-    const escaped = groupKey.replace(/[\\%_]/g, '\\$&')
-    const probeAsWorkKey = await ShareItem.findOne({
-      where: { groupKey: { [Op.like]: `${escaped}:%` }, status: 0 },
+  private async verifyWorkId(workId: string): Promise<string | null> {
+    if (!/^[0-9a-f]{32}$/i.test(workId)) return null
+    const work = await ShareWork.findOne({
+      where: { id: workId, status: 0 },
       attributes: ['id'],
       raw: true
     })
-    if (probeAsWorkKey) {
-      // key 本身就是影片键（有子季条目背书）
-      return groupKey
-    }
-    // 段数守卫：新 e: 键 5 段才是完整组键（4 段已是影片键）；旧 e: 键 4 段才是完整组键（3 段影片键）；
-    // t: 键 4 段完整组键（3 段影片键）。3 段旧键本身已是影片键形态，再剥会退化成
-    // e:tmdb 这类超短前缀误匹配全库（0924 自测踩中），所以按前缀分别判定。
-    const parts = groupKey.split(':')
-    const isFullGroupKey =
-      (parts[0] === 'e' && parts.length >= 5) ||
-      (parts[0] === 'e' && parts.length === 4 && !/^[a-z]+$/.test(parts[2])) || // 旧 4 段：第 3 段是数字 id
-      (parts[0] === 't' && parts.length >= 4)
-    // 旧 3 段影片键 e:<source>:<id>（历史收藏 URL）：本身已是影片键形态、无季段可剥——
-    // 不走剥段探测（剥会退化成 e:tmdb 超短前缀，0924 脏匹配），直接落到下方 legacy 影片键探测。
-    // 迁移完成后旧行已不存在、probeAsWorkKey 不再命中，此路是旧 3 段 URL 的唯一活路径。
-    const isLegacyWorkKey = parts[0] === 'e' && parts.length === 3
-    const stripped = isFullGroupKey ? workKeyOfGroupKey(groupKey) : null
-    if (!isLegacyWorkKey && (!stripped || stripped === groupKey)) return null
-    const probeStripped = stripped === null ? null : await ShareItem.findOne({
-      where: { groupKey: { [Op.like]: `${stripped.replace(/[\\%_]/g, '\\$&')}:%` }, status: 0 },
+    if (!work) return null
+    const member = await ShareItem.findOne({
+      where: { workId, status: 0 },
       attributes: ['id'],
       raw: true
     })
-    // 剥季段后有子季条目 → key 是完整组键，归一到影片键
-    if (probeStripped) return stripped
-
-    // 旧 e: 键迁移后已无对应行 → 用旧影片键 e:<source>:<id> 探测新格式 e:<source>:<kind>:<id>:%。
-    // groupKey 本身是旧 3 段影片键，或 stripped 是旧 3 段（传入旧 4 段完整组键）都走这里。
-    // 迁移期新旧并存时 probeAsWorkKey / probeStripped 已在前面命中旧键直接返回。
-    const legacyWork = parts[0] === 'e' && parts.length === 3
-      ? groupKey
-      : stripped && stripped.split(':')[0] === 'e' && stripped.split(':').length === 3
-        ? stripped
-        : null
-    if (legacyWork) {
-      const legacyParts = legacyWork.split(':')
-      const legacyPattern = `${legacyParts[0]}:${legacyParts[1]}:%:${legacyParts[2]}:%`
-      const legacyProbe = await ShareItem.findOne({
-        where: { groupKey: { [Op.like]: legacyPattern }, status: 0 },
-        attributes: ['groupKey'],
-        raw: true
-      })
-      if (legacyProbe) return workKeyOfGroupKey(String(legacyProbe.groupKey))
-    }
-    return null
+    return member ? workId : null
   }
 
   /**
-   * 作品卡右键「重新匹配 TMDB」用：groupKey/workKey/id- 兜底键 → 该作品的全部网盘资源与绑定边。
-   * 复用 resolveWorkKeyByKey 的四轨解析，读路径口径与 itemVersionsByScope 完全一致（status=0 成员）。
+   * 作品卡右键「重新匹配 TMDB」用：workId → 该作品的全部网盘资源与绑定边。
+   * 按 workId 精确查成员条目（2026-12-10 身份改造），读路径口径与 itemVersionsByScope 一致。
    */
-  async resolveShareIdsByWorkKey(groupKey: string): Promise<{
-    workKey: string
+  async resolveShareIdsByWorkKey(workId: string): Promise<{
+    workId: string
     shareIds: string[]
     representativeShareId: string | null
     edges: Array<{ id: string; itemId: string; shareId: string; evidence: unknown; contentConfidence: number | null; status: number }>
   }> {
-    if (groupKey.startsWith('id-')) {
-      const shareId = groupKey.slice(3)
+    if (workId.startsWith('id-')) {
+      const shareId = workId.slice(3)
       const rows = await ShareItemMap.findAll({
         where: { shareId },
         attributes: ['id', 'itemId', 'shareId', 'evidence', 'contentConfidence', 'status'],
         raw: true
       }) as any[]
       return {
-        workKey: groupKey,
+        workId,
         shareIds: [shareId],
         representativeShareId: shareId,
         edges: rows.map(r => ({
@@ -807,11 +741,10 @@ export default class ShareService {
       }
     }
 
-    const workKey = await this.resolveWorkKeyByKey(groupKey)
-    if (!workKey) throw new BusinessError('作品不存在或暂无资源', 404)
-    const escaped = workKey.replace(/[\\%_]/g, '\\$&')
+    const validWorkId = await this.verifyWorkId(workId)
+    if (!validWorkId) throw new BusinessError('作品不存在或暂无资源', 404)
     const memberItems = await ShareItem.findAll({
-      where: { groupKey: { [Op.like]: `${escaped}:%` }, status: 0 },
+      where: { workId: validWorkId, status: 0 },
       attributes: ['id'],
       raw: true
     }) as any[]
@@ -828,18 +761,18 @@ export default class ShareService {
       evidence: r.evidence ?? null, contentConfidence: r.contentConfidence ?? null, status: Number(r.status ?? 0)
     }))
     const shareIds = [...new Set(edges.map(e => e.shareId))]
-    return { workKey, shareIds, representativeShareId: shareIds[0] ?? null, edges }
+    return { workId: validWorkId, shareIds, representativeShareId: shareIds[0] ?? null, edges }
   }
 
-  private async itemVersionsByScope(groupKey: string, forAdmin: boolean) {
+  private async itemVersionsByScope(workId: string, forAdmin: boolean) {
     // 读缓存（shared/worksCache，TTL 60s + 写路径同源失效）：键用原始入参，
-    // 命中时连键解析一并省掉；C 端/管理端口径不同，scope 入键
-    const cacheKey = `${forAdmin ? 'admin' : 'pub'}|${groupKey}`
+    // 命中时连身份校验一并省掉；C 端/管理端口径不同，scope 入键
+    const cacheKey = `${forAdmin ? 'admin' : 'pub'}|${workId}`
     const cached = getVersionsCache(cacheKey)
     if (cached) return cached.data
-    // 兜底组（无 item 资源）：单资源自成一版
-    if (groupKey.startsWith('id-')) {
-      const shareId = groupKey.slice(3)
+    // 兜底组（无 item 资源）：单资源自成一版，无作品身份，workId 用 id- 键占位
+    if (workId.startsWith('id-')) {
+      const shareId = workId.slice(3)
       const rows = forAdmin
         ? await this.shareRepo.findWorkMemberRows([shareId], { publicScope: false })
         : await this.shareRepo.findWorkShareRows({ ids: [shareId] }, 'hot')
@@ -847,7 +780,9 @@ export default class ShareService {
       const r = rows[0]
       const meta = (r.tmdbMeta && typeof r.tmdbMeta === 'object' ? r.tmdbMeta : null) as any
       const payload = {
-        groupKey,
+        workId,
+        groupKey: workId,
+        canonicalUrl: `/share/work/${workId}`,
         title: meta?.title || r.title,
         kind: meta?.mediaType || 'other',
         seasonNumber: 0,
@@ -857,18 +792,6 @@ export default class ShareService {
         posterPath: meta?.posterPath ?? null,
         rating: numOrNull(meta?.voteAverage),
         overview: meta?.overview || null,
-        // 单资源兜底组：副信息直接从 tmdbMeta 取（与条目口径同字段形状）
-        ...pickWorkSideMeta([{
-          genres: meta?.genres,
-          originCountries: meta?.originCountry,
-          releaseDate: meta?.releaseDate,
-          extraMeta: {
-            credits: meta?.credits,
-            runtime: meta?.runtime,
-            spokenLanguages: meta?.spokenLanguages,
-            collectionName: meta?.collectionName
-          }
-        }], null, meta?.mediaType || 'other'),
         versions: rows.map((plain) => ({
           id: String(plain.id),
           title: meta?.title || plain.title,
@@ -889,19 +812,14 @@ export default class ShareService {
       setVersionsCache(cacheKey, payload)
       return payload
     }
-    // 影片级解析（0924：详情页直接列「包含该影片的全部网盘资源」）：:key 四轨均归一到影片键
-    const workKey = await this.resolveWorkKeyByKey(groupKey)
-    if (!workKey) throw new BusinessError('作品不存在或暂无资源', 404)
+    // 作品身份校验（2026-12-10）：:key 即 workId，验存在且有正常成员
+    const validWorkId = await this.verifyWorkId(workId)
+    if (!validWorkId) throw new BusinessError('作品不存在或暂无资源', 404)
 
-    // 影片的全部季条目 → 边并集 → 成员资源行（含 url/extractCode/fileTree；管理端口径含下架行）
-    const escapedWork = workKey.replace(/[\\%_]/g, '\\$&')
+    // 作品的全部季条目（按 workId 精确查，替代旧的 groupKey LIKE 前缀）→ 边并集 → 成员资源行
     const memberItems = (await ShareItem.findAll({
-      where: { groupKey: { [Op.like]: `${escapedWork}:%` }, status: 0 },
-      // 2026-12-10 详情页副信息：genres/originCountries/releaseDate/extraMeta（演职员·片长·语言）
-      attributes: [
-        'id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId',
-        'year', 'releaseDate', 'posterPath', 'voteAverage', 'overview', 'genres', 'originCountries', 'extraMeta', 'matchStatus'
-      ],
+      where: { workId: validWorkId, status: 0 },
+      attributes: ['id', 'groupKey', 'title', 'kind', 'seasonNumber', 'externalSource', 'externalId', 'year', 'posterPath', 'voteAverage', 'overview', 'matchStatus'],
       raw: true
     })) as any[]
     if (!memberItems.length) throw new BusinessError('作品不存在或暂无资源', 404)
@@ -909,8 +827,10 @@ export default class ShareService {
     const versions = await buildWorkVersions(this.shareRepo, memberItems, rep, forAdmin)
 
     const payload = {
-      // 头字段取影片代表条目；seasonNumber=0（影片级，多季在版本卡 coveredSeasons 呈现）
-      groupKey: workKey,
+      // 身份字段：workId 恒定；groupKey 取代表条目当前键（可变，仅内部/兼容展示）
+      workId: validWorkId,
+      groupKey: String(rep?.groupKey ?? ''),
+      canonicalUrl: `/share/work/${validWorkId}`,
       title: rep?.title ?? null,
       kind: rep?.kind ?? 'other',
       seasonNumber: 0,
@@ -920,8 +840,6 @@ export default class ShareService {
       posterPath: rep?.posterPath ?? null,
       rating: numOrNull(rep?.voteAverage),
       overview: rep?.overview || null,
-      // 2026-12-10 作品详情页副信息（分类/地区/上映/合集/演职员/片长/语言）
-      ...pickWorkSideMeta(memberItems, rep, rep?.kind),
       versions
     }
     setVersionsCache(cacheKey, payload)

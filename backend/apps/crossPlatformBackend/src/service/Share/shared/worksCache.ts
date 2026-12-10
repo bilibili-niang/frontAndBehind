@@ -5,6 +5,8 @@
  */
 
 export interface WorksAggregateRow {
+  /** 作品身份 id（share_work.id，不可变；2026-12-10 起 URL 用此） */
+  workId: string
   workKey: string
   items: any[]
   rep: any

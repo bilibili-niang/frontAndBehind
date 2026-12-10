@@ -416,7 +416,7 @@ export async function buildWorkVersions(shareRepo: ShareRepository, memberItems:
  * 卡面取代表条目（pickWorkMeta），versionCount/viewCount/totalSize 取全部季成员资源并集之和，
  * 季条目证据细节保留在条目详情（卡片 groupKey=影片键，点进即影片详情页）。
  */
-export async function buildWorkCards(works: Array<{ workKey: string; items: any[]; rep: any; members: Array<Record<string, any>> }>): Promise<Array<Record<string, any>>> {
+export async function buildWorkCards(works: Array<{ workId: string; workKey: string; items: any[]; rep: any; members: Array<Record<string, any>> }>): Promise<Array<Record<string, any>>> {
   if (!works.length) return []
   // 2026-12-09 首页 displayTitle 补齐：首页卡按 item.title 展示（已 normTitle 清洗的作品名）。
   // 不再采信 share 的 tmdbMeta 作正式名——资源级主绑定在合集/错绑场景与 item 作品不一致
@@ -435,6 +435,8 @@ export async function buildWorkCards(works: Array<{ workKey: string; items: any[
     const displayTitle = cleanDisplayTitle(w.rep.title)
     cards.push({
       id: w.rep.id,
+      /** 作品不可变身份（2026-12-10）：前端跳详情页用此，替代派生的 groupKey */
+      workId: w.workId,
       displayTitle,
       /** 代表资源 share.id：重匹配弹窗在未跑 AI 识别时用它兜底，勿与代表条目 id 混淆 */
       shareId: String(rep.id),

@@ -102,7 +102,8 @@ function partSnapshotKeyFor(siteBase: string, part: number): string {
 /** 一次拉取共享数据（两站内容一致，只查一遍库） */
 export interface SitemapRows {
   shares: Array<{ id: string; updatedAt: Date | null }>
-  works: Array<{ key: string; updatedAt: Date | null }>
+  /** workId 为作品不可变身份（2026-12-10），URL = /share/work/{workId} */
+  works: Array<{ workId: string; updatedAt: Date | null }>
 }
 
 export async function fetchSitemapRows(): Promise<SitemapRows> {
@@ -141,7 +142,7 @@ function buildSitemapPaths(rows: SitemapRows): SitemapPath[] {
       changefreq: 'weekly'
     })),
     ...rows.works.map(w => ({
-      path: `/share/work/${encodeURIComponent(w.key)}`,
+      path: `/share/work/${w.workId}`,
       updatedAt: w.updatedAt ? new Date(w.updatedAt).toISOString() : null,
       priority: '0.7',
       changefreq: 'weekly'

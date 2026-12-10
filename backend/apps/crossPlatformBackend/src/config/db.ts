@@ -32,6 +32,7 @@ import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import ShareWorkKeyAlias from '@/schema/share/ShareWorkKeyAlias'
+import ShareWork from '@/schema/share/ShareWork'
 import TmdbMetaCache from '@/schema/share/TmdbMetaCache'
 import PanCrawlTask from '@/schema/panCrawl/PanCrawlTask'
 import Keyword from '@/schema/panCrawl/Keyword'
@@ -125,6 +126,7 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     ShareFilmMap,
     ShareItem,
     ShareItemMap,
+    ShareWork,
     ShareWorkKeyAlias,
     TmdbMetaCache,
     PanCrawlTask,

@@ -13,13 +13,8 @@ import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS, TREE_CAPABLE_PLATFORMS } from '@/config/shareEnums'
 
-/**
- * 每轮刮削里给「超期查无重扫」的名额上限（新资源永远优先占满，重扫只吃剩余额度）。
- * 2026-12-10 实测：100 条/轮 ≈ 每天 1200 条，9000 条积压要 8 天；提到 200 后约 4 天，
- * 单轮耗时从 ~4 分钟到 ~7 分钟，仍在 2 小时周期内，API 配额（每条约 2~4 次源调用）无压力。
- */
-const RETRY_BATCH = 200
-import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
+/** 每轮刮削里给「超期查无重扫」的名额上限（新资源永远优先占满，重扫只吃剩余额度） */
+const RETRY_BATCH = 100
 import { buildKeywordCondition } from '@/service/Share/ShareService/query'
 import { getShareSearchGates } from '@/service/Share/shared/searchGates'
 import type { PublicScopeGates } from '@/service/Share/shared/searchGates'
@@ -412,27 +407,9 @@ export default class ShareRepository extends BaseRepository<Share> {
     const rows = await ShareFilm.findAll({
       where: { tmdbId: Math.floor(tmdbId), deletedAt: null as any },
       order: [['seasonNumber', 'ASC']],
-      // 2026-12-10 详情页副信息：影片行是作品头唯一数据源，补分类/地区/简介/上映/扩展位（演职员·片长·语言）
-      attributes: [
-        'tmdbId', 'seasonNumber', 'mediaType', 'title', 'posterPath', 'year', 'voteAverage',
-        'overview', 'releaseDate', 'genres', 'originCountries', 'collectionName', 'extraMeta'
-      ]
+      attributes: ['tmdbId', 'seasonNumber', 'title', 'posterPath', 'year', 'voteAverage']
     })
-    return rows.map((r) => r.get({ plain: true })) as Array<{
-      tmdbId: number
-      seasonNumber: number
-      mediaType: string
-      title: string
-      posterPath: string | null
-      year: number | null
-      voteAverage: number | null
-      overview: string | null
-      releaseDate: string | null
-      genres: string[] | null
-      originCountries: string[] | null
-      collectionName: string | null
-      extraMeta: Record<string, unknown> | null
-    }>
+    return rows.map((r) => r.get({ plain: true })) as Array<{ tmdbId: number; seasonNumber: number; title: string; posterPath: string | null; year: number | null; voteAverage: number | null }>
   }
 
   /** P5-8.6：admin 详情页 + C 端「包含作品」区数据 — map × film 两段 schema 查询（季行携带各自简介/年份/评分；M2 补 extraMeta 供非影视纯文本行取 sizeHint）
@@ -673,7 +650,7 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 历史 notFound 是终态、错误永远洗不掉，所以超期后重新入队。但**不能和新资源抢队列**——
    * 生产 9698 条超期，若按 createdAt 混排，新爬到的资源会被压到几天后。故分两段取：
    * 先取 unmatched 填满 limit，剩余名额再给超期 notFound，且每轮最多 RETRY_BATCH 条
-   * （2 小时一轮、每轮 200 条 ≈ 每天 2400 条，约 4 天清一遍；配额紧张时关开关即可，不改代码）。
+   * （2 小时一轮 ≈ 每天 1200 条，约 8 天清一遍；配额紧张时关开关即可，不改代码）。
    */
   async findUnmatchedWithTree(limit = 200) {
     const primary = (await this.model.findAll({
@@ -869,23 +846,24 @@ export default class ShareRepository extends BaseRepository<Share> {
   }
 
   /** SEO sitemap 作品页清单：share_item groupKey 归一为影片 workKey（去季去重）；数千量级内存分组可接受 */
-  async listSitemapWorks(): Promise<Array<{ key: string; updatedAt: Date | null }>> {
+  /** SEO sitemap 作品清单：按不可变 workId 分组（2026-12-10），URL = /share/work/{workId} */
+  async listSitemapWorks(): Promise<Array<{ workId: string; updatedAt: Date | null }>> {
     const ShareItemModel = (this.model.sequelize as any).models.ShareItem
     const rows = (await ShareItemModel.findAll({
-      attributes: ['groupKey', [Sequelize.fn('MAX', Sequelize.col('updatedAt')), 'updatedAt']],
-      where: { status: 0 },
-      group: ['groupKey'],
+      attributes: ['workId', [Sequelize.fn('MAX', Sequelize.col('updatedAt')), 'updatedAt']],
+      where: { status: 0, workId: { [Op.ne]: null } },
+      group: ['workId'],
       raw: true
-    })) as Array<{ groupKey: string; updatedAt: Date | null }>
+    })) as Array<{ workId: string; updatedAt: Date | null }>
     const byWork = new Map<string, Date | null>()
     for (const r of rows) {
-      const wk = workKeyOfGroupKey(String(r.groupKey))
-      if (!wk) continue
-      const prev = byWork.get(wk)
+      const wid = String(r.workId || '')
+      if (!wid) continue
+      const prev = byWork.get(wid)
       const cur = r.updatedAt ? new Date(r.updatedAt) : null
-      if (!prev || (cur && cur > prev)) byWork.set(wk, cur)
+      if (!prev || (cur && cur > prev)) byWork.set(wid, cur)
     }
-    return [...byWork.entries()].map(([key, updatedAt]) => ({ key, updatedAt }))
+    return [...byWork.entries()].map(([workId, updatedAt]) => ({ workId, updatedAt }))
   }
 
   /** SEO sitemap 资源清单：内容资源（crawl+import）+ 上架 + 非失效（死链不进 sitemap），热度优先 */

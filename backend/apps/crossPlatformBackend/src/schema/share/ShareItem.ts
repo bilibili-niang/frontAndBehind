@@ -41,7 +41,11 @@ export interface ItemEvidence {
 
 export interface ShareItemAttributes {
   id: string
-  /** 全站归并键（itemGroupKey 产出；e:<source>:<externalId>:<season> 或 t:<规整标题>:<kind>:<season>），全表唯一 */
+  /** 归属作品 id（share_work.id，生成后不可变）。2026-12-10 身份改造：URL 用此而非派生的 groupKey。
+   * 回填期为可空，回填完成后迁移置 NOT NULL。 */
+  workId: string
+  /** 全站归并键（itemGroupKey 产出；e:<source>:<externalId>:<season> 或 t:<规整标题>:<kind>:<season>），全表唯一。
+   * 仅作 item 层外部源归并（防同 ID 重复建条），不再承担作品身份；重匹配可变化。 */
   groupKey: string
   /** 条目名（清洗后，如「蜘蛛侠1」「绝命毒师 第2季」） */
   title: string
@@ -80,6 +84,8 @@ export interface ShareItemAttributes {
   indexes: [
     // 全站归并键（一行=一个逻辑条目）——唯一索引必须表级定义（§17.13 教训），禁止列上 unique
     { fields: ['groupKey'], name: 'uk_share_item_group_key', unique: true },
+    // 作品身份索引（2026-12-10）：按 workId 聚合一个作品的全部季条目
+    { fields: ['workId'], name: 'idx_share_item_work' },
     { fields: ['externalSource', 'externalId'], name: 'idx_share_item_external' },
     { fields: ['kind'], name: 'idx_share_item_kind' },
     { fields: ['status'], name: 'idx_share_item_status' }
@@ -95,7 +101,10 @@ export default class ShareItem extends Model<ShareItemAttributes> implements Sha
   })
   declare id: string
 
-  @Column({ type: DataType.STRING(191), allowNull: false, comment: '全站归并键（itemGroupKey 产出，全表唯一）' })
+  @Column({ type: DataType.CHAR(32), allowNull: true, comment: '归属作品 id（share_work.id，不可变）；回填后置 NOT NULL' })
+  declare workId: string
+
+  @Column({ type: DataType.STRING(191), allowNull: false, comment: '全站归并键（itemGroupKey 产出，全表唯一）；仅 item 层归并，重匹配可变化' })
   declare groupKey: string
 
   @Column({ type: DataType.STRING(200), allowNull: false, comment: '条目名（清洗后）' })

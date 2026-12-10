@@ -28,12 +28,7 @@ import {
   type SearchableMetaSource
 } from '@/service/Share/MetaProvider'
 import { shareItemService } from '@/service/Share/ItemService'
-import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
-import {
-  findItemGroupKey,
-  findPrimaryGroupKeyByShareId,
-  recordWorkKeyAlias
-} from '@/service/Share/shared/workKeyAlias'
+import { findPrimaryWorkIdByShareId } from '@/service/Share/shared/workIdentity'
 import { messageService } from '@/service/Message/MessageService'
 
 /** 单来源搜索结果（含失败状态：allSettled 容错后仍保留来源键位，前端据此渲染 tag 红点/错误提示） */
@@ -385,9 +380,10 @@ export default class MetaMatchService {
           metaId: oldMeta?.tmdbId ?? null
         })
 
-        // 旧作品键快照：仅换主绑定时会产生 t: → e: 的键迁移，事务内先记下旧键。
-        const oldWorkKey = replaceMeta
-          ? workKeyOfGroupKey((await findPrimaryGroupKeyByShareId(sid, { transaction: t })) ?? '')
+        // 旧作品身份快照：重绑前先从资源主绑定边取 workId，作为新条目的身份继承源。
+        // 这样 t: → e: 换键时作品 id 恒定，URL/收藏不失效（2026-12-10 身份不可变改造）。
+        const inheritedWorkId = replaceMeta
+          ? await findPrimaryWorkIdByShareId(sid, { transaction: t })
           : null
 
         await shareItemService.replaceShareBinding(
@@ -404,16 +400,11 @@ export default class MetaMatchService {
         // 主绑定条目 + 镜像边：只有替换 tmdbMeta 才重绑；仅勾选附加字段时不改变资源主身份
         let primaryItemId: string | null = null
         if (replaceMeta) {
-          primaryItemId = await shareItemService.upsertPrimaryItem(sid, newMeta, { transaction: t })
+          primaryItemId = await shareItemService.upsertPrimaryItem(sid, newMeta, {
+            transaction: t,
+            ...(inheritedWorkId ? { preferredWorkId: inheritedWorkId } : {})
+          })
           if (primaryItemId) primaryItemIds.push(primaryItemId)
-          if (oldWorkKey && primaryItemId) {
-            const newWorkKey = workKeyOfGroupKey(
-              (await findItemGroupKey(primaryItemId, { transaction: t })) ?? ''
-            )
-            if (newWorkKey && newWorkKey !== oldWorkKey) {
-              await recordWorkKeyAlias(oldWorkKey, newWorkKey, { transaction: t })
-            }
-          }
           const itemMask = fieldMask.item ?? []
           if (primaryItemId && itemMask.length) {
             await shareItemService.replaceItemFields(

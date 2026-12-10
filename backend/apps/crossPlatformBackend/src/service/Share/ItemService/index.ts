@@ -25,7 +25,8 @@ import Share, {
   type MetaMatchStatus,
   type TmdbMetaColumn
 } from '@/schema/share/Share'
-import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
+import { itemGroupKey, workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
+import { ensureWork, findAliasWorkId, retargetWork } from '@/service/Share/shared/workIdentity'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import { shouldAdoptByPrimary, findPlaceholderPrimaryToDrop } from '@/service/Share/shared/primaryAdopt'
 import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
@@ -113,7 +114,7 @@ const META_FILL_KEYS = [
 
 /** 读路径 item 字段白名单（仓储纪律：attributes 显式投影，不 SELECT *） */
 const ITEM_ATTRIBUTES = [
-  'id', 'groupKey', 'title', 'originalTitle', 'kind', 'seasonNumber',
+  'id', 'workId', 'groupKey', 'title', 'originalTitle', 'kind', 'seasonNumber',
   'externalSource', 'externalId', 'matchStatus', 'matchConfidence', 'verifiedAt',
   'year', 'releaseDate', 'posterPath', 'overview', 'voteAverage', 'genres', 'extraMeta',
   'status', 'createdAt', 'updatedAt'
@@ -152,9 +153,23 @@ export default class ShareItemService {
    * findOrCreate({where:{groupKey}})；已存在时做元数据合并（见文件头注释）后 save，返回条目 id。
    * e: 键新建时单向收编同名 t: 旧条目（adoptTitleAliasItems，防同一内容 t:/e: 两条分叉）。
    */
-  private async resolveItem(base: ItemBase, options?: { transaction?: Transaction }): Promise<string> {
+  private async resolveItem(
+    base: ItemBase,
+    options?: { transaction?: Transaction; preferredWorkId?: string }
+  ): Promise<string> {
     const groupKey = itemGroupKey(base)
-    const defaults: Record<string, unknown> = { ...(base as Record<string, unknown>), groupKey }
+    // 作品身份（workId）：新建条目时确定，且必须可继承——重匹配 t:→e: 时沿用旧条目的 workId，
+    // 否则每次重匹配都会新建作品，身份照样漂移（2026-12-10 改造核心）。
+    // 优先级：显式继承 > 同标题 t: 别名继承 > 按 workKey 查/建。
+    let workId: string | undefined = options?.preferredWorkId
+    if (!workId && groupKey.startsWith('e:')) {
+      const aliasKey = itemGroupKey({ ...base, externalSource: 'none', externalId: '' })
+      workId = (await findAliasWorkId(aliasKey, options)) ?? undefined
+    }
+    const workKey = workKeyOfGroupKey(groupKey)
+    if (!workId) workId = await ensureWork(workKey ?? groupKey, base, options)
+
+    const defaults: Record<string, unknown> = { ...(base as Record<string, unknown>), groupKey, workId }
     // 创建即 verified → 落校验时间（ItemBase 无此列，创建分支在 defaults 上按需补）
     if (base.matchStatus === 'verified') defaults.verifiedAt = new Date()
     const [row, created] = await ShareItem.findOrCreate({
@@ -163,8 +178,15 @@ export default class ShareItemService {
       transaction: options?.transaction
     })
     if (created) {
+      // 身份继承：若 workId 来自别名/显式继承，把作品的 canonicalKey 更新到新键（身份不变，键变化）。
+      if (workKey && workId) await retargetWork(workId, workKey, base, options)
       await this.adoptTitleAliasItems(row, groupKey, base, options)
       return row.id
+    }
+    // 复用已有条目：不强行改 workId（多季条目共享作品身份，避免破坏聚合）。
+    // 但若行缺 workId（回填前的历史脏数据兜底），补挂一次。
+    if (!(row as any).workId && workId) {
+      await row.update({ workId } as any, { transaction: options?.transaction })
     }
 
     const patch: Record<string, unknown> = {}
@@ -309,7 +331,7 @@ export default class ShareItemService {
   async upsertPrimaryItem(
     shareId: string,
     meta: TmdbMetaColumn | null,
-    options?: { transaction?: Transaction }
+    options?: { transaction?: Transaction; preferredWorkId?: string }
   ): Promise<string | null> {
     if (!meta || !meta.title) return null
     const externalId = Number(meta.tmdbId) > 0 ? String(meta.tmdbId) : ''

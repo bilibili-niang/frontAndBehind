@@ -93,68 +93,24 @@ export interface WorkVersion {
   coveredSeasons: number[];
 }
 
-/** 演职员-演员（TMDB cast 子集，2026-12-10 作品详情页） */
-export interface WorkCreditCast {
-  /** TMDB person id */
-  id: number;
-  name: string;
-  /** 角色名（可能为空串） */
-  character: string;
-  /** 头像相对路径（经 tmdbImageUrl 拼接） */
-  profilePath: string | null;
-  /** TMDB 原始排序（主演在前） */
-  order: number;
-}
-
-/** 演职员-职员（只含导演/编剧/制片/摄影/配乐等关键岗位） */
-export interface WorkCreditCrew {
-  id: number;
-  name: string;
-  /** 岗位：Director / Writer / Screenplay / Producer … */
-  job: string;
-  /** 部门：Directing / Writing / Production … */
-  department: string;
-  profilePath: string | null;
-}
-
-export interface WorkCredits {
-  cast: WorkCreditCast[];
-  crew: WorkCreditCrew[];
-}
-
-/** 作品副信息（分类/地区/上映/合集/演职员/片长/语言）：条目口径与影片行口径共有 */
-export interface WorkSideMeta {
-  /** 已归一的展示分类（TMDB 标准中文名，无则空数组） */
-  genres: string[];
-  /** 非标准标签（bangumi 标签等，次要展示） */
-  genreTags: string[];
-  /** 出品国家/地区 ISO 码（US/CN/HK…） */
-  originCountries: string[];
-  releaseDate: string | null;
-  collectionName: string | null;
-  credits: WorkCredits | null;
-  /** 片长分钟（tv 为单集时长） */
-  runtime: number | null;
-  spokenLanguages: string[] | null;
-}
-
-export interface WorkVersions extends Partial<WorkSideMeta> {
+export interface WorkVersions {
   tmdbId: number;
   tmdbTitle: string | null;
   year: number | null;
   posterPath: string | null;
   /** TMDB 评分（0-10，works 富化项兜底来源；无评分 null） */
   rating: number | null;
-  overview?: string | null;
   versions: WorkVersion[];
 }
 
 export interface ShareItemCard {
   /** 代表条目 id（32 位十六进制） */
   id: string;
+  /** 作品不可变身份（share_work.id，32hex）：跳详情页用此，替代派生的 groupKey（2026-12-10） */
+  workId: string;
   /** 代表资源 share.id（32 位十六进制）：重匹配未跑 AI 时的写回兜底，勿与条目 id 混用 */
   shareId: string;
-  /** 影片键：e:<source>:<externalId> / t:<title>:<kind>（已去季），跳 /share/work/:key 用 */
+  /** 影片键：e:<source>:<externalId> / t:<title>:<kind>（已去季）。仅供展示/兼容，不再用于跳 URL */
   groupKey: string;
   title: string;
   /** 统一展示名（2026-12-09）：真 tmdb 正式名 > 保守清洗原始标题；短剧不再裸显脏标题。回退 title */
@@ -184,7 +140,12 @@ export interface ItemVersion extends Omit<WorkVersion, "coveredSeasons"> {
   extractCode?: string | null;
 }
 
-export interface ItemVersions extends Partial<WorkSideMeta> {
+export interface ItemVersions {
+  /** 作品不可变身份（32hex）：URL 与 canonical 用此 */
+  workId: string;
+  /** 规范 URL：/share/work/{workId} */
+  canonicalUrl: string;
+  /** 代表条目当前 groupKey（可变，仅展示/兼容，不用于 URL） */
   groupKey: string;
   title: string | null;
   kind: string;
