@@ -17,6 +17,8 @@ export const MESSAGE_TYPE_KEYS = [
   'file-tree-refresh',
   'excel-import',
   'ai-review',
+  // 2026-12-10 条目页「LLM 识别并匹配」（ItemLlmMatchJob，条目维度，区别于 ai-review 的审查引擎）
+  'item-llm-match',
   'workflow',
   'passcode-recovery'
 ] as const
@@ -30,6 +32,7 @@ export const MESSAGE_TYPE_LABELS = {
   'file-tree-refresh': '文件树刷新',
   'excel-import': 'Excel 导入',
   'ai-review': 'AI 识别',
+  'item-llm-match': 'LLM 识别匹配',
   workflow: '工作流',
   // passcode-recovery（提取码找回）已下线，标签保留供历史回执展示
   'passcode-recovery': '提取码找回'

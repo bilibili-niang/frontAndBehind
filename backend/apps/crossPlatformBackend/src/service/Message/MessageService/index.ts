@@ -26,6 +26,8 @@ const JOB_TYPE_LOG_TAG: Record<string, string> = {
   'excel-import': 'ShareExcelImport',
   // 2026-10-05 AI 识别按钮：审查引擎日志带 [AiReview] 前缀（logInfo 单条结果/完成汇总）
   'ai-review': 'AiReview',
+  // 2026-12-10 条目页「LLM 识别并匹配」：ItemLlmMatchJob 逐条日志带 [ItemLlmMatch] 前缀
+  'item-llm-match': 'ItemLlmMatch',
 }
 
 export interface TaskEventInput {
@@ -172,7 +174,9 @@ class MessageService {
     if (!tag) return { lines: [], start: null, finish: null }
     const times = msgs.map((m) => new Date(m.createdAt).getTime())
     const from = new Date(Math.min(...times) - 10_000)
-    const to = new Date(Math.max(...times) + 10_000)
+    // 进行中任务只有「开始」一条消息：窗口封顶在 +10s 会把后续逐条日志全漏掉（2026-12-10
+    // item-llm-match 用户反馈：任务还在跑，展开明细却空）。有多条（开始+完成）才用极值封窗。
+    const to = msgs.length > 1 ? new Date(Math.max(...times) + 10_000) : new Date()
     const { default: AppLogRepository } = await import('@/repository/AppLogRepository')
     const appLogRepo = new AppLogRepository()
     const rows = await appLogRepo.findAll({
@@ -181,7 +185,14 @@ class MessageService {
       limit: 300,
       attributes: ['id', 'level', 'message', 'createdAt']
     })
-    const lines = rows.map((r: any) => ({ id: r.id, level: r.level, message: r.message, createdAt: r.createdAt }))
+    // jobId 隔离：带 jobId= 的日志行（2026-12-10 起新任务）只认本 job，防同 category 并发任务
+    // 串台；旧任务逐条行不带 jobId，维持时间窗口行为不变。
+    const lines = rows
+      .filter((r: any) => {
+        const embedded = /jobId=(\S+)/.exec(String(r.message))?.[1]
+        return !embedded || embedded === jobId
+      })
+      .map((r: any) => ({ id: r.id, level: r.level, message: r.message, createdAt: r.createdAt }))
     // 明细可读性（0930 用户反馈）：逐条行里的裸资源 id 回填标题/平台（含软删行；
     // 硬删资源查不到则前端落短 id 展示——确定性契约，非兜底分支）
     const shareIds = [...new Set(lines.flatMap((l) => [...String(l.message).matchAll(/id=([0-9a-f]{16,32})/g)].map((m) => m[1])))]

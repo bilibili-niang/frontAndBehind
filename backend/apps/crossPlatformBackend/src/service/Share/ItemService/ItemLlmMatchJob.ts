@@ -34,6 +34,48 @@ export interface ItemLlmMatchJobState extends JobState {
   failed: number
 }
 
+/** 单条识别过程（落 app_log 供消息盒子明细回查，2026-12-10） */
+export interface LlmMatchDetail {
+  query: string | null
+  source: 'llm' | 'fallback' | null
+  confidence: number
+  reason: string
+  evidence: string[]
+  tmdbTitle: string | null
+  tmdbId: number | null
+  mediaType: 'movie' | 'tv' | null
+}
+
+const emptyDetail = (): LlmMatchDetail => ({
+  query: null, source: null, confidence: 0, reason: '', evidence: [],
+  tmdbTitle: null, tmdbId: null, mediaType: null
+})
+
+/**
+ * 逐条日志行格式化（纯函数，供单测）。协议对齐前端 messageParser：
+ *   `[ItemLlmMatch] jobId=<jobId> [N/M] <原标题> → <query> [llm/0.92] TMDB:名(tv/123) matched reason=...`
+ * - tag 必须在行首（dbAppender.extractCategory 从 `[xxx]` 提取 category）
+ * - jobId 放序号之前：messageParser 的 `[N/M]` 正则无 ^ 锚点，从序号起提取正文，
+ *   jobId 不进展示文本；同时用于 taskLog 的同 category 并发隔离
+ * - 不写 `id=`：条目 id 会被 taskLog 的 titles 回填误当资源 id，显示「资源 xxxxxxxx」
+ * - reason 置末：messageParser 的 `reason=(.*)$` 取到行尾
+ */
+export function formatLlmMatchLogLine(
+  jobId: string,
+  current: number,
+  total: number,
+  title: string,
+  outcome: string,
+  detail: LlmMatchDetail
+): string {
+  // 片名/依据里若含协议触发词会被 messageParser 误判为 start/finish 行，统一剥掉
+  const sanitize = (s: string) => String(s ?? '').replace(/任务启动|已开始|任务完成|导入完成|刮削完成|检测完成|刷新完成/g, '').slice(0, 120)
+  const source = detail.source ? `[${detail.source}/${detail.confidence.toFixed(2)}]` : ''
+  const tmdb = detail.tmdbId ? ` TMDB:${sanitize(detail.tmdbTitle ?? '-')}(${detail.mediaType ?? '-'}/${detail.tmdbId})` : ''
+  const evidence = detail.evidence.length ? ` evidence=${detail.evidence.slice(0, 3).map(sanitize).join('|')}` : ''
+  return `[ItemLlmMatch] jobId=${jobId} [${current}/${total}] ${sanitize(title)} → ${sanitize(detail.query ?? '-')} ${source}${tmdb} ${outcome}${evidence} reason=${sanitize(detail.reason || '-')}`
+}
+
 /** 单次上限：逐条 LLM + 两次 TMDB 请求，50 条是成本/时长可接受边界 */
 export const ITEM_LLM_MATCH_MAX = 50
 
@@ -107,17 +149,22 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
   private async runJob(job: ItemLlmMatchJobState, rows: any[]): Promise<void> {
     for (const [index, item] of rows.entries()) {
       let outcome: 'matched' | 'merged' | 'notFound' | 'skipped' | 'failed'
-      let query: string | null = null
+      let detail: LlmMatchDetail = emptyDetail()
       try {
         const result = await this.matchOne(item)
         outcome = result.outcome
-        query = result.query
+        detail = result.detail
       } catch (err: unknown) {
         logError(`${this.logTag} 单条失败 id=${String(item.id).slice(0, 8)} title=${item.title}: ${(err as Error)?.message}`)
         outcome = 'failed'
+        detail = { ...emptyDetail(), reason: `执行异常：${(err as Error)?.message ?? String(err)}` }
       }
       job[outcome]++
       job.done = index + 1
+
+      // 逐条日志落 app_log：LLM 的 query/置信度/识别依据/证据 + TMDB 命中 + 写回结果，
+      // 供消息盒子「展开明细」回查（2026-12-10 用户反馈：LLM 任务看不到思考过程）
+      logInfo(formatLlmMatchLogLine(job.jobId, job.done, job.total, String(item.title ?? ''), outcome, detail))
 
       await this.publishProgress(job, {
         jobId: job.jobId,
@@ -125,7 +172,15 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
         total: job.total,
         item: { title: item.title },
         outcome,
-        query,
+        query: detail.query,
+        detail: {
+          source: detail.source,
+          confidence: detail.confidence,
+          reason: detail.reason,
+          evidence: detail.evidence,
+          tmdbTitle: detail.tmdbTitle,
+          tmdbId: detail.tmdbId
+        },
         summary: {
           matched: job.matched,
           merged: job.merged,
@@ -148,8 +203,10 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
   /**
    * 单条识别 + 匹配 + 写回。verified 跳过（已人工校验，LLM 不覆盖）。
    */
-  private async matchOne(item: any): Promise<{ outcome: 'matched' | 'merged' | 'notFound' | 'skipped'; query: string | null }> {
-    if (item.matchStatus === 'verified') return { outcome: 'skipped', query: null }
+  private async matchOne(item: any): Promise<{ outcome: 'matched' | 'merged' | 'notFound' | 'skipped'; detail: LlmMatchDetail }> {
+    if (item.matchStatus === 'verified') {
+      return { outcome: 'skipped', detail: { ...emptyDetail(), reason: '已人工校验（verified），LLM 不覆盖' } }
+    }
 
     // ① 反查成员资源，取一个带 fileTree 的资源作为证据（主绑定边优先，evidence 边兜底）
     const evidence = await this.findTreeEvidence(String(item.id))
@@ -163,21 +220,34 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
       treeKind: detectTreeContentKind(tree)
     })
     const query = identification.query
+    const detail: LlmMatchDetail = {
+      query,
+      source: identification.source,
+      confidence: identification.confidence,
+      reason: identification.reason,
+      evidence: identification.evidence ?? [],
+      tmdbTitle: null,
+      tmdbId: null,
+      mediaType: null
+    }
     // LLM 不可用降级到正则清洗（confidence 固定 0.3）：脏标题正则洗不动，送 TMDB 也是空耗配额。
     // 这类计 skipped（而非 notFound），完成消息里与「TMDB 确实没收录」区分，避免运营误判。
     if (!query || identification.source === 'fallback') {
-      logInfo(`${this.logTag} LLM 降级跳过 id=${String(item.id).slice(0, 8)} title=${item.title} query=${query}`)
-      return { outcome: 'skipped', query }
+      return { outcome: 'skipped', detail }
     }
 
     // ③ TMDB 搜索（enrichByTitle 内含相似度守卫 + 持久缓存，防 popularity 误匹配）
     const meta = await tmdbMetaService.enrichByTitle(query)
     if (meta?.notFound || !Number(meta?.tmdbId)) {
-      return { outcome: 'notFound', query }
+      detail.reason = `${detail.reason || 'LLM 识别'}；TMDB 未命中搜索词「${query}」`.slice(0, 200)
+      return { outcome: 'notFound', detail }
     }
 
     const tmdbId = Number(meta.tmdbId)
     const mediaType = meta.mediaType === 'tv' ? 'tv' : 'movie'
+    detail.tmdbId = tmdbId
+    detail.mediaType = mediaType
+    detail.tmdbTitle = String(meta.title ?? query)
     const season = Number(item.seasonNumber) > 0 ? Number(item.seasonNumber) : 0
 
     // ④ 目标 groupKey（与全局 e: 键口径一致，TMDB movie/tv 分 ID 空间）
@@ -193,7 +263,8 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     if (existing && String(existing.id) !== String(item.id)) {
       // 撞键：B 的边过继到 A、删 B 行。A 已是 TMDB 标准条目，元数据齐全，不回填 B 的脏元数据
       await shareItemService.mergeItem(String(item.id), String(existing.id))
-      return { outcome: 'merged', query }
+      detail.reason = `${detail.reason || 'LLM 识别'}；命中同键条目已存在，合并至 ${String(existing.id).slice(0, 8)}`.slice(0, 200)
+      return { outcome: 'merged', detail }
     }
 
     // 覆盖式写只放「有值」字段：TMDB 缺失的元数据不覆盖条目已有值（数据正确优先）。
@@ -201,7 +272,8 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     const patch = buildLlmMatchPatch(meta, mediaType, tmdbId, query, identification.confidence)
     // replaceItemFields 覆盖式写 + 自动 rekey；不动 workId（详情页 URL 恒定），不动绑定边
     await shareItemService.replaceItemFields(String(item.id), patch)
-    return { outcome: 'matched', query }
+    detail.reason = `${detail.reason || 'LLM 识别'}；标题已纠正为「${detail.tmdbTitle}」`.slice(0, 200)
+    return { outcome: 'matched', detail }
   }
 
   /**

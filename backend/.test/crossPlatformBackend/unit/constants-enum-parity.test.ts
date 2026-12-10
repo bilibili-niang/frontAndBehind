@@ -396,10 +396,11 @@ const DELIVER_CONTROLLER = read('backend/apps/crossPlatformBackend/src/controlle
 const FRONT_DELIVER_VIEW = read('frontApps/packages/resume/src/views/resume/deliver/index.tsx')
 
 test('Message 键集哨兵：contracts MESSAGE_TYPE_KEYS 含后端 JOB_TYPE_LOG_TAG 全部 key', () => {
-  const keys = stringArrayValues(CONTRACTS_MESSAGE, 'MESSAGE_TYPE_KEYS', 7)
+  // 2026-12-10 加入 item-llm-match（条目页 LLM 识别并匹配），哨兵 7→8
+  const keys = stringArrayValues(CONTRACTS_MESSAGE, 'MESSAGE_TYPE_KEYS', 8)
   assert.deepEqual(
     keys,
-    ['ai-review', 'excel-import', 'file-tree-refresh', 'link-check', 'passcode-recovery', 'tmdb-enrich', 'workflow'],
+    ['ai-review', 'excel-import', 'file-tree-refresh', 'item-llm-match', 'link-check', 'passcode-recovery', 'tmdb-enrich', 'workflow'],
     'MESSAGE_TYPE_KEYS 键集漂移（历史 key passcode-recovery 保留供展示）'
   )
 })
