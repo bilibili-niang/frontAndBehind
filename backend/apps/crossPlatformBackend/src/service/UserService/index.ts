@@ -328,10 +328,9 @@ export class UserService {
       throw new Error('原密码不正确')
     }
 
-    // 新旧密码不能相同
-    if (oldPassword === newPassword) {
-      throw new Error('新密码不能与原密码相同')
-    }
+    // 允许新旧密码相同（2026-12-10）：强制升级场景（md5→bcrypt）下，用户原样提交当前密码即可完成
+    // 存储算法升级——下方仍走 bcrypt.hash 重新加盐，库内哈希值必变，并非"什么都没做"。
+    // 明文相等仅表示该次只升级存储、不换凭证，不构成安全回退，故此处不再拦截。
 
     // 加密新密码并更新
     const bcrypt = require('bcryptjs')

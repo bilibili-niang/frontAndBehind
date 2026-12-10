@@ -431,10 +431,8 @@ function ensureForceChangePasswordModal(userName: string, oldPwd: string) {
       message.error(bridgeT('auth.forcePwd.mismatch', '两次输入的新密码不一致'))
       return
     }
-    if (newPassword === oldPassword) {
-      message.error(bridgeT('auth.forcePwd.sameAsOld', '新密码不能与当前密码相同'))
-      return
-    }
+    // 允许新密码与当前密码相同（2026-12-10）：本弹窗目的是把 md5 存量升级为 bcrypt 存储，
+    // 原样提交当前密码即可完成升级（后端 rehash 会换盐），不换凭证不构成安全回退。
     try {
       forcePwdState.loading = true
       const res = await $changeOwnPassword({ oldPassword, newPassword })

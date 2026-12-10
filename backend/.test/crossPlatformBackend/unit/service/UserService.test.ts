@@ -7,7 +7,7 @@
  *   ③ md5 老密码登录成功标记 needChangePassword=true（bcrypt 不标记）
  *   ④ create/update 字段透传 + 入库必须 bcrypt 哈希（双轨收敛后 isAdmin 规则已删）
  *   ⑤ updateStatus 保护分支（admin 不可改状态 / 不可自禁）与 updateUser 透传
- *   ⑥ changeOwnPassword（新旧相同拒绝 / 成功走 bcrypt 重哈希；旧密码校验按现状记录——src 死代码分支，见用例内 ⚠️ 注）
+ *   ⑥ changeOwnPassword（旧密码错误拒绝 / 新旧相同允许并走 bcrypt 重哈希 / 换密码成功；md5 存量相同明文提交可完成存储升级）
  *   ⑦ updateUserInfo 查重 / register 查重 / getUserDetail 脱敏 / checkUserExists / getUserList 透传
  * 手法：userRepository / roleService 单例方法就地补丁（对齐 searchAll.test.ts 手法），
  *       全程零真实外呼（文件头网络守卫全拦）、零真实写库（仓储层全部 stub）。
@@ -206,13 +206,16 @@ test('⑨ updateStatus：用户不存在 / 管理员保护（user_roles 判定�
   }
 })
 
-test('⑩ changeOwnPassword：旧密码错误拒绝 / 新旧相同拒绝 / 成功走 bcrypt 重哈希', async () => {
+test('⑩ changeOwnPassword：旧密码错误拒绝 / 新旧相同允许并 bcrypt 重哈希 / 换密码成功', async () => {
   const p = patcher()
   const calls: any[] = []
-  const oldHash = bcrypt.hashSync('old123', 10)
-  p.add(userRepository, 'findById', async () => ({ id: 'u7', password: oldHash, toJSON: () => ({ id: 'u7', password: oldHash }) }))
+  // 首段用 md5 存量哈希，验证"相同明文提交"能把 md5 升级为 bcrypt（强制改密弹窗的核心场景）
+  const md5Hash = '5f4dcc3b5aa765d61d8327deb882cf99' // md5('password')，comparePassword 走 md5 分支
+  let currentHash = md5Hash
+  p.add(userRepository, 'findById', async () => ({ id: 'u7', password: currentHash, toJSON: () => ({ id: 'u7', password: currentHash }) }))
   p.add(userRepository, 'updateUser', async (id: string, data: any) => {
     calls.push({ id, data })
+    currentHash = data.password
     return { id }
   })
   try {
@@ -221,15 +224,21 @@ test('⑩ changeOwnPassword：旧密码错误拒绝 / 新旧相同拒绝 / 成�
     await assert.rejects(() => userService.changeOwnPassword('u7', 'wrong-old', 'new456'), /原密码不正确/)
     assert.equal(calls.length, 0, '旧密码错误时不得触发 updateUser')
 
-    // 新旧相同校验基于明文串比较，独立生效
-    await assert.rejects(() => userService.changeOwnPassword('u7', 'old123', 'old123'), /新密码不能与原密码相同/)
-    assert.equal(calls.length, 0, '新旧相同时不得触发 updateUser')
-
-    await userService.changeOwnPassword('u7', 'old123', 'new456')
-    assert.equal(calls.length, 1)
+    // 2026-12-10 放宽：新旧相同允许。传明文 'password'，库中为 md5('password')，
+    // 必须走 bcrypt.hash 重哈希写回（哈希值由 md5 变 $2 开头），但明文凭证不变。
+    await userService.changeOwnPassword('u7', 'password', 'password')
+    assert.equal(calls.length, 1, '新旧相同也应触发 updateUser 完成存储升级')
     assert.equal(calls[0].id, 'u7')
-    assert.ok(calls[0].data.password.startsWith('$2'))
-    assert.ok(await bcrypt.compare('new456', calls[0].data.password))
+    assert.ok(calls[0].data.password.startsWith('$2'), '相同明文提交后库内哈希须升级为 bcrypt')
+    assert.notEqual(calls[0].data.password, md5Hash, '哈希值必须变化（换盐重哈希），不能原样保留')
+    assert.ok(await bcrypt.compare('password', calls[0].data.password), '升级后原明文仍可比对通过')
+
+    // 换密码路径不受影响：当前哈希已是 bcrypt，用新明文再改一次
+    await userService.changeOwnPassword('u7', 'password', 'new456')
+    assert.equal(calls.length, 2)
+    assert.equal(calls[1].id, 'u7')
+    assert.ok(calls[1].data.password.startsWith('$2'))
+    assert.ok(await bcrypt.compare('new456', calls[1].data.password))
   } finally {
     p.restore()
   }
