@@ -7,7 +7,9 @@
  */
 
 import { gzipSync, gunzipSync } from 'node:zlib'
+import { Op } from 'sequelize'
 import ShareItem from '@/schema/share/ShareItem'
+import ShareWork from '@/schema/share/ShareWork'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import type ShareRepository from '@/repository/ShareRepository'
 import { shareItemService } from '@/service/Share/ItemService'
@@ -22,7 +24,9 @@ const WORKS_CACHE_TTL_MS = 5 * 60 * 1000
 const WORKS_SNAPSHOT_KEY = 'share:worksAggregateSnapshot'
 // 2026-11-27 bump 2→3：e: 组键纳入 kind（e:tmdb:X → e:tmdb:tv:X），旧快照以旧 workKey 为对象 key，
 // version 校验相等会静默误用旧数据，必须强制失效重建。
-const WORKS_SNAPSHOT_VERSION = 4
+// 2026-12-10 bump 4→5：作品管理页上线，聚合行新增 workTitle 字段 + share_work.status 过滤（隐藏作品不入卡），
+// 旧快照缺字段且含隐藏作品，必须强制失效重建。
+const WORKS_SNAPSHOT_VERSION = 5
 /** 快照落库节流：只为桥接重启窗口，不值得每次 5 分钟重算都全量写库 */
 const WORKS_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000
 /** 快照成员行投影白名单：拼卡/代表比较器只消费这些字段。全列版（findWorkShareRowsThin
@@ -107,12 +111,27 @@ async function buildWorksAggregate(shareRepo: ShareRepository): Promise<WorksAgg
     raw: true
   })) as any[]
 
+  // 作品可见性 + 作品级标题（2026-12-10 作品管理页）：后台 status=1 隐藏的作品不入 C 端聚合，
+  // 与详情页 verifyWorkId（where status:0）同口径；作品表标题随聚合带出，供卡片优先展示。
+  // 一次 IN 批查（3~4 万作品按 ids 分批由 ORM 处理），不逐条查库。
+  const workIds = [...new Set(items.map((it) => String(it.workId || '')).filter(Boolean))]
+  const worksById = new Map<string, { id: string; title: string }>()
+  for (let i = 0; i < workIds.length; i += 1000) {
+    const batch = workIds.slice(i, i + 1000)
+    const rows = (await ShareWork.findAll({
+      where: { id: { [Op.in]: batch }, status: 0 },
+      attributes: ['id', 'title'],
+      raw: true
+    })) as Array<{ id: string; title: string }>
+    for (const row of rows) worksById.set(String(row.id), row)
+  }
+
   // 作品分组（2026-12-10）：按不可变的 workId 分组，替代旧的 workKey 派生键。
   // 回填后每个条目都有 workId；同源多季条目共享同一 workId，天然聚到一部作品。
   const workMap = new Map<string, any[]>()
   for (const it of items) {
     const wid = String(it.workId || '')
-    if (!wid) continue
+    if (!wid || !worksById.has(wid)) continue
     const arr = workMap.get(wid) ?? []
     arr.push(it)
     workMap.set(wid, arr)
@@ -166,6 +185,8 @@ async function buildWorksAggregate(shareRepo: ShareRepository): Promise<WorksAgg
       workId,
       // workKey 兼容字段：取代表条目的去季键（当前形态），仅供内部排序参考，不再是身份
       workKey: String(rep.groupKey || '').replace(/:[^:]*$/, ''),
+      // 作品表标题（后台编辑优先展示；空值回退代表条目标题）
+      workTitle: worksById.get(workId)?.title ?? null,
       items: memberItems, rep, hot, latestCreatedAt, members: membersByWork.get(workId) ?? []
     })
   }

@@ -685,6 +685,26 @@
       "selectedPrimary": "Primary match",
       "selectedNth": "Choice {n}",
       "selectedCount": "{n} selected"
+    },
+    "work": {
+      "titleRequired": "Please enter the work title",
+      "saveOk": "Work saved",
+      "editTitle": "Edit Work",
+      "fieldId": "Work ID",
+      "fieldTitle": "Work Title",
+      "fieldTitlePh": "Enter work title",
+      "fieldKind": "Type",
+      "fieldStatus": "Visibility",
+      "fieldKey": "Work Key (read-only)",
+      "statusShow": "Visible",
+      "statusHidden": "Hidden",
+      "save": "Save",
+      "colItemCount": "Items",
+      "colLatestCollected": "Latest Collected",
+      "colCreatedAt": "Created At",
+      "edit": "Edit",
+      "hide": "Hide",
+      "show": "Show"
     }
   }
 }

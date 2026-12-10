@@ -21,7 +21,8 @@
         "items": "アイテム管理",
         "review": "レビュー",
         "tag": "タグ管理",
-        "report": "侵害通報"
+        "report": "侵害通報",
+        "works": "作品管理"
       },
       "shareHealth": "リンク健全性",
       "activeUser": "実ユーザーアクティビティ"

@@ -6,6 +6,7 @@
 // 2026-10-27 拆分：原 ShareController 拆为 4 个控制器，经 ./ShareController 兼容桶导出
 export { SharePublicController, ShareAdminController, ShareMetaAdminController, ShareImageProxyController } from './ShareController'
 export { ShareItemController } from './ShareItemController'
+export { ShareWorkAdminController } from './ShareWorkAdminController'
 export { ShareExcelImportController } from './ShareExcelImportController'
 export { ShareLinkCheckController } from './ShareLinkCheckController'
 export { ShareFileTreeController } from './ShareFileTreeController'

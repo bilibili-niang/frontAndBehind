@@ -146,7 +146,11 @@
       "reportHandleFail": "通報の処理に失敗しました",
       "reportBatchHandleFail": "通報の一括処理に失敗しました",
       "reportStatsFail": "通報統計の取得に失敗しました",
-      "jobRematchBatchFail": "一括再照合の開始に失敗しました"
+      "jobRematchBatchFail": "一括再照合の開始に失敗しました",
+      "workListFail": "作品一覧の取得に失敗しました",
+      "workDetailFail": "作品詳細の取得に失敗しました",
+      "workUpdateFail": "作品の更新に失敗しました",
+      "workStatusFail": "作品ステータスの更新に失敗しました"
     },
     "market": {
       "dailySnapshotFail": "日次スナップショットの取得に失敗しました",

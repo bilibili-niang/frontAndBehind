@@ -146,7 +146,11 @@
       "reportHandleFail": "Failed to handle report",
       "reportBatchHandleFail": "Failed to batch-handle reports",
       "reportStatsFail": "Failed to load report stats",
-      "jobRematchBatchFail": "Failed to start batch rematch"
+      "jobRematchBatchFail": "Failed to start batch rematch",
+      "workListFail": "Failed to load works",
+      "workDetailFail": "Failed to load work detail",
+      "workUpdateFail": "Failed to update work",
+      "workStatusFail": "Failed to update work status"
     },
     "market": {
       "dailySnapshotFail": "Failed to load daily snapshot",

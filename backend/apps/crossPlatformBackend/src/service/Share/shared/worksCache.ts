@@ -8,6 +8,8 @@ export interface WorksAggregateRow {
   /** 作品身份 id（share_work.id，不可变；2026-12-10 起 URL 用此） */
   workId: string
   workKey: string
+  /** 作品表标题（后台可编辑；非空时优先于代表条目标题展示。2026-12-10 作品管理页） */
+  workTitle?: string | null
   items: any[]
   rep: any
   hot: number

@@ -416,7 +416,7 @@ export async function buildWorkVersions(shareRepo: ShareRepository, memberItems:
  * 卡面取代表条目（pickWorkMeta），versionCount/viewCount/totalSize 取全部季成员资源并集之和，
  * 季条目证据细节保留在条目详情（卡片 groupKey=影片键，点进即影片详情页）。
  */
-export async function buildWorkCards(works: Array<{ workId: string; workKey: string; items: any[]; rep: any; members: Array<Record<string, any>> }>): Promise<Array<Record<string, any>>> {
+export async function buildWorkCards(works: Array<{ workId: string; workKey: string; workTitle?: string | null; items: any[]; rep: any; members: Array<Record<string, any>> }>): Promise<Array<Record<string, any>>> {
   if (!works.length) return []
   // 2026-12-09 首页 displayTitle 补齐：首页卡按 item.title 展示（已 normTitle 清洗的作品名）。
   // 不再采信 share 的 tmdbMeta 作正式名——资源级主绑定在合集/错绑场景与 item 作品不一致
@@ -431,8 +431,9 @@ export async function buildWorkCards(works: Array<{ workId: string; workKey: str
       (acc, it) => (new Date(it.createdAt).getTime() > new Date(acc).getTime() ? it.createdAt : acc),
       w.items[0]?.createdAt ?? w.rep.createdAt
     )
-    // 展示名：保守清洗 item.title（作品名），不采信资源级 tmdbMeta（错绑场景会产出错误名）
-    const displayTitle = cleanDisplayTitle(w.rep.title)
+    // 展示名：作品表标题（后台编辑优先）→ 代表条目标题回退；保守清洗，不采信资源级 tmdbMeta
+    // （2026-12-10 作品管理页：share_work.title 此前只写不读，后台编辑需反映到 C 端卡片）
+    const displayTitle = cleanDisplayTitle(w.workTitle || w.rep.title)
     cards.push({
       id: w.rep.id,
       /** 作品不可变身份（2026-12-10）：前端跳详情页用此，替代派生的 groupKey */

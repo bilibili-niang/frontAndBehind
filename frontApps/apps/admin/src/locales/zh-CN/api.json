@@ -146,7 +146,11 @@
       "reportHandleFail": "处理投诉失败",
       "reportBatchHandleFail": "批量处理投诉失败",
       "reportStatsFail": "获取投诉统计失败",
-      "jobRematchBatchFail": "发起批量重匹配失败"
+      "jobRematchBatchFail": "发起批量重匹配失败",
+      "workListFail": "获取作品列表失败",
+      "workDetailFail": "获取作品详情失败",
+      "workUpdateFail": "更新作品失败",
+      "workStatusFail": "更新作品状态失败"
     },
     "market": {
       "dailySnapshotFail": "日线快照获取失败",

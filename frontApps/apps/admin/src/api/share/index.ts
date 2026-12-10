@@ -11,3 +11,4 @@ export * from "./admin";
 export * from "./jobs";
 export * from "./report";
 export * from "./itemManage";
+export * from "./workManage";

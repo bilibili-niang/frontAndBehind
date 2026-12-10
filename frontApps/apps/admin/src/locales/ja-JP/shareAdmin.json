@@ -685,6 +685,26 @@
       "selectedPrimary": "メインマッチ",
       "selectedNth": "第 {n} 選択",
       "selectedCount": "{n} 件選択中"
+    },
+    "work": {
+      "titleRequired": "作品タイトルを入力してください",
+      "saveOk": "作品を保存しました",
+      "editTitle": "作品を編集",
+      "fieldId": "作品ID",
+      "fieldTitle": "作品タイトル",
+      "fieldTitlePh": "作品タイトルを入力",
+      "fieldKind": "タイプ",
+      "fieldStatus": "表示状態",
+      "fieldKey": "作品キー（読み取り専用）",
+      "statusShow": "表示",
+      "statusHidden": "非表示",
+      "save": "保存",
+      "colItemCount": "条目数",
+      "colLatestCollected": "最新収録",
+      "colCreatedAt": "作成日時",
+      "edit": "編集",
+      "hide": "非表示",
+      "show": "表示"
     }
   }
 }

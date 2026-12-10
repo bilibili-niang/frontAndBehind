@@ -12,6 +12,7 @@ import {
   ShareMetaAdminController,
   ShareImageProxyController,
   ShareItemController,
+  ShareWorkAdminController,
   ShareExcelImportController,
   ShareReviewController,
   ShareLinkCheckController,
@@ -48,6 +49,8 @@ router.applyRoute(ShareSearchGateController)
 router.applyRoute(ShareReportController)
 // 内容条目管理后台（share_item 零管理接口补齐：编辑/隐藏/合并/删除/解绑）
 router.applyRoute(ShareItemController)
+// 作品管理后台（share_work 一行一部作品：列表/详情/编辑，含隐藏作品）
+router.applyRoute(ShareWorkAdminController)
 // Excel 资源清单导入（预览 + 异步导入，需求 .docs/09-28/Excel导入资源功能需求.md）
 router.applyRoute(ShareExcelImportController)
 // 资源审查队列（无效/无树候选：summary/list，复检与删除复用既有接口）

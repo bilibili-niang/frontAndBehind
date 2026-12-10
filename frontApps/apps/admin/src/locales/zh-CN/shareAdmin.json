@@ -685,6 +685,26 @@
       "selectedPrimary": "主匹配",
       "selectedNth": "第 {n} 项",
       "selectedCount": "已选 {n} 项"
+    },
+    "work": {
+      "titleRequired": "请输入作品标题",
+      "saveOk": "作品已保存",
+      "editTitle": "编辑作品",
+      "fieldId": "作品ID",
+      "fieldTitle": "作品标题",
+      "fieldTitlePh": "输入作品标题",
+      "fieldKind": "类型",
+      "fieldStatus": "显示状态",
+      "fieldKey": "作品键（只读）",
+      "statusShow": "显示",
+      "statusHidden": "隐藏",
+      "save": "保存",
+      "colItemCount": "条目数",
+      "colLatestCollected": "最新收录",
+      "colCreatedAt": "创建时间",
+      "edit": "编辑",
+      "hide": "隐藏",
+      "show": "显示"
     }
   }
 }
