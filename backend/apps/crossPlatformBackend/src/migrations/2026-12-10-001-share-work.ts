@@ -5,13 +5,12 @@
  * 2. share_item 加 workId 列 + 索引，全量回填（按 groupKey 去季分组，一组一个作品）。
  * 3. 回填校验通过后置 workId NOT NULL。
  *
- * 为什么这样设计：改造前作品身份 = 派生的 groupKey（t: 标题 / e: 外部 ID），重匹配 t:→e:
- * 时旧条目被硬删、身份消失，URL/收藏/sitemap 悬空。workId 与匹配状态解耦后恒不变。
- * 详见 .docs/12-10/作品身份不可变架构设计.md。
+ * ⚠️ 性能（2026-12-10 生产事故教训）：首版用「逐条 SELECT work + INSERT + UPDATE」回填 4.3 万行，
+ *   12 万次 DB 往返导致后端启动卡在 pre 迁移、API 完全不可用。改为批量 SQL（INSERT...SELECT
+ *   GROUP BY + 多表 UPDATE JOIN），一次往返建全部作品、一次往返回填，秒级完成。
  *
  * 幂等：每张表/列/索引先探测再建；workId 非空的行不重复回填。
- * 回填用原生 SQL 在迁移内完成（迁移层不依赖 service 层），workKey 提取为 JS 纯函数，
- * 口径与 shared/itemGroupKey.ts 的 workKeyOfGroupKey 一致（e:/t: 键剥末段季号）。
+ * workKey 提取用 SQL SUBSTRING 去末段季号，口径与 workKeyOfGroupKey 一致（e:/t: 键剥末段）。
  */
 import { DataTypes, type QueryInterface } from 'sequelize'
 import type { MigrationModule } from './types'
@@ -21,19 +20,9 @@ const ITEM_TABLE = 'share_item'
 const WORK_COL = 'workId'
 const WORK_INDEX = 'idx_share_item_work'
 
-type ItemRow = { id: string; groupKey: string; kind: string; title: string }
-
-/** groupKey → workKey（去季）：与 workKeyOfGroupKey 同口径——e:/t: 键剥末段季号 */
-function workKeyOf(groupKey: string): string | null {
-  const k = String(groupKey ?? '')
-  if (!k.startsWith('e:') && !k.startsWith('t:')) return null
-  const idx = k.lastIndexOf(':')
-  return idx > 2 ? k.slice(0, idx) : null
-}
-
-function newId(): string {
-  return require('node:crypto').randomUUID().replace(/-/g, '')
-}
+/** groupKey 去季（去末段 :号后内容）：与 workKeyOfGroupKey 同口径 */
+const WORK_KEY_EXPR =
+  `SUBSTRING(groupKey, 1, LENGTH(groupKey) - LENGTH(SUBSTRING_INDEX(groupKey, ':', -1)) - 1)`
 
 const migration: MigrationModule = {
   async up(queryInterface: QueryInterface): Promise<void> {
@@ -60,6 +49,12 @@ const migration: MigrationModule = {
     if (!hasWorkIdx('idx_share_work_status')) {
       await qi.addIndex(WORK_TABLE, ['status'], { name: 'idx_share_work_status' })
     }
+    // canonicalKey 唯一：回填靠它做 JOIN，必须唯一（否则 UPDATE JOIN 一对多）
+    const workDesc2 = await qi.describeTable(WORK_TABLE)
+    if (!workIndexes.some(i => (i.name || i.Key_name) === 'uk_share_work_canonical')) {
+      await qi.addIndex(WORK_TABLE, ['canonicalKey'], { name: 'uk_share_work_canonical', unique: true })
+    }
+    void workDesc2
 
     // ---- 2. share_item 加 workId 列 + 索引 ----
     const itemDesc = await qi.describeTable(ITEM_TABLE)
@@ -75,35 +70,31 @@ const migration: MigrationModule = {
       await qi.addIndex(ITEM_TABLE, [WORK_COL], { name: WORK_INDEX })
     }
 
-    // ---- 3. 全量回填 ----
-    // 只处理 workId 为空的条目（幂等；重跑不重复建作品）。
-    const pending = (await qi.sequelize.query(
-      `SELECT id, groupKey, kind, title FROM \`${ITEM_TABLE}\`
-        WHERE \`${WORK_COL}\` IS NULL OR \`${WORK_COL}\` = ''`,
-      { type: 'SELECT' }
-    )) as unknown as ItemRow[]
-    for (const r of pending) {
-      const wk = workKeyOf(r.groupKey)
-      if (!wk) continue
-      // 同一作品（同 workKey）复用同一个 work 行——保证多季条目归属同一作品。
-      const existing = (await qi.sequelize.query(
-        `SELECT id FROM \`${WORK_TABLE}\` WHERE canonicalKey = :wk ORDER BY createdAt ASC LIMIT 1`,
-        { replacements: { wk }, type: 'SELECT' }
-      )) as unknown as Array<{ id: string }>
-      let workId = existing?.[0]?.id
-      if (!workId) {
-        workId = newId()
-        await qi.sequelize.query(
-          `INSERT INTO \`${WORK_TABLE}\` (id, kind, title, canonicalKey, status, createdAt, updatedAt)
-           VALUES (:id, :kind, :title, :wk, 0, NOW(), NOW())`,
-          { replacements: { id: workId, kind: r.kind || 'other', title: r.title || '', wk } }
-        )
-      }
-      await qi.sequelize.query(
-        `UPDATE \`${ITEM_TABLE}\` SET \`${WORK_COL}\` = :workId WHERE id = :id`,
-        { replacements: { workId, id: r.id } }
-      )
-    }
+    // ---- 3. 批量回填 ----
+    // 3a. 一次性建作品：按 workKey 分组，每组一个 work（canonicalKey 唯一）。
+    //     REPLACE(UUID(),'-','') 每行生成不同 32hex id。
+    await qi.sequelize.query(
+      `INSERT INTO \`${WORK_TABLE}\` (id, kind, title, canonicalKey, status, createdAt, updatedAt)
+       SELECT REPLACE(UUID(),'-',''), g.kind, g.title, g.workKey, 0, NOW(), NOW()
+       FROM (
+         SELECT ${WORK_KEY_EXPR} AS workKey,
+                MIN(kind) AS kind,
+                MIN(title) AS title
+         FROM \`${ITEM_TABLE}\`
+         WHERE status = 0 AND (\`${WORK_COL}\` IS NULL OR \`${WORK_COL}\` = '')
+           AND (groupKey LIKE 'e:%' OR groupKey LIKE 't:%')
+         GROUP BY workKey
+       ) g
+       ON DUPLICATE KEY UPDATE id = id`
+    )
+    // 3b. 一次性回填 workId：条目按去季 workKey JOIN 到 share_work。
+    await qi.sequelize.query(
+      `UPDATE \`${ITEM_TABLE}\` si
+       INNER JOIN \`${WORK_TABLE}\` sw
+         ON sw.canonicalKey = ${WORK_KEY_EXPR.replace(/groupKey/g, 'si.groupKey')}
+       SET si.\`${WORK_COL}\` = sw.id
+       WHERE si.status = 0 AND (si.\`${WORK_COL}\` IS NULL OR si.\`${WORK_COL}\` = '')`
+    )
 
     // ---- 4. 校验：无 work 的 item 必须为 0（非法 groupKey 的条目无法归属，中止） ----
     const orphans = (await qi.sequelize.query(
