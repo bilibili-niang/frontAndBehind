@@ -11,7 +11,8 @@
 import { detailOnlyLogger } from '@/config/log4j'
 import { DESKTOP_UA } from '@/utils/httpFetch'
 import { httpJson } from '@/utils/httpClient'
-import type { TmdbMetaColumn } from '@/schema/share/Share'
+import type { TmdbCreditCast, TmdbCreditCrew, TmdbCredits, TmdbMetaColumn } from '@/schema/share/Share'
+import { buildCredits, mapJob } from './creditAdapter'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 
 const HOST = 'https://graphql.anilist.co'
@@ -53,6 +54,24 @@ interface AnilistMedia {
   genres: string[] | null
   startDate: { year: number | null; month: number | null; day: number | null }
   description?: string | null
+  /** 片长分钟（2026-12-10 详情页需求） */
+  duration?: number | null
+  /** 制作人员（DETAIL_QUERY 专有；role 为 Director/Script/Music…） */
+  staff?: { edges?: Array<{ role?: string | null; node?: AnilistStaffNode | null }> | null } | null
+  /** 角色 + 声优（DETAIL_QUERY 专有；声优是真实演员，角色名是虚构角色名） */
+  characters?: { edges?: Array<{ node?: AnilistCharacterNode | null; voiceActors?: AnilistStaffNode[] | null }> | null } | null
+}
+
+interface AnilistStaffNode {
+  id?: number
+  name?: { full?: string | null; native?: string | null } | null
+  image?: { large?: string | null } | null
+}
+
+interface AnilistCharacterNode {
+  id?: number
+  name?: { full?: string | null; native?: string | null } | null
+  image?: { large?: string | null } | null
 }
 
 async function graphql(query: string, variables: Record<string, unknown>): Promise<any> {
@@ -100,8 +119,48 @@ function toMeta(media: AnilistMedia, fallbackTitle = ''): TmdbMetaColumn {
     overview: stripHtml(media.description),
     voteAverage: media.averageScore != null ? Math.round(media.averageScore) / 10 : null,
     genres: (media.genres || []).slice(0, 5),
+    runtime: Number(media.duration) > 0 ? Number(media.duration) : null,
+    credits: buildCreditsFromAnilist(media),
     retrievedAt: new Date().toISOString()
   }
+}
+
+/**
+ * AniList → 演职员（2026-12-10，B 方案：用 AniList 自己的结构化数据，不跨源查 TMDB）
+ *
+ * - staff.edges（role=Director/Script/Music/Character Design…）→ crew
+ * - characters.edges[].voiceActors（日配声优）→ cast；character 用角色名（不是演员名）
+ * 这两类信息 TMDB 对 OVA/国漫/日番经常没收全，正是选 B 方案的原因。
+ * 头像 image.large 是完整 URL，tmdbImageUrl 对 http 开头原样透传。
+ */
+function buildCreditsFromAnilist(media: AnilistMedia): TmdbCredits | null {
+  const crew: TmdbCreditCrew[] = []
+  for (const edge of media.staff?.edges ?? []) {
+    const name = String(edge?.node?.name?.full ?? '').trim()
+    if (!name) continue
+    const mapped = mapJob('anilist', edge?.role ?? '')
+    crew.push({
+      id: Number(edge?.node?.id) || 0,
+      name,
+      job: mapped.job,
+      department: mapped.department,
+      profilePath: edge?.node?.image?.large ?? null
+    })
+  }
+  const cast: TmdbCreditCast[] = [];
+  (media.characters?.edges ?? []).forEach((edge, index) => {
+    const va = edge?.voiceActors?.[0]
+    const vaName = String(va?.name?.full ?? '').trim()
+    if (!vaName) return
+    cast.push({
+      id: Number(va?.id) || 0,
+      name: vaName,
+      character: String(edge?.node?.name?.full ?? '').trim(),
+      profilePath: va?.image?.large ?? null,
+      order: index
+    })
+  })
+  return buildCredits(cast, crew)
 }
 
 function toSearchItem(media: AnilistMedia): MetaSearchResultItem {
@@ -137,6 +196,16 @@ const DETAIL_QUERY = `
     Media(id: $id, type: ANIME) {
       ${MEDIA_FIELDS}
       description(asHtml: false)
+      duration
+      staff(perPage: 20, sort: RELEVANCE) {
+        edges { role node { id name { full native } image { large } } }
+      }
+      characters(perPage: 20, sort: [ROLE, RELEVANCE]) {
+        edges {
+          node { id name { full native } image { large } }
+          voiceActors(language: JAPANESE) { id name { full native } image { large } }
+        }
+      }
     }
   }
 `

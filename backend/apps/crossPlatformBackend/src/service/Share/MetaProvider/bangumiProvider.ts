@@ -13,7 +13,8 @@
  * PUT 配置即可切通，无需改代码。
  */
 import { detailOnlyLogger } from '@/config/log4j'
-import type { TmdbMetaColumn } from '@/schema/share/Share'
+import type { TmdbCreditCast, TmdbCreditCrew, TmdbCredits, TmdbMetaColumn } from '@/schema/share/Share'
+import { buildCredits, isCompanyRelation, mapJob, parseRuntimeText, splitMultiValue } from './creditAdapter'
 import { makeCronConfigHost } from './cronConfigHost'
 import type { MetaProvider, MetaSearchResult, MetaSearchResultItem } from './types'
 import { buildSignedHeaders } from './proxySigner'
@@ -48,6 +49,26 @@ interface BangumiSubject {
   platform?: string | null
   type?: number
   tags?: Array<{ name: string; count?: number }>
+  /** 官方信息框（时长/语言/制片国家等文本键值；2026-12-10 演职员补全需求开始解析） */
+  infobox?: Array<{ key?: string; value?: string | Array<{ k?: string; v?: string }> }>
+}
+
+/** GET /v0/subjects/:id/persons 条目（制作人员：relation=导演/脚本/原作…） */
+interface BangumiPerson {
+  id: number
+  name: string
+  relation?: string
+  career?: string[]
+  images?: { large?: string; medium?: string; grid?: string } | null
+}
+
+/** GET /v0/subjects/:id/characters 条目（角色 + 声优 actors） */
+interface BangumiCharacter {
+  id: number
+  name: string
+  relation?: string
+  images?: { large?: string; medium?: string; grid?: string } | null
+  actors?: Array<{ id?: number; name?: string; images?: { large?: string; medium?: string; grid?: string } | null }>
 }
 
 async function bangumiRequest(method: 'get' | 'post', path: string, body?: unknown): Promise<any> {
@@ -82,8 +103,73 @@ function detectMediaType(subject: BangumiSubject): 'movie' | 'tv' | 'book' {
     : 'tv'
 }
 
-function toMeta(subject: BangumiSubject, fallbackTitle = ''): TmdbMetaColumn {
+/** 官方信息框取文本：兼容 value 为字符串 / [{k,v}] / [{v}] 三种形态，多值用「、」拼接 */
+function infoboxText(subject: BangumiSubject, keys: string[]): string | null {
+  const item = (subject.infobox || []).find((i) => keys.includes(String(i.key ?? '').trim()))
+  if (!item) return null
+  const value = item.value
+  if (typeof value === 'string') return value.trim() || null
+  if (Array.isArray(value)) {
+    const texts = value.map((v) => String(v?.v ?? v?.k ?? '').trim()).filter(Boolean)
+    return texts.length ? texts.join('、') : null
+  }
+  return null
+}
+
+/**
+ * Bangumi 详情 → 演职员/片长/语言/地区（2026-12-10，B 方案）
+ *
+ * 数据源是 Bangumi 自己的结构化接口，不走跨源查 TMDB：
+ * - persons（relation=导演/脚本/原作/音乐…）→ crew
+ * - characters 的 actors（声优/演员）→ cast（角色名作为 character）
+ * - infobox 的 时长/语言/制片国家·地区 → runtime/spokenLanguages/originCountries
+ * 两个子接口任一失败都只降级（少演职员，不影响主元数据），避免整条富化失败。
+ */
+function buildCreditsFromBangumi(
+  subject: BangumiSubject,
+  persons: BangumiPerson[],
+  characters: BangumiCharacter[]
+): TmdbCredits | null {
+  const crew: TmdbCreditCrew[] = []
+  for (const p of persons) {
+    const name = String(p?.name ?? '').trim()
+    // 制作公司不是自然人：跳过，避免「动画制作：京都动画」这种错位条目
+    if (!name || isCompanyRelation(p?.relation ?? '')) continue
+    const mapped = mapJob('bangumi', p.relation ?? '')
+    crew.push({
+      id: Number(p.id) || 0,
+      name,
+      job: mapped.job,
+      department: mapped.department,
+      profilePath: rewriteImageHost(p.images?.large || p.images?.medium || p.images?.grid || null)
+    })
+  }
+  const cast: TmdbCreditCast[] = []
+  characters.forEach((c, index) => {
+    const actor = c?.actors?.[0]
+    const actorName = String(actor?.name ?? '').trim()
+    if (!actorName) return
+    cast.push({
+      id: Number(actor.id) || 0,
+      name: actorName,
+      character: String(c?.name ?? '').trim(),
+      profilePath: rewriteImageHost(actor?.images?.large || actor?.images?.medium || actor?.images?.grid || null),
+      order: index
+    })
+  })
+  return buildCredits(cast, crew)
+}
+
+function toMeta(
+  subject: BangumiSubject,
+  fallbackTitle = '',
+  persons: BangumiPerson[] = [],
+  characters: BangumiCharacter[] = []
+): TmdbMetaColumn {
   const releaseDate = subject.date || null
+  const runtime = parseRuntimeText(infoboxText(subject, ['时长', '片长', '播放时长', '每集时长']))
+  const languages = splitMultiValue(infoboxText(subject, ['语言']))
+  const countries = splitMultiValue(infoboxText(subject, ['制片国家/地区', '制片国家', '国家/地区']))
   return {
     tmdbId: subject.id,
     source: 'bangumi',
@@ -97,6 +183,10 @@ function toMeta(subject: BangumiSubject, fallbackTitle = ''): TmdbMetaColumn {
     overview: subject.summary || '',
     voteAverage: subject.rating?.score ?? null,
     genres: (subject.tags || []).slice(0, 4).map(t => t.name),
+    runtime,
+    spokenLanguages: languages.length ? languages : null,
+    originCountry: countries.length ? countries : null,
+    credits: buildCreditsFromBangumi(subject, persons, characters),
     retrievedAt: new Date().toISOString()
   }
 }
@@ -160,6 +250,23 @@ export const bangumiProvider: MetaProvider = {
 
   async fetchDetail(externalId, _type): Promise<TmdbMetaColumn> {
     const subject: BangumiSubject = await bangumiRequest('get', `/v0/subjects/${externalId}`)
-    return toMeta(subject)
+    // 演职员/语言/时长走 Bangumi 原生接口（2026-12-10）：persons 制作人员、characters 角色+声优。
+    // 子接口失败只降级（少演职员），不让整条富化失败——主元数据已经拿到了
+    const [persons, characters] = await Promise.all([
+      bangumiRequest('get', `/v0/subjects/${externalId}/persons`).catch((e) => {
+        detailOnlyLogger.warn(`[bangumiProvider] persons 拉取失败 id=${externalId}: ${(e as Error).message}`)
+        return [] as BangumiPerson[]
+      }),
+      bangumiRequest('get', `/v0/subjects/${externalId}/characters`).catch((e) => {
+        detailOnlyLogger.warn(`[bangumiProvider] characters 拉取失败 id=${externalId}: ${(e as Error).message}`)
+        return [] as BangumiCharacter[]
+      })
+    ])
+    return toMeta(
+      subject,
+      '',
+      Array.isArray(persons) ? (persons as BangumiPerson[]) : [],
+      Array.isArray(characters) ? (characters as BangumiCharacter[]) : []
+    )
   }
 }

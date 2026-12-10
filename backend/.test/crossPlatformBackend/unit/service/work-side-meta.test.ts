@@ -125,3 +125,42 @@ test('tmdbDetailToMeta：无 credits 时 credits 为 null（老缓存/基础详�
   assert.equal(meta.runtime, null)
   assert.equal(meta.spokenLanguages, null)
 })
+
+// ============ 多源原生演职员适配（B 方案）============
+
+import { mapJob, parseRuntimeText, splitMultiValue, buildCredits, isCompanyRelation } from '@/service/Share/MetaProvider/creditAdapter'
+
+test('mapJob：Bangumi 中文岗位/AniList 英文岗位都归一到内部 token', () => {
+  assert.deepEqual(mapJob('bangumi', '导演'), { job: 'Director', department: 'Directing' })
+  assert.deepEqual(mapJob('bangumi', '脚本'), { job: 'Screenplay', department: 'Writing' })
+  assert.deepEqual(mapJob('anilist', 'Music'), { job: 'Original Music Composer', department: 'Sound' })
+  // 未知岗位原样保留、department 兜底 Crew（不发散丢信息）
+  assert.deepEqual(mapJob('bangumi', '某冷门岗位'), { job: '某冷门岗位', department: 'Crew' })
+})
+
+test('isCompanyRelation：制作公司不算自然人不进职员表', () => {
+  assert.equal(isCompanyRelation('动画制作'), true)
+  assert.equal(isCompanyRelation('导演'), false)
+})
+
+test('parseRuntimeText：分钟/小时/时:分/无法解析', () => {
+  assert.equal(parseRuntimeText('24分钟'), 24)
+  assert.equal(parseRuntimeText('1小时30分钟'), 90)
+  assert.equal(parseRuntimeText('115 分钟'), 115)
+  assert.equal(parseRuntimeText('2:05'), 125)
+  assert.equal(parseRuntimeText(''), null)
+  assert.equal(parseRuntimeText('TV'), null)
+})
+
+test('splitMultiValue：中英分隔符都拆，去重', () => {
+  assert.deepEqual(splitMultiValue('汉语普通话、英语'), ['汉语普通话', '英语'])
+  assert.deepEqual(splitMultiValue('日语/英语'), ['日语', '英语'])
+  assert.deepEqual(splitMultiValue(null), [])
+})
+
+test('buildCredits：空组返回 null，非空截断上限', () => {
+  assert.equal(buildCredits([], []), null)
+  const cast = Array.from({ length: 50 }, (_, i) => ({ id: i, name: `演员${i}`, character: '', profilePath: null, order: i }))
+  const credits = buildCredits(cast, [])
+  assert.equal(credits?.cast.length, 40)
+})
