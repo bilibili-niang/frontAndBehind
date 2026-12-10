@@ -601,40 +601,15 @@ const SearchTable = defineComponent({
       tableStickyTop.value = entry.contentRect.height + marginBottom
     }
     const o = new ResizeObserver(onHeaderResize)
-    
-    const tableMaxWidth = ref(10000)
-    const calcMaxWidth = () => {
-      const rect = headerRef.value?.getBoundingClientRect()
-      if (!rect) return
-      tableMaxWidth.value = document.documentElement.offsetWidth - rect.left
-    }
-    const wo = new ResizeObserver(calcMaxWidth)
-    
+
+    /* 宽度上限已改为纯 CSS（st-body 的 max-width 跟随 --sidebar-width），
+     * 不再用 JS 快照 tableMaxWidth：旧实现只在 mount / window resize 时重算，
+     * 侧栏收起仅改 CSS 变量不触发 resize，快照锁死导致右侧留白（2026-12-10 修复）。 */
     onMounted(() => {
       // 无筛选字段时不渲染 Filter，首查改由组件自触发
       //（有字段时首查由 Filter onMounted emit('search') 承担，见 filter.tsx）
       if (!filterRef.value?.list?.length) {
         fetchData()
-      }
-      calcMaxWidth()
-      try {
-        const target =
-          document.querySelector('.ice-basic-layout__router-view-content') ||
-          document.querySelector('.main-scroll .ui-scrollbar')
-        if (target) {
-          wo.observe(target)
-        } else {
-          // 找不到 router 内容容器并不是错误（比如弹窗/独立布局），避免刷屏控制台
-          // 兜底：观察视口根元素尺寸变化，并监听窗口大小变化
-          try {
-            wo.observe(document.documentElement)
-          } catch {
-            // observe 失败不影响自适应宽度（存量空块补注释过 no-empty 门禁）
-          }
-          window.addEventListener('resize', calcMaxWidth)
-        }
-      } catch {
-        // 静默失败：ResizeObserver 仅用于自适应宽度，失败不应影响页面
       }
     })
     
@@ -650,8 +625,6 @@ const SearchTable = defineComponent({
     
     onUnmounted(() => {
       o.disconnect()
-      wo.disconnect()
-      window.removeEventListener('resize', calcMaxWidth)
     })
     
     return () => {
@@ -665,11 +638,9 @@ const SearchTable = defineComponent({
         <div class="st-container">
           <div
             class="st-body"
-            /* exception: 动态 CSS 变量与 props 驱动尺寸，无法用 class 表达 */
-            style={{
-              '--table-sticky-top': `${tableStickyTop.value}px`,
-              maxWidth: `${tableMaxWidth.value}px`
-            }}
+            /* exception: 动态 CSS 变量驱动 sticky 偏移，无法用 class 表达；
+             * 宽度上限已移至 style.scss 的 .st-body，由 --sidebar-width 跟随布局 */
+            style={{ '--table-sticky-top': `${tableStickyTop.value}px` }}
           >
             <div class="st-header"
                  ref={headerRef}>

@@ -50,6 +50,9 @@
   flex-direction: column;
   gap: 0;
   min-height: 0;
+  /* 宽度上限跟随布局变量（原为 JS 快照 tableMaxWidth，侧栏收起时不重算致右侧留白）。
+   * --sidebar-width 由 MainLayout 定义：展开 240px / 收起归零；弹窗等无该变量的场景回退 0px。 */
+  max-width: calc(100vw - var(--sidebar-width, 0px));
   padding: 0 calc(var(--spacing) * 5) calc(var(--spacing) * 3) 0;
   background: var(--ice-color-bg-300);
 }
