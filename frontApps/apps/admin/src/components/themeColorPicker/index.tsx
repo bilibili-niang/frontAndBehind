@@ -10,6 +10,9 @@ export default defineComponent({
   setup() {
     const { t } = useI18n()
     const currentColor = ref(getPrimaryColor())
+    // 受控开合：色块是 Popover 内容而非触发器，选色后必须主动关闭，
+    // 否则弹层会一直悬停在触发按钮上（click 触发不会因内容区点击而自动收起）。
+    const open = ref(false)
 
     const syncFromDom = () => {
       currentColor.value = getPrimaryColor()
@@ -19,6 +22,8 @@ export default defineComponent({
     onBeforeUnmount(() => window.removeEventListener('theme-change', syncFromDom))
 
     const onSelect = (key: string) => {
+      // 无论是否命中当前色，点击色块即视为一次选择完成，先收起弹层
+      open.value = false
       if (key === currentColor.value) return
       setPrimaryColor(key)
       currentColor.value = key
@@ -29,6 +34,8 @@ export default defineComponent({
         trigger="click"
         placement="bottomRight"
         overlayClassName="theme-color-picker__overlay"
+        open={open.value}
+        onOpenChange={(visible: boolean) => (open.value = visible)}
         v-slots={{
           content: () => (
             <div class="theme-color-picker">
