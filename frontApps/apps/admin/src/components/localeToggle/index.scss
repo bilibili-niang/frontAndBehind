@@ -21,10 +21,12 @@
     // 全局 min-height 36px 会把统一热区撑高，覆盖为共享契约尺寸
     height: $header-control-size !important;
     min-height: $header-control-size !important;
-    // antd 的 select-arrow 是 position:absolute 贴右（insetInlineEnd≈11px + 图标宽≈12px），
+    // antd 的 select-arrow 是 position:absolute 贴右（insetInlineEnd≈11px + 图标宽≈12px = 23px），
     // 而全局 selector 的 padding 为 0、原本只靠固定 100px 拉开空间；
-    // width:auto 后容器被文字撑紧，必须在右侧预留 ≈24px，否则箭头会压住"简体中文"末字。
-    padding: 0 calc(var(--spacing) * 6) 0 calc(var(--spacing) * 2) !important;
+    // width:auto 后容器被文字撑紧，右侧预留必须 >= 箭头占位 23px，否则箭头会压住选中文字。
+    // 取 *7（基准 --spacing=.25rem@14px => 24.5px）而非 *6（21px）：后者仍比箭头占位少 2px，
+    // 仅靠「文字未撑满 selection-item 盒子」侥幸不重叠，换语言/字体/缩放即复现。
+    padding: 0 calc(var(--spacing) * 7) 0 calc(var(--spacing) * 2) !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
