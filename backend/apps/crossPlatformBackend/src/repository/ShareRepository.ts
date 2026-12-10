@@ -13,8 +13,12 @@ import ShareFilm from '@/schema/share/ShareFilm'
 import ShareFilmMap from '@/schema/share/ShareFilmMap'
 import { SHARE_STATUS, SHARE_SOURCE_TYPE, PUBLIC_SOURCE_TYPES, LINK_STATUS, NOT_FOUND_RETRY_MS, TREE_CAPABLE_PLATFORMS } from '@/config/shareEnums'
 
-/** 每轮刮削里给「超期查无重扫」的名额上限（新资源永远优先占满，重扫只吃剩余额度） */
-const RETRY_BATCH = 100
+/**
+ * 每轮刮削里给「超期查无重扫」的名额上限（新资源永远优先占满，重扫只吃剩余额度）。
+ * 2026-12-10 实测：100 条/轮 ≈ 每天 1200 条，9000 条积压要 8 天；提到 200 后约 4 天，
+ * 单轮耗时从 ~4 分钟到 ~7 分钟，仍在 2 小时周期内，API 配额（每条约 2~4 次源调用）无压力。
+ */
+const RETRY_BATCH = 200
 import { workKeyOfGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { buildKeywordCondition } from '@/service/Share/ShareService/query'
 import { getShareSearchGates } from '@/service/Share/shared/searchGates'
@@ -651,7 +655,7 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 历史 notFound 是终态、错误永远洗不掉，所以超期后重新入队。但**不能和新资源抢队列**——
    * 生产 9698 条超期，若按 createdAt 混排，新爬到的资源会被压到几天后。故分两段取：
    * 先取 unmatched 填满 limit，剩余名额再给超期 notFound，且每轮最多 RETRY_BATCH 条
-   * （2 小时一轮 ≈ 每天 1200 条，约 8 天清一遍；配额紧张时关开关即可，不改代码）。
+   * （2 小时一轮、每轮 200 条 ≈ 每天 2400 条，约 4 天清一遍；配额紧张时关开关即可，不改代码）。
    */
   async findUnmatchedWithTree(limit = 200) {
     const primary = (await this.model.findAll({
