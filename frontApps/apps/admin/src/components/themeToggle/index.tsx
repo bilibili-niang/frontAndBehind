@@ -45,7 +45,7 @@ export default defineComponent({
     }
 
     return () => props.compact ? (
-      <div class="theme-toggle" title={isDark.value ? t('common.themeToggle.switchToLight') : t('common.themeToggle.switchToDark')}>
+      <div class="theme-toggle theme-toggle--compact" title={isDark.value ? t('common.themeToggle.switchToLight') : t('common.themeToggle.switchToDark')}>
         <Switch
           size="small"
           checked={isDark.value}

@@ -1,3 +1,5 @@
+@import '@/styles/design-tokens.scss';
+
 // 磨砂玻璃弹窗覆盖层（overlayClassName 在 teleport 容器上）
 // 注：--blur-md / --ui-glass-shadow 全仓无定义（幽灵变量，引用会静默失效），改字面量/实存变量
 .theme-color-picker__overlay .ice-popover-inner {
@@ -76,24 +78,6 @@
   .theme-color-picker__dot--pink { background: #ec4899; }
   .theme-color-picker__dot--rose { background: #f43f5e; }
 
-  &__trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-md);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    transition: background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
-
-    &:hover {
-      background: var(--ui-bg-hover);
-    }
-  }
-
   &__preview {
     display: block;
     width: 14px;
@@ -104,4 +88,24 @@
     background: var(--theme-color-picker-current, transparent);
     transition: background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
   }
+}
+
+// 触发器是 Popover 的 default slot（与 teleport 的弹层内容并非 DOM 父子），
+// 平铺为完整类名；34px 热区与语言切换/主题开关/铃铛统一。
+.theme-color-picker__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: $header-control-size;
+  height: $header-control-size;
+  border-radius: var(--radius-md);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.theme-color-picker__trigger:hover {
+  background: var(--ui-bg-hover);
 }

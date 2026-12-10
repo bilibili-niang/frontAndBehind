@@ -304,8 +304,10 @@
     gap: var(--spacing);
   }
 
-  // 移动端收窄：主题色板低频操作收起，只留明暗切换 + 登录/注册
-  .landing-header__guest-actions .theme-color-picker {
+  // 移动端收窄：主题色板低频操作收起，只留明暗切换 + 登录/注册。
+  // 隐藏的必须是 Popover 触发器（default slot）；.theme-color-picker 是 teleport 到 body 的弹层内容，
+  // 选它只会隐藏已经弹出的面板，顶栏红点依旧在——旧选择器写错，这里一并修正。
+  .landing-header__guest-actions .theme-color-picker__trigger {
     display: none;
   }
 

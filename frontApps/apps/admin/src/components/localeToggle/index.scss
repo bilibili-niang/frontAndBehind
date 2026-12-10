@@ -1,3 +1,5 @@
+@import '@/styles/design-tokens.scss';
+
 /**
  * 语言切换器视觉收敛（2026-12-08）：
  * 顶栏里铃铛/头像都是「透明底、无边框、34px、hover 显主色淡底」的图标按钮，
@@ -16,10 +18,13 @@
 
   // 选择器本体：去边框 / 去背景 / 去阴影，对齐铃铛的 34px 图标按钮高度
   .ice-select-selector {
-    // 全局 .ice-select-selector 的 min-height 是 36px，不覆盖会把 34px 撑高 2px
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 calc(var(--spacing) * 2) !important;
+    // 全局 min-height 36px 会把统一热区撑高，覆盖为共享契约尺寸
+    height: $header-control-size !important;
+    min-height: $header-control-size !important;
+    // antd 的 select-arrow 是 position:absolute 贴右（insetInlineEnd≈11px + 图标宽≈12px），
+    // 而全局 selector 的 padding 为 0、原本只靠固定 100px 拉开空间；
+    // width:auto 后容器被文字撑紧，必须在右侧预留 ≈24px，否则箭头会压住"简体中文"末字。
+    padding: 0 calc(var(--spacing) * 6) 0 calc(var(--spacing) * 2) !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -29,10 +34,12 @@
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  // 选中文案：靠左排列并给箭头留出间距，取消全局的居中与顶对齐残留
+  // 选中文案：靠左排列并撑满热区高度，取消全局的居中与顶对齐残留。
+  // 显式 line-height 取热区高度，让文字行盒与 34px 容器同心——避免与 22px 开关并列时视觉偏高。
   .ice-select-selection-item {
     justify-content: flex-start !important;
     padding-inline-end: calc(var(--spacing) * 2) !important;
+    line-height: $header-control-size !important;
     font-weight: 500;
     white-space: nowrap;
   }
