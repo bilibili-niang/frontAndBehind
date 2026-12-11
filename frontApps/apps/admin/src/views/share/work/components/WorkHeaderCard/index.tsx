@@ -52,10 +52,10 @@ function runtimeText(minutes: number, t: (k: string, named?: Record<string, unkn
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
     return m
-      ? t("sharePublic.work.runtimeHourMin", { h, m })
-      : t("sharePublic.work.runtimeHour", { h });
+      ? t("sharePublic.card.work.runtimeHourMin", { h, m })
+      : t("sharePublic.card.work.runtimeHour", { h });
   }
-  return t("sharePublic.work.runtimeMin", { m: minutes });
+  return t("sharePublic.card.work.runtimeMin", { m: minutes });
 }
 
 export default defineComponent({
@@ -99,7 +99,7 @@ export default defineComponent({
       if (!Number.isFinite(r) || r <= 0) return null;
       const text = runtimeText(r, t as any);
       const isTv = String((props.work as { kind?: string }).kind ?? "") === "tv";
-      return isTv ? t("sharePublic.work.runtimePerEpisode", { v: text }) : text;
+      return isTv ? t("sharePublic.card.work.runtimePerEpisode", { v: text }) : text;
     });
     const languages = computed(() => (props.work.spokenLanguages ?? []).filter(Boolean).slice(0, 2));
     const releaseLabel = computed(() => {
@@ -134,7 +134,7 @@ export default defineComponent({
             )}
           </aside>
           <div class="share-work__head-info">
-            <h1 class="share-work__title">{props.work.title ?? props.work.tmdbTitle ?? t("sharePublic.work.unknownWork")}</h1>
+            <h1 class="share-work__title">{props.work.title ?? props.work.tmdbTitle ?? t("sharePublic.card.work.unknownWork")}</h1>
             <p class="share-work__meta-row">
               {kindLabel.value && (
                 <span class="share-work__kind-chip">{kindLabel.value}</span>
@@ -164,7 +164,7 @@ export default defineComponent({
                   <span key={item}>{item}</span>
                 ))}
                 {props.work.collectionName ? (
-                  <span class="share-work__collection">{t("sharePublic.work.collectionN", { name: props.work.collectionName })}</span>
+                  <span class="share-work__collection">{t("sharePublic.card.work.collectionN", { name: props.work.collectionName })}</span>
                 ) : null}
               </p>
             ) : null}
