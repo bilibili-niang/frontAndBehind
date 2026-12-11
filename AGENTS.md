@@ -124,31 +124,30 @@ pnpm codeScope:test
 
 ## 6. CI 与部署
 
-- **后端部署（2026-09-18 起）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ 服务器 `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志：`/opt/webhook-hooks/deploy-backend.log`；文档：`.docs/09-18/Webhook部署链路上线.md`
+- **后端部署（2026-09-18 起，2026-12-12 迁至首尔新机）**：push `main` → GitHub webhook → 服务器 `43.128.150.12:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验；原 `122.51.117.18` 旧机地址已弃用）→ 服务器 `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ 容器内 `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志：`/opt/webhook-hooks/deploy-backend.log`；文档：`.docs/09-18/Webhook部署链路上线.md`、`.docs/服务器信息.md`
 - **GitHub Actions 已停用**（`Backend Deploy`/`Frontend Build` 均 disable，2026-09-05 起 Actions 免费额度耗尽全部失败；私有仓库 Actions 按分钟计费，勿随意 re-enable）。workflow 文件保留在 `.github/workflows/`（已过时，仅供参考）
 - **Vercel** 已配置部署（前端，免费，不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（无 root 字段，靠 buildCommand 定位 frontApps）。**vercel.json 有两份**（仓库根 + `frontApps/`，镜像配置、仅 api proxy 细节差异）——rewrites/headers 改动必须两份同步
 - **Cloudflare Pages 双通道部署（2026-10-30 上线）**：push main → CF 自家 CI 自动构建（服务器零参与；服务器 1.9G 内存跑不动 vite 构建，勿迁服务器 webhook）→ `zandian-d4p.pages.dev` + 自定义域 `zandian.fight4beauty.com`（CNAME 自动建，与 Vercel 互为备份）。项目 `zandian`（账号 zhonglikaisa@gmail.com，`zandian.pages.dev` 被第三方占用）；构建命令 `cd frontApps && pnpm install --frozen-lockfile && pnpm --filter @pkg/admin adminFront:build`，输出目录 `frontApps/apps/admin/dist`（**填错会产出空部署全站 1101**）；env `NODE_VERSION=20`/`PNPM_VERSION=10.13.1`。SPA 兜底/缓存规则在 `frontApps/apps/admin/public/_redirects|_headers`（Vercel 侧惰性）。文档：`.docs/10-30/CloudflarePages前端部署上线.md`
 - **SEO 双域名收录（2026-11-20 上线）**：`www.fight4beauty.com`（Vercel）与 `zandian.fight4beauty.com`（CF Pages）共用同一份构建产物，站点级 SEO 标签（canonical/og:url/og:image/twitter:image）按请求 Host 改写——两套实现共用同一套 RULES，**改一处必须两处同步**：dev = `frontApps/apps/admin/vite-plugin-seo-host.ts`，生产 = 仓库根 `functions/_middleware.js`（CF Pages Function 必须放仓库根，Git 集成自动识别）。sitemap/robots 由后端 SeoProtocolController 按域出双快照，SEO 推送按域分组（robots 已收紧后台前缀）；**资源上架即推 SEO**——后台增改上架动作当天进索引队列（`SeoCronService`）。文档：`.docs/11-20/SEO双域名推送与收录改造.md`
 - **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求，勿再默认排除）：`.gitignore` 已于 `52203fac`（2026-10-29）移除 `.env*` 排除规则，`git ls-files` 跟踪的 `.env*` 共 23 个（含 `.env.example`/`.env.template` 样板，2026-11-13 实测），直接提交即可、**无需 `git add -f`**（现仅 `backend/apps/crossPlatformBackend/.env.production` 单条仍被忽略），`.temp/<脚本名>/` 也随任务提交——改动时只提交自己声明过的文件
 
-### 生产 API 入口（Cloudflare Tunnel，绕开 Vercel 代理）
+### 生产 API 入口（play 域 DNS-only 直连，2026-12-12 起；Tunnel 已废弃）
 
-浏览器 → 后端默认走 **Cloudflare Tunnel** 直连，不经 Vercel 函数中转：
+浏览器 → 后端默认走 **`play.fight4beauty.com` DNS-only 灰云直连**，不经 Cloudflare Tunnel、不经 Vercel 函数中转：
 
 ```
-浏览器 → https://api.fight4beauty.com  (CF 边缘 / 免费证书)
-       → cloudflared 长连接 (腾讯云 systemd 守护，/etc/cloudflared/config.yml)
+浏览器 → https://play.fight4beauty.com  (CF 灰云 A 记录 → 43.128.150.12:443，首尔新机)
+       → nginx 反代 (play.conf, /etc/nginx/conf.d/)
        → 127.0.0.1:30033 (admin-prod 容器)
 ```
 
-- **前端开关**：`frontApps/apps/admin/.env.production` 的 `VITE_APP_BASE_API`
-  - `https://api.fight4beauty.com` → 直连 tunnel（当前默认，commit `cc97b92`）
-  - 留空 → 走 Vercel `[...path].js` 兜底转发 `122.51.117.18:30033`（fallback）
-- **WS 实时推送**：`realtimeClient.ts:27-29` 自动跟随 env 拼 `wss://api.fight4beauty.com/ws/realtime`
-- **为什么**：Vercel 函数 30s 超时 + 冷启动 + 多一跳；Tunnel 零函数、全程 HTTPS，支持 WebSocket
-- **ping 不通≠ tunnel 不通**：CF 边缘默认屏蔽 ICMP，验链路必须用 HTTP/WS 端到端
-- **重装/迁移服务器**：必须保留 `/etc/cloudflared/config.yml` 与凭据 JSON，否则 tunnel 失效
-- **历史**：`64e8ea7 fix(deploy): route Vercel API through Cloudflare Tunnel`
+- **前端开关**：`frontApps/apps/admin/.env.production` 的 `VITE_APP_BASE_API=https://play.fight4beauty.com`（当前默认）
+  - 改回 `https://api.fight4beauty.com` = 恢复 CF Tunnel 链路——**该链路已废弃**（新机未装 cloudflared，api 域当前 502，2026-12-12 实测），勿作为可用回滚
+  - 留空 → 走 Vercel `[...path].js` 兜底转发（fallback）
+- **WS 实时推送**：`realtimeClient.ts:27-29` 自动跟随 env 拼 `wss://play.fight4beauty.com/ws/realtime`
+- **为什么**：Vercel 函数 30s 超时 + 冷启动 + 多一跳；DNS-only 直连新机全程 HTTPS、无函数开销、延迟低
+- **ping 不通≠链路不通**：CF 边缘默认屏蔽 ICMP，验链路必须用 HTTP/WS 端到端
+- **历史**：`64e8ea7 fix(deploy): route Vercel API through Cloudflare Tunnel`（旧链路，已退役）；DNS-only 直连落地见 `.docs/12-09/API接口DNSOnly真直连落地.md`，新机迁移见 `.docs/服务器信息.md`
 
 ---
 
@@ -256,7 +255,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 
 - **数据库迁移治理（2026-12-06 执行器上线，2026-12-10 加固）**：结构变更一律走 `src/migrations/` 手写迁移 + `manifest.ts` 登记（`legacy:false`，**新增禁止再标 legacy**）；`sequelize.sync()` 只建缺失表/索引、不用 `alter:true`。启动时序 `runMigrations(pre) → sync → runMigrations(post) → 孤儿表清理 → 基础数据`，`schema_migrations` 必须在 `dropUnregisteredTables()` keepList。命令：`pnpm adminBackend:migrate` / `:status` / `-- --dry-run` / `-- --down <name>`（生产须 `--allow-prod`）。
   - **已发布迁移冻结**：`src/migrations/frozen-checksums.ts` 固化全部已登记迁移的 sha256，`frozen-baseline.test.ts` 校验磁盘文件 checksum 必须等于基线——**改已发布迁移（含格式化）提交前必红灯**；结构变更只能新增迁移文件 + 登记基线。历史 20 条 legacy 迁移只登记不重放（`2026-07-17-001` 直接 createTable，重放会炸存量库）。
-  - **checksum 失配处置 SOP**：①先判环境——`adminBackend:dev` 连 `.env.development`（**共享 dev 库 `122.51.117.18:23303`**），migrate CLI 默认连 `.env`（本地 3306），刷新必须显式指定正确 env；②`migrate:status` 查 appliedAt/checksum；③逐项核对实际 schema 与迁移 DDL 是否一致（`SHOW INDEX` 查索引，`information_schema.STATISTICS` 在此库会漏报）；④DDL 全落地 + 记录早于文件提交 = 草稿补档（无害），DDL 未落地 = 真没跑完（禁止刷新，新增迁移补齐或回滚重跑）；⑤受控刷新 `NODE_ENV=development npx dotenv -e .env.development -- npx tsx ./src/migrations/cli.ts --refresh-checksum`（runner 会打印旧→新审计轨迹）；⑥跑 `.temp/db-migration-audit/verify-bootstrap.mts` 确认自检通过、二次刷新无新变更。
+  - **checksum 失配处置 SOP**：①先判环境——`adminBackend:dev` 连 `.env.development`（**共享 dev 库 = 首尔新机 `43.128.150.12:23303`，2026-12-12 起；旧机 `122.51.117.18` 已弃用**），migrate CLI 默认连 `.env`（本地 3306），刷新必须显式指定正确 env；②`migrate:status` 查 appliedAt/checksum；③逐项核对实际 schema 与迁移 DDL 是否一致（`SHOW INDEX` 查索引，`information_schema.STATISTICS` 在此库会漏报）；④DDL 全落地 + 记录早于文件提交 = 草稿补档（无害），DDL 未落地 = 真没跑完（禁止刷新，新增迁移补齐或回滚重跑）；⑤受控刷新 `NODE_ENV=development npx dotenv -e .env.development -- npx tsx ./src/migrations/cli.ts --refresh-checksum`（runner 会打印旧→新审计轨迹）；⑥跑 `.temp/db-migration-audit/verify-bootstrap.mts` 确认自检通过、二次刷新无新变更。
   - 已执行迁移禁止改内容（runner 校验 checksum，变更即启动失败）；`@zandian/contracts`/`@behind/utils` 改动后须 `npm run build`（后端 tsconfig paths 指 dist/*.d.ts）。详见 `.docs/12-06/本地库Schema迁移专项方案.md`、`.docs/12-10/迁移checksum防复发工程化方案.md`。
 ### 8.2 文件管理后端（fileManagerServer）— 已删除
 
@@ -536,7 +535,7 @@ const detail = res.getData()
 ### 17.9 WS 实时通道（services/realtimeClient.ts）
 
 - 单例 `RealtimeClient`，token 从 localStorage `Blade-Auth` 读，拼到 `?token=` 查询参数
-- WS 地址跟随 `VITE_APP_REQUEST_BASE_URL || VITE_APP_BASE_API`，生产自动 `wss://api.fight4beauty.com/ws/realtime`
+- WS 地址跟随 `VITE_APP_REQUEST_BASE_URL || VITE_APP_BASE_API`，生产自动 `wss://play.fight4beauty.com/ws/realtime`（env 见 §6 生产 API 入口；旧 api 域 Tunnel 已废弃）
 - 内置：断线自动重连、`subscribe(key, handler)` 按 key 订阅、重连后自动重发订阅集合
 - 事件带 `sequence`/`eventId`，**无重放**——消费方必须自己兜底（安全超时模式见 §17.2）
 

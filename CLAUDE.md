@@ -131,14 +131,14 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 
 ## 7. 生产部署关键事实
 
-- **生产 API 入口（Cloudflare Tunnel 直连，绕开 Vercel）**：
-  `浏览器 → https://api.fight4beauty.com → cloudflared → 122.51.117.18:30033`
-- **前端开关**：`frontApps/apps/admin/.env.production` 的 `VITE_APP_BASE_API`
-  - 设为 `https://api.fight4beauty.com` → 直连 tunnel（**当前默认**）
+- **生产 API 入口（play 域 DNS-only 直连，2026-12-12 起；Tunnel 已废弃）**：
+  `浏览器 → https://play.fight4beauty.com（CF 灰云 A → 43.128.150.12:443，首尔新机）→ nginx → 127.0.0.1:30033`
+- **前端开关**：`frontApps/apps/admin/.env.production` 的 `VITE_APP_BASE_API=https://play.fight4beauty.com`（**当前默认**）
+  - 改回 `https://api.fight4beauty.com` = 旧 CF Tunnel 链路——**已废弃**（新机未装 cloudflared，api 域当前 502），勿作为可用回滚
   - 留空 → 走 Vercel `[...path].js` 兜底转发（fallback，30s 超时 + 冷启动）
-- **WS 实时推送**：`realtimeClient.ts:27-29` 自动跟随 env 拼 `wss://api.fight4beauty.com/ws/realtime`
-- **CF 边缘屏蔽 ICMP**：ping 不通 ≠ tunnel 不通，必须 HTTP/WS 端到端验证
-- **后端部署（2026-09-18 起，webhook 链路）**：push `main` → GitHub webhook → 服务器 `122.51.117.18:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验）→ `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志 `/opt/webhook-hooks/deploy-backend.log`；文档 `.docs/09-18/Webhook部署链路上线.md`
+- **WS 实时推送**：`realtimeClient.ts:27-29` 自动跟随 env 拼 `wss://play.fight4beauty.com/ws/realtime`
+- **CF 边缘屏蔽 ICMP**：ping 不通 ≠ 链路不通，必须 HTTP/WS 端到端验证
+- **后端部署（2026-09-18 起，2026-12-12 迁至首尔新机）**：push `main` → GitHub webhook → 服务器 `43.128.150.12:9000/hooks/deploy-backend`（adnanh/webhook，HMAC 签名校验；旧机 `122.51.117.18` 地址已弃用）→ `/opt/projects/frontAndBehind` **git pull**（只读 deploy key）→ 容器内 `pnpm install` → 重启 `admin-prod` 容器 → 自检。日志 `/opt/webhook-hooks/deploy-backend.log`；文档 `.docs/09-18/Webhook部署链路上线.md`、`.docs/服务器信息.md`
 - **GitHub Actions 已停用**（`backend-deploy.yml` / `frontend-build.yml` 均 disable，私有仓按分钟计费，勿随意 re-enable；文件保留仅供参考）
 - **Vercel**（前端主通道，免费不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（无 root 字段，靠 buildCommand 定位 frontApps），仅 `main` 分支自动部署。**`vercel.json` 有两份**（仓库根 + `frontApps/`，镜像配置），rewrites/headers 改动必须两份同步
 - **Cloudflare Pages 双通道（2026-10-30 上线，与 Vercel 互为备份）**：push main → CF 自家 CI 构建（服务器 1.9G 内存跑不动 vite，勿迁 webhook）→ `zandian-d4p.pages.dev` + 自定义域 `zandian.fight4beauty.com`；构建输出目录必须填 `frontApps/apps/admin/dist`（填错产出空部署 1101）；SPA 兜底/缓存规则在 `frontApps/apps/admin/public/_redirects|_headers`；文档 `.docs/10-30/CloudflarePages前端部署上线.md`
@@ -183,4 +183,4 @@ cd open-it && pnpm check:rust     # cargo fmt + clippy -D warnings（需 MSVC �
 | 工具箱需求（109 工具波次计划） | `.docs/09-15/时间计算器与工具箱模块需求.md` |
 | C 端多语言（i18n）剩余任务 | `.docs/12-01/C端多语言扫尾剩余任务.md` |
 | 样式设计系统（手绘风） | `.docs/style.md` |
-| 生产隧道状态 / 凭据 | MEMORY: `cloudflare-tunnel-fight4beauty` + `server-122-51-117-18` |
+| 生产服务器 / 链路现状 | `.docs/服务器信息.md` + MEMORY `MEMORY.md` §服务器与生产链路现状（2026-12-12 起 = 首尔新机 43.128.150.12，play 域直连；旧 CF Tunnel + 旧机 122.51.117.18 已废弃） |

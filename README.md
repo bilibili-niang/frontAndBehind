@@ -137,14 +137,14 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
 ## 部署架构
 
 ```
-浏览器 → https://fight4beauty.com        （Vercel，前端静态）
-       → https://api.fight4beauty.com    （Cloudflare Tunnel → 腾讯云 122.51.117.18:30033）
+浏览器 → https://www.fight4beauty.com   （Vercel / CF Pages，前端静态）
+       → https://play.fight4beauty.com  （CF 灰云 DNS-only → 43.128.150.12:443 首尔新机 → nginx → 127.0.0.1:30033）
 ```
 
-- **前端**：Vercel 自动部署（push `main`；`vercel.json` 配置 buildCommand / assets 强缓存）
-- **后端**：webhook 链路（push `main` → 服务器 webhook → git pull → 重启容器，详见 AGENTS.md §6）；GitHub Actions 已停用仅遗留
-- **WS 推送**：`wss://api.fight4beauty.com/ws/realtime` 走 Tunnel（零函数、无 30s 超时限制）
-- **重装/迁移服务器**：必须保留 `/etc/cloudflared/config.yml` 与凭据 JSON，否则 Tunnel 失效
+- **前端**：Vercel + Cloudflare Pages 双通道自动部署（push `main`；详见 AGENTS.md §6）
+- **后端**：webhook 链路（push `main` → 首尔新机 `43.128.150.12:9000` webhook → git pull → 容器内 pnpm install → 重启容器，详见 AGENTS.md §6）；GitHub Actions 已停用仅遗留
+- **WS 推送**：`wss://play.fight4beauty.com/ws/realtime` 走 DNS-only 直连（零函数、无 30s 超时限制）
+- **旧 CF Tunnel 链路已废弃**：`api.fight4beauty.com` 当前 502（新机未装 cloudflared），无需保留 `/etc/cloudflared/config.yml`；服务器/数据库详情见 `.docs/服务器信息.md`
 
 ---
 
