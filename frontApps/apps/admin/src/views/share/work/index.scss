@@ -792,11 +792,11 @@
   color: var(--color-text-base);
 }
 
-// 演员网格：自适应列宽（桌面 8~10 列，窄屏自然降列）；折叠时恰好一行
-// 2026-12-11 版式打磨：单元格 88→112px，长姓名/角色少截断，同时铺满容器宽度
+// 演员网格：固定列数（与折叠态一行的演员数 8 对齐，避免末行留空档）
+// 2026-12-11 版式打磨：单元格加宽到 112px 以上，长姓名/角色少截断；窄屏按断点降列
 .share-work__cast-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: var(--ice-spacing-md) var(--ice-spacing-sm);
   margin: 0;
   padding: 0;
@@ -810,6 +810,11 @@
   align-items: center;
   gap: 2px;
   text-align: center;
+}
+
+// 展开区的续接演员网格：与首屏网格之间留出与行间距一致的过渡空隙
+.share-work__cast-grid--more {
+  margin-top: var(--ice-spacing-lg);
 }
 
 .share-work__cast-avatar {
@@ -854,6 +859,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--ice-spacing-lg);
+  margin-top: var(--ice-spacing-lg);
   padding-top: var(--ice-spacing-md);
   border-top: 1px dashed var(--color-border-base);
 }
@@ -881,13 +887,19 @@
   color: var(--color-text-tertiary);
 }
 
+@media (width <= 1024px) {
+  .share-work__cast-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 @media (width <= 640px) {
   .share-work__cast {
     padding: var(--ice-spacing-md);
   }
 
   .share-work__cast-grid {
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .share-work__cast-toggle {

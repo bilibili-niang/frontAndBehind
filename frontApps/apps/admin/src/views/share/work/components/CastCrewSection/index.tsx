@@ -15,7 +15,8 @@ import { defineComponent, ref, type PropType } from "vue";
 import { Button, Icon } from "@pkg/ui";
 import { tmdbImageUrl } from "@pkg/utils";
 import { useI18n } from "vue-i18n";
-import type { WorkCredits } from "@/api/share";
+import { ExpandReveal } from "@/components";
+import type { WorkCreditCast, WorkCredits } from "@/api/share";
 
 /** 首屏折叠时展示的演员数（与网格列数对齐，恰好一行） */
 const COLLAPSED_CAST_COUNT = 8;
@@ -26,6 +27,34 @@ const FEATURED_JOBS: Array<{ job: string[]; key: string }> = [
   { job: ["Producer", "Executive Producer"], key: "sharePublic.card.work.jobProducer" },
   { job: ["Original Music Composer"], key: "sharePublic.card.work.jobMusic" }
 ];
+
+/** 单个演员网格项（折叠首屏与展开区共用，保证两段网格样式一致） */
+const CastItem = defineComponent({
+  name: "CastCrewItem",
+  props: {
+    person: { type: Object as PropType<WorkCreditCast>, required: true },
+  },
+  setup(props) {
+    return () => (
+      <li class="share-work__cast-item">
+        {tmdbImageUrl(props.person.profilePath, "w185") ? (
+          <img
+            class="share-work__cast-avatar"
+            src={tmdbImageUrl(props.person.profilePath, "w185")!}
+            alt={props.person.name}
+            loading="lazy"
+          />
+        ) : (
+          <span class="share-work__cast-avatar share-work__cast-avatar--empty" aria-hidden="true">
+            {props.person.name.trim().slice(0, 1)}
+          </span>
+        )}
+        <span class="share-work__cast-name">{props.person.name}</span>
+        {props.person.character ? <span class="share-work__cast-role">{props.person.character}</span> : null}
+      </li>
+    );
+  },
+});
 
 export default defineComponent({
   name: "CastCrewSection",
@@ -66,33 +95,25 @@ export default defineComponent({
               })}
             </dl>
           ) : null}
-          {/* ② 主演网格 */}
+          {/* ② 主演网格（折叠态固定首屏一行，剩余演员放进可展开区续接） */}
           {credits?.cast.length ? (
             <ul class="share-work__cast-grid">
-              {credits!.cast
-                .slice(0, expanded.value ? undefined : COLLAPSED_CAST_COUNT)
-                .map((person) => (
-                  <li class="share-work__cast-item" key={person.id || person.name}>
-                    {tmdbImageUrl(person.profilePath, "w185") ? (
-                      <img
-                        class="share-work__cast-avatar"
-                        src={tmdbImageUrl(person.profilePath, "w185")!}
-                        alt={person.name}
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span class="share-work__cast-avatar share-work__cast-avatar--empty" aria-hidden="true">
-                        {person.name.trim().slice(0, 1)}
-                      </span>
-                    )}
-                    <span class="share-work__cast-name">{person.name}</span>
-                    {person.character ? <span class="share-work__cast-role">{person.character}</span> : null}
-                  </li>
-                ))}
+              {credits!.cast.slice(0, COLLAPSED_CAST_COUNT).map((person) => (
+                <CastItem person={person} key={person.id || person.name} />
+              ))}
             </ul>
           ) : null}
-          {/* ③ 展开后的完整职员表（按部门分组；关键岗位行之外的长尾） */}
-          {expanded.value && credits?.crew.length ? (
+        </div>
+        {/* ③ 展开区：剩余演员 + 按部门分组的完整职员表（高度过渡动画，收起时裁切） */}
+        <ExpandReveal open={expanded.value} className="share-work__cast-more">
+          {(credits?.cast?.length ?? 0) > COLLAPSED_CAST_COUNT ? (
+            <ul class="share-work__cast-grid share-work__cast-grid--more">
+              {credits!.cast.slice(COLLAPSED_CAST_COUNT).map((person) => (
+                <CastItem person={person} key={person.id || person.name} />
+              ))}
+            </ul>
+          ) : null}
+          {credits?.crew.length ? (
             <div class="share-work__crew-groups">
               {crewGroups(credits).map((group) => (
                 <div class="share-work__crew-group" key={group.department}>
@@ -109,7 +130,7 @@ export default defineComponent({
               ))}
             </div>
           ) : null}
-        </div>
+        </ExpandReveal>
       </section>
       );
     };
