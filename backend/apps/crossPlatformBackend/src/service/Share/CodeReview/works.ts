@@ -520,6 +520,15 @@ function firstSeasonFromFile(root: FileTreeNode): number | null {
 }
 
 /**
+ * 纯编号视频文件（「154 4K.mp4」「002.mkv」）：可能是分集，也可能是数字片名电影（1917）。
+ * 仅在**同目录 ≥3 个**这类文件时按分集族处理（见 extractWorks），单个文件仍按作品名走。
+ */
+function isEpisodeNumberFileName(name: string): boolean {
+  if (!VIDEO_EXT.test(name)) return false
+  return /^\d{1,4}$/.test(stripNoise(name).replace(/\s/g, ''))
+}
+
+/**
  * 文件树 → works 清单（对标 AI 审查 4 的确定性实现）。
  * 优先级：单子链下钻（剥无信息包装层）> 根级季族（全部媒体兄弟统一带季标）>
  *          顶层媒体单元拆分（≥2 个，单元内嵌套季族再展开）> 单作品兜底。
@@ -564,6 +573,15 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
   const mediaUnits = children.filter((c) => (c.type === 'file' ? isSplittableFile(String(c.name ?? '')) : mediaFileCount(c) > 0))
   let meaningfulUnits = mediaUnits.length >= 2 ? mediaUnits.filter((c) => !EXTRA_DIR.test(String(c.name ?? ''))) : mediaUnits
 
+  // 松散分集文件族（「151 4K.mp4」「154 1080p.mkv」…，无 第N集/SxxEyy 标记）：
+  // 同一目录下 ≥3 个纯编号视频是同一部剧的分集，不是多部作品。
+  // 2026-12-12 实证：斗罗大陆2 树 151~168 被拆成 18 个数字作品（154/155/156…），
+  // 各自富化成 TMDB 同名数字电影，首页出现一堆无法辨认的「154/155」卡。
+  const looseEpisodeFiles = meaningfulUnits.filter(
+    (u) => u.type === 'file' && isEpisodeNumberFileName(String(u.name ?? ''))
+  )
+  const hasLooseEpisodeFamily = looseEpisodeFiles.length >= 3
+
   // 纯编号文件族（001.mkv / 002.mkv…）= 同一作品的分集，收敛为单一作品（集数=文件数），不是多部
   if (meaningfulUnits.length >= 2 && meaningfulUnits.every((u) => u.type === 'file')) {
     const bare = meaningfulUnits.map((u) => stripNoise(String(u.name ?? '')).replace(/\s/g, ''))
@@ -586,7 +604,15 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
     }
   }
 
-  if (meaningfulUnits.length >= 2 && stats.episodeMarked === 0 && stats.courseMarked === 0) {
+  // 顶层全是目录时，目录内部的「第N集」是各剧自己的分集，不应反过来阻止顶层按剧拆单元
+  // （2026-12-12 实证：短剧更新目录22 的 20 个剧名目录因内部集号标记被判成单作品「22 第7季」）
+  const allUnitsAreDirs = meaningfulUnits.length > 0 && meaningfulUnits.every((u) => u.type === 'dir')
+  if (
+    meaningfulUnits.length >= 2 &&
+    !hasLooseEpisodeFamily &&
+    (stats.episodeMarked === 0 || allUnitsAreDirs) &&
+    stats.courseMarked === 0
+  ) {
     const works: RawWork[] = []
     const seen = new Set<string>()
     let truncatedByParts = false
@@ -655,7 +681,8 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
   // 3. 单作品兜底：下钻候选名（里层优先）→ 分享标题，kind 按主形态 + 课程/漫画/关键词修正
   let kind = 'other'
   let confidence: number = WORK_CONFIDENCE.structural
-  if (stats.video > 0) kind = stats.seasonMarked > 0 || stats.episodeMarked > 0 ? 'tv' : 'movie'
+  if (hasLooseEpisodeFamily) kind = 'tv'
+  else if (stats.video > 0) kind = stats.seasonMarked > 0 || stats.episodeMarked > 0 ? 'tv' : 'movie'
   else if (stats.audio > 0) kind = 'music'
   else if (stats.ebook > 0) kind = 'book'
   else if (stats.software > 0) kind = 'software'
@@ -681,8 +708,17 @@ export function extractWorks(root: FileTreeNode | null, shareTitle: string): Raw
     kind = kw?.kind ?? 'other'
     confidence = kw?.confidence ?? WORK_CONFIDENCE.noSignal
   }
+  // 2026-12-12：松散分集文件族的树根才是剧名真源（分享标题常是直播名/采集名，
+  // 桥段如「斗罗大陆之燃魂战」≠ 树根「D 斗罗大陆2」；此处用树根覆盖，并剥掉 D:/片源标记前缀）
+  let title0 = ''
+  if (hasLooseEpisodeFamily) {
+    const treeTitle = stripNoise(effName)
+      .replace(/^[A-Za-z]\s+(?=[\p{Script=Han}])/u, '')
+      .trim()
+    if (treeTitle) title0 = treeTitle
+  }
   // 2026-12-04 E3：单作品兜底也纳入 shareTitle 参照（此前漏传，D斗🍍 在此分支胜出）
-  let title0 = pickTitleCandidateWithRef([...nameCandidates, shareTitle], shareTitle)
+  title0 = title0 || pickTitleCandidateWithRef([...nameCandidates, shareTitle], shareTitle)
   if (!title0) {
     for (const cand of nameCandidates) {
       const cleaned = stripNoise(cand)
