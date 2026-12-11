@@ -692,6 +692,17 @@
       "selectedNth": "第 {n} 選択",
       "selectedCount": "{n} 件選択中"
     },
+    "batchReview": {
+      "progress": "{cur} / {total} 件目",
+      "applied": "適用済み",
+      "skipped": "スキップ",
+      "failed": "失敗",
+      "prev": "前へ",
+      "skip": "スキップ",
+      "applyNext": "適用して次へ",
+      "close": "完了して閉じる",
+      "allDone": "完了：{applied} 件適用、{skipped} 件スキップ"
+    },
     "work": {
       "titleRequired": "作品タイトルを入力してください",
       "saveOk": "作品を保存しました",

@@ -1,156 +1,26 @@
 /**
- * MetaResultList 样式（从 TmdbManualMatchModal/index.scss 迁入，2026-09-12）
+ * MetaResultList 样式（2026-12-12 样式统一）
+ * 卡片视觉真源迁至 MetaResultCard（detailed 态）；本文件只保留列表编排与三态。
+ * 移除原 max-height:300px 内层滚动——与手动匹配弹窗 body 的滚动链叠加会出双滚动条。
  */
 
 .meta-result-list {
-  max-height: 300px;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: calc(var(--spacing) * 2);
 
-  &__hint {
-    padding: 24px 0;
-    text-align: center;
-    font-size: 13px;
-    color: var(--color-text-tertiary);
-
-    &--error {
-      color: var(--ice-color-danger);
-    }
+  .ice-btn {
+    align-self: flex-start;
   }
+}
 
-  .result-item {
-    display: flex;
-    gap: 12px;
-    padding: 12px;
-    border: 1px solid var(--color-border-base);
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
+.meta-result-list__hint {
+  padding: calc(var(--spacing) * 6) 0;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
 
-    &:hover {
-      border-color: var(--ice-color-primary);
-      background: var(--ice-color-primary-01);
-    }
-
-    &--selected {
-      border-color: var(--ice-color-primary);
-      background: var(--ice-color-primary-02);
-    }
-
-    &__poster {
-      width: 80px;
-      height: 120px;
-      flex-shrink: 0;
-      border-radius: 4px;
-      overflow: hidden;
-      background: var(--ice-color-bg-200);
-      position: relative;
-
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-
-      &-empty {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        color: var(--color-text-tertiary);
-      }
-    }
-
-    // 选择顺序徽章（2026-10-03 多选）：叠加海报左上角；序号 1 = 主匹配用主色实底强调
-    .result-item__order {
-      position: absolute;
-      top: 0;
-      left: 0;
-      min-width: 22px;
-      padding: 0 5px;
-      height: 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--color-text-base);
-      background: color-mix(in srgb, var(--ice-color-bg-100) 88%, transparent);
-      border-bottom-right-radius: 8px;
-    }
-
-    .result-item__order--primary {
-      color: var(--ice-color-primary-text);
-      background: var(--ice-color-primary);
-    }
-
-    &__info {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    &__title {
-      font-size: 16px;
-      font-weight: 500;
-      color: var(--color-text-base);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    // 内容类型徽章（电影/剧集/游戏/书籍），排在标题前，一眼分辨来源收录的类型
-    .result-item__mediatype {
-      flex-shrink: 0;
-      padding: 0 6px;
-      font-size: 11px;
-      line-height: 18px;
-      font-weight: 400;
-      border-radius: 999px;
-      color: var(--color-text-secondary);
-      border: 1px solid var(--color-border-base);
-    }
-
-    &__year {
-      font-size: 14px;
-      color: var(--color-text-secondary);
-    }
-
-    &__rating {
-      font-size: 14px;
-      color: var(--ice-color-warning);
-      margin-left: auto;
-    }
-
-    &__original {
-      font-size: 13px;
-      color: var(--color-text-secondary);
-    }
-
-    &__genres {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    &__overview {
-      font-size: 13px;
-      color: var(--color-text-secondary);
-      line-height: 1.4;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    // 选择按钮按内容自适应，不随 info 列拉伸到整行宽
-    .ice-btn {
-      align-self: flex-start;
-    }
-  }
+.meta-result-list__hint--error {
+  color: var(--ice-color-danger);
 }

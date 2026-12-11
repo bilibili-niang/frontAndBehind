@@ -364,9 +364,6 @@ export default defineComponent({
     return () => (
       <div class="work-rematch">
         <div class="work-rematch__head">
-          <span class="work-rematch__eyebrow">
-            {bridgeT("shareAdmin.rematch.workLabel", "作品")}
-          </span>
           <div class="work-rematch__work-title" title={props.work.title}>
             {props.work.title}
           </div>

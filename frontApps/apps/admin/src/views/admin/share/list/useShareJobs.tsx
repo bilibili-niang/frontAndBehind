@@ -5,12 +5,12 @@
  * 四个 useShareAsyncJob 实例与 start 包装；tmdb/excel 的入口 handler 因直写
  * job 内部 ids/file 闭包变量，一并随迁。
  */
-import { Button, Checkbox } from "@pkg/ui";
-import { ref } from "vue";
+import { Button } from "@pkg/ui";
 import { useModal } from "@pkg/core";
 import { useI18n } from "vue-i18n";
 import { useShareAsyncJob } from "@/composables/useShareAsyncJob";
 import { useConfirmAction } from "@/composables/useConfirmAction";
+import BatchRematchReviewModal from "@/components/BatchRematchReviewModal";
 import ExcelImportModal from "./components/ExcelImportModal";
 import {
   adminRefreshFileTree,
@@ -24,7 +24,7 @@ import {
   type ExcelImportProgress,
   type ExcelImportFinished,
 } from "@/api/share";
-import { WS_TOPIC_PREFIX } from "@/constants/share";
+import { SHARE_MODAL_WIDTH, WS_TOPIC_PREFIX } from "@/constants/share";
 import { useShareLinkCheck } from "@/composables/useShareLinkCheck";
 
 interface ShareJobsDeps {
@@ -133,8 +133,8 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
 
   // ========== TMDB 批量重匹配（P3，2026-12-05）：逐条 LLM 识别 + 重绑，force 可解锁手动绑定 ==========
   // WS 复用 enrich topic（事件按 jobId 隔离），summary 形状独立（matched/skipped/notFound/failed）
-  let rematchIds: string[] = [];
-  let rematchForce = false;
+  const rematchIds: string[] = [];
+  const rematchForce = false;
   const rematchJob = useShareAsyncJob<
     TmdbRematchProgress["summary"],
     Omit<TmdbRematchSummary, "total">
@@ -167,33 +167,23 @@ export const useShareJobs = (deps: ShareJobsDeps) => {
     onFinished: () => refresh(),
   });
 
+  // 批量重匹配（2026-12-12 重做）：从「一键跑批进度条」改为「逐条翻页确认」弹窗，
+  // 每条人工核对候选结果后再应用，规避批量覆盖错配（12-11 短剧合集错绑同类风险）。
+  // 原异步跑批 rematchJob / adminTmdbRematchBatch 保留不删，便于回滚；WS 进度沿用 enrich topic。
   const handleBatchRematch = (ids: string[]) => {
-    const force = ref(false);
-    useConfirmAction({
+    let modal: { close?: () => void } | null = null;
+    modal = useModal({
       title: t("shareAdmin.confirm.rematchTitle"),
-      contentClassName: "admin-share-enrich-confirm",
-      confirmText: t("shareAdmin.confirm.rematchOk"),
+      width: SHARE_MODAL_WIDTH.BATCH_REVIEW,
+      centered: true,
+      rootClassName: "batch-rematch-review-wrapper",
       content: () => (
-        <>
-          {t("shareAdmin.confirm.rematchContent", { n: ids.length })}
-          <br />
-          <Checkbox
-            checked={force.value}
-            onChange={(e: { target: { checked: boolean } }) => (force.value = e.target.checked)}
-          >
-            {t("shareAdmin.confirm.rematchForce")}
-          </Checkbox>
-          <br />
-          <span class="admin-share-enrich-confirm__warn">
-            {t("shareAdmin.confirm.rematchWarn")}
-          </span>
-        </>
+        <BatchRematchReviewModal
+          shareIds={ids}
+          onFinished={() => refresh()}
+          onClose={() => modal?.close?.()}
+        />
       ),
-      onConfirm: () => {
-        rematchIds = ids;
-        rematchForce = force.value;
-        rematchJob.run();
-      },
     });
   };
 

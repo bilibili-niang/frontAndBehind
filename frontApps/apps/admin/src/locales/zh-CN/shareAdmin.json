@@ -692,6 +692,17 @@
       "selectedNth": "第 {n} 项",
       "selectedCount": "已选 {n} 项"
     },
+    "batchReview": {
+      "progress": "第 {cur} / {total} 条",
+      "applied": "已应用",
+      "skipped": "已跳过",
+      "failed": "失败",
+      "prev": "上一条",
+      "skip": "跳过",
+      "applyNext": "应用并下一条",
+      "close": "完成并关闭",
+      "allDone": "全部处理完成：已应用 {applied} 条，跳过 {skipped} 条"
+    },
     "work": {
       "titleRequired": "请输入作品标题",
       "saveOk": "作品已保存",

@@ -1,7 +1,7 @@
 /**
- * RematchResultGrid 样式（2026-12-09 重匹配弹窗布局与搜索交互改版）
- * 紧凑卡片网格：少则平铺、多则折叠展开；无内部滚动，配合弹窗唯一滚动区。
- * 颜色/间距/圆角/字号全部走主题变量；类名写全，禁 &__ 缩写。
+ * RematchResultGrid 样式（2026-12-12 样式统一 + 真分页）
+ * 卡片视觉真源在 MetaResultCard；此处只负责网格编排、骨架与分页条。
+ * 颜色/间距/圆角/字号全走主题变量；类名写全，禁 &__ 缩写。
  */
 
 .rematch-result-grid {
@@ -14,7 +14,7 @@
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
-    minmax(calc(var(--spacing) * 50), 1fr)
+    minmax(calc(var(--spacing) * 62), 1fr)
   );
   gap: calc(var(--spacing) * 2);
 }
@@ -31,148 +31,15 @@
   color: var(--ice-color-danger);
 }
 
-.rematch-result-grid__more {
-  align-self: center;
-}
-
-.rematch-result-card {
+.rematch-result-grid__pagination {
   display: flex;
-  gap: calc(var(--spacing) * 2);
-  padding: calc(var(--spacing) * 1.5);
-  border: 1px solid var(--color-border-base);
-  border-radius: var(--radius-md);
-  background: var(--ice-color-bg-300);
-  font-family: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition:
-    border-color var(--interaction-transition-fast) var(--interaction-easing),
-    background-color var(--interaction-transition-fast)
-      var(--interaction-easing);
-}
-
-.rematch-result-card:hover {
-  border-color: var(--ice-color-primary);
-  background: var(--ice-color-primary-01);
-}
-
-.rematch-result-card--selected {
-  border-color: var(--ice-color-primary);
-  background: var(--ice-color-primary-02);
-}
-
-.rematch-result-card:focus-visible {
-  outline: 2px solid var(--ice-color-primary);
-  outline-offset: 1px;
-}
-
-.rematch-result-card__poster {
-  position: relative;
-  width: calc(var(--spacing) * 12);
-  height: calc(var(--spacing) * 18);
-  flex-shrink: 0;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--ice-color-bg-200);
-}
-
-.rematch-result-card__poster img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.rematch-result-card__poster-empty {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  color: var(--color-text-tertiary);
-  font-size: var(--text-xs);
-}
-
-// 选择顺序角标：1 号即主匹配，用主色实底强调
-.rematch-result-card__order {
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  min-width: calc(var(--spacing) * 5);
-  height: calc(var(--spacing) * 5);
-  padding-inline: calc(var(--spacing));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0 0 var(--radius-sm) 0;
-  background: var(--ice-color-primary);
-  color: var(--ice-color-primary-text);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-}
-
-.rematch-result-card__info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) / 2);
-}
-
-.rematch-result-card__title {
-  color: var(--color-text-base);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rematch-result-card__year {
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.rematch-result-card__meta {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing));
-  min-width: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-}
-
-.rematch-result-card__kind {
-  flex-shrink: 0;
-  padding-inline: calc(var(--spacing) * 1.5);
-  border: 1px solid var(--color-border-base);
-  border-radius: var(--radius-xl);
-  color: var(--color-text-secondary);
-}
-
-.rematch-result-card__rating {
-  flex-shrink: 0;
-  color: var(--color-text-tertiary);
-}
-
-.rematch-result-card__original {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--color-text-tertiary);
-}
-
-.rematch-result-card__state {
-  color: var(--ice-color-primary);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
+  padding-block: calc(var(--spacing));
 }
 
 // 骨架卡：与真实卡同高的呼吸占位（share-home__skeleton 同款动效节奏）
 .rematch-result-card--skeleton {
-  height: calc(var(--spacing) * 24);
+  height: calc(var(--spacing) * 26);
   border: 1px solid var(--color-border-base);
   border-radius: var(--radius-md);
   background: var(--ui-bg-hover);
@@ -190,11 +57,13 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rematch-result-card {
-    transition: none;
+@media (max-width: 540px) {
+  .rematch-result-grid__cards {
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 52), 1fr));
   }
+}
 
+@media (prefers-reduced-motion: reduce) {
   .rematch-result-card--skeleton {
     animation: none;
   }

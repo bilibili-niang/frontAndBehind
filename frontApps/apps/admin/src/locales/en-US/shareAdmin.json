@@ -692,6 +692,17 @@
       "selectedNth": "Choice {n}",
       "selectedCount": "{n} selected"
     },
+    "batchReview": {
+      "progress": "{cur} / {total}",
+      "applied": "Applied",
+      "skipped": "Skipped",
+      "failed": "Failed",
+      "prev": "Previous",
+      "skip": "Skip",
+      "applyNext": "Apply & Next",
+      "close": "Done & Close",
+      "allDone": "All done: {applied} applied, {skipped} skipped"
+    },
     "work": {
       "titleRequired": "Please enter the work title",
       "saveOk": "Work saved",

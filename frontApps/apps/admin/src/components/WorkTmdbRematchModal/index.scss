@@ -11,17 +11,10 @@
 
 .work-rematch__head {
   display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) / 2);
+  align-items: center;
+  min-height: calc(var(--spacing) * 9);
   padding-bottom: calc(var(--spacing) * 2);
   border-bottom: 1px solid var(--color-border-split);
-}
-
-.work-rematch__eyebrow {
-  color: var(--color-text-tertiary);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .work-rematch__work-title {
@@ -147,7 +140,7 @@
   display: grid;
   grid-template-columns: repeat(
     auto-fit,
-    minmax(calc(var(--spacing) * 46), 1fr)
+    minmax(calc(var(--spacing) * 62), 1fr)
   );
   gap: calc(var(--spacing) * 1.5);
 }
