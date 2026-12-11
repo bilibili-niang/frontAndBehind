@@ -723,8 +723,9 @@
 }
 
 // 演职员区块：纸面卡片，与头卡同视觉语言（细边框 + 柔和阴影）
+// 2026-12-11 版式打磨：与「全部版本」区拉开到 32px（原 24px 略挤）
 .share-work__cast {
-  margin-bottom: clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
+  margin-bottom: calc(var(--ice-spacing-xl) + var(--ice-spacing-sm));
   padding: clamp(var(--ice-spacing-md), 2vw, var(--ice-spacing-lg)) clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
   border: 1px solid var(--color-border-base);
   border-radius: var(--radius-sm);
@@ -766,9 +767,11 @@
 }
 
 // 关键职员行：岗位列固定宽度对齐（导演/编剧/制片 左对齐成表）
+// 2026-12-11 版式打磨：宽屏双列铺满（原先单列右侧大片留白），窄屏自动回落单列
 .share-work__crew-rows {
   display: grid;
-  gap: var(--ice-spacing-sm);
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--ice-spacing-sm) var(--ice-spacing-xl);
   margin: 0;
 }
 
@@ -789,10 +792,11 @@
   color: var(--color-text-base);
 }
 
-// 演员网格：自适应列宽（桌面 8 列左右，窄屏自然降列）；折叠时恰好一行
+// 演员网格：自适应列宽（桌面 8~10 列，窄屏自然降列）；折叠时恰好一行
+// 2026-12-11 版式打磨：单元格 88→112px，长姓名/角色少截断，同时铺满容器宽度
 .share-work__cast-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: var(--ice-spacing-md) var(--ice-spacing-sm);
   margin: 0;
   padding: 0;
@@ -810,7 +814,7 @@
 
 .share-work__cast-avatar {
   width: 100%;
-  max-width: 84px;
+  max-width: 96px;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--share-work-paper-alt);
