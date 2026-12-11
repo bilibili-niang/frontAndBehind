@@ -19,7 +19,7 @@
  */
 
 import type { FileTreeNode, TmdbMetaColumn } from '@/schema/share/Share'
-import { tmdbMetaService, tmdbDetailToMeta } from '@/service/Share/TmdbMetaService'
+import { tmdbMetaService, tmdbDetailToMeta, hasEffectiveSearchSignal } from '@/service/Share/TmdbMetaService'
 import { detailOnlyLogger } from '@/config/log4j'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { dice } from '@/utils/textSimilarity'
@@ -94,6 +94,22 @@ export function segments(cleaned: string): string[] {
   const hanParts = parts.filter(p => /^[\p{Script=Han}]{2,}$/u.test(p))
   const longestHan = [...hanParts].sort((a, b) => b.length - a.length)[0]
   return [...new Set([cleaned, parts[0] || '', longestHan || ''].filter(p => p && p.length >= 2))]
+}
+
+/**
+ * 多短剧合集识别（2026-12-11「短剧更新目录21→光速跑者21号」错绑教训）：
+ * 目录名里有 ≥3 个「剧名 + N集」独立作品时，这是合集而非单部影视，
+ * 禁止自动富化按单作品绑定（人工可通过手动匹配显式选择主作品）。
+ * 季目录（第1季/Season 1）与单剧集目录都不命中，零误伤常规影视资源。
+ */
+export function isMultiWorkCollection(dirNames: readonly string[]): boolean {
+  const works = new Set(
+    (dirNames ?? []).filter(name => {
+      const s = String(name ?? '')
+      return /[\p{Script=Han}]{2,}/u.test(s) && /(?:\d{2,4}\s*集|第\s*\d{1,4}\s*集)/u.test(s)
+    })
+  )
+  return works.size >= 3
 }
 
 function extractYear(names: string[]): number | null {
@@ -248,6 +264,13 @@ export async function matchTitle(input: TitleMatchInput): Promise<TitleMatchResu
     const notMatched = (basis: string, sim = 0): TitleMatchResult =>
       ({ matched: false, meta: null, finalTitle: null, basis, sim, exact: false })
 
+    // 合集闸门（12-11）：多个带集数的独立剧名目录时，不允许规则链挑其中一个剧去绑。
+    // 必须放在 L1 ID 直查之前——合集里的 tt/tmdbid 标记同样不能代表整包资源身份。
+    if (isMultiWorkCollection(collected.dirNames)) {
+      detailOnlyLogger.info('[titleMatcher] 多短剧合集拒绝自动绑定（≥3 个带集数剧名目录）')
+      return notMatched('multi-work-collection')
+    }
+
     if (!collected.allNames.length && !input.realTitle) {
       return notMatched('no-signal')
     }
@@ -313,6 +336,12 @@ export async function matchTitle(input: TitleMatchInput): Promise<TitleMatchResu
 async function judge(cleaned: string, treeYear: number | null, seasonNames: string[], label: string): Promise<TitleMatchResult | null> {
   const seasonHint = extractSeason(seasonNames) !== null
   for (const q of segments(cleaned)) {
+    // 有效性闸门复用 TmdbMetaService 的单一真源：纯数字目录号（"21"）、泛词、集数残渣
+    // 均无片名区分度，送 TMDB 只会靠假名剥除后的残片/热度误命中（12-11 错绑根因）。
+    if (!hasEffectiveSearchSignal(q)) {
+      detailOnlyLogger.info(`[titleMatcher] 无有效搜索信号，跳过查询词「${q}」`)
+      continue
+    }
     const pools: Candidate[][] = []
     const yearHit = await searchCandidates(q, treeYear)
     if (yearHit.length) pools.push(yearHit)
@@ -331,7 +360,9 @@ async function judge(cleaned: string, treeYear: number | null, seasonNames: stri
           let s = dice(q, name)
           // 精确命中奖励：q 与候选名清洗后全等时给满分类似置信（超越同分段高热度非精确条目，
           // 修"归来"→蜘蛛侠英雄归来 这类 pop 更高但名字非全等的错配）
-          if (q === name) s = 2
+          // 精确奖励同样要求 q 有语义长度：避免「アイシールド21 → 21」这类清洗残片
+          // 与纯数字查询词全等时拿到满分类似置信。
+          if (q === name && hasEffectiveSearchSignal(q)) s = 2
           // 混淆剥字兜底：防爬标题剥掉夹芯拉丁字母后 q 有字符缺口（Z.纸C屋→纸屋 vs 正主 纸钞屋），
           // bigram dice 会归零。改用「q 的字符是否按序都出现在 name 中」的子序列关系：
           // q 全部字符按序 ⊆ name 且长度差 ≤1（只剥 1 个混淆字）→ 视作命中
