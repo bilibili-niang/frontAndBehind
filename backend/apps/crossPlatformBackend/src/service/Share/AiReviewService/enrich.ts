@@ -9,6 +9,7 @@
  * 与 works 平级聚合 actors/tags 搜索关键词。
  */
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
 import { normalizeMediaType } from '@/service/Share/FilmService'
 import { searchBookMeta } from '@/service/Share/MetaProvider/googlebooksProvider'
 import { searchDoubanBookMeta } from '@/service/Share/MetaProvider/doubanMetaProvider'
@@ -331,12 +332,27 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
           if (head.length >= 2 && head !== queryTitle) meta = await tmdbMetaService.enrichByTitle(normalizeWorkQueryTitle(head, fallbackTitle))
         }
       }
+      // 2026-12-12 多源兜底（根因修复）：TMDB 主搜 + 系列名/季项重试全未命中时，
+      // 国产综艺/网剧（喜人奇妙夜3 等）改走 youku/bangumi/douban。命中 meta 自带 source，
+      // 让其带正外部 ID 进入下方成功分支，不再落 notFound。非影视 kind 已在前面 return，不进此路。
+      let hitSource: string = 'tmdb'
+      if (!meta || meta.tmdbId === 0) {
+        const hit = await enrichByTitleMultiSource(searchTitle, normalizeMediaType(w.kind) === 'tv' ? 'tv' : 'movie', { skipTmdb: true })
+        if (hit) {
+          meta = hit.meta as any
+          hitSource = hit.source
+        }
+      }
       if (meta && meta.tmdbId > 0) {
-        const { actors, tags } = await fetchCreditsAndTags(meta.mediaType, meta.tmdbId)
-        actors.forEach((a) => actorSet.add(a))
-        tags.forEach((t) => tagSet.add(t))
+        if (hitSource === 'tmdb') {
+          const { actors, tags } = await fetchCreditsAndTags(meta.mediaType, meta.tmdbId)
+          actors.forEach((a) => actorSet.add(a))
+          tags.forEach((t) => tagSet.add(t))
+        }
         tagSet.add(meta.title)
-        if (meta.mediaType === 'tv' && w.seasonNumber) {
+        // 非 TMDB 兜底源（youku/bangumi/douban）的 id 不是 TMDB id，绝不能拿去打季接口；
+        // 且优酷命中本身即「第三季」整部，直接作品级落库（season 用命中语义，不套 w.seasonNumber）。
+        if (hitSource === 'tmdb' && meta.mediaType === 'tv' && w.seasonNumber) {
           // 剧集季级富化：works 粒度=季，用季接口拿独立海报/简介/集数/上映日期
           const sd: any = await fetchSeasonDetail(meta.tmdbId, w.seasonNumber)
           const seasonName = sd?.name ? `${meta.title} ${sd.name}`.trim() : `${meta.title} 第${w.seasonNumber}季`
@@ -358,16 +374,18 @@ export async function enrichWorks(result: Record<string, any>, treeKind: TreeCon
             episodes: w.episodes ?? null
           })
         } else {
-          // 电影/非剧集：作品级完整元数据 + 识别上下文
+          // 电影/非剧集，或兜底源命中：作品级完整元数据 + 识别上下文
+          // 兜底源把 season 归零（命中即整部，如 youku「喜人奇妙夜 第三季」），避免带脏季号建 e: 键
           enriched.push({
             ...meta,
             aiTitle: w.title,
             evidence: w.evidence ?? null,
             evidencePaths: workEvidencePaths(w),
             sizeHint: w.sizeHint ?? null,
-            seasonNumber: w.seasonNumber ?? null,
-            seasons: w.seasons ?? null,
-            episodes: w.episodes ?? null
+            seasonNumber: hitSource === 'tmdb' ? (w.seasonNumber ?? null) : 0,
+            seasons: hitSource === 'tmdb' ? (w.seasons ?? null) : null,
+            episodes: w.episodes ?? null,
+            ...(hitSource !== 'tmdb' ? { contentTypeSource: hitSource } : {})
           })
         }
       } else {

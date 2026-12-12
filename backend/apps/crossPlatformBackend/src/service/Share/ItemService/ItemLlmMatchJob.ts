@@ -19,7 +19,7 @@ import { info as logInfo, error as logError } from '@/config/log4j'
 import { identifyTitle } from '@/service/Share/AiReviewService/titleIdentify'
 import { buildTreeEvidenceText } from '@/service/Share/AiReviewService/treeEvidence'
 import { detectTreeContentKind } from '@/service/Share/AiReviewService/treeKind'
-import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
+import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import { shareItemService } from '@/service/Share/ItemService'
@@ -83,16 +83,22 @@ export const ITEM_LLM_MATCH_MAX = 50
 const TREE_EVIDENCE_MAX = 3000
 
 /**
- * 由 TMDB 命中 + 原条目的季号构造目标 groupKey（纯函数，供单测）。
- * movie/tv 分 ID 空间——mediaType 以 TMDB 搜索结果为准，不用 LLM 猜测值。
+ * 由外部源命中 + 原条目的季号构造目标 groupKey（纯函数，供单测）。
+ * movie/tv 分 ID 空间——mediaType 以搜索结果为准，不用 LLM 猜测值。
+ * 2026-12-12 多源泛化：source 默认 tmdb 保持旧调用兼容，youku/bangumi 等源直传。
  */
-export function buildTargetGroupKey(tmdbId: number, mediaType: 'movie' | 'tv', seasonNumber: number): string {
+export function buildTargetGroupKey(
+  externalId: number,
+  mediaType: 'movie' | 'tv',
+  seasonNumber: number,
+  source = 'tmdb'
+): string {
   return itemGroupKey({
     title: '', // e: 键不看标题（itemGroupKey 有正外部 ID 时忽略 title）
     kind: mediaType,
     seasonNumber,
-    externalSource: 'tmdb',
-    externalId: String(tmdbId)
+    externalSource: source,
+    externalId: String(externalId)
   })
 }
 
@@ -103,15 +109,17 @@ export function buildTargetGroupKey(tmdbId: number, mediaType: 'movie' | 'tv', s
 export function buildLlmMatchPatch(
   meta: { title?: string; mediaType?: string; originalTitle?: string; year?: number; releaseDate?: string; posterPath?: string; overview?: string; voteAverage?: number; genres?: string[] },
   mediaType: 'movie' | 'tv',
-  tmdbId: number,
+  externalId: number,
   query: string,
-  confidence: number
+  confidence: number,
+  source = 'tmdb'
 ): Record<string, unknown> {
   const patch: Record<string, unknown> = {
     title: String(meta.title ?? query),
     kind: mediaType,
-    externalSource: 'tmdb',
-    externalId: String(tmdbId),
+    // 2026-12-12 多源泛化：不再是写死 tmdb，用命中源（youku/bangumi/douban/tmdb）
+    externalSource: source,
+    externalId: String(externalId),
     matchStatus: 'matched',
     matchConfidence: confidence > 0 ? confidence : 0.8
   }
@@ -236,22 +244,26 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
       return { outcome: 'skipped', detail }
     }
 
-    // ③ TMDB 搜索（enrichByTitle 内含相似度守卫 + 持久缓存，防 popularity 误匹配）
-    const meta = await tmdbMetaService.enrichByTitle(query)
-    if (meta?.notFound || !Number(meta?.tmdbId)) {
-      detail.reason = `${detail.reason || 'LLM 识别'}；TMDB 未命中搜索词「${query}」`.slice(0, 200)
+    // ③ 多源搜索（2026-12-12 根因修复）：TMDB → youku → bangumi → douban，
+    //    TMDB 含持久缓存与相似度守卫，兜底源过 titleSimilarity 守卫，全源未中才 notFound。
+    //    用 LLM 还原的标准片名 query（如「喜人奇妙夜3」），不再因 TMDB 单源未收录而失败。
+    const hit = await enrichByTitleMultiSource(query, identification.mediaType)
+    if (!hit) {
+      detail.reason = `${detail.reason || 'LLM 识别'}；TMDB/优酷/Bangumi/豆瓣 均未命中搜索词「${query}」`.slice(0, 200)
       return { outcome: 'notFound', detail }
     }
+    const meta = hit.meta
+    const source = hit.source
 
-    const tmdbId = Number(meta.tmdbId)
+    const externalId = Number(meta.tmdbId)
     const mediaType = meta.mediaType === 'tv' ? 'tv' : 'movie'
-    detail.tmdbId = tmdbId
+    detail.tmdbId = externalId
     detail.mediaType = mediaType
     detail.tmdbTitle = String(meta.title ?? query)
     const season = Number(item.seasonNumber) > 0 ? Number(item.seasonNumber) : 0
 
-    // ④ 目标 groupKey（与全局 e: 键口径一致，TMDB movie/tv 分 ID 空间）
-    const targetKey = buildTargetGroupKey(tmdbId, mediaType, season)
+    // ④ 目标 groupKey（与全局 e: 键口径一致，movie/tv 分 ID 空间；source 随命中源泛化）
+    const targetKey = buildTargetGroupKey(externalId, mediaType, season, source)
 
     // ⑤ 查同键条目：有则合并（事实去重），无则原地升级
     const existing = await ShareItem.findOne({
@@ -261,15 +273,15 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     }) as { id: string } | null
 
     if (existing && String(existing.id) !== String(item.id)) {
-      // 撞键：B 的边过继到 A、删 B 行。A 已是 TMDB 标准条目，元数据齐全，不回填 B 的脏元数据
+      // 撞键：B 的边过继到 A、删 B 行。A 已是外部源标准条目，元数据齐全，不回填 B 的脏元数据
       await shareItemService.mergeItem(String(item.id), String(existing.id))
       detail.reason = `${detail.reason || 'LLM 识别'}；命中同键条目已存在，合并至 ${String(existing.id).slice(0, 8)}`.slice(0, 200)
       return { outcome: 'merged', detail }
     }
 
-    // 覆盖式写只放「有值」字段：TMDB 缺失的元数据不覆盖条目已有值（数据正确优先）。
-    // 身份字段必写（标题/类型/外部ID/状态），元数据字段仅在 TMDB 返回有效值时写。
-    const patch = buildLlmMatchPatch(meta, mediaType, tmdbId, query, identification.confidence)
+    // 覆盖式写只放「有值」字段：命中源缺失的元数据不覆盖条目已有值（数据正确优先）。
+    // 身份字段必写（标题/类型/外部ID/状态），元数据字段仅在命中源返回有效值时写。
+    const patch = buildLlmMatchPatch(meta, mediaType, externalId, query, identification.confidence, source)
     // replaceItemFields 覆盖式写 + 自动 rekey；不动 workId（详情页 URL 恒定），不动绑定边
     await shareItemService.replaceItemFields(String(item.id), patch)
     detail.reason = `${detail.reason || 'LLM 识别'}；标题已纠正为「${detail.tmdbTitle}」`.slice(0, 200)
