@@ -91,7 +91,7 @@ export function useQuarkPlay() {
             name={data.name}
             resolution={data.resolution}
             initialPosition={initialPosition}
-            history={{ shareId, fid, videoTitle: meta?.videoTitle, posterPath: meta?.posterPath ?? null, platform: meta?.platform }}
+            history={useAuthStore().userInfo?.id ? { shareId, fid, videoTitle: meta?.videoTitle, posterPath: meta?.posterPath ?? null, platform: meta?.platform } : null}
             onClose={() => playModal?.close?.()}
           />
         ),

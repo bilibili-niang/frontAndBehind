@@ -8,7 +8,7 @@
  */
 import { BaseJob } from './base.job'
 import type { JobContext, JobResult, ConfigSchema } from '../types'
-import { keepAliveCookie } from '@/service/Share/QuarkPlayService'
+import { keepAliveCookie, pruneQuarkPlayCache } from '@/service/Share/QuarkPlayService'
 
 export interface QuarkKeepAliveConfig {
   /** 连续失败多少次后提醒（预留；当前每次失败即置失败态） */
@@ -24,6 +24,13 @@ export class QuarkKeepAliveJob extends BaseJob {
     void config
     void context
     const r = await keepAliveCookie()
+    // 匿名播放开放后转存缓存会持续增长：每日保活顺带按保留天数清理过期缓存（失败不影响保活结果）
+    let pruned: { removed: number; freedBytes: number } = { removed: 0, freedBytes: 0 }
+    try {
+      pruned = await pruneQuarkPlayCache()
+    } catch {
+      // 清理失败只记录在 data，不置任务失败
+    }
     if (!r.ok) {
       return {
         success: false,

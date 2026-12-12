@@ -14,7 +14,7 @@ import { Context } from 'koa'
 import { ctxBody, ResponseCode } from '@/utils'
 import { BusinessError } from '@behind/utils'
 import { commonResponse } from '@/controller/common'
-import { jwtMust } from '@/middleware'
+import { jwtMust, registerRateLimit } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorMessage } from '@/types/controller'
 import type { KoaContextWithUser } from '@/types'
@@ -35,6 +35,29 @@ export const TriggerFileTreeRefreshReq = z.object({
 export function assertFileTreeRefreshInput(input: { ids?: string[]; scope?: 'stale' | 'noTree' | 'noFid' }): void {
   if (!input.ids?.length && input.scope !== 'stale' && input.scope !== 'noTree' && input.scope !== 'noFid') {
     throw new BusinessError('ids 与 scope（stale|noTree|noFid）必须传其一')
+  }
+}
+
+/** 播放流并发闸门（服务器带宽保护）：单 IP 最多 2 路、全局最多 30 路；
+ *  超限返回 429 让前端提示稍后再试，避免匿名开放后被多线程下载拖垮出口带宽。 */
+const MAX_STREAMS_PER_IP = 2
+const MAX_STREAMS_TOTAL = 20
+const activeStreamsByIp = new Map<string, number>()
+let activeStreamsTotal = 0
+
+function acquireStreamSlot(ip: string): (() => void) | null {
+  if (activeStreamsTotal >= MAX_STREAMS_TOTAL) return null
+  if ((activeStreamsByIp.get(ip) ?? 0) >= MAX_STREAMS_PER_IP) return null
+  activeStreamsTotal += 1
+  activeStreamsByIp.set(ip, (activeStreamsByIp.get(ip) ?? 0) + 1)
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    activeStreamsTotal = Math.max(0, activeStreamsTotal - 1)
+    const left = (activeStreamsByIp.get(ip) ?? 1) - 1
+    if (left <= 0) activeStreamsByIp.delete(ip)
+    else activeStreamsByIp.set(ip, left)
   }
 }
 
@@ -95,7 +118,10 @@ class ShareFileTreeController {
     summary: '取夸克分享内指定文件的在线播放地址（转存直链方案：directUrl 直连优先 + proxyUrl 代理降级）',
     tags: ['资源分享']
   })
-  @middlewares([jwtMust, roleMust('admin')])
+  // 公开播放入口（2026-12-12 匿名开放）：不再要求登录/管理员，鉴权改为
+  // ① 资源必须为上架 QUARK 资源（service 内校验）② IP 频率限制 ③ 流票据
+  // 单文件大小/网盘余量/缓存总量三道限额在 QuarkPlayService 内执行。
+  @middlewares([registerRateLimit({ windowMs: 60_000, max: 30, message: '播放请求过于频繁，请稍后再试' })])
   @responses(commonResponse({
     data: z.object({
       directUrl: z.string().describe('夸克 CDN 原画直链（video/mp4，浏览器可直拉；video 需 no-referrer）'),
@@ -145,7 +171,23 @@ class ShareFileTreeController {
         ctx.body = { success: false, msg: '播放票据无效或已过期，请重新点击播放' }
         return
       }
-      const upstream = await openPlayStream(shareId, fid, ctx.headers.range)
+      const release = acquireStreamSlot(String(ctx.ip || ctx.request.ip || 'unknown'))
+      if (!release) {
+        ctx.status = 429
+        ctx.set('Retry-After', '30')
+        ctx.body = { success: false, msg: '当前观看人数较多，请稍后再试' }
+        return
+      }
+      // 流结束/客户端断开都要释放槽位（finish 与 close 双保险，release 内部幂等）
+      ctx.res.on('finish', release)
+      ctx.res.on('close', release)
+      let upstream: Response
+      try {
+        upstream = await openPlayStream(shareId, fid, ctx.headers.range)
+      } catch (e) {
+        release()
+        throw e
+      }
       ctx.status = upstream.status
       ctx.set('Content-Type', upstream.headers.get('content-type') || 'video/mp4')
       ctx.set('Accept-Ranges', 'bytes')

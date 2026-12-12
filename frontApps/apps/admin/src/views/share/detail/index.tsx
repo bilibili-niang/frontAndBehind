@@ -316,7 +316,7 @@ export default defineComponent({
               </div>
             </header>
 
-            {resumeFid.value && permissionStore.isAdmin && (
+            {resumeFid.value && authStore.isLogin && (
               <div class="share-detail__resume-banner">
                 <span class="share-detail__resume-icon" aria-hidden="true">
                   ▶
@@ -414,8 +414,8 @@ export default defineComponent({
                 truncated={Boolean(share.fileTree?.truncated)}
                 platform={share.platform}
                 highlightFid={resumeFid.value || null}
-                onPlayFile={permissionStore.hasPermission('share:manage') ? handlePlayFile : undefined}
-                onPlayPrefetch={permissionStore.hasPermission('share:manage') ? handlePlayPrefetch : undefined}
+                onPlayFile={handlePlayFile}
+                onPlayPrefetch={handlePlayPrefetch}
               />
 
               {/* 相关资源（2026-11-20 收录优化②）：同标签资源内链，给长尾详情页补可抓取图谱 */}

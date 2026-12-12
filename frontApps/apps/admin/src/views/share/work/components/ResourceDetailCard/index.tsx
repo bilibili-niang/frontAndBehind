@@ -112,7 +112,7 @@ export default defineComponent({
             ) : null}
           </dl>
           <div class="share-work__detail-actions">
-            {props.isAdmin && props.firstPlayable && (
+            {props.firstPlayable && props.record?.platform === 'QUARK' && (
               <Button
                 type="primary"
                 class="share-work__play"
@@ -165,8 +165,8 @@ export default defineComponent({
                 works={props.works}
                 truncated={props.treeTruncated}
                 platform={props.record?.platform ?? null}
-                onPlayFile={props.isAdmin ? (node: { fid: string | null; name: string }) => emit("playFile", node) : undefined}
-                onPlayPrefetch={props.isAdmin ? (node: { fid: string | null; name: string }) => emit("playPrefetch", node) : undefined}
+                onPlayFile={(node: { fid: string | null; name: string }) => emit("playFile", node)}
+                onPlayPrefetch={(node: { fid: string | null; name: string }) => emit("playPrefetch", node)}
               />
             ) : (
               <div class="share-work__tree-empty">{treeEmptyReason.value}</div>
