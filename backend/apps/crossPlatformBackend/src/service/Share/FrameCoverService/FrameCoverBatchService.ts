@@ -14,12 +14,18 @@ import Share from '@/schema/share/Share'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import type { MessageLevel } from '@/repository/MessageRepository'
+import CronConfigRepository from '@/repository/CronConfigRepository'
 import { createShareTmdbEnrichEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobStart, type JobState } from '../shared/SequentialItemJob'
 import { generateFrameCover, assertFrameCoverReady } from './index'
 
 /** 单批上限：逐条拉流+截帧+R2 上传，20 条已是时长/风控可接受边界 */
 export const FRAME_COVER_BATCH_LIMIT = 20
+
+/** 扫描游标：记录已处理到的最后一个 shareId（按 id 升序推进），避免失效/失败项卡死在批首。
+ *  key 独立存 cron_config，不污染现有配置；resetCursor 可清零重扫全量。 */
+const CURSOR_KEY = 'frame_cover_cursor'
+const cursorRepo = new CronConfigRepository()
 
 export interface FrameCoverJobState extends JobState {
   generated: number
@@ -82,9 +88,11 @@ export class FrameCoverBatchService extends SequentialItemJob<FrameCoverJobState
 
   /**
    * 查询候选：夸克+not_found+未软删+含 mp4 文件树；再在应用层过滤「恰好 1 条目边 + 无海报 + 有 fid」。
-   * SQL 层用 LIKE '%.mp4%' 粗筛（fileTree JSON 文本），避免全表 JSON 解析；量级千级可接受。
+   * SQL 层用 LIKE '%mp4%' 粗筛（fileTree JSON 文本），避免全表 JSON 解析；量级千级可接受。
+   * 游标：只取 id > cursor 且按 id 升序——失效/失败项随游标推进被跳过，绝不卡在批首（否则 20 条永远原地打转）。
    */
   private async findCandidates(limit: number): Promise<Candidate[]> {
+    const cursor = await cursorRepo.getJson<{ lastId: string }>(CURSOR_KEY, { lastId: '' })
     const where: Record<string, any> = {
       platform: 'QUARK',
       metaMatchStatus: 'not_found',
@@ -93,14 +101,21 @@ export class FrameCoverBatchService extends SequentialItemJob<FrameCoverJobState
       // JSON 列转文本 LIKE：MySQL JSON 列需 CAST，literal 处理
       [Op.and]: [literal("CAST(`share`.`fileTree` AS CHAR) LIKE '%mp4%'")]
     }
+    if (cursor.lastId) where.id = { [Op.gt]: cursor.lastId }
     const rows = await Share.findAll({
       where,
       attributes: ['id', 'title', 'fileTree'],
-      limit: limit * 5, // 预留：单条目/无海报/有 fid 过滤的损耗
+      order: [['id', 'ASC']],
+      // 扫描窗口 = limit*5：预留单条目/无海报/无 fid 的过滤损耗；失效项由游标跳过不重复。
+      limit: limit * 5,
       raw: true
     }) as any[]
     const out: Candidate[] = []
+    // 游标推进到「最后检查的一行」：达标即停在该行；窗口内 0 合格也推进到窗口末行——
+    // 三件事同时达成：合格项不丢失、失效项不重复、全失效时不会死循环卡批首。
+    let lastScannedId = cursor.lastId
     for (const r of rows) {
+      lastScannedId = String(r.id)
       const fid = this.pickFid(r.fileTree)
       if (!fid) continue
       const edges = await ShareItemMap.findAll({ where: { shareId: r.id }, attributes: ['itemId'], raw: true }) as any[]
@@ -113,7 +128,15 @@ export class FrameCoverBatchService extends SequentialItemJob<FrameCoverJobState
       out.push({ id: String(r.id), title: String(r.title || ''), fileTree: r.fileTree, fid })
       if (out.length >= limit) break
     }
+    if (lastScannedId !== cursor.lastId) {
+      await cursorRepo.setJson(CURSOR_KEY, { lastId: lastScannedId }, '短剧封面截帧扫描游标（按 id 升序，失效项跳过不重复）')
+    }
     return out
+  }
+
+  /** 重置扫描游标（全量重新扫一遍；已生成封面的条目因 posterPath 非空天然跳过） */
+  async resetCursor(): Promise<void> {
+    await cursorRepo.setJson(CURSOR_KEY, { lastId: '' }, '短剧封面截帧扫描游标（已重置）')
   }
 
   /** 启动批量截帧任务（同步返回 jobId，进度走 WS） */

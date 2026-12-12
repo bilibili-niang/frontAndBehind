@@ -251,6 +251,23 @@ class ShareMetaAdminController {
     }
   }
 
+  /** 重置截帧扫描游标（从 id 最小处重新扫全量；已生成封面的条目自动跳过） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/frame-cover/reset-cursor',
+    summary: '短剧封面截帧：重置扫描游标以便全量重新扫描（异步任务用）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async adminFrameCoverResetCursor(ctx: Context) {
+    try {
+      await frameCoverBatchService.resetCursor()
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '扫描游标已重置', data: null })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '重置游标失败', data: null })
+    }
+  }
+
   /** 指定资源 ID 批量截帧（管理端定向触发/重试；单条失败不中断） */
   @routeConfig({
     method: 'post',
