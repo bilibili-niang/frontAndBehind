@@ -13,6 +13,7 @@ import { ctxBody, ResponseCode } from '@/utils'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { metaMatchService, type RebindFieldMask } from '@/service/Share/MetaMatchService'
 import { shareRematchBatchService, REMATCH_BATCH_LIMIT, normalizeRematchFieldMask } from '@/service/Share/RematchBatchService'
+import { frameCoverBatchService, FRAME_COVER_BATCH_LIMIT } from '@/service/Share/FrameCoverService/FrameCoverBatchService'
 import { isMetaSource, providers } from '@/service/Share/MetaProvider'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
@@ -219,6 +220,63 @@ class ShareMetaAdminController {
       })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '批量重匹配失败', data: null })
+    }
+  }
+
+  /**
+   * 短剧封面截帧批量任务（2026-12-12）：自动筛选「夸克+not_found+单条目+无海报+有 mp4 fid」的资源，
+   * 逐条拉视频头截帧 → 上传 R2 → 写回条目海报。异步，进度 WS 复用 enrich topic（按 jobId 隔离），
+   * 消息盒子 type=short-drama-frame-cover。前置：R2 凭据 + ffmpeg 就绪，否则同步报错。
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/frame-cover/batch',
+    summary: '短剧封面截帧：自动筛选未匹配短剧批量补封面（异步，jobId + WS 进度）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async adminFrameCoverBatch(ctx: Context) {
+    try {
+      const start = await frameCoverBatchService.startFrameCoverJob(
+        String((ctx as KoaContextWithUser).decode?.id || '') || undefined
+      )
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: start.jobId ? `已开始截帧 ${start.total} 条` : '没有待补封面的短剧',
+        data: start
+      })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '封面截帧任务启动失败', data: null })
+    }
+  }
+
+  /** 指定资源 ID 批量截帧（管理端定向触发/重试；单条失败不中断） */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/frame-cover/batch-ids',
+    summary: '短剧封面截帧：指定资源 ID 批量补封面（异步，jobId + WS 进度）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(z.string().regex(/^[0-9a-f]{32}$/i)).min(1).max(FRAME_COVER_BATCH_LIMIT)
+  }))
+  async adminFrameCoverBatchIds(ctx: Context) {
+    try {
+      const { ids } = ctx.parsed?.body as any
+      const start = await frameCoverBatchService.startFrameCoverForIds(
+        ids,
+        String((ctx as KoaContextWithUser).decode?.id || '') || undefined
+      )
+      ctx.body = ctxBody({
+        success: true,
+        code: ResponseCode.OK,
+        msg: start.jobId ? `已开始截帧 ${start.total} 条` : '指定资源无可截帧项',
+        data: start
+      })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '封面截帧任务启动失败', data: null })
     }
   }
 
