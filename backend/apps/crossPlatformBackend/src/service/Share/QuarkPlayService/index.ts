@@ -22,10 +22,32 @@ import { requestWithTimeout } from '@/utils/httpFetch'
 import { error as logError } from '@/config/log4j'
 import type { FileTreeNode } from '@/schema/share/Share'
 import type Share from '@/schema/share/Share'
+import { SHARE_STATUS } from '@/config/shareEnums'
 
 const CONFIG_KEY = 'quark_play_cookie'
 const CACHE_DIR_KEY = 'quark_play_cache_dir'
 const CACHE_DIR_NAME = 'AI播放预览缓存'
+const LIMITS_KEY = 'quark_play_limits'
+const GB = 1024 ** 3
+/** 在线播放转存限额（2026-12-12 匿名播放开放配套）：
+ *  - maxFileBytes：公开播单单文件上限（默认 4GB）——高于此值转存+代理流量都不可控
+ *  - cacheLimitBytes：播放缓存目录总量上限（默认 80GB），超出按 LRU 删最旧分享目录
+ *  - minFreeBytes：网盘保留空间（默认 20GB），不足则拒绝转存，避免把网盘写满
+ *  - maxAgeDays：缓存保留天数（默认 7 天），每日保活任务顺带清理
+ * 可用 cron_config.quark_play_limits 覆盖（JSON）。 */
+export interface QuarkPlayLimits {
+  maxFileBytes: number
+  cacheLimitBytes: number
+  minFreeBytes: number
+  maxAgeDays: number
+}
+const DEFAULT_LIMITS: QuarkPlayLimits = {
+  maxFileBytes: 4 * GB,
+  cacheLimitBytes: 80 * GB,
+  minFreeBytes: 20 * GB,
+  maxAgeDays: 7
+}
+let limitsCache: { at: number; value: QuarkPlayLimits } | null = null
 /** 夸克客户端 UA（OpenList 同款）：download 直链接口校验平台——网页 UA 对大文件报
  *  download file size limit（引导用客户端），客户端 UA 无限制（2026-10-06 实测对照） */
 const QUARK_CLIENT_UA =
@@ -69,6 +91,7 @@ const QUARK_API_PC = 'https://drive-pc.quark.cn/1/clouddrive'
 const QUARK_API_SHARE_TOKEN = 'https://drive-h.quark.cn/1/clouddrive/share/sharepage/token?pr=ucpro&fr=pc'
 const QUARK_API_DOWNLOAD = 'https://drive.quark.cn/1/clouddrive/file/download?pr=ucpro&fr=pc'
 const QUARK_COMMON_QS = 'pr=ucpro&fr=pc'
+const VIDEO_EXT = /\.(mp4|mkv|avi|rmvb|rm|wmv|mpg|mpeg|flv|mov|m2ts|ts|webm|vob|iso)$/i
 const QUARK_REFERER = 'https://pan.quark.cn/'
 // 转存任务轮询与重试节奏（审查 2026-10-08 F8）
 const SAVE_TASK_FIRST_DELAY_MS = 1500
@@ -215,6 +238,137 @@ function findAncestorFidChain(root: FileTreeNode, fid: string): string[] {
   return walk(root, [])
 }
 
+/** 读转存限额（cron_config 可覆盖；进程内缓存 60s） */
+export async function getQuarkPlayLimits(): Promise<QuarkPlayLimits> {
+  if (limitsCache && Date.now() - limitsCache.at < 60_000) return limitsCache.value
+  let value = DEFAULT_LIMITS
+  try {
+    const repo = new CronConfigRepository()
+    const saved = await repo.getJson<Partial<QuarkPlayLimits>>(LIMITS_KEY, {})
+    value = {
+      maxFileBytes: Math.max(512 * 1024 * 1024, Number(saved.maxFileBytes) || DEFAULT_LIMITS.maxFileBytes),
+      cacheLimitBytes: Math.max(1024 ** 3, Number(saved.cacheLimitBytes) || DEFAULT_LIMITS.cacheLimitBytes),
+      minFreeBytes: Math.max(0, Number(saved.minFreeBytes ?? DEFAULT_LIMITS.minFreeBytes)),
+      maxAgeDays: Math.max(1, Number(saved.maxAgeDays) || DEFAULT_LIMITS.maxAgeDays)
+    }
+  } catch {
+    value = DEFAULT_LIMITS
+  }
+  limitsCache = { at: Date.now(), value }
+  return value
+}
+
+function fmtGB(bytes: number): string {
+  return `${(Number(bytes) / GB).toFixed(1)}GB`
+}
+
+/** 网盘容量（member 接口 total_capacity/use_capacity，10 分钟缓存） */
+let memberUsageCache: { at: number; total: number; used: number } | null = null
+async function getDriveUsage(): Promise<{ total: number; used: number }> {
+  if (memberUsageCache && Date.now() - memberUsageCache.at < 10 * 60_000) return memberUsageCache
+  const json = await quarkApi(`${QUARK_API_PC}/member?${QUARK_COMMON_QS}`, { method: 'GET' })
+  if (json?.code !== 0) throw new BusinessError(`读取网盘容量失败: ${json?.message || `code ${json?.code}`}`)
+  const total = Number(json?.data?.total_capacity ?? 0)
+  const used = Number(json?.data?.use_capacity ?? 0)
+  memberUsageCache = { at: Date.now(), total, used }
+  return { total, used }
+}
+
+/** 转存前容量闸门：剩余空间 < 需要空间 + 保留空间则拒绝（匿名开放后防网盘写满） */
+async function assertDriveCapacity(needBytes: number, limits: QuarkPlayLimits): Promise<void> {
+  if (!Number.isFinite(needBytes) || needBytes <= 0) return
+  const { total, used } = await getDriveUsage()
+  if (!total) return
+  const free = total - used
+  if (free < needBytes + limits.minFreeBytes) {
+    throw new BusinessError(
+      `网盘剩余空间不足：需 ${fmtGB(needBytes)} + 保留 ${fmtGB(limits.minFreeBytes)}，当前仅剩 ${fmtGB(free)}`
+    )
+  }
+}
+
+/** 删除自己网盘文件/目录（只允许缓存目录内调用点使用；夸克删除接口） */
+async function deleteOwnEntry(fid: string): Promise<void> {
+  const json = await quarkApi(`${QUARK_API_PC}/file/delete?${QUARK_COMMON_QS}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    // 夸克新版删除接口只接受 filelist（fid 自带目录信息）；带 current_dir_fid 会报「不能同时存在值」
+    body: JSON.stringify({ filelist: [fid] })
+  })
+  if (json?.code !== 0) throw new BusinessError(`删除缓存失败: ${json?.message || `code ${json?.code}`}`)
+}
+
+interface CacheEntryLite extends QuarkShareEntry {
+  updated_at?: number
+}
+
+/** 播放缓存目录用量（根目录文件 + 一级分享子目录；子目录数受单文件上限约束不会爆炸） */
+async function getCacheUsage(rootFid: string): Promise<{ totalBytes: number; entries: CacheEntryLite[] }> {
+  const roots = (await listOwnDir(rootFid)) as CacheEntryLite[]
+  let total = 0
+  for (const e of roots) {
+    if (e.dir) {
+      const children = (await listOwnDir(String(e.fid))) as CacheEntryLite[]
+      total += children.reduce((sum, c) => sum + (c.dir ? 0 : Number(c.size || 0)), 0)
+    } else {
+      total += Number(e.size || 0)
+    }
+  }
+  return { totalBytes: total, entries: roots }
+}
+
+/** 缓存总量超限时按最旧（updated_at）淘汰整个分享子目录/文件，直到能放下新文件 */
+async function evictCacheIfNeeded(rootFid: string, needBytes: number, limits: QuarkPlayLimits, excludeFid?: string): Promise<void> {
+  const usage = await getCacheUsage(rootFid)
+  if (usage.totalBytes + needBytes <= limits.cacheLimitBytes) return
+  const sorted = [...usage.entries].sort((a, b) => Number(a.updated_at || 0) - Number(b.updated_at || 0))
+  let total = usage.totalBytes
+  for (const e of sorted) {
+    if (total + needBytes <= limits.cacheLimitBytes) break
+    if (excludeFid && String(e.fid) === excludeFid) continue
+    let freed = Number(e.size || 0)
+    if (e.dir) {
+      const children = (await listOwnDir(String(e.fid))) as CacheEntryLite[]
+      freed = children.reduce((sum, c) => sum + (c.dir ? 0 : Number(c.size || 0)), 0)
+    }
+    try {
+      await deleteOwnEntry(String(e.fid))
+      total -= freed
+    } catch (err) {
+      logError(`[QuarkPlay] 缓存淘汰失败 ${String(e.file_name)}: ${(err as Error).message}`)
+    }
+  }
+  if (total + needBytes > limits.cacheLimitBytes) {
+    throw new BusinessError(`播放缓存已达上限 ${fmtGB(limits.cacheLimitBytes)}，暂时无法转存新文件，请稍后再试`)
+  }
+}
+
+/** 每日清理：删除缓存根下一级条目中超过 maxAgeDays 未更新的（文件或分享子目录） */
+export async function pruneQuarkPlayCache(): Promise<{ removed: number; freedBytes: number }> {
+  const limits = await getQuarkPlayLimits()
+  const cacheDirFid = await ensureCacheDir()
+  const roots = (await listOwnDir(cacheDirFid)) as CacheEntryLite[]
+  const cutoff = Date.now() - limits.maxAgeDays * 24 * 60 * 60 * 1000
+  let removed = 0
+  let freedBytes = 0
+  for (const e of roots) {
+    if (Number(e.updated_at || Date.now()) >= cutoff) continue
+    let freed = Number(e.size || 0)
+    if (e.dir) {
+      const children = (await listOwnDir(String(e.fid))) as CacheEntryLite[]
+      freed = children.reduce((sum, c) => sum + (c.dir ? 0 : Number(c.size || 0)), 0)
+    }
+    try {
+      await deleteOwnEntry(String(e.fid))
+      removed += e.dir ? Math.max(1, (e as any).file_count ?? 1) : 1
+      freedBytes += freed
+    } catch (err) {
+      logError(`[QuarkPlay] 过期缓存清理失败 ${String(e.file_name)}: ${(err as Error).message}`)
+    }
+  }
+  return { removed, freedBytes }
+}
+
 /** 缓存目录 fid（cron_config 持久化；网盘里被手动删除则自动重建） */
 async function ensureCacheDir(): Promise<string> {
   const repo = new CronConfigRepository()
@@ -242,6 +396,25 @@ async function ensureCacheDir(): Promise<string> {
   }
   await repo.setJson(CACHE_DIR_KEY, { fid }, '夸克在线播放临时转存目录（QuarkPlayService）')
   return fid
+}
+
+/** 取/建缓存根下一级分享子目录（AI播放预览缓存/s_<shareId12>）：
+ *  按分享隔离，避免不同剧集同名文件（01.mp4/第1集.mp4）互相命中播错内容。 */
+async function ensureShareCacheDir(rootFid: string, shareId: string): Promise<string> {
+  const name = `s_${shareId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`
+  const roots = (await listOwnDir(rootFid)) as QuarkShareEntry[]
+  const hit = roots.find((f) => f.dir && f.file_name === name)
+  if (hit?.fid) return String(hit.fid)
+  const created = await quarkApi(`${QUARK_API_PC}/file?${QUARK_COMMON_QS}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ pdir_fid: rootFid, file_name: name, dir_path: '', dir_init_lock: false })
+  })
+  if (created?.data?.fid) return String(created.data.fid)
+  const again = (await listOwnDir(rootFid)) as QuarkShareEntry[]
+  const found = again.find((f) => f.dir && f.file_name === name)
+  if (!found?.fid) throw new BusinessError(`创建分享缓存目录失败: ${created?.message || `code ${created?.code}`}`)
+  return String(found.fid)
 }
 
 /** 列自己网盘目录（分页拉全；找同名缓存文件用） */
@@ -352,19 +525,33 @@ async function resolveOwnFile(share: Share, fid: string): Promise<{ ownFid: stri
   if (!share.fileTree?.tree) throw new BusinessError('该资源尚无文件树，请先刷新文件树')
   const node = findNodeByFid(share.fileTree.tree, fid)
   if (!node) throw new BusinessError('文件树中找不到该文件（fid 不匹配），请先刷新文件树')
+  if (node.type !== 'file' || !VIDEO_EXT.test(String(node.name || ''))) {
+    throw new BusinessError('仅视频文件支持在线播放')
+  }
 
-  const cacheDirFid = await ensureCacheDir()
-  const cached = (await listOwnDir(cacheDirFid)).find((f) => f.file_name === node.name)
+  const rootFid = await ensureCacheDir()
+  const shareDirFid = await ensureShareCacheDir(rootFid, share.id)
+  const cached = (await listOwnDir(shareDirFid)).find((f) => f.file_name === node.name)
   if (cached?.fid) {
     return { ownFid: String(cached.fid), target: { fid, file_name: node.name, duration: null } }
   }
 
-  // 未命中：完整链路（token → 沿祖先链逐层定位 → 转存）
+  // 未命中：先过限额闸门（单文件上限 / 网盘余量 / 缓存总量），再走 token→定位→转存
+  const limits = await getQuarkPlayLimits()
+  const needBytes = Number(node.size || 0)
+  if (needBytes > 0 && needBytes > limits.maxFileBytes) {
+    throw new BusinessError(
+      `该文件 ${fmtGB(needBytes)} 超过公开播单单文件上限 ${fmtGB(limits.maxFileBytes)}，请转存后观看`
+    )
+  }
+  await assertDriveCapacity(needBytes, limits)
+  await evictCacheIfNeeded(rootFid, needBytes, limits, shareDirFid)
+
   const pwdId = (share.url || '').match(/\/s\/([a-zA-Z0-9_-]{6,})/)?.[1]
   if (!pwdId) throw new BusinessError('夸克链接无法解析 pwd_id')
   const stoken = await fetchStoken(pwdId, (share.extractCode || '').trim())
   const target = await locateShareEntry(share, pwdId, stoken, fid)
-  const ownFid = await saveToDrive(pwdId, stoken, target, cacheDirFid)
+  const ownFid = await saveToDrive(pwdId, stoken, target, shareDirFid)
   return { ownFid, target }
 }
 
@@ -380,6 +567,8 @@ export async function getQuarkPlayUrl(shareId: string, fid: string): Promise<Qua
     const share = await new ShareRepository().findOneWhere({ id: shareId })
     if (!share) throw new BusinessError('资源不存在')
     if (share.platform !== 'QUARK') throw new BusinessError('仅夸克资源支持在线播放')
+    const status = Number((share as any).status)
+    if (status !== SHARE_STATUS.ONLINE) throw new BusinessError('资源已下架或已删除，暂不支持播放')
 
     // 双路下发：url = 夸克 CDN 原画直链（浏览器登录夸克时自动携带凭据直连，
     // video 需 referrerpolicy=no-referrer——CDN 校验 Referer）；proxyUrl = 流代理降级

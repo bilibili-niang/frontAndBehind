@@ -35,6 +35,22 @@ test('① 全部端点无 token → 401（真实执行会外呼夸克，只到�
   }
 })
 
+test('①b 匿名 GET play-url / play-stream 不再 401（公开播放契约）', async () => {
+  const app = await buildApp()
+  const sid = 'f'.repeat(32)
+  // play-url：无 token 公开可达；假 shareId 在 service 层返回「资源不存在」，不应被鉴权层拦 401
+  const urlRes = await request(app.callback())
+    .get(`/api/share/file-tree/play-url/${sid}?fid=__fake_fid__`)
+    .set('Accept', 'application/json')
+  assert.equal(urlRes.status, 200, `匿名 play-url 应放行到业务层，实际 ${urlRes.status}`)
+  assert.equal(urlRes.body.success, false)
+  // play-stream：仍由 5 分钟票据保护；无票据 403
+  const streamRes = await request(app.callback())
+    .get(`/api/share/file-tree/play-stream/${sid}?fid=__fake_fid__`)
+    .set('Accept', 'application/json')
+  assert.equal(streamRes.status, 403, `无票据流请求应 403，实际 ${streamRes.status}`)
+})
+
 test('② admin 头 GET /admin/share/quark-play-config → 200（读本地配置，无外呼）', async () => {
   const app = await buildApp()
   const res = await request(app.callback())
