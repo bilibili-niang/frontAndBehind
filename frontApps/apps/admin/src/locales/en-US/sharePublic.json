@@ -236,6 +236,10 @@
       "play": {
         "restored": "Restored to your last watched position",
         "loadFail": "Video failed to load (error {code}), please retry later",
+        "unsupportedFormat": "This browser cannot decode this video ({format}). The link is fine — copy the playback URL below and open it in VLC / PotPlayer.",
+        "formatHint": "This file uses {format}; the browser may not play it. If it stays black or errors, use an external player.",
+        "copyExternal": "Copy playback URL for an external player",
+        "copyExternalDone": "Playback URL copied. Paste it into VLC / PotPlayer",
         "missingFid": "Missing platform file ID (stale tree cache); refresh the file tree first",
         "fetchingUrl": "Fetching playback URL…"
       }

@@ -236,6 +236,10 @@
       "play": {
         "restored": "已恢复到上次观看进度",
         "loadFail": "视频加载失败（错误码 {code}），请稍后重试",
+        "unsupportedFormat": "浏览器无法直接解码该视频（{format}）。这不是链接失效，请复制下方播放链接，用 VLC / PotPlayer 等本地播放器打开。",
+        "formatHint": "该文件为 {format} 封装，浏览器可能无法直接播放；若黑屏/报错，请用外部播放器打开。",
+        "copyExternal": "复制播放链接，用外部播放器打开",
+        "copyExternalDone": "播放链接已复制，可粘贴到 VLC / PotPlayer",
         "missingFid": "该文件缺少平台文件 ID（树缓存过旧），请先刷新文件树",
         "fetchingUrl": "正在获取播放地址…"
       }

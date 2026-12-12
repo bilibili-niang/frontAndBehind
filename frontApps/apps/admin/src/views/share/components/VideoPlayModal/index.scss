@@ -18,13 +18,38 @@
 
 .video-play-modal__error {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: calc(var(--spacing) * 3);
   min-height: calc(var(--spacing) * 40);
+  padding: calc(var(--spacing) * 4);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ice-color-danger) 8%, transparent);
   color: var(--ice-color-danger);
   font-size: 0.875rem;
+  text-align: center;
+}
+
+.video-play-modal__external {
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+  border-radius: var(--radius-sm);
+  background: var(--ice-color-primary);
+  color: #fff;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.video-play-modal__external:hover {
+  opacity: 0.9;
+}
+
+.video-play-modal__format-hint {
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ice-color-warning, #faad14) 10%, transparent);
+  color: var(--ice-color-warning, #ad6800);
+  font-size: 0.75rem;
 }
 
 .video-play-modal__meta {

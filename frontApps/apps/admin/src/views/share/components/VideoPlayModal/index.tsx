@@ -1,9 +1,21 @@
 import { defineComponent, onBeforeUnmount, onMounted, ref, type PropType } from "vue";
 import { useI18n } from "vue-i18n";
+import { message } from "@pkg/ui";
 // artplayer 5.x 起样式内置于 JS（包 exports 无 css 文件），无需单独引入样式
 import Artplayer, { type Option } from "artplayer";
 import { reportPlayProgress } from "@/api/playHistory";
 import "./index.scss";
+
+/** 从文件名识别浏览器基本无法解码的封装/编码，用于播放前提示与失败后的准确归因 */
+function detectUnsupportedFormat(name: string): string {
+  const hevc = /(?:^|[.\s_-])(h\.?265|hevc|x265)(?:[.\s_-]|$)/i.test(name);
+  const mkv = /\.mkv$/i.test(name);
+  if (hevc && mkv) return "H.265/HEVC + MKV";
+  if (hevc) return "H.265/HEVC";
+  if (mkv) return "MKV";
+  const other = name.match(/\.(avi|rmvb|wmv|flv|ts|m2ts)$/i);
+  return other ? other[1].toUpperCase() : "";
+}
 
 /**
  * 在线播放器弹窗体（2026-10-17 方案C：artplayer 播放器升级，替代裸 video）
@@ -30,9 +42,19 @@ export default defineComponent({
     const { t } = useI18n();
     const containerRef = ref<HTMLDivElement | null>(null);
     const error = ref("");
+    const formatHint = detectUnsupportedFormat(props.name);
     let art: Artplayer | null = null;
     let usingProxy = false;
     let seekRestored = false;
+
+    const copyExternalUrl = async () => {
+      try {
+        await navigator.clipboard.writeText(props.proxyUrl);
+        message.success(t("sharePublic.card.play.copyExternalDone"));
+      } catch {
+        message.error(t("sharePublic.card.play.loadFail", { code: "clipboard" }));
+      }
+    };
 
     // ---- 播放记录（B 站式）：心跳节流上报 + 关闭/卸载终报 + 上次进度 seek 恢复 ----
     const hist = props.history;
@@ -110,7 +132,12 @@ export default defineComponent({
         }
         art?.destroy(false);
         art = null;
-        error.value = t("sharePublic.card.play.loadFail", { code });
+        // 错误码 4 = MEDIA_ERR_SRC_NOT_SUPPORTED。对 H.265/HEVC/MKV 等浏览器无法解码的
+        // 文件（如 4K HDR HEVC），直链和代理都返回 206 也照样播不了，必须明确告诉用户
+        // “不是链接失效”，并给出可用的外部播放器链接，避免误以为后端挂了。
+        error.value = formatHint
+          ? t("sharePublic.card.play.unsupportedFormat", { format: formatHint })
+          : t("sharePublic.card.play.loadFail", { code });
       });
 
       art.on("video:timeupdate", () => onTimeUpdate(video));
@@ -129,10 +156,20 @@ export default defineComponent({
       <div class="video-play-modal">
         {error.value ? (
           <div class="video-play-modal__error" role="alert">
-            {error.value}
+            <span>{error.value}</span>
+            {formatHint && (
+              <button type="button" class="video-play-modal__external" onClick={copyExternalUrl}>
+                {t("sharePublic.card.play.copyExternal")}
+              </button>
+            )}
           </div>
         ) : (
           <div ref={containerRef} class="video-play-modal__player" />
+        )}
+        {formatHint && !error.value && (
+          <div class="video-play-modal__format-hint">
+            {t("sharePublic.card.play.formatHint", { format: formatHint })}
+          </div>
         )}
         <div class="video-play-modal__meta">
           <span class="video-play-modal__name" title={props.name}>
