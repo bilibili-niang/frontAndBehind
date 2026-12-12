@@ -5,7 +5,9 @@
  * 国产综艺/网剧（如「喜人奇妙夜3」）TMDB 未收录即 notFound；但优酷/Bangumi/豆瓣
  * Provider 早已具备搜索+详情能力，手动绑定也走它们——本模块把该能力接入自动链。
  *
- * 编排顺序：TMDB → youku → bangumi → douban。任一源命中「相似度达标」的首选即停。
+ * 编排顺序：TMDB → youku → bangumi → douban → hongguo。任一源命中「相似度达标」的首选即停。
+ * 红果追加在最后（不前置）：短剧专用源，前置会让普通影视冷门片名误配短剧；短剧在前四源必 miss
+ * 或 bangumi 错配（被守卫过滤），最终落到红果——2026-12-13 短剧富化根因修复。
  * 相似度守卫用 titleSimilarity.isTitleMatch（cleanDisplayTitle + 编辑距离 + 季号归一），
  * 拒绝 popularity/同名错配，沿用 hongguo 的「宁缺勿错配」原则。
  *
@@ -19,8 +21,12 @@ import { getMetaProvider } from './index'
 import { pickBestTitleMatch } from './titleSimilarity'
 import type { MetaSearchType, SearchableMetaSource } from './types'
 
-/** 非 TMDB 兜底源顺序：国产综艺/网剧优酷覆盖最好，Bangumi 补三次元，豆瓣补冷门影视 */
-const FALLBACK_SOURCES: SearchableMetaSource[] = ['youku', 'bangumi', 'douban']
+/**
+ * 非 TMDB 兜底源顺序：优酷（国产综艺/网剧）→ Bangumi（三次元）→ 豆瓣（冷门影视）→ 红果（短剧）。
+ * 红果放量最后：短剧在影视源必 miss（bangumi 错配会被 pickBestTitleMatch 守卫过滤），
+ * 落到红果精确命中；前置则会让普通影视冷门片名误配短剧库。
+ */
+const FALLBACK_SOURCES: SearchableMetaSource[] = ['youku', 'bangumi', 'douban', 'hongguo']
 
 /** 命中结果：meta 自带 source 字段（youku/bangumi/douban/tmdb），供写回 externalSource */
 export interface MultiSourceHit {
