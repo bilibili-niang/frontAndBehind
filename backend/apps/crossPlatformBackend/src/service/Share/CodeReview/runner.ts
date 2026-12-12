@@ -14,6 +14,7 @@ import { enrichWorks } from '../AiReviewService/enrich'
 import { detectTreeContentKind } from '../AiReviewService/treeKind'
 import { shareItemService } from '@/service/Share/ItemService'
 import { autoFrameCoverService } from '@/service/Share/FrameCoverService/AutoFrameCoverService'
+import { autoHongguoService } from '@/service/Share/MetaProvider/AutoHongguoService'
 
 class CodeReviewRunner {
   /** 进程内串行队列：多任务并发爬取时逐条消费，防 TMDB 突发流量 */
@@ -79,11 +80,19 @@ class CodeReviewRunner {
     await Share.update(update, { where: { id: share.id } })
     logInfo(`[CodeReview] 自动审查 ${status} ${String(share.title || '').slice(0, 40)} kind=${result.kind} match=${result.match} legal=${result.legal}`)
 
-    // 2026-12-12 短剧封面自动富化：notFound 占位的夸克视频资源，条目边已由上方 syncShareItems 建好，
-    // 此刻 fire-and-forget 入队截帧（串行 + 1.5s 间隔防风控；内部自吞异常，不影响审查主流程）。
-    autoFrameCoverService.maybeEnqueue({
+    // 2026-12-12 短剧自动富化：notFound 占位的视频资源，条目边已由上方 syncShareItems 建好。
+    // ① 红果免费 SDK 按剧名兜底补元数据（剧名/集数/简介/题材/封面），命中后 tmdbMeta notFound→matched；
+    // ② 截帧封面兜底：串在红果之后，仅在红果查无、仍无海报时生效
+    //    （generateFrameCover 的 onlyIfNoPoster 幂等自动跳过红果已命中项，不浪费 ffmpeg/R2）。
+    // fire-and-forget、各自进程内串行 + 间隔防风控，内部自吞异常，不阻塞审查主流程。
+    void autoHongguoService.enqueueAndWait({
       id: share.id, title: share.title, platform: share.platform,
       tmdbMeta: meta ?? null, fileTree: share.fileTree
+    }).then(() => {
+      autoFrameCoverService.maybeEnqueue({
+        id: share.id, title: share.title, platform: share.platform,
+        tmdbMeta: meta ?? null, fileTree: share.fileTree
+      })
     })
   }
 }

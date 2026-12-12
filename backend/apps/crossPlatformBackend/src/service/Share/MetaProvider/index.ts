@@ -11,6 +11,7 @@ import { anilistProvider } from './anilistProvider'
 import { bangumiProvider } from './bangumiProvider'
 import { doubanMetaProvider } from './doubanMetaProvider'
 import { gameProvider } from './gameProvider'
+import { hongguoProvider } from './hongguoProvider'
 import { googleBooksMetaProvider } from './googlebooksMetaProvider'
 import { tmdbProvider } from './tmdbProvider'
 import { youkuMetaProvider } from './youkuMetaProvider'
@@ -27,7 +28,9 @@ export const providers: Record<SearchableMetaSource, MetaProvider> = {
   // 2026-10-09：书籍（豆瓣 suggest，中文书覆盖天花板；subject id 哈希落 tmdbId，详情走缓存反查）
   douban: doubanMetaProvider,
   // 2026-10-03：国内源（优酷影视库，showId 哈希落 tmdbId，详情走缓存反查；免登录免签名）
-  youku: youkuMetaProvider
+  youku: youkuMetaProvider,
+  // 2026-12-12：红果短剧（openhongguo 免费 SDK，内置签名无 Key；series_id 哈希落 tmdbId，详情走缓存反查）
+  hongguo: hongguoProvider
 }
 
 /** 来源白名单校验（controller 查询参数/请求体用；custom 仅用于自定义绑定接口，不在此列）。

@@ -84,7 +84,7 @@ export type SharePlatform = (typeof SHARE_PLATFORMS)[number]
  * 新增来源 = 本数组加一项 → 两端 re-export 自动跟随；后端 MetaProvider 注册表由 TS 完整性检查强制补齐。
  * 数组顺序即前端来源 Tab 展示顺序，勿随意重排。
  */
-export const META_SOURCES = ['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku'] as const
+export const META_SOURCES = ['tmdb', 'anilist', 'bangumi', 'game', 'googlebooks', 'douban', 'youku', 'hongguo'] as const
 
 /** 可搜索来源（每个值须对应后端 MetaProvider providers 注册表里的一个 Provider） */
 export type SearchableMetaSource = (typeof META_SOURCES)[number]

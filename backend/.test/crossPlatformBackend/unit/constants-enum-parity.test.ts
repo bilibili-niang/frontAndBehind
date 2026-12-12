@@ -168,9 +168,10 @@ test('PLATFORM 键集：后端 SHARE_PLATFORMS ≡ 前端 PLATFORM_META 键集',
 
 // ==================== 校验点 4：META_SOURCES 契约真源 + 双端 re-export ====================
 
-test('META_SOURCES：契约真源值集稳定（含全部 7 来源）', () => {
-  const sources = stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 7)
-  assert.deepEqual(sources, ['anilist', 'bangumi', 'douban', 'game', 'googlebooks', 'tmdb', 'youku'])
+test('META_SOURCES：契约真源值集稳定（含全部 8 来源）', () => {
+  const sources = stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 8)
+  // 2026-12-12 加入 hongguo（红果短剧免费 SDK 富化，见 .docs/12-12/短剧元数据多源兜底接入方案.md §11）
+  assert.deepEqual(sources, ['anilist', 'bangumi', 'douban', 'game', 'googlebooks', 'hongguo', 'tmdb', 'youku'])
 })
 
 test('META_SOURCES re-export 链路：后端 shareEnums / 前端 @pkg/config 均从契约导出', () => {
@@ -181,8 +182,8 @@ test('META_SOURCES re-export 链路：后端 shareEnums / 前端 @pkg/config 均
 // ==================== 校验点 5：来源哨兵 ====================
 
 test('来源漂移哨兵：ShareItem ITEM_EXTERNAL_SOURCE_VALUES 覆盖全部 META_SOURCES（game↔rawg 拼写互换）', () => {
-  const itemValues = stringArrayValues(SHARE_ITEM_SCHEMA, 'ITEM_EXTERNAL_SOURCE_VALUES', 6)
-  const expected = stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 7).map((s) => (s === 'game' ? 'rawg' : s)).sort()
+  const itemValues = stringArrayValues(SHARE_ITEM_SCHEMA, 'ITEM_EXTERNAL_SOURCE_VALUES', 7)
+  const expected = stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 8).map((s) => (s === 'game' ? 'rawg' : s)).sort()
   assert.deepEqual(itemValues, expected, 'item 侧外部来源与契约 meta 来源清单漂移（game↔rawg 互换后应全等）')
 })
 
@@ -190,7 +191,7 @@ test('来源标签哨兵：admin TMDB_SOURCE_LABEL 覆盖全部来源 + custom',
   const m = FRONT_STATUS.match(/export const TMDB_SOURCE_LABEL[^=]*= \{([^}]+)\}/s)
   assert.ok(m, 'admin constants 应有 TMDB_SOURCE_LABEL')
   const keys = [...m[1].matchAll(/^\s*([a-z][a-z0-9_]*)\s*:/gm)].map((x) => x[1])
-  const expected = [...stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 7), 'custom']
+  const expected = [...stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 8), 'custom']
   const missing = expected.filter((k) => !keys.includes(k))
   assert.deepEqual(missing, [], `TMDB_SOURCE_LABEL 缺失来源键: ${missing.join(',')}`)
 })
@@ -199,7 +200,7 @@ test('来源标签哨兵：admin ITEM_EXTERNAL_SOURCE_TAG_LABEL 覆盖 item 侧�
   const m = FRONT_STATUS.match(/export const ITEM_EXTERNAL_SOURCE_TAG_LABEL[^=]*= \{([\s\S]*?)\n\}/)
   assert.ok(m, 'admin constants 应有 ITEM_EXTERNAL_SOURCE_TAG_LABEL')
   const keys = [...m[1].matchAll(/^\s*([a-z][a-z0-9_]*)\s*:/gm)].map((x) => x[1])
-  const expected = [...stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 7).map((s) => (s === 'game' ? 'rawg' : s)), 'custom', 'none']
+  const expected = [...stringArrayValues(CONTRACTS_SHARE, 'META_SOURCES', 8).map((s) => (s === 'game' ? 'rawg' : s)), 'custom', 'none']
   const missing = expected.filter((k) => !keys.includes(k))
   assert.deepEqual(missing, [], `ITEM_EXTERNAL_SOURCE_TAG_LABEL 缺失来源键: ${missing.join(',')}`)
 })

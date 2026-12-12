@@ -189,6 +189,9 @@ importers:
       nodemailer:
         specifier: ^10.1.0
         version: 10.1.0
+      openhongguo:
+        specifier: ^0.4.1
+        version: 0.4.1
       opossum:
         specifier: ^8.5.0
         version: 8.5.0
@@ -1692,6 +1695,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.0:
     resolution: {integrity: sha512-lmLf6gtyrPq8tTjSmrO94wBeQbFR3HbLHbuyD69wuyQkImp2hWqMGB47OX65FBkPffO641IP9jWa1z4ivqG26Q==}
@@ -2308,6 +2312,10 @@ packages:
 
   openapi3-ts@4.6.0:
     resolution: {integrity: sha512-a4sfn6L2sIShhtzJqmjGrARvxAW/3F2BJDdyRVvNF9VhAsZSh5hSyI3a9TNvmzBxXmq66nY5LNT5bQcBxYAZZg==}
+
+  openhongguo@0.4.1:
+    resolution: {integrity: sha512-zJAaDd7OpBJ51UvkUYui0KQw2jYma6YcVpGPRB6mbkH3gfAM+cgNmyu/slf7NvW7bwzk6oLLoLXShsKrQjCRnA==}
+    engines: {node: '>=20'}
 
   opossum@8.5.0:
     resolution: {integrity: sha512-LZNvs+p9/ZbG4oN6unnjh4hTxkB0dyHKI2p7azVt8w+//GKDpfHss6WR7KebbpzGEssYwtSd8Mvwxqcmxg10NA==}
@@ -5152,6 +5160,8 @@ snapshots:
   openapi3-ts@4.6.0:
     dependencies:
       yaml: 2.9.0
+
+  openhongguo@0.4.1: {}
 
   opossum@8.5.0: {}
 

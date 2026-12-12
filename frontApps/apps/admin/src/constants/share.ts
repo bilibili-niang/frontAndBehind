@@ -32,6 +32,7 @@ export const TMDB_SOURCE_LABEL: Record<string, string> = {
   googlebooks: 'Google Books',
   douban: '豆瓣',
   youku: '优酷',
+  hongguo: '红果',
   custom: '自定义',
 }
 
@@ -46,6 +47,7 @@ export const META_SOURCE_DESC: Record<SearchableMetaSource, string> = {
   googlebooks: '书籍',
   douban: '中文书籍',
   youku: '国产影视综艺',
+  hongguo: '红果短剧',
 }
 
 /** 可搜索来源选项（手动匹配弹窗 Tab；顺序/取值域跟随 @pkg/config META_SOURCES 真源派生） */
@@ -328,6 +330,7 @@ export const ITEM_EXTERNAL_SOURCE_TAG_LABEL: StatusTagConfig = {
   googlebooks: { label: TMDB_SOURCE_LABEL.googlebooks, color: 'cyan' },
   douban: { label: TMDB_SOURCE_LABEL.douban, color: 'lime' },
   youku: { label: TMDB_SOURCE_LABEL.youku, color: 'orange' },
+  hongguo: { label: TMDB_SOURCE_LABEL.hongguo, color: 'volcano' },
   custom: { label: TMDB_SOURCE_LABEL.custom, color: 'gold' },
   none: { label: '无', labelKey: 'dict.externalNone', color: 'default' }
 }
