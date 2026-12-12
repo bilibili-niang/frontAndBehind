@@ -33,6 +33,22 @@ import { grabCoverFromHead, isFfmpegAvailable, VIDEO_HEAD_BYTES } from './frameG
 /** 封面溯源写入 share_item.extraMeta 的键 */
 const COVER_TRACE_KEY = 'coverSource'
 
+/** 在文件树中找第一个带 fid 的视频节点（深度优先）；批量任务与入库自动触发共用。
+ *  视频扩展名与 QuarkPlayService.VIDEO_EXT 对齐。 */
+const VIDEO_NODE_RE = /\.(mp4|mkv|avi|ts|m2ts|mov|flv|rmvb|rm|wmv|mpg|mpeg)$/i
+export function pickFirstVideoFid(tree: any): string | null {
+  const walk = (node: any): string | null => {
+    if (!node || typeof node !== 'object') return null
+    if (node.type === 'file' && node.fid && VIDEO_NODE_RE.test(String(node.name || ''))) return String(node.fid)
+    for (const child of node.children ?? []) {
+      const hit = walk(child)
+      if (hit) return hit
+    }
+    return null
+  }
+  return walk(tree?.tree ?? tree)
+}
+
 export interface FrameCoverResult {
   ok: boolean
   /** 跳过原因（已存在/查无帧/未匹配等） */

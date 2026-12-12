@@ -13,6 +13,7 @@ import { mapStatus } from './status'
 import { enrichWorks } from '../AiReviewService/enrich'
 import { detectTreeContentKind } from '../AiReviewService/treeKind'
 import { shareItemService } from '@/service/Share/ItemService'
+import { autoFrameCoverService } from '@/service/Share/FrameCoverService/AutoFrameCoverService'
 
 class CodeReviewRunner {
   /** 进程内串行队列：多任务并发爬取时逐条消费，防 TMDB 突发流量 */
@@ -77,6 +78,13 @@ class CodeReviewRunner {
     if (status === 'offline_illegal') update.status = 1
     await Share.update(update, { where: { id: share.id } })
     logInfo(`[CodeReview] 自动审查 ${status} ${String(share.title || '').slice(0, 40)} kind=${result.kind} match=${result.match} legal=${result.legal}`)
+
+    // 2026-12-12 短剧封面自动富化：notFound 占位的夸克视频资源，条目边已由上方 syncShareItems 建好，
+    // 此刻 fire-and-forget 入队截帧（串行 + 1.5s 间隔防风控；内部自吞异常，不影响审查主流程）。
+    autoFrameCoverService.maybeEnqueue({
+      id: share.id, title: share.title, platform: share.platform,
+      tmdbMeta: meta ?? null, fileTree: share.fileTree
+    })
   }
 }
 

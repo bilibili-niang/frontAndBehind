@@ -17,7 +17,7 @@ import type { MessageLevel } from '@/repository/MessageRepository'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { createShareTmdbEnrichEventKey } from '@/realtime/eventKey'
 import { SequentialItemJob, type JobStart, type JobState } from '../shared/SequentialItemJob'
-import { generateFrameCover, assertFrameCoverReady } from './index'
+import { generateFrameCover, assertFrameCoverReady, pickFirstVideoFid } from './index'
 
 /** 单批上限：逐条拉流+截帧+R2 上传，20 条已是时长/风控可接受边界 */
 export const FRAME_COVER_BATCH_LIMIT = 20
@@ -71,21 +71,6 @@ export class FrameCoverBatchService extends SequentialItemJob<FrameCoverJobState
     }
   }
 
-  /** 在文件树中找第一个带 fid 的视频节点（深度优先；PoC 样本即目录内第1集.mp4） */
-  private pickFid(tree: any): string | null {
-    const VIDEO = /\.(mp4|mkv|avi|ts|m2ts|mov|flv|rmvb|rm|wmv|mpg|mpeg)$/i
-    const walk = (node: any): string | null => {
-      if (!node || typeof node !== 'object') return null
-      if (node.type === 'file' && node.fid && VIDEO.test(String(node.name || ''))) return String(node.fid)
-      for (const child of node.children ?? []) {
-        const hit = walk(child)
-        if (hit) return hit
-      }
-      return null
-    }
-    return walk(tree?.tree ?? tree)
-  }
-
   /**
    * 查询候选：夸克+not_found+未软删+含 mp4 文件树；再在应用层过滤「恰好 1 条目边 + 无海报 + 有 fid」。
    * SQL 层用 LIKE '%mp4%' 粗筛（fileTree JSON 文本），避免全表 JSON 解析；量级千级可接受。
@@ -116,7 +101,7 @@ export class FrameCoverBatchService extends SequentialItemJob<FrameCoverJobState
     let lastScannedId = cursor.lastId
     for (const r of rows) {
       lastScannedId = String(r.id)
-      const fid = this.pickFid(r.fileTree)
+      const fid = pickFirstVideoFid(r.fileTree)
       if (!fid) continue
       const edges = await ShareItemMap.findAll({ where: { shareId: r.id }, attributes: ['itemId'], raw: true }) as any[]
       const itemIds = [...new Set(edges.map((e) => String(e.itemId)))]
@@ -165,7 +150,7 @@ export class FrameCoverBatchService extends SequentialItemJob<FrameCoverJobState
       where: { id: { [Op.in]: uniq } }, attributes: ['id', 'title', 'fileTree'], raw: true
     }) as any[]
     const candidates: Candidate[] = rows
-      .map((r) => ({ id: String(r.id), title: String(r.title || ''), fileTree: r.fileTree, fid: this.pickFid(r.fileTree) }))
+      .map((r) => ({ id: String(r.id), title: String(r.title || ''), fileTree: r.fileTree, fid: pickFirstVideoFid(r.fileTree) }))
       .filter((c) => c.fid)
     if (!candidates.length) return { jobId: '', total: 0, reused: false }
 
