@@ -65,7 +65,7 @@ function getSigningKey(secret: string, dateStamp: string): Buffer {
 }
 
 interface SignedRequest {
-  method: 'PUT' | 'DELETE' | 'GET'
+  method: 'PUT' | 'DELETE' | 'GET' | 'HEAD'
   key: string
   body?: Buffer
   query?: Record<string, string>
@@ -142,9 +142,10 @@ export async function deleteCoverObject(key: string): Promise<void> {
   }
 }
 
-/** HEAD 判断对象是否存在（幂等跳过已生成封面） */
+/** HEAD 判断对象是否存在（幂等跳过已生成封面）。签名方法必须与实际请求方法一致（HEAD），
+ *  否则 R2 返回 SignatureDoesNotMatch / 403——首次实现误用 GET 签名发 HEAD 请求踩坑。 */
 export async function coverObjectExists(key: string): Promise<boolean> {
-  const { url, headers } = buildSignedFetch({ method: 'GET', key, query: undefined })
+  const { url, headers } = buildSignedFetch({ method: 'HEAD', key, query: undefined })
   const res = await fetch(url, { method: 'HEAD', headers, signal: AbortSignal.timeout(20_000) })
   if (res.ok) return true
   if (res.status === 404) return false
