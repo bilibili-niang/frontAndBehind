@@ -20,6 +20,7 @@
 import { info as logInfo, warn as logWarn } from '@/config/log4j'
 import ShareRepository from '@/repository/ShareRepository'
 import { shareItemService } from '@/service/Share/ItemService'
+import { filmService } from '@/service/Share/FilmService'
 import { cleanDisplayTitle } from '@/service/Share/shared/displayTitle'
 import { hongguoProvider } from './hongguoProvider'
 import type { FileTreeNode, MetaMatchStatus, TmdbMetaColumn } from '@/schema/share/Share'
@@ -111,6 +112,8 @@ class AutoHongguoService {
     const status: MetaMatchStatus = metaMatchStatusOf(meta)
     await this.shareRepo.update(share.id, { tmdbMeta: meta, metaMatchStatus: status })
     await shareItemService.syncShareItems(share.id, meta, [])
+    // 同步挂接作品卡（首页按 share_film_map 聚合）；缺这步会出现「条目有数据、首页无卡片」
+    await filmService.attachShareFilms(share.id, meta, [])
     logInfo(`[AutoHongguo] 富化成功 id=${String(share.id).slice(0, 8)} title=${meta.title} poster=${meta.posterPath ? 'Y' : 'N'}`)
   }
 }
