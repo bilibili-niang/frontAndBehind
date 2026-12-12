@@ -15,13 +15,8 @@
     "noData": "暂无数据",
     "back": "返回",
     "openNavMenu": "打开导航菜单",
-    "focusExit": "退出专注模式",
-    "focusEnter": "进入专注模式（顶栏也收起）；再点一次恢复侧边栏",
-    "focusCollapse": "收起侧边栏（鼠标贴近屏幕左缘可临时唤出）",
     "collapseSidebar": "收起侧边栏",
     "expandSidebar": "展开侧边栏",
-    "enterFocusMode": "进入专注模式（含顶栏，Alt+Shift+F）",
-    "exitFocusMode": "退出专注模式（Alt+Shift+F）",
     "redirecting": "正在跳转到装修页...",
     "cronPreset": {
       "everyMinute": "每分钟",

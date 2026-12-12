@@ -1,7 +1,7 @@
 /* ---------- .main-layout 根 ---------- */
 .main-layout {
 	--sidebar-width: 240px;
-	/* 专注模式：侧边栏脱流为浮层时的固定宽度（--sidebar-width 会被置 0 让出内容区） */
+	/* 侧栏收起：侧边栏脱流为浮层时的固定宽度（--sidebar-width 会被置 0 让出内容区） */
 	--sidebar-width-fixed: 240px;
 
 	display: flex;
@@ -49,7 +49,7 @@
 			-webkit-backdrop-filter: blur(12px);
 			/* 显式列出过渡属性，避免 transition: all 误覆盖 top/left/right 等位置属性；
 			 * 不用 var(--ease-out)/var(--default-transition-duration)——运行时未定义会整条失效；
-			 * transform 供专注模式收起/唤出使用（曲线同移动抽屉 iOS Sheet） */
+			 * transform 供侧栏收起唤出使用（曲线同移动抽屉 iOS Sheet） */
 			transition: background 0.2s ease-out,
 			box-shadow 0.2s ease-out,
 			transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
@@ -185,24 +185,16 @@
 }
 
 /* =============================================================
- * 专注模式（0929，桌面端 >768px）
- * 顶栏按钮收起侧边栏与顶栏 → 内容区全宽；鼠标靠近屏幕顶缘/左缘时
- * 对应面板临时滑出，移开自动收回。移动端不生效（那里有抽屉交互）。
- * 热区（.focus-hotzone）负责感应 hover，面板滑出后热区让位（pointer-events: none）。
+ * 侧栏收起左缘热区（桌面端 >768px，2026-12-12 从专注模式机制中独立）
+ * 侧栏收起后鼠标靠近屏幕左缘时浮层临时滑出，移开自动收回。
+ * 热区（.sidebar-hotzone）负责感应 hover，面板滑出后热区让位（pointer-events: none）。
  * ============================================================= */
-.focus-hotzone {
+.sidebar-hotzone {
 	position: fixed;
 	z-index: 85;
 }
 
-.focus-hotzone-top {
-	top: 0;
-	left: 0;
-	right: 0;
-	height: 20px;
-}
-
-.focus-hotzone-side {
+.sidebar-hotzone-side {
 	top: 0;
 	bottom: 0;
 	left: 0;
@@ -211,7 +203,7 @@
 
 /* 可发现性提示：收起态常驻的细把手条（伪元素画在热区内，零额外 DOM），
  * hover 时加宽提亮引导点击；面板唤出后由把手 fade out + 面板覆盖双重隐藏 */
-.focus-hotzone-side::after {
+.sidebar-hotzone-side::after {
 	content: '';
 	position: absolute;
 	top: 50%;
@@ -224,92 +216,26 @@
 	transition: width 0.2s ease-out, background 0.2s ease-out;
 }
 
-.focus-hotzone-side:hover::after {
+.sidebar-hotzone-side:hover::after {
 	width: 6px;
 	background: color-mix(in srgb, var(--ice-color-primary) 60%, transparent);
 }
 
-.focus-hotzone-top::after {
-	content: '';
-	position: absolute;
-	top: 0;
-	left: 50%;
-	height: 3px;
-	width: 96px;
-	background: color-mix(in srgb, var(--ice-color-primary) 30%, transparent);
-	border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-	transform: translateX(-50%);
-	transition: height 0.2s ease-out, background 0.2s ease-out;
-}
-
-.focus-hotzone-top:hover::after {
-	height: 5px;
-	background: color-mix(in srgb, var(--ice-color-primary) 60%, transparent);
-}
-
 /* 面板唤出后提示条退场（侧条本会被面板覆盖，显式 fade 保证过渡期不穿帮） */
-.main-layout.focus-reveal-top .focus-hotzone-top::after,
-.main-layout.focus-reveal-side .focus-hotzone-side::after {
+.main-layout.sidebar-reveal .sidebar-hotzone-side::after {
 	opacity: 0;
 	transition: opacity 0.2s ease-out;
 }
 
 /* 面板已展开时热区让位，避免拦截面板自身交互 */
-.main-layout.focus-reveal-top .focus-hotzone-top,
-.main-layout.focus-reveal-side .focus-hotzone-side {
+.main-layout.sidebar-reveal .sidebar-hotzone-side {
 	pointer-events: none;
-}
-
-.main-layout.focus-mode {
-	--sidebar-width: 0px;
-
-	/* 内容区宽度随 --sidebar-width 归零过渡，与面板滑出同节奏 */
-	.main-content {
-		transition: width 0.28s cubic-bezier(0.32, 0.72, 0, 1);
-
-		/* 顶栏收起：上移出屏（top 16px + 高 56px，多收 20px 兜底阴影/模糊边）。
-		 * 唤出时 backdrop-blur 顶栏浮在内容上方（z-index 79），专注模式下内容上移利用原顶栏空间 */
-		.main-topbar {
-			transform: translateY(calc(-100% - 20px));
-		}
-
-		.bottom-content {
-			height: calc(100vh - var(--spacing) * 8);
-			margin-top: calc(var(--spacing) * 4);
-			transition: height 0.3s cubic-bezier(0.32, 0.72, 0, 1), margin-top 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-		}
-	}
-
-	/* 侧边栏脱流为左侧浮层，收起时推出屏幕外（同移动抽屉的离场姿态） */
-	.main-sidebar {
-		position: fixed;
-		top: 0;
-		bottom: 0;
-		left: 0;
-		z-index: 90;
-		width: var(--sidebar-width-fixed);
-		background: var(--ice-color-bg-800);
-		box-shadow: var(--ui-shadow-soft);
-		transform: translateX(-105%);
-		transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1), opacity 0.2s ease;
-	}
-
-	/* 唤出：iOS Sheet 同款缓动，起步快收尾缓 */
-	&.focus-reveal-side .main-sidebar {
-		transform: translateX(0);
-		transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease-out;
-	}
-
-	&.focus-reveal-top .main-topbar {
-		transform: translateY(0);
-	}
 }
 
 /* =============================================================
  * 侧栏收起模式（2026-11-19，桌面端 >768px）
  * 顶栏按钮收起侧边栏（顶栏保留），hover 左缘临时滑出菜单浮层。
- * 与专注模式的差异：顶栏在位、内容区宽度随 --sidebar-width 归零过渡。
- * 浮层/热区/把手复用专注模式同一套机制（revealSide 共享）。
+ * 顶栏在位、内容区宽度随 --sidebar-width 归零过渡；侧栏浮层/左缘热区/把手见上方共享机制。
  * ============================================================= */
 .main-layout.sidebar-collapsed {
 	--sidebar-width: 0px;
@@ -329,7 +255,7 @@
 	}
 
 	/* 唤出：iOS Sheet 同款缓动，起步快收尾缓 */
-	&.focus-reveal-side .main-sidebar {
+	&.sidebar-reveal .main-sidebar {
 		transform: translateX(0);
 		transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease-out;
 	}
@@ -349,16 +275,16 @@
 	display: none;
 }
 
-/* 专注模式开关（顶栏左上角）：默认 text 按钮太隐身导致功能零发现（2026-11-10 用户反馈
+/* 侧栏折叠开关（顶栏左上角）：默认 text 按钮太隐身导致功能零发现（2026-11-10 用户反馈
  * 「不知道怎么收起侧边栏」），补可发现性——常显 secondary 图标 + hover 主色底；
  * transition 值写字面量 cubic-bezier（同上：var(--ease-out) 系全仓未定义禁用） */
 /* 外层 wrap：承载原生 title 提示（AntButton 会吞 title props），并保证顶栏 flex 内不被压缩 */
-.topbar-focus-toggle-wrap {
+.topbar-sidebar-toggle-wrap {
 	display: inline-flex;
 	flex-shrink: 0;
 }
 
-.topbar-focus-toggle {
+.topbar-sidebar-toggle {
 	/* 40×40 热区对齐 WCAG 2.5.5 AAA 目标（桌面端 ≥24px 即可，取 40 与移动端一致） */
 	width: calc(var(--spacing) * 10);
 	height: calc(var(--spacing) * 10);
@@ -375,16 +301,14 @@
 
 /* hover 提特异性压过 antd text 按钮默认 hover 色（:where 归零后 .ice-btn 链 0-3-0），
  * 嵌套链与真实 DOM 一致（layout > topbar > inner > wrap > btn） */
-.main-layout .main-topbar .main-topbar__inner .topbar-focus-toggle:hover,
-.main-layout .main-topbar .main-topbar__inner .topbar-focus-toggle-wrap:hover .topbar-focus-toggle {
+.main-layout .main-topbar .main-topbar__inner .topbar-sidebar-toggle:hover,
+.main-layout .main-topbar .main-topbar__inner .topbar-sidebar-toggle-wrap:hover .topbar-sidebar-toggle {
 	color: var(--ice-color-primary);
 	background: var(--ice-color-primary-01);
 }
 
-/* 专注模式激活中：按钮主色常亮，明示当前处于收起状态、此处可退出。
- * 侧栏收起模式（collapsed）同理常亮——两种收起态共用同一激活视觉 */
-.main-layout.focus-mode .main-topbar .main-topbar__inner .topbar-focus-toggle,
-.main-layout.sidebar-collapsed .main-topbar .main-topbar__inner .topbar-focus-toggle {
+/* 侧栏收起态：按钮主色常亮，明示当前处于收起状态、此处可展开 */
+.main-layout.sidebar-collapsed .main-topbar .main-topbar__inner .topbar-sidebar-toggle {
 	color: var(--ice-color-primary);
 	background: var(--ice-color-primary-01);
 }
@@ -466,14 +390,10 @@
 	}
 }
 
-/* 动效敏感用户：抽屉与遮罩直接显隐，不做位移过渡；专注模式与侧栏收起模式同降级 */
+/* 动效敏感用户：抽屉与遮罩直接显隐，不做位移过渡；侧栏收起模式同降级 */
 @media (prefers-reduced-motion: reduce) {
 	.main-layout .main-sidebar,
 	.main-sidebar-mask,
-	.main-layout.focus-mode .main-sidebar,
-	.main-layout.focus-mode .main-content,
-	.main-layout.focus-mode .main-content .main-topbar,
-	.main-layout.focus-mode .main-content .bottom-content,
 	.main-layout.sidebar-collapsed .main-sidebar,
 	.main-layout.sidebar-collapsed .main-content {
 		transition: none;
