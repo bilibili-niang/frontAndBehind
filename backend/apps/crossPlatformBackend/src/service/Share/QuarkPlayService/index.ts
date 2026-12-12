@@ -42,8 +42,8 @@ export interface QuarkPlayLimits {
   maxAgeDays: number
 }
 const DEFAULT_LIMITS: QuarkPlayLimits = {
-  maxFileBytes: 4 * GB,
-  cacheLimitBytes: 80 * GB,
+  maxFileBytes: 60 * GB,
+  cacheLimitBytes: 120 * GB,
   minFreeBytes: 20 * GB,
   maxAgeDays: 7
 }
@@ -81,9 +81,10 @@ export interface QuarkPlayUrl {
   resolution: string | null
 }
 
-/** 播放流票据：play-url 下发短期票据，play-stream 校验后 302 到直链（5 分钟窗口） */
+/** 播放流票据：play-url 下发票据，play-stream 校验后从直链拉流。
+ *  2026-12-12 延长到 6 小时：原 5 分钟窗口会让长片播放超过 5 分钟后的拖动/续传请求全部 403。 */
 const streamTickets = new Map<string, { shareId: string; fid: string; exp: number }>()
-const STREAM_TICKET_MS = 5 * 60 * 1000
+const STREAM_TICKET_MS = 6 * 60 * 60 * 1000
 
 // ---- 夸克开放接口端点常量（审查 2026-10-08 F6：原 8+ 处裸 URL 收敛）----
 // 三台主机分工：drive-pc 常规读写 / drive-h 分享 token / drive 直链下载；公共参数与 referer 全端点一致
@@ -96,7 +97,7 @@ const QUARK_REFERER = 'https://pan.quark.cn/'
 // 转存任务轮询与重试节奏（审查 2026-10-08 F8）
 const SAVE_TASK_FIRST_DELAY_MS = 1500
 const SAVE_TASK_RETRY_MS = 3000
-const DIRECT_URL_FETCH_TIMEOUT_MS = 300_000
+const DIRECT_URL_FETCH_TIMEOUT_MS = 12 * 60 * 60 * 1000
 
 export function issueStreamTicket(shareId: string, fid: string): string {
   const token = randomUUID()
