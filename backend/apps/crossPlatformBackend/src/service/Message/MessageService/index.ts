@@ -98,6 +98,35 @@ class MessageService {
   }
 
   /**
+   * 进行中消息原位升级为终态（2026-12-13）：AI 识别等不新建完成行的任务用它把
+   * 「进行中」行就地改写为「完成/中断」，前端按 id upsert 原位刷新——消除
+   * 「进行中」与「完成」两条并存、进行中永久占位的现象。失败只记日志。
+   */
+  async finalizeTaskMessage(input: {
+    messageId: string
+    userId: string
+    type: string
+    title: string
+    level: MessageLevel
+    content: string
+  }): Promise<void> {
+    try {
+      const plain = await messageRepository.finalizeTaskMessage(
+        input.messageId,
+        input.userId,
+        { title: input.title, level: input.level, content: input.content }
+      )
+      if (!plain) return
+      await realtimeEventBus.publish({
+        key: createUserMessageEventKey(input.userId),
+        data: plain
+      }).catch(() => {})
+    } catch (err: any) {
+      logError(`[MessageService] 终态消息更新失败 type=${input.type} messageId=${input.messageId}: ${err?.message || err}`)
+    }
+  }
+
+  /**
    * 服务启动清理：进程重启会杀死进行中的批次任务，其「任务已开始」活进度行
    * 永远停在最后一条进度且无完成行（僵尸行，用户观感=任务卡死）。
    * 按 userId+jobId 分组，组内无「完成/失败/中断」终态行 → 最新开始行原位追加中断说明。

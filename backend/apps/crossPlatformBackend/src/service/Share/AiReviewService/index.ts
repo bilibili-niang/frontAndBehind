@@ -347,6 +347,17 @@ class AiReviewService {
       if (rows.length === 0) {
         logInfo('[AiReview] 无待审条目')
         await realtimeEventBus.publish({ key: createShareAiReviewEventKey(runId, 'finished'), data: summary })
+        // 2026-12-13：无待审也要把刚落库的「进行中」行收尾，否则永久占位
+        if (_progressMessageId && options.userId) {
+          await messageService.finalizeTaskMessage({
+            messageId: _progressMessageId,
+            userId: options.userId,
+            type: 'ai-review',
+            title: `${taskLabel}完成`,
+            level: 'info',
+            content: '共 0 条：无待审条目'
+          })
+        }
         return summary
       }
 
@@ -606,6 +617,17 @@ class AiReviewService {
           key: progressKey,
           data: { done: doneCount, total: rows.length, shareId: share.id, title: share.title, status: itemStatus }
         })
+        // 2026-12-13：把「进行中」消息原位升级为活进度行（与其他 SequentialItemJob 一致），
+        // 用户能从铃铛看到「第 N/M 条：标题」，不再永久停在"开始识别 N 条…"
+        if (_progressMessageId && options.userId) {
+          void messageService.updateTaskProgress({
+            messageId: _progressMessageId,
+            userId: options.userId,
+            type: 'ai-review',
+            jobId: runId,
+            content: `第 ${doneCount}/${rows.length} 条：${shortTitle}`
+          }).catch(() => {})
+        }
       }
 
       if (workerCount === 1) {
@@ -636,14 +658,31 @@ class AiReviewService {
       await realtimeEventBus.publish({ key: createShareAiReviewEventKey(runId, 'finished'), data: summary })
       if (options.userId) {
         const statText = Object.entries(summary.stats).map(([k, v]) => `${k} ${v}`).join('，') || '无结果'
-        void messageService.notifyTaskEvent({
-          userId: options.userId,
-          type: 'ai-review',
-          jobId: runId,
-          level: summary.aborted ? 'warning' : 'info',
-          title: `${taskLabel}${summary.aborted ? '中断' : '完成'}`,
-          content: `共 ${summary.total} 条：${statText}`
-        })
+        const finalTitle = `${taskLabel}${summary.aborted ? '中断' : '完成'}`
+        const finalContent = `共 ${summary.total} 条：${statText}`
+        const finalLevel: 'warning' | 'info' = summary.aborted ? 'warning' : 'info'
+        if (_progressMessageId) {
+          // 2026-12-13：有进行中行则原位改写为终态，前端按 id upsert——
+          // 不再新建完成行，从根上消除「进行中」永久占位
+          await messageService.finalizeTaskMessage({
+            messageId: _progressMessageId,
+            userId: options.userId,
+            type: 'ai-review',
+            title: finalTitle,
+            level: finalLevel,
+            content: finalContent
+          })
+        } else {
+          // 无进行中行（如无 userId 触发点，理论上不会进此分支）保留新建回执兜底
+          void messageService.notifyTaskEvent({
+            userId: options.userId,
+            type: 'ai-review',
+            jobId: runId,
+            level: finalLevel,
+            title: finalTitle,
+            content: finalContent
+          })
+        }
       }
       return summary
     } finally {

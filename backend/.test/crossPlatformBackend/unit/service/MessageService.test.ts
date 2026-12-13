@@ -144,6 +144,43 @@ test('④ updateTaskProgress：行存在发布 / 行不存在不发布 / 异常�
   }
 })
 
+test('④-b finalizeTaskMessage：进行中消息原位升级终态，title/level/content 一并改写并 WS 推送', async () => {
+  const p = patcher()
+  const calls: any[] = []
+  const plainRow = { id: 'm-3', title: 'AI 识别完成', level: 'info', content: '共 1 条：normal 1' }
+  p.add(messageRepository as any, 'finalizeTaskMessage', async (...args: any[]) => {
+    calls.push(args)
+    if (args[0] === 'm-miss') return null
+    return plainRow
+  })
+  const seen: any[] = []
+  const unsubscribe = realtimeEventBus.subscribe(createUserMessageEventKey('u-f'), async (e) => {
+    seen.push(e)
+  })
+  try {
+    await messageService.finalizeTaskMessage({
+      messageId: 'm-3',
+      userId: 'u-f',
+      type: 'ai-review',
+      title: 'AI 识别完成',
+      level: 'info',
+      content: '共 1 条：normal 1'
+    })
+    assert.deepEqual(calls[0], ['m-3', 'u-f', { title: 'AI 识别完成', level: 'info', content: '共 1 条：normal 1' }])
+    assert.equal(seen.length, 1)
+    assert.equal(seen[0].data.title, 'AI 识别完成', '终态标题随 WS 推送（前端按 id upsert）')
+
+    seen.length = 0
+    await messageService.finalizeTaskMessage({
+      messageId: 'm-miss', userId: 'u-f', type: 'ai-review', title: 'x', level: 'info', content: 'x'
+    })
+    assert.equal(seen.length, 0, '行不存在不得发布')
+  } finally {
+    unsubscribe()
+    p.restore()
+  }
+})
+
 test('⑤ markRead 过滤空 id；markAllRead / clearRead / unreadCount 透传', async () => {
   const p = patcher()
   const calls: any[] = []

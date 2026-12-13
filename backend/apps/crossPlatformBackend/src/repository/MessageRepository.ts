@@ -106,6 +106,30 @@ class MessageRepository {
     return row ? row.get({ plain: true }) : null
   }
 
+  /**
+   * 任务进行中消息原位升级为终态（2026-12-13 AI 识别占位修复）：
+   * 同一行改写 title/level/content，前端按 id upsert 原位刷新，不再新增第二条消息——
+   * 从根上消除「进行中」与「完成」并存导致进行中行永久占位的现象。
+   * 只动本人行；返回更新后的 plain（供 WS 推送），行不存在返回 null。
+   */
+  async finalizeTaskMessage(
+    id: string,
+    userId: string,
+    patch: { title: string; level: MessageLevel; content: string }
+  ) {
+    const [affected] = await UserMessage.update(
+      {
+        title: patch.title.slice(0, 190),
+        level: patch.level,
+        content: patch.content.slice(0, 1000)
+      },
+      { where: { id, userId } }
+    )
+    if (!affected) return null
+    const row = await UserMessage.findOne({ where: { id, userId } })
+    return row ? row.get({ plain: true }) : null
+  }
+
   /** dataClean 用：删除 N 天前的已读消息 */
   async deleteReadBefore(date: Date) {
     return UserMessage.destroy({ where: { status: 1, createdAt: { [Op.lt]: date } } })
