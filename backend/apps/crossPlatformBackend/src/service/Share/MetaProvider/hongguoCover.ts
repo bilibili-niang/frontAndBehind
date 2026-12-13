@@ -85,6 +85,20 @@ export async function heicToJpgBuffer(heicUrl: string): Promise<Buffer> {
   const buf = Buffer.from(await res.arrayBuffer())
   if (!buf.length) throw new Error('HEIC 下载为空')
 
+  // 魔数嗅探：红果 CDN 存在后缀 .heic 但实际返回 JPG 的变体模板（如 superreso-aifit，
+  // 2026-12-13 实测 content-type=image/jpeg、magic ffd8ff）。这类图浏览器本就能解，
+  // 但 libheif 会因缺 ftyp box 解码失败 → 降级保留原签名 URL（过期后裂图）。
+  // 统一走 sharp 压成标准 JPG，存 R2 一劳永逸；同时兼容 PNG/WebP 变体。
+  const isJpeg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff
+  const isPng = buf[0] === 0x89 && buf.toString('ascii', 1, 4) === 'PNG'
+  const isWebp = buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP'
+  if (isJpeg || isPng || isWebp) {
+    return sharp(buf)
+      .resize({ width: COVER_MAX_EDGE, height: COVER_MAX_EDGE, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer()
+  }
+
   const libheif = await getLibheif()
   const decoder = new libheif.HeifDecoder()
   const images = decoder.decode(buf)
