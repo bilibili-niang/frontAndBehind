@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
 import { readFile, unlink } from 'node:fs/promises'
 import { promisify } from 'node:util'
-import { Op } from 'sequelize'
+import { Op, Sequelize } from 'sequelize'
 import '@/config/db'
 import Share from '@/schema/share/Share'
 import ShareItem from '@/schema/share/ShareItem'
@@ -94,6 +94,7 @@ interface ReportRow {
   itemId: string
   title: string
   outcome: 'written' | 'dry' | 'failed' | 'skipped'
+  kind?: 'item' | 'film' | 'share'
   oldUrl?: string
   newUrl?: string
   shares?: number
@@ -101,21 +102,27 @@ interface ReportRow {
   error?: string
 }
 
+/** 单张 HEIC URL → R2 JPEG URL；对象已存在则直接复用。 */
+async function convertHeicUrl(oldUrl: string): Promise<string> {
+  const key = posterKey(oldUrl)
+  if (!(await coverObjectExists(key))) {
+    const heic = await download(oldUrl)
+    const jpg = await toJpeg(heic, md5(oldUrl).slice(0, 16))
+    await putCoverObject(key, jpg)
+  }
+  return coverPublicUrl(key)
+}
+
 async function processOne(item: any, apply: boolean, shareRepo: ShareRepository): Promise<ReportRow> {
   const oldUrl = String(item.posterPath ?? '')
   if (!oldUrl || !/\.heic(?:[?#]|$)/i.test(oldUrl)) {
-    return { itemId: item.id, title: item.title, outcome: 'skipped', oldUrl }
+    return { itemId: item.id, title: item.title, outcome: 'skipped', oldUrl, kind: 'item' }
   }
   try {
     const key = posterKey(oldUrl)
     const newUrl = coverPublicUrl(key)
-    if (!apply) return { itemId: item.id, title: item.title, outcome: 'dry', oldUrl, newUrl }
-    // 若增量转码链路已经写过同一张封面，直接复用 R2 对象，避免重复下载/转码。
-    if (!(await coverObjectExists(key))) {
-      const heic = await download(oldUrl)
-      const jpg = await toJpeg(heic, item.id)
-      await putCoverObject(key, jpg)
-    }
+    if (!apply) return { itemId: item.id, title: item.title, outcome: 'dry', oldUrl, newUrl, kind: 'item' }
+    await convertHeicUrl(oldUrl)
 
     const edges = await ShareItemMap.findAll({ where: { itemId: item.id }, attributes: ['shareId'], raw: true }) as any[]
     const shareIds = [...new Set(edges.map((e) => String(e.shareId)))]
@@ -151,6 +158,7 @@ async function processOne(item: any, apply: boolean, shareRepo: ShareRepository)
       itemId: item.id,
       title: item.title,
       outcome: 'written',
+      kind: 'item',
       oldUrl,
       newUrl,
       shares,
@@ -161,9 +169,44 @@ async function processOne(item: any, apply: boolean, shareRepo: ShareRepository)
       itemId: item.id,
       title: item.title,
       outcome: 'failed',
+      kind: 'item',
       oldUrl,
       error: String(e?.message || e).slice(0, 180)
     }
+  }
+}
+
+/** 影片卡单独挂的红果 HEIC 封面（不在 share_item 表里）。 */
+async function processFilm(film: any, apply: boolean): Promise<ReportRow> {
+  const oldUrl = String(film.posterPath ?? '')
+  if (!oldUrl || !/\.heic(?:[?#]|$)/i.test(oldUrl)) {
+    return { itemId: film.id, title: film.title, outcome: 'skipped', kind: 'film', oldUrl }
+  }
+  try {
+    const newUrl = apply ? await convertHeicUrl(oldUrl) : coverPublicUrl(posterKey(oldUrl))
+    if (apply) await ShareFilm.update({ posterPath: newUrl } as any, { where: { id: film.id } })
+    return { itemId: film.id, title: film.title, outcome: apply ? 'written' : 'dry', kind: 'film', oldUrl, newUrl }
+  } catch (e: any) {
+    return { itemId: film.id, title: film.title, outcome: 'failed', kind: 'film', oldUrl, error: String(e?.message || e).slice(0, 180) }
+  }
+}
+
+/** 作品主档 tmdbMeta.posterPath 里残留的 HEIC（老富化数据）。 */
+async function processShareMeta(share: any, apply: boolean, shareRepo: ShareRepository): Promise<ReportRow> {
+  let meta = share.tmdbMeta
+  if (typeof meta === 'string') {
+    try { meta = JSON.parse(meta) } catch { meta = null }
+  }
+  const oldUrl = String(meta?.posterPath ?? '')
+  if (!oldUrl || !/\.heic(?:[?#]|$)/i.test(oldUrl)) {
+    return { itemId: share.id, title: share.title, outcome: 'skipped', kind: 'share', oldUrl }
+  }
+  try {
+    const newUrl = apply ? await convertHeicUrl(oldUrl) : coverPublicUrl(posterKey(oldUrl))
+    if (apply) await shareRepo.updateWhere({ tmdbMeta: { ...meta, posterPath: newUrl } as any }, { id: share.id })
+    return { itemId: share.id, title: share.title, outcome: apply ? 'written' : 'dry', kind: 'share', oldUrl, newUrl }
+  } catch (e: any) {
+    return { itemId: share.id, title: share.title, outcome: 'failed', kind: 'share', oldUrl, error: String(e?.message || e).slice(0, 180) }
   }
 }
 
@@ -209,6 +252,30 @@ async function main(): Promise<void> {
   }
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, rows.length) }, () => worker()))
+
+  // share_item 之外还有两类 HEIC 残留：影片卡 share_film、作品主档 tmdbMeta.posterPath。
+  const films = await ShareFilm.findAll({
+    where: { posterPath: { [Op.like]: '%.heic%' } } as any,
+    attributes: ['id', 'title', 'posterPath'],
+    raw: true
+  }) as any[]
+  const shares = await Share.findAll({
+    where: Sequelize.literal("JSON_UNQUOTE(JSON_EXTRACT(tmdbMeta, '$.posterPath')) LIKE '%.heic%'") as any,
+    attributes: ['id', 'title', 'tmdbMeta'],
+    raw: true
+  }) as any[]
+  console.log(`[heic-poster] film=${films.length} shareMeta=${shares.length}`)
+
+  for (let i = 0; i < films.length; i += 1) {
+    const row = await processFilm(films[i], apply)
+    console.log(`[film ${i + 1}/${films.length}] ${row.outcome} ${row.title}`)
+    report.push(row)
+  }
+  for (let i = 0; i < shares.length; i += 1) {
+    const row = await processShareMeta(shares[i], apply, shareRepo)
+    console.log(`[shareMeta ${i + 1}/${shares.length}] ${row.outcome} ${row.title}`)
+    report.push(row)
+  }
 
   const written = report.filter((r) => r.outcome === 'written').length
   const failed = report.filter((r) => r.outcome === 'failed').length
