@@ -27,6 +27,11 @@ export default defineComponent({
       const r = useRouter()
       const { t } = useI18n()
       const expanded = ref<Record<string, boolean>>({})
+      // 路由身份 key：默认 fullPath（query 变化即重挂，兼容依赖 query 初始化的旧页面）；
+      // 声明 queryStable 的列表页改用 path，翻页/筛选同步 URL 时保留组件内筛选状态
+      const routeViewKey = computed(() =>
+        (route.meta as any)?.['queryStable'] ? route.path : route.fullPath
+      )
       const pureInterface = computed(() => {
         const val = (route.meta as any)?.[ROUTE_META_PURE_INTERFACE]
         return typeof val === 'boolean' ? val : false
@@ -119,9 +124,9 @@ export default defineComponent({
                           KeepAlive 包 RouterView slot 的 vnode 渲染出注释锚点空白，全仓仅 decoration 三页用
                           keepAlive，缓存收益小于可用性；恢复前先在两分支下复测） */}
                       {route?.meta?.keepAlive ? (
-                        <KeepAlive><Component key={route?.fullPath} /></KeepAlive>
+                        <KeepAlive><Component key={routeViewKey.value} /></KeepAlive>
                       ) : (
-                        <Component key={route?.fullPath} />
+                        <Component key={routeViewKey.value} />
                       )}
                     </div>
                   )
@@ -245,9 +250,9 @@ export default defineComponent({
                             ]}
                           >
                             {route?.meta?.keepAlive ? (
-                              <KeepAlive><Component key={route?.fullPath} /></KeepAlive>
+                              <KeepAlive><Component key={routeViewKey.value} /></KeepAlive>
                             ) : (
-                              <Component key={route?.fullPath} />
+                              <Component key={routeViewKey.value} />
                             )}
                           </div>
                         )

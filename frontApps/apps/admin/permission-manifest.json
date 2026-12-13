@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T07:01:10.371Z",
+  "generatedAt": "2026-12-13T19:01:39.964Z",
   "pages": [
     {
       "path": "/admin",
@@ -40,6 +40,11 @@
       "path": "/admin/share/tag",
       "code": "admin:tag",
       "title": "标签管理"
+    },
+    {
+      "path": "/admin/share/works",
+      "code": "admin:works",
+      "title": "作品管理"
     },
     {
       "path": "/admin/shareHealth",

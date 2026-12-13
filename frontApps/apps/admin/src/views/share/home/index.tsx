@@ -132,6 +132,8 @@ export const routeMeta: RouteMeta = {
   requiresAuth: false,
   hideInMenu: true,
   purePage: true,
+  // 首页把页码/筛选同步进 URL，翻页时 query 变化不得重挂组件（否则筛选 ref 归零）
+  queryStable: true,
   description: "攒点工具资源分享社区：影视、剧集、动漫、游戏、书籍等网盘资源聚合，多平台多版本按影片聚合浏览。",
   keywords: ["网盘资源", "资源分享", "影视资源", "剧集", "动漫", "游戏", "夸克", "百度网盘", "阿里云盘"],
 };
@@ -148,9 +150,25 @@ export default defineComponent({
       const n = Number.parseInt(String(route.query.page ?? ""), 10);
       return Number.isFinite(n) && n > 0 ? n : 0;
     })();
+    // 筛选参数同样落 URL（?keyword=&platform=&sort=&genre=&country=&year=&tag=）：
+    // 翻页只改 ?page 时不再丢筛选，刷新/新标签/浏览器前进后退也能还原同一筛选视图。
+    // 快照仍是首帧加速载体；URL 显式带筛选时以 URL 为准（见下方 snapshot 命中条件）。
+    const readQueryString = (key: string) => {
+      const raw = route.query[key];
+      return typeof raw === "string" ? raw.trim() : "";
+    };
+    const urlFilters = {
+      keyword: readQueryString("keyword"),
+      platform: readQueryString("platform"),
+      sort: readQueryString("sort"),
+      genre: readQueryString("genre"),
+      country: readQueryString("country"),
+      yearRange: readQueryString("year"),
+      tagId: readQueryString("tag"),
+    };
     const permissionStore = usePermissionStore();
-    const keyword = ref("");
-    const selectedPlatform = ref("");
+    const keyword = ref(urlFilters.keyword);
+    const selectedPlatform = ref(urlFilters.platform);
     // 平台筛选项动态化（2026-09-19）：按库内实际有资源的平台生成，避免「选中即空结果」的死选项；
     // 加载失败回落全平台常量（PLATFORM_OPTIONS 语义）
     const platformOptions = ref([{ value: "", label: "全部平台", labelKey: "dict.platformAll" }]);
@@ -170,7 +188,7 @@ export default defineComponent({
       }
     };
     // 默认最新收录（2026-11-25 用户改档，替代 2026-09-19 的评分最高默认）；无评分的组由后端垫底
-    const selectedSort = ref("createdAt");
+    const selectedSort = ref(urlFilters.sort || "createdAt");
     const tagList = ref<ShareTagItem[]>([]);
 
     // 筛选区专用窄屏断点（≤480：真手机仍降为 middle 规格，桌面缩放不再误触发降档）。
@@ -202,7 +220,7 @@ export default defineComponent({
       { label: "全部标签", labelKey: "sharePublic.homeList.allTags", value: "" },
       ...tagList.value.map((tag) => ({ label: tag.name, labelKey: "", value: tag.id })),
     ]);
-    const selectedTagId = ref("");
+    const selectedTagId = ref(urlFilters.tagId);
     const handleTagChange = async (tagId?: string) => {
       selectedTagId.value = tagId ?? "";
       await loadWorks(1);
@@ -216,9 +234,9 @@ export default defineComponent({
     ];
 
     // R5 TMDB 元数据筛选（genre 白名单/年代区间映射 yearFrom-yearTo）
-    const selectedGenre = ref("");
-    const selectedCountry = ref("");
-    const selectedYearRange = ref("");
+    const selectedGenre = ref(urlFilters.genre);
+    const selectedCountry = ref(urlFilters.country);
+    const selectedYearRange = ref(urlFilters.yearRange);
 
     // 国家/地区筛选：首项空值选项承载「全部国家/地区」文案——Select 初始值为 ""，
     // 没有匹配选项时显示空白而非 placeholder，与其他筛选下拉同模式（TAG_OPTIONS 同款）
@@ -257,16 +275,36 @@ export default defineComponent({
     // 首查出结果前必须渲染加载骨架，而不是空态
     const worksLoaded = ref(false);
 
-    // 页码同步到 URL query（?page=n，第 1 页不带参数）：
-    // 浏览器返回会回到离开时那条 URL，即使快照过期/存储不可用也能按 URL 重新请求原页；
-    // 用 replace 不改写历史栈，避免每次翻页都多一条记录
-    const syncPageQuery = (page: number) => {
-      const next = page > 1 ? String(page) : "";
-      const current = typeof route.query.page === "string" ? route.query.page : "";
-      if (next === current) return;
-      const query = { ...route.query };
-      if (next) query.page = next;
-      else delete query.page;
+    // 列表状态同步到 URL query：page + 全部非默认筛选。
+    // 浏览器返回/刷新/新标签都能还原同一页同一筛选；replace 不改写历史栈。
+    // 注意：ShareHome 路由声明 queryStable，query 变化不会重挂组件，翻页不会清空筛选 ref。
+    const LIST_QUERY_KEYS = ["page", "keyword", "platform", "sort", "genre", "country", "year", "tag"] as const;
+    const buildListQuery = (page: number) => {
+      const next: Record<string, string> = {};
+      if (page > 1) next.page = String(page);
+      if (keyword.value) next.keyword = keyword.value;
+      if (selectedPlatform.value) next.platform = selectedPlatform.value;
+      if (selectedSort.value && selectedSort.value !== "createdAt") next.sort = selectedSort.value;
+      if (selectedGenre.value) next.genre = selectedGenre.value;
+      if (selectedCountry.value) next.country = selectedCountry.value;
+      if (selectedYearRange.value) next.year = selectedYearRange.value;
+      if (selectedTagId.value) next.tag = selectedTagId.value;
+      return next;
+    };
+    const syncListQuery = (page: number) => {
+      const next = buildListQuery(page);
+      const current: Record<string, string> = {};
+      for (const key of LIST_QUERY_KEYS) {
+        const raw = route.query[key];
+        if (typeof raw === "string" && raw) current[key] = raw;
+      }
+      const same =
+        Object.keys(next).length === Object.keys(current).length &&
+        Object.entries(next).every(([k, v]) => current[k] === v);
+      if (same) return;
+      const query: Record<string, any> = { ...route.query };
+      for (const key of LIST_QUERY_KEYS) delete query[key];
+      Object.assign(query, next);
       void router.replace({ query });
     };
 
@@ -293,7 +331,7 @@ export default defineComponent({
             worksTotal.value = data.total;
             worksPage.value = data.current;
             // 页码落 URL：返回/刷新/新标签都能回到第 n 页（仅请求成功时同步，失败保留 URL 原值）
-            syncPageQuery(data.current);
+            syncListQuery(data.current);
           }
         }
       } finally {
@@ -393,10 +431,25 @@ export default defineComponent({
     const queryKeyword =
       typeof route.query.keyword === "string" ? route.query.keyword.trim() : "";
     const rawSnapshot = readListSnapshot();
+    // URL 显式携带筛选参数时以 URL 为准：避免旧快照的筛选/页码覆盖用户当前深链视图。
+    // 只带 ?page= 的旧链接不参与筛选比对（快照仍负责还原筛选，页面仅补页码）。
+    const urlHasFilterParams = LIST_QUERY_KEYS.some(
+      (key) => key !== "page" && Boolean(readQueryString(key)),
+    );
+    const snapshotMatchesUrlFilters = !urlHasFilterParams || (
+      rawSnapshot!.keyword === urlFilters.keyword &&
+      rawSnapshot!.platform === urlFilters.platform &&
+      rawSnapshot!.sort === (urlFilters.sort || "createdAt") &&
+      rawSnapshot!.genre === urlFilters.genre &&
+      (rawSnapshot!.country ?? "") === urlFilters.country &&
+      rawSnapshot!.yearRange === urlFilters.yearRange &&
+      rawSnapshot!.tagId === urlFilters.tagId
+    );
     const snapshot =
       rawSnapshot &&
       (!queryKeyword || rawSnapshot.keyword === queryKeyword) &&
-      (urlPage === 0 || rawSnapshot.page === urlPage)
+      (urlPage === 0 || rawSnapshot.page === urlPage) &&
+      snapshotMatchesUrlFilters
         ? rawSnapshot
         : null;
     if (snapshot) {
@@ -413,7 +466,7 @@ export default defineComponent({
       pageSize.value = snapshot.pageSize;
       // 水合恢复的页码也写回 URL：从详情页点站内导航（而非浏览器返回）回到列表时 URL 无 ?page=，
       // 补上之后用户再刷新/再新标签打开才不会掉回第 1 页
-      syncPageQuery(snapshot.page);
+      syncListQuery(snapshot.page);
       worksLoaded.value = true;
       tagList.value = snapshot.tags;
       platformOptions.value = snapshot.platforms;

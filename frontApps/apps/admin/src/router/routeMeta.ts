@@ -18,6 +18,12 @@ export interface RouteMeta {
   /** 页面独占模式：仅渲染 RouterView，不显示侧边栏与顶部栏 */
   purePage?: boolean
   /**
+   * 查询参数稳定页：同一 pathname 下 query 变化不重建页面组件。
+   * 用于列表页自管 URL 同步（?page= / 筛选参数）场景；默认沿用 fullPath key，
+   * 保持依赖 query 变化重新初始化 setup 的旧页面行为不变。
+   */
+  queryStable?: boolean
+  /**
    * 页面填满内容区高度：外层卡片锁到视口高度（不再随内容长高），
    * 由页面自行管理内部滚动（如 SearchTable 表体限高内滚、筛选/分页常驻）。
    * 适用于数据列表页；纯展示长页不要开（会截断内容）
