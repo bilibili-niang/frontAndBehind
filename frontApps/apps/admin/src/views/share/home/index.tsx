@@ -436,15 +436,18 @@ export default defineComponent({
     const urlHasFilterParams = LIST_QUERY_KEYS.some(
       (key) => key !== "page" && Boolean(readQueryString(key)),
     );
-    const snapshotMatchesUrlFilters = !urlHasFilterParams || (
-      rawSnapshot!.keyword === urlFilters.keyword &&
-      rawSnapshot!.platform === urlFilters.platform &&
-      rawSnapshot!.sort === (urlFilters.sort || "createdAt") &&
-      rawSnapshot!.genre === urlFilters.genre &&
-      (rawSnapshot!.country ?? "") === urlFilters.country &&
-      rawSnapshot!.yearRange === urlFilters.yearRange &&
-      rawSnapshot!.tagId === urlFilters.tagId
-    );
+    const snapshotMatchesUrlFilters =
+      !urlHasFilterParams ||
+      Boolean(
+        rawSnapshot &&
+          rawSnapshot.keyword === urlFilters.keyword &&
+          rawSnapshot.platform === urlFilters.platform &&
+          rawSnapshot.sort === (urlFilters.sort || "createdAt") &&
+          rawSnapshot.genre === urlFilters.genre &&
+          (rawSnapshot.country ?? "") === urlFilters.country &&
+          rawSnapshot.yearRange === urlFilters.yearRange &&
+          rawSnapshot.tagId === urlFilters.tagId,
+      );
     const snapshot =
       rawSnapshot &&
       (!queryKeyword || rawSnapshot.keyword === queryKeyword) &&
