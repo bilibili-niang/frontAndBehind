@@ -20,6 +20,7 @@ import { BusinessError } from '@behind/utils'
 import { fnv1a32 } from './fnv1a'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { cleanDisplayTitle } from '@/service/Share/shared/displayTitle'
+import { hongguoCoverToR2 } from './hongguoCover'
 
 const SOURCE = 'hongguo' as const
 /** 命中相似度阈值：PoC 中 26/30 强匹配 ≥0.6，弱匹配 0.4~0.6 多为标题带符号差异（可接受），<0.4 多为错配 */
@@ -166,6 +167,14 @@ export const hongguoProvider: MetaProvider = {
     }
     if (kept.length === 0) return { results: [], totalResults: 0, totalPages: 1 }
 
+    // HEIC 封面服务端转 JPG 存 R2（浏览器解不了红果 HEVC HEIC，直连会裂图）。
+    // 守卫之后再转，避免对将被丢弃的候选浪费下载；转码失败自动降级保留原 URL。
+    await Promise.all(
+      kept.map(async (it) => {
+        it.coverUrl = await hongguoCoverToR2(it.coverUrl)
+      })
+    )
+
     const results = kept.map(toMetaSearchResultItem)
     // 完整 meta + 原始 series_id 写缓存供 fetchDetail 反查（Series 详情稍后 fetchDetail 时再取，避免搜索阶段多发请求）
     await Promise.all(
@@ -194,11 +203,14 @@ export const hongguoProvider: MetaProvider = {
     } catch {
       // 详情失败不阻断绑定：用 search 阶段的基础 meta
     }
+    // 详情 cover_url 同样是红果 HEIC 签名直链，写库前必须转 R2 JPG，否则详情页裂图（与 search 同口径）
+    const detailCover = String(detail.cover_url ?? '').trim() || String(hit?.posterPath ?? '').trim() || null
+    const coverUrl = await hongguoCoverToR2(detailCover)
     const base = toMetaColumn({
       id: seriesId,
       title: String(detail.title ?? hit?.title ?? ''),
       description: String(detail.description ?? hit?.overview ?? ''),
-      coverUrl: String(detail.cover_url ?? hit?.posterPath ?? '').trim() || null,
+      coverUrl,
       episodeCount: detail.episode_count != null ? Number(detail.episode_count) : null,
       heat: detail.heat != null ? Number(detail.heat) : null,
       genres: parseRowsGenres(detail.rows).length ? parseRowsGenres(detail.rows) : (Array.isArray(hit?.genres) ? hit!.genres as string[] : []),
