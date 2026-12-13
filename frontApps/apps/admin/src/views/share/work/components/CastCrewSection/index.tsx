@@ -67,6 +67,10 @@ export default defineComponent({
     return () => {
       // 局部持有：JSX 条件里对 props.credits 的收窄不可靠（reactive props 属性访问），先取本地值
       const credits = props.credits;
+      // 2026-12-13：空数据必须整块不渲染。之前只写了注释没做守卫，
+      // 结果没有演职员的作品会渲染一张「共 0 位演职员 + 展开全部演职员」的空卡。
+      if (!credits?.cast?.length && !credits?.crew?.length) return null;
+      const hasMore = (credits?.cast?.length ?? 0) > COLLAPSED_CAST_COUNT || (credits?.crew?.length ?? 0) > 0;
       return (
       <section class="share-work__cast">
         <div class="share-work__cast-head">
@@ -74,10 +78,12 @@ export default defineComponent({
           <span class="share-work__cast-count">
             {t("sharePublic.card.work.castCount", { n: credits?.cast.length ?? 0 })}
           </span>
-          <Button class="share-work__cast-toggle" size="small" onClick={() => (expanded.value = !expanded.value)}>
-            {expanded.value ? t("sharePublic.card.work.castCollapse") : t("sharePublic.card.work.castExpand")}
-            <Icon name={expanded.value ? "arrow-up" : "arrow-down"} />
-          </Button>
+          {hasMore ? (
+            <Button class="share-work__cast-toggle" size="small" onClick={() => (expanded.value = !expanded.value)}>
+              {expanded.value ? t("sharePublic.card.work.castCollapse") : t("sharePublic.card.work.castExpand")}
+              <Icon name={expanded.value ? "arrow-up" : "arrow-down"} />
+            </Button>
+          ) : null}
         </div>
         <div class="share-work__cast-body">
           {/* ① 关键职员行 */}

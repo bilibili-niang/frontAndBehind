@@ -7,6 +7,9 @@
   --share-work-ink: var(--color-text-base);
   --share-work-accent: var(--ice-color-primary);
   --share-work-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+  // 详情页统一纵向节奏：所有一级区块（页头/演职员/版本/资源明细/相关资源）
+  // 只通过这一个变量控制间距，禁止区块各自写 margin-top / margin-bottom。
+  --share-work-section-gap: clamp(var(--ice-spacing-lg), 2.5vw, var(--ice-spacing-xl));
   min-height: 100vh;
   background-color: var(--share-work-paper-alt);
   background-image: var(--share-work-texture);
@@ -15,6 +18,8 @@
 }
 
 .share-work__main {
+  display: grid;
+  gap: var(--share-work-section-gap);
   max-width: 1280px;
   margin: 0 auto;
   padding: var(--page-header-offset) clamp(var(--ice-spacing-lg), 4vw, calc(var(--spacing) * 12)) clamp(var(--ice-spacing-lg), 4vw, calc(var(--spacing) * 12));
@@ -79,7 +84,8 @@
 // ========== 页头：返回条 + 海报 | 作品信息 ==========
 
 .share-work__header {
-  margin-bottom: clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
+  // 区块间距统一由 .share-work__main 的 gap 控制，这里不再单独写 margin-bottom。
+  margin-bottom: 0;
 }
 
 .share-work__back {
@@ -558,6 +564,10 @@
 }
 
 @media (max-width: 540px) {
+  .share-work {
+    --share-work-section-gap: var(--ice-spacing-md);
+  }
+
   .share-work__main {
     padding: var(--page-header-offset) var(--ice-spacing-md) var(--ice-spacing-md);
   }
@@ -723,9 +733,9 @@
 }
 
 // 演职员区块：纸面卡片，与头卡同视觉语言（细边框 + 柔和阴影）
-// 2026-12-11 版式打磨：与「全部版本」区拉开到 32px（原 24px 略挤）
+// 与其他一级区块的间距统一走 .share-work__main 的 --share-work-section-gap。
 .share-work__cast {
-  margin-bottom: calc(var(--ice-spacing-xl) + var(--ice-spacing-sm));
+  margin-bottom: 0;
   padding: clamp(var(--ice-spacing-md), 2vw, var(--ice-spacing-lg)) clamp(var(--ice-spacing-lg), 3vw, var(--ice-spacing-xl));
   border: 1px solid var(--color-border-base);
   border-radius: var(--radius-sm);
@@ -764,6 +774,13 @@
   flex-direction: column;
   gap: var(--ice-spacing-lg);
   margin-top: var(--ice-spacing-md);
+}
+
+// 相关资源是页面最后一段：外层间距交给 .share-work__main 的 gap，
+// 只保留分隔线 + 段前留白，避免它自带的 margin-top 再叠一层。
+.share-work__main .related-resources {
+  margin-top: 0;
+  padding-top: var(--share-work-section-gap);
 }
 
 // 关键职员行：岗位列固定宽度对齐（导演/编剧/制片 左对齐成表）
