@@ -2,6 +2,7 @@
 
 > 所有 AI 工具/CLI/IDE 的项目入口规则文件。详细规范在 `skills/` 目录。
 > **每次任务开始前必读 `skills/INDEX.md`**，匹配当前任务加载对应 skill。
+> 本文件是**唯一权威入口**：`.zcode/AGENTS.md` 与 `.agents/AGENTS.md` 均不存在（2026-12-12 核实），ZCode 等新工具直接读本文件即可；与 `CLAUDE.md` 冲突时以本文件为准。
 
 ---
 
