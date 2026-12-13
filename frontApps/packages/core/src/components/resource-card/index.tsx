@@ -235,7 +235,10 @@ export default defineComponent({
                   {statusLabel.value}
                 </span>
                 <span
-                  class="resource-card__platform resource-card__tag card-info-platform"
+                  class={[
+                    "resource-card__platform resource-card__tag card-info-platform",
+                    { "resource-card__platform--icon": Boolean(props.platformIcon) },
+                  ]}
                   title={platformLabel.value}
                 >
                   {props.platformIcon ? (
