@@ -14,6 +14,7 @@
  *   ... --limit=20        只跑前 20 条
  */
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
 import { readFile, unlink } from 'node:fs/promises'
 import { promisify } from 'node:util'
@@ -24,11 +25,22 @@ import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import ShareFilm from '@/schema/share/ShareFilm'
 import ShareRepository from '@/repository/ShareRepository'
-import { coverPublicUrl, isR2Configured, putCoverObject } from '@/service/Share/FrameCoverService/r2Client'
+import { coverObjectExists, coverPublicUrl, isR2Configured, putCoverObject } from '@/service/Share/FrameCoverService/r2Client'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 
 const execFileAsync = promisify(execFile)
 const CONCURRENCY = 2
+
+function md5(s: string): string {
+  return createHash('md5').update(s).digest('hex')
+}
+
+/** 与 hongguoCover.ts 的 key 规范保持一致：去签名 query 后取两段 md5，签名变化不会产生新对象。 */
+function posterKey(url: string): string {
+  const q = url.indexOf('?')
+  const clean = q > 0 ? url.slice(0, q) : url
+  return `affordable-drama/${md5(clean)}/${md5(`hg:${clean}`)}-0s.jpg`
+}
 
 function flag(name: string): boolean {
   return process.argv.includes(`--${name}`)
@@ -63,14 +75,10 @@ async function toJpeg(input: Buffer, id: string): Promise<Buffer> {
       `${heicPath}[0]`,
       '-auto-orient',
       '-resize',
-      '600x900^',
-      '-gravity',
-      'center',
-      '-extent',
-      '600x900',
+      '640x640>',
       '-strip',
       '-quality',
-      '84',
+      '80',
       jpgPath
     ], { timeout: 30000 })
     const out = await readFile(jpgPath)
@@ -99,13 +107,15 @@ async function processOne(item: any, apply: boolean, shareRepo: ShareRepository)
     return { itemId: item.id, title: item.title, outcome: 'skipped', oldUrl }
   }
   try {
-    const heic = await download(oldUrl)
-    const jpg = await toJpeg(heic, item.id)
-    const key = `affordable-drama/${item.id}/${item.id}-0s.jpg`
+    const key = posterKey(oldUrl)
     const newUrl = coverPublicUrl(key)
     if (!apply) return { itemId: item.id, title: item.title, outcome: 'dry', oldUrl, newUrl }
-
-    await putCoverObject(key, jpg)
+    // 若增量转码链路已经写过同一张封面，直接复用 R2 对象，避免重复下载/转码。
+    if (!(await coverObjectExists(key))) {
+      const heic = await download(oldUrl)
+      const jpg = await toJpeg(heic, item.id)
+      await putCoverObject(key, jpg)
+    }
 
     const edges = await ShareItemMap.findAll({ where: { itemId: item.id }, attributes: ['shareId'], raw: true }) as any[]
     const shareIds = [...new Set(edges.map((e) => String(e.shareId)))]
