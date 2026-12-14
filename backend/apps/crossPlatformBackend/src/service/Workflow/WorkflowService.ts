@@ -206,10 +206,10 @@ export class WorkflowService {
     const run = await WorkflowRun.findByPk(runId)
     if (!run) throw new BusinessError(`运行不存在：${runId}`)
     const steps = await WorkflowRunStep.findAll({ where: { runId }, order: [['id', 'ASC']] })
-    const startedAt = run.get('startedAt') as Date | null
+    const createdAt = run.get('createdAt') as Date | null
     // 主表只保留 14 天；更早的 run 若步骤为空，说明已归档，前端据此提示而不是“暂无步骤”
-    const stepsArchived = steps.length === 0 && startedAt instanceof Date
-      && startedAt.getTime() < Date.now() - 14 * 24 * 60 * 60 * 1000
+    const stepsArchived = steps.length === 0 && createdAt instanceof Date
+      && createdAt.getTime() < Date.now() - 14 * 24 * 60 * 60 * 1000
     return {
       ...(run.get({ plain: true }) as Record<string, any>),
       steps: steps.map(s => s.get({ plain: true })),
