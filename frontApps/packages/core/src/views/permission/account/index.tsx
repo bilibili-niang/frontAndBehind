@@ -3,9 +3,9 @@
 import { defineComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useCrud from '../../../hooks/useCrud'
-import useModal from '../../../hooks/useModal'
 import { useSearchTable, useTableAction } from '../../../components/search-table'
-import { Button, Tag, Input, message, Modal } from '@pkg/ui'
+import { Button, Tag, message, Modal } from '@pkg/ui'
+import { formatDate } from '../../../utils/date'
 import {
   $accountCreate,
   $accountUpdate,
@@ -132,7 +132,10 @@ export default defineComponent({
             // 编辑时隐藏密码字段；如需重置请走「重置密码」按钮
             hidden: type === 'update',
             config: {
-              placeholder: t('perm.field.passwordPh')
+              placeholder: t('perm.field.passwordPh'),
+              // 密码框掩码输入（jsf string widget 将 config 剩余属性透传给 @pkg/ui Input）
+              type: 'password',
+              autocomplete: 'new-password'
             }
           }
         }
@@ -175,33 +178,30 @@ export default defineComponent({
       onUpdateSuccess: () => refresh()
     })
 
-    // 重置密码：useCrud 五件事不包含此场景，使用 useModal 自定义小弹窗
-    const openResetPasswordModal = (record: AccountRecord) => {
-      const newPassword = ref('')
-      useModal({
+    // 重置密码：二次确认后固定重置为 123456。
+    // 加密方式：前端只传明文预设密码，由后端 UserService.resetPassword 统一 bcrypt.hash(password, 10)
+    // 入库（登录侧按 $2b$ 前缀识别比对）。前端绝不自行 md5/明文入库，避免与现有 bcrypt 口径分叉。
+    const RESET_PASSWORD = '123456'
+    const confirmResetPassword = (record: AccountRecord) => {
+      Modal.confirm({
         title: t('perm.account.resetTitle', { name: record.userName }),
-        width: 420,
+        content: t('perm.account.resetContent', { password: RESET_PASSWORD }),
         okText: t('perm.account.resetOk'),
-        content: () => (
-          <Input
-            v-model:value={newPassword.value}
-            type="password"
-            placeholder={t('perm.account.newPasswordPh')}
-            autocomplete="new-password"
-          />
-        ),
-        onOk: async () => {
-          if (!newPassword.value) {
-            message.warning(t('perm.account.newPasswordPh'))
-            return Promise.reject(new Error('empty password'))
+        okType: 'danger',
+        async onOk() {
+          try {
+            const res: any = await $accountResetPassword(record.id, { password: RESET_PASSWORD })
+            if (res?.code === 200 || res?.success) {
+              message.success(res?.msg || t('perm.account.resetSuccess'))
+              refresh()
+              return Promise.resolve()
+            }
+            message.error(res?.msg || t('perm.account.resetFail'))
+            return Promise.reject(res)
+          } catch (e: any) {
+            message.error(e?.message || t('perm.account.resetFail'))
+            return Promise.reject(e)
           }
-          const res: any = await $accountResetPassword(record.id, { password: newPassword.value })
-          if (res?.code === 200 || res?.success) {
-            message.success(res?.msg || t('perm.account.resetSuccess'))
-            return Promise.resolve()
-          }
-          message.error(res?.msg || t('perm.account.resetFail'))
-          return Promise.reject(res)
         }
       })
     }
@@ -328,7 +328,10 @@ export default defineComponent({
           {
             title: t('perm.field.createdAt'),
             dataIndex: 'createdAt',
-            width: 180
+            width: 180,
+            // 统一走公共函数 formatDate（北京时间口径，不受浏览器时区影响），
+            // 避免展示后端原始 .000Z 串；与 workflow/blog 等页面保持一致。
+            customRender: ({ text }) => formatDate(text) || '-'
           },
           {
             title: t('perm.field.actions'),
@@ -359,7 +362,7 @@ export default defineComponent({
                     title: t('perm.account.resetPwd'),
                     type: 'default',
                     disabled: isAdmin,
-                    onClick: () => openResetPasswordModal(record)
+                    onClick: () => confirmResetPassword(record)
                   },
                   {
                     title: t('perm.account.unbind'),

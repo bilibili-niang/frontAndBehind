@@ -8,6 +8,7 @@ import {
 import {Button, Tag} from '@pkg/ui'
 import {useI18n} from 'vue-i18n'
 import {commonDelete} from '@pkg/utils'
+import {formatDate} from '../../../utils/date'
 import {
   createRole,
   updateRole,
@@ -82,7 +83,9 @@ export default defineComponent({
           {
             title: t('perm.field.createdAt'),
             dataIndex: 'createdAt',
-            width: 180
+            width: 180,
+            // 统一走公共函数 formatDate（北京时间口径），避免展示后端原始 .000Z 串
+            customRender: ({text}) => formatDate(text) || '-'
           },
           {
             title: t('perm.field.actions'),

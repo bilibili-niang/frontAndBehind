@@ -34,6 +34,7 @@
       "roleSaveFailedFull": "ロールの保存に失敗（アカウント情報は保存済み）",
       "roleSavedSuffix": "（アカウント情報は保存済み）",
       "resetTitle": "「{name}」のパスワードをリセット",
+      "resetContent": "このアカウントのパスワードを初期パスワード「{password}」にリセットしますか？リセット後、旧パスワードはすぐに無効になります。",
       "resetOk": "リセット確認", "newPasswordPh": "新しいパスワードを入力",
       "resetSuccess": "パスワードをリセットしました", "resetFail": "リセットに失敗しました",
       "unbindTitle": "GitHub の連携解除",

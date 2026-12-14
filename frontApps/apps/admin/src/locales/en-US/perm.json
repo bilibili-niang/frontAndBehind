@@ -34,6 +34,7 @@
       "roleSaveFailedFull": "Failed to save roles (profile saved)",
       "roleSavedSuffix": " (profile saved)",
       "resetTitle": "Reset password of \"{name}\"",
+      "resetContent": "Reset this account's password to the initial password \"{password}\"? The old password will expire immediately.",
       "resetOk": "Confirm reset", "newPasswordPh": "Enter new password",
       "resetSuccess": "Password reset", "resetFail": "Failed to reset password",
       "unbindTitle": "Unbind GitHub",

@@ -34,6 +34,7 @@
       "roleSaveFailedFull": "角色保存失败（账号资料已保存）",
       "roleSavedSuffix": "（账号资料已保存）",
       "resetTitle": "重置「{name}」的密码",
+      "resetContent": "确认将该账号的密码重置为初始密码「{password}」吗？重置后原密码立即失效。",
       "resetOk": "确认重置", "newPasswordPh": "请输入新密码",
       "resetSuccess": "重置密码成功", "resetFail": "重置密码失败",
       "unbindTitle": "确认解绑 GitHub",
