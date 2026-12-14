@@ -714,8 +714,10 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   /**
    * 健康度缺口 where（collectHealthStats 计数与 findAbnormalPage 下钻共用，口径冻结一致）。
-   * 「无树」= fileTree 整列 SQL NULL 或 tree 为 JSON null——JSON 路径 is null 会生成 `IS 'null'`
-   * 对 SQL NULL 行漏值，必须 Op.or 双条件覆盖（实测 .temp/sequelize-json-path-demo 坑①）；
+   * 「无树」直接读 hasTree STORED 生成列：生成列定义覆盖 fileTree 为 SQL NULL、`$.tree`
+   * 为 JSON null，以及 `$.tree` 缺失（如仅含 noTreeProbedAt 的标记行）三种情况；旧 JSON
+   * 双判会漏掉第三种（实测差 71 行），这里顺带修正口径。避免每次 count 全表解析大 JSON
+   * （2026-12-14 实测 13.3s）。
    * notFoundStale 阈值 NOT_FOUND_RETRY_MS 与 TmdbMetaService 重查策略同源，锚点用应用侧时钟
    */
   private buildGapWhere(type: 'tmdbMissing' | 'notFoundStale' | 'liveNoTree' | 'noFid'): Record<string, any> {
@@ -736,7 +738,7 @@ export default class ShareRepository extends BaseRepository<Share> {
       case 'liveNoTree':
         return {
           linkStatus: LINK_STATUS.VALID,
-          [Op.or]: [{ fileTree: { [Op.is]: null } }, { 'fileTree.tree': 'null' }]
+          [Op.and]: [literal('`share`.`hasTree` = 0')]
         }
     }
   }
@@ -888,7 +890,9 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 口径冻结：.docs/09-10/攒点工具需求开发文档.md §3.1
    */
   async collectHealthStats(): Promise<ShareHealthRawStats> {
-    const HAS_TREE_COND = `(fileTree IS NOT NULL AND JSON_EXTRACT(fileTree, '$.tree') IS NOT NULL)`
+    // 2026-12-14：hasTree 为 STORED 生成列，直接读列即可；原 fileTree JSON 表达式在
+    // 3.8 万行上做逐行 json_extract，实测 13.3s，并会把 buffer pool 里的热点页挤出去。
+    const HAS_TREE_COND = '`share`.`hasTree` = 1'
 
     const [byPlatformRows, statusRows, sourceRows, extractCount, tmdbMissing, notFoundStale, liveNoTree] =
       await Promise.all([
