@@ -546,7 +546,10 @@ export default class ShareRepository extends BaseRepository<Share> {
    * noFid 文件树批刷目标（2026-10-06 夸克在线播放配套）：活链 + 有树但树内无 fid 的夸克资源。
    * fid 是在线播放定位文件的门牌号（quarkProber 2026-10-05 起写入）；此前爬的存量树都没有，
    * 重爬一遍即补齐。口径仅 QUARK——其他平台探测器不写 fid，树内恒无 fid 不排除会无限重探。
-   * NOT LIKE 对 JSON 列走文本比较，量级 1.5 万行可接受（同 has_tree 类筛选先例）。
+   * 2026-12-14：fileTree NOT LIKE 对 616MB JSON 全表扫描 8.42s，改为读 hasFid 虚拟生成列 +
+   * (platform, hasFid, linkStatus, deletedAt) 索引；生成列表达式与旧 NOT LIKE 完全同义，
+   * fileTree 为 SQL NULL 时记为 1（非缺口），避免把无树行混进 noFid 队列。
+   * hasFid 是 VIRTUAL 列，不落行存，索引存计算值；查询可走 Using index。
    */
   findNoFidRows(platform = 'QUARK', limit = 1000) {
     // 整个 where 用单个 literal：此前 [Op.and]: [literal(...)] 的文件树条件在组合 where 里
@@ -560,7 +563,7 @@ export default class ShareRepository extends BaseRepository<Share> {
 
   /** noFid 口径 SQL 片段（活链 + 有树但无 fid；platform 为内部常量非用户输入，无注入面） */
   private buildNoFidWhereSql(platform: string): string {
-    return `platform = '${platform.toUpperCase()}' AND linkStatus IN (1, 0) AND deletedAt IS NULL AND fileTree IS NOT NULL AND fileTree NOT LIKE '%"fid"%'`
+    return `platform = '${platform.toUpperCase()}' AND linkStatus IN (1, 0) AND deletedAt IS NULL AND hasFid = 0`
   }
 
   /** noFid 队列余量计数（TreeRefreshJob 优先级判定用；与 findNoFidRows 共用 literal 口径） */

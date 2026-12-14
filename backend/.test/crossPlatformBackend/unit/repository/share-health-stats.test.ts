@@ -53,4 +53,24 @@ describe('ShareRepository 健康度统计 hasTree 生成列', () => {
     assert.ok(serialized.includes('hasTree'), '聚合必须引用 hasTree')
     assert.ok(!serialized.includes('JSON_EXTRACT'), '不得再出现 JSON_EXTRACT')
   })
+
+  it('quarkNoFid 用 hasFid=0 直判，不再扫描 fileTree JSON', async () => {
+    const repo = new ShareRepository()
+    const countOpts: any[] = []
+    ;(repo as any).model = {
+      findAll: async () => [],
+      count: async (opts: any) => {
+        countOpts.push(opts)
+        return 0
+      }
+    }
+
+    await repo.countNoFidRows('QUARK')
+
+    assert.equal(
+      countOpts[0].where.val,
+      "platform = 'QUARK' AND linkStatus IN (1, 0) AND deletedAt IS NULL AND hasFid = 0"
+    )
+    assert.ok(!JSON.stringify(countOpts[0].where).includes('fileTree'), '不得再扫描 fileTree')
+  })
 })
