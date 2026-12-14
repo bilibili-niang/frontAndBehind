@@ -75,19 +75,16 @@ export default function useSchemaFormModal(options: SchemaFormModalOptions) {
           submitting.value = false
         }
       }
-      return h('div', { class: 'w-full flex flex-col gap-3' }, [
-        h('div', {
-          style: { borderTop: '1px solid var(--color-border-base)' }
-        }),
-        h('div', { class: 'w-full flex justify-end gap-2' }, [
-          h(UiBtn, { variant: 'text', disabled: submitting.value, onClick: onCancel }, { default: () => '取消' }),
-          h(UiBtn, {
-            color: 'primary',
-            loading: submitting.value,
-            disabled: submitting.value,
-            onClick: onOk
-          }, { default: () => '确定' })
-        ])
+      // 2026-12-15：移除按钮区上方手写的淡横线（行内 style 的 borderTop）——
+      // 底部操作区交由 Modal footer 自带的容器样式，不再额外画分隔线
+      return h('div', { class: 'w-full flex justify-end gap-2' }, [
+        h(UiBtn, { variant: 'text', disabled: submitting.value, onClick: onCancel }, { default: () => '取消' }),
+        h(UiBtn, {
+          color: 'primary',
+          loading: submitting.value,
+          disabled: submitting.value,
+          onClick: onOk
+        }, { default: () => '确定' })
       ])
     }
   })
