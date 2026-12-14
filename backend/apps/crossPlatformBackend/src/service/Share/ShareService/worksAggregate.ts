@@ -6,8 +6,10 @@
  * 的 findWorkShareRowsThin 消费）。pickWorkMeta 复用 ./workCards。
  */
 
-import { gzip, gunzip } from 'node:zlib'
+import { createGzip, gunzip } from 'node:zlib'
 import { promisify } from 'node:util'
+import { Readable, Writable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { Op } from 'sequelize'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareWork from '@/schema/share/ShareWork'
@@ -35,8 +37,7 @@ const WORKS_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000
  * 且 1.9G 主机启动时 parse 65MB JSON 有 OOM 风险。改消费面须同步改此清单并 bump 版本号 */
 const WORKS_SNAPSHOT_MEMBER_FIELDS = ['id', 'platform', 'extractCode', 'linkStatus', 'viewCount', 'fileCountPath', 'totalSizePath', 'source'] as const
 
-/** zlib 异步版走 libuv 线程池，避免在 API 主线程同步压缩/解压数十 MB */
-const gzipAsync = promisify(gzip)
+/** gunzip 异步版走 libuv 线程池，避免在 API 主线程同步解压数十 MB */
 const gunzipAsync = promisify(gunzip)
 
 /** 首页条目卡字段投影（0923-item-normalize 规范化后直分页条目表；仓储纪律显式 attributes 不 SELECT *）。
@@ -60,8 +61,9 @@ export async function warmWorksSnapshot(): Promise<boolean> {
   if (worksCacheState.cache || worksCacheState.building) return false
   const snapshot = await loadWorksSnapshot()
   if (!snapshot) return false
-  worksCacheState.cache = { works: snapshot.works, at: snapshot.builtAt, refreshing: null }
-  logInfo(`[ShareService] 启动预载聚合快照（${snapshot.works.length} 部影片，构建于 ${new Date(snapshot.builtAt).toISOString()}）`)
+  // 用当前时间而非 builtAt：给重启后 5 分钟 TTL 缓冲，避免刚起来就全量重算+压缩抢 CPU
+  worksCacheState.cache = { works: snapshot.works, at: Date.now(), refreshing: null }
+  logInfo(`[ShareService] 启动预载聚合快照（${snapshot.works.length} 部影片，构建于 ${new Date(snapshot.builtAt).toISOString()}，5 分钟内不重算）`)
   return true
 }
 
@@ -74,8 +76,9 @@ export async function getWorksAggregate(shareRepo: ShareRepository): Promise<Wor
   if (!worksCacheState.cache && !worksCacheState.building) {
     const snapshot = await loadWorksSnapshot()
     if (snapshot) {
-      worksCacheState.cache = { works: snapshot.works, at: snapshot.builtAt, refreshing: null }
-      logInfo(`[ShareService] listItems 载入聚合快照（${snapshot.works.length} 部影片，构建于 ${new Date(snapshot.builtAt).toISOString()}），后台重算排队`)
+      // 同上：载入即续 5 分钟 TTL，避免冷启动第一波请求就撞上全量重算
+      worksCacheState.cache = { works: snapshot.works, at: Date.now(), refreshing: null }
+      logInfo(`[ShareService] listItems 载入聚合快照（${snapshot.works.length} 部影片，构建于 ${new Date(snapshot.builtAt).toISOString()}），5 分钟后重算`)
     }
   }
   const cached = worksCacheState.cache
@@ -241,9 +244,28 @@ async function saveWorksSnapshot(works: WorksAggregateRow[]): Promise<void> {
     members: w.members.map((m) => Object.fromEntries(WORKS_SNAPSHOT_MEMBER_FIELDS.map((f) => [f, (m as any)[f]])))
   }))
   const t0 = Date.now()
-  const json = JSON.stringify(lean)
-  const tJson = Date.now()
-  const payload = (await gzipAsync(Buffer.from(json, 'utf8'))).toString('base64')
+  // 分片 stringify + 流式 gzip：每 200 部让出一次事件循环，避免一次 JSON.stringify(49MB)
+  // 把主线程钉死约 700ms；gzip 走 zlib 流（libuv 线程池），不再同步压缩
+  let jsonBytes = 0
+  async function* snapshotJsonStream(): AsyncGenerator<string> {
+    yield '['
+    for (let i = 0; i < lean.length; i++) {
+      const piece = (i ? ',' : '') + JSON.stringify(lean[i])
+      jsonBytes += Buffer.byteLength(piece)
+      yield piece
+      if (i % 200 === 199) await new Promise<void>((resolve) => setImmediate(resolve))
+    }
+    yield ']'
+  }
+  const gzChunks: Buffer[] = []
+  const sink = new Writable({
+    write(chunk: Buffer, _enc, cb) {
+      gzChunks.push(chunk)
+      cb()
+    }
+  })
+  await pipeline(Readable.from(snapshotJsonStream(), { objectMode: false }), createGzip(), sink)
+  const payload = Buffer.concat(gzChunks).toString('base64')
   const tZip = Date.now()
   // 内容不变不重写：单值 5.5MB，每 30 分钟无条件重写曾致 cron_config 17 行膨胀到 11MB、
   // 日均 250MB+ binlog churn（2026-10-12 实测）。快照只服务重启桥接，数据没变时旧值照常可用。
@@ -251,9 +273,9 @@ async function saveWorksSnapshot(works: WorksAggregateRow[]): Promise<void> {
   const raw = await worksSnapshotRepo.getJson<{ payload?: string } | null>(WORKS_SNAPSHOT_KEY, null)
   const tRead = Date.now()
   if (raw?.payload === payload) {
-    logInfo(`[ShareService] listItems 聚合快照未变化，跳过写库（JSON ${(json.length / 1024 / 1024).toFixed(1)}MB / base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，stringify ${tJson - t0}ms / 压缩 ${tZip - tJson}ms / 读库 ${tRead - tZip}ms）`)
+    logInfo(`[ShareService] listItems 聚合快照未变化，跳过写库（JSON ${(jsonBytes / 1024 / 1024).toFixed(1)}MB / base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，序列化+压缩 ${tZip - t0}ms / 读库 ${tRead - tZip}ms）`)
     return
   }
   await worksSnapshotRepo.setJson(WORKS_SNAPSHOT_KEY, { version: WORKS_SNAPSHOT_VERSION, builtAt: Date.now(), payload })
-  logInfo(`[ShareService] listItems 聚合快照已落库（base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，${works.length} 部影片，stringify ${tJson - t0}ms / 压缩 ${tZip - tJson}ms / 写库 ${Date.now() - tRead}ms）`)
+  logInfo(`[ShareService] listItems 聚合快照已落库（base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，${works.length} 部影片，序列化+压缩 ${tZip - t0}ms / 写库 ${Date.now() - tRead}ms）`)
 }
