@@ -242,15 +242,18 @@ async function saveWorksSnapshot(works: WorksAggregateRow[]): Promise<void> {
   }))
   const t0 = Date.now()
   const json = JSON.stringify(lean)
+  const tJson = Date.now()
   const payload = (await gzipAsync(Buffer.from(json, 'utf8'))).toString('base64')
-  logInfo(`[ShareService] listItems 聚合快照序列化完成（JSON ${(json.length / 1024 / 1024).toFixed(1)}MB / base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，压缩 ${Date.now() - t0}ms）`)
+  const tZip = Date.now()
   // 内容不变不重写：单值 5.5MB，每 30 分钟无条件重写曾致 cron_config 17 行膨胀到 11MB、
-  // 日均 250MB+ binlog churn（2026-10-12 实测）。快照只服务重启桥接，数据没变时旧值照常可用
-  const current = await loadWorksSnapshot()
-  if (current) {
-    const raw = await worksSnapshotRepo.getJson<{ payload?: string } | null>(WORKS_SNAPSHOT_KEY, null)
-    if (raw?.payload === payload) return
+  // 日均 250MB+ binlog churn（2026-10-12 实测）。快照只服务重启桥接，数据没变时旧值照常可用。
+  // 直接比对 base64，禁止再 loadWorksSnapshot()——那会多解压+parse 49MB，纯浪费主线程
+  const raw = await worksSnapshotRepo.getJson<{ payload?: string } | null>(WORKS_SNAPSHOT_KEY, null)
+  const tRead = Date.now()
+  if (raw?.payload === payload) {
+    logInfo(`[ShareService] listItems 聚合快照未变化，跳过写库（JSON ${(json.length / 1024 / 1024).toFixed(1)}MB / base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，stringify ${tJson - t0}ms / 压缩 ${tZip - tJson}ms / 读库 ${tRead - tZip}ms）`)
+    return
   }
   await worksSnapshotRepo.setJson(WORKS_SNAPSHOT_KEY, { version: WORKS_SNAPSHOT_VERSION, builtAt: Date.now(), payload })
-  logInfo(`[ShareService] listItems 聚合快照已落库（base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，${works.length} 部影片）`)
+  logInfo(`[ShareService] listItems 聚合快照已落库（base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，${works.length} 部影片，stringify ${tJson - t0}ms / 压缩 ${tZip - tJson}ms / 写库 ${Date.now() - tRead}ms）`)
 }
