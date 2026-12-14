@@ -67,7 +67,7 @@ export default defineComponent({
             {run.value.error && (
               <div class="workflow-run-detail__error">{run.value.error}</div>
             )}
-            <RunStepTimeline steps={run.value.steps} liveDelta={liveDelta.value} />
+            <RunStepTimeline steps={run.value.steps} liveDelta={liveDelta.value} archived={run.value.stepsArchived} />
           </>
         )}
       </div>

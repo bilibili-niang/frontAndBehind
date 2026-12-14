@@ -68,6 +68,8 @@ export interface WorkflowRunStepRow {
 export interface WorkflowRunDetail extends WorkflowRunRow {
   definitionSnapshot: { nodes: WorkflowNodeConfig[]; edges: WorkflowEdgeConfig[] };
   steps: WorkflowRunStepRow[];
+  /** 步骤日志已归档（主表仅保留 14 天） */
+  stepsArchived?: boolean;
 }
 
 export interface ConfigField {

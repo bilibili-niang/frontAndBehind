@@ -38,7 +38,9 @@ export default defineComponent({
   props: {
     steps: { type: Array as PropType<Array<WorkflowRunStepRow | LiveStep>>, required: true },
     /** 实时模式：显示流式输出区（llmDeltaText 非空时） */
-    liveDelta: { type: Object as PropType<{ nodeId: string; text: string } | null>, default: null }
+    liveDelta: { type: Object as PropType<{ nodeId: string; text: string } | null>, default: null },
+    /** 历史步骤已归档：与“暂无步骤记录”区分 */
+    archived: { type: Boolean, default: false }
   },
   setup(props) {
     const { t } = useI18n();
@@ -53,7 +55,7 @@ export default defineComponent({
     return () => (
       <div class="run-step-timeline">
         {rows.value.length === 0 ? (
-          <Empty description="暂无步骤记录" />
+          <Empty description={props.archived ? "步骤日志已归档（主表仅保留最近 14 天）" : "暂无步骤记录"} />
         ) : (
           <ul class="run-step-timeline__list">
             {rows.value.map(step => {
