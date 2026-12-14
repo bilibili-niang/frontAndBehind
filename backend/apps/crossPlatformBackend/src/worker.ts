@@ -89,7 +89,6 @@ async function bootstrap() {
   reloadTimer = setInterval(() => {
     void scheduler.reload().catch(err => error('[worker] scheduler reload 失败:', err))
   }, 60_000)
-  reloadTimer.unref?.()
   info('[worker] 调度 reload 定时器已启动（60s）')
 }
 
