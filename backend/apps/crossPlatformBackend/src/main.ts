@@ -331,6 +331,14 @@ async function bootstrap() {
       }
     }
 
+    // 启动前预载聚合快照，避免首个列表请求同步解压/parse 约 49MB JSON；不触发重算
+    try {
+      const { warmWorksSnapshot } = await import('@/service/Share/ShareService/worksAggregate')
+      await warmWorksSnapshot()
+    } catch (warmSnapErr) {
+      error('[启动预热] 聚合快照预载失败（不影响启动）:', warmSnapErr)
+    }
+
     startServer()
   } catch (err) {
     error('数据库自检失败，应用无法启动:', err)

@@ -48,6 +48,19 @@ const worksSnapshotRepo = new CronConfigRepository()
 let worksSnapshotSavedAt = 0
 
 /**
+ * 启动前只预载快照，不触发重算。让首个列表请求不再在请求线程里同步
+ * gunzip + JSON.parse 约 49MB 聚合 JSON；快照缺失时直接返回，不阻塞启动。
+ */
+export async function warmWorksSnapshot(): Promise<boolean> {
+  if (worksCacheState.cache || worksCacheState.building) return false
+  const snapshot = await loadWorksSnapshot()
+  if (!snapshot) return false
+  worksCacheState.cache = { works: snapshot.works, at: snapshot.builtAt, refreshing: null }
+  logInfo(`[ShareService] 启动预载聚合快照（${snapshot.works.length} 部影片，构建于 ${new Date(snapshot.builtAt).toISOString()}）`)
+  return true
+}
+
+/**
  * 首页影片聚合缓存读取（SWR：TTL 内直返；过期触发后台重算并先返旧值；
  * 冷启动先试跨重启快照（载入即按 builtAt 视为过期，走同一过期分支「先返旧值+后台重算」），
  * 无快照则共享同一构建 Promise）
