@@ -36,7 +36,8 @@ test('迁移清单：NOT NULL 无默认值的历史坑已被受管迁移覆盖',
   const post = MIGRATIONS.filter(entry => entry.phase === 'post' && !entry.legacy).map(entry => entry.file)
   assert.deepEqual(post, [
     '2026-10-08-001-share-has-tree.ts',
-    '2026-12-03-001-share-search-fulltext.ts'
+    '2026-12-03-001-share-search-fulltext.ts',
+    '2026-12-15-001-share-linkstatus-index.ts'
   ])
   const alignment = MIGRATIONS.find(entry => entry.file === '2026-12-06-001-schema-alignment.ts')
   assert.ok(alignment)

@@ -55,7 +55,8 @@ export const FROZEN_CHECKSUMS: Readonly<Record<string, string>> = {
   '2026-12-03-001-share-search-fulltext.ts': 'a4a55255e67243739c8765a431310211a9eae8667adc2c27d04214736c0a9c57',
   '2026-12-06-001-schema-alignment.ts': '58f988caf3a096a0bd5251b380930fbe9a43e312f54fa01d9adf73244da9a29c',
   '2026-12-09-001-share-work-key-alias.ts': '15caaf466fdcfcbd79d63435129db9f97988602390b73dcc1a317e19b9c96de0',
-  '2026-12-10-001-share-work.ts': 'fbd9ad0b9e6f4bfdd266af731aaf6085fe6312890d68b4d9192b6436cce8b828'
+  '2026-12-10-001-share-work.ts': 'fbd9ad0b9e6f4bfdd266af731aaf6085fe6312890d68b4d9192b6436cce8b828',
+  '2026-12-15-001-share-linkstatus-index.ts': '9fd421e631c93851147226bc1a19cfd17499c66f15d12d76ae8674549f1be99d'
 }
 
 /** 不参与迁移身份的基础设施文件（冻结基线只覆盖迁移本体） */
