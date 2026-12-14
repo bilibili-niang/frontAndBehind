@@ -264,7 +264,8 @@ async function saveWorksSnapshot(works: WorksAggregateRow[]): Promise<void> {
       cb()
     }
   })
-  await pipeline(Readable.from(snapshotJsonStream(), { objectMode: false }), createGzip(), sink)
+  // level=1：快照只服务重启桥接，解压后仍是完整 JSON；用压缩率换 CPU，避免 2 核机器上压缩抢满核
+  await pipeline(Readable.from(snapshotJsonStream(), { objectMode: false }), createGzip({ level: 1 }), sink)
   const payload = Buffer.concat(gzChunks).toString('base64')
   const tZip = Date.now()
   // 内容不变不重写：单值 5.5MB，每 30 分钟无条件重写曾致 cron_config 17 行膨胀到 11MB、
