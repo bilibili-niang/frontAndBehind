@@ -175,6 +175,14 @@ async function bootstrap() {
       }
     })()
 
+    // 先预载聚合快照，再启动预热，避免 preheat 的 listItems 与这里重复 parse 49MB JSON
+    try {
+      const { warmWorksSnapshot } = await import('@/service/Share/ShareService/worksAggregate')
+      await warmWorksSnapshot()
+    } catch (warmSnapErr) {
+      error('[启动预热] 聚合快照预载失败（不影响启动）:', warmSnapErr)
+    }
+
     // 列表接口冷启动预热（2026-10-04）：垫热 Sequelize 连接池与 share 表 buffer pool——
     // 实测冷首击 1.9s（连接池建立 340ms + 索引/数据页读盘），预热后热态 ~200ms；
     // 同时预热首页影片聚合（listItems works 缓存，冷构建跨网拉 15k 条目实测 ~17s）；
@@ -329,14 +337,6 @@ async function bootstrap() {
       } catch (err) {
         error('[启动爬取] 启动时执行网盘爬取任务失败:', err)
       }
-    }
-
-    // 启动前预载聚合快照，避免首个列表请求同步解压/parse 约 49MB JSON；不触发重算
-    try {
-      const { warmWorksSnapshot } = await import('@/service/Share/ShareService/worksAggregate')
-      await warmWorksSnapshot()
-    } catch (warmSnapErr) {
-      error('[启动预热] 聚合快照预载失败（不影响启动）:', warmSnapErr)
     }
 
     startServer()
