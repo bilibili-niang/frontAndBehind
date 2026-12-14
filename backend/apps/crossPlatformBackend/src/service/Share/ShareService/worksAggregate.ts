@@ -6,7 +6,8 @@
  * 的 findWorkShareRowsThin 消费）。pickWorkMeta 复用 ./workCards。
  */
 
-import { gzipSync, gunzipSync } from 'node:zlib'
+import { gzip, gunzip } from 'node:zlib'
+import { promisify } from 'node:util'
 import { Op } from 'sequelize'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareWork from '@/schema/share/ShareWork'
@@ -33,6 +34,10 @@ const WORKS_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000
  * 含 url(2000)/aiReviewResult JSON）实测 65.4MB JSON / 21.3MB base64——超 MEDIUMTEXT，
  * 且 1.9G 主机启动时 parse 65MB JSON 有 OOM 风险。改消费面须同步改此清单并 bump 版本号 */
 const WORKS_SNAPSHOT_MEMBER_FIELDS = ['id', 'platform', 'extractCode', 'linkStatus', 'viewCount', 'fileCountPath', 'totalSizePath', 'source'] as const
+
+/** zlib 异步版走 libuv 线程池，避免在 API 主线程同步压缩/解压数十 MB */
+const gzipAsync = promisify(gzip)
+const gunzipAsync = promisify(gunzip)
 
 /** 首页条目卡字段投影（0923-item-normalize 规范化后直分页条目表；仓储纪律显式 attributes 不 SELECT *）。
  * genres 仅 genre 内存筛选路径需要，由调用方另行追加
@@ -218,7 +223,8 @@ async function loadWorksSnapshot(): Promise<{ works: WorksAggregateRow[]; builtA
   try {
     const raw = await worksSnapshotRepo.getJson<{ version: number; builtAt: number; payload: string } | null>(WORKS_SNAPSHOT_KEY, null)
     if (!raw || raw.version !== WORKS_SNAPSHOT_VERSION || !Number.isFinite(raw.builtAt)) return null
-    const works = JSON.parse(gunzipSync(Buffer.from(raw.payload, 'base64')).toString('utf8')) as WorksAggregateRow[]
+    const buf = await gunzipAsync(Buffer.from(raw.payload, 'base64'))
+    const works = JSON.parse(buf.toString('utf8')) as WorksAggregateRow[]
     if (!Array.isArray(works)) return null
     return { works, builtAt: raw.builtAt }
   } catch {
@@ -234,9 +240,10 @@ async function saveWorksSnapshot(works: WorksAggregateRow[]): Promise<void> {
     ...w,
     members: w.members.map((m) => Object.fromEntries(WORKS_SNAPSHOT_MEMBER_FIELDS.map((f) => [f, (m as any)[f]])))
   }))
+  const t0 = Date.now()
   const json = JSON.stringify(lean)
-  const payload = gzipSync(Buffer.from(json, 'utf8')).toString('base64')
-  logInfo(`[ShareService] listItems 聚合快照序列化完成（JSON ${(json.length / 1024 / 1024).toFixed(1)}MB / base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB）`)
+  const payload = (await gzipAsync(Buffer.from(json, 'utf8'))).toString('base64')
+  logInfo(`[ShareService] listItems 聚合快照序列化完成（JSON ${(json.length / 1024 / 1024).toFixed(1)}MB / base64 ${(payload.length / 1024 / 1024).toFixed(2)}MB，压缩 ${Date.now() - t0}ms）`)
   // 内容不变不重写：单值 5.5MB，每 30 分钟无条件重写曾致 cron_config 17 行膨胀到 11MB、
   // 日均 250MB+ binlog churn（2026-10-12 实测）。快照只服务重启桥接，数据没变时旧值照常可用
   const current = await loadWorksSnapshot()
