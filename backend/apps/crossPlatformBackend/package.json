@@ -32,7 +32,8 @@
     "test:cov": "node ../../.test/crossPlatformBackend/setup/run-coverage.cjs",
     "========== 其他命令 ==========": "",
     "adminBackend:typecheck": "tsc --noEmit",
-    "commit": "git-cz"
+    "commit": "git-cz",
+    "adminBackend:worker": "cross-env NODE_ENV=production dotenv -e .env.production node dist/src/worker.js"
   },
   "config": {
     "commitizen": {

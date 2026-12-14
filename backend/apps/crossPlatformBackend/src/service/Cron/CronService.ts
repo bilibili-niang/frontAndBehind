@@ -59,6 +59,14 @@ export default class CronService {
   private jobRepo = new CronJobRepository()
   private configRepo = new CronConfigRepository()
 
+  /**
+   * 只有 worker 进程可以建 timer。API 进程默认 api 角色，CRUD 只落库，
+   * 由 worker 每 60s reload 从 DB 增量同步，避免 API 重复跑 cron/采集。
+   */
+  private get schedulingEnabled(): boolean {
+    return process.env.PROCESS_ROLE === 'worker'
+  }
+
   /** 校验调度规则（cron 合法性 / interval 必填 / once 时间格式）与任务配置 */
   private validateInput(data: CreateCronJobInput): void {
     if (!jobRegistry[data.type]) {
@@ -133,7 +141,7 @@ export default class CronService {
       createdBy: userId
     } as any)
 
-    if ((job as any).enabled) {
+    if ((job as any).enabled && this.schedulingEnabled) {
       await scheduler.startJob(toSchedulerJob(toPlain(job)))
     }
     return job
@@ -176,11 +184,13 @@ export default class CronService {
       enabled: merged.enabled
     })
 
-    // enabled 或调度规则变化 → 重排；停用 → 停止
-    if (merged.enabled) {
-      await scheduler.startJob(toSchedulerJob({ ...toPlain(existing), ...merged }))
-    } else {
-      scheduler.stopJob(id)
+    // enabled 或调度规则变化 → 重排；停用 → 停止。API 进程只写库，等 worker reload 生效。
+    if (this.schedulingEnabled) {
+      if (merged.enabled) {
+        await scheduler.startJob(toSchedulerJob({ ...toPlain(existing), ...merged }))
+      } else {
+        scheduler.stopJob(id)
+      }
     }
     return this.getById(id)
   }
@@ -188,20 +198,22 @@ export default class CronService {
   async remove(id: string) {
     await this.getById(id)
     await this.jobRepo.deleteById(id)
-    scheduler.stopJob(id)
+    if (this.schedulingEnabled) scheduler.stopJob(id)
   }
 
   async start(id: string) {
     const job: any = await this.getById(id)
     await this.jobRepo.update(id, { enabled: true, status: 'idle' })
-    await scheduler.startJob(toSchedulerJob({ ...toPlain(job), enabled: true, status: 'idle' }))
+    if (this.schedulingEnabled) {
+      await scheduler.startJob(toSchedulerJob({ ...toPlain(job), enabled: true, status: 'idle' }))
+    }
     return this.getById(id)
   }
 
   async stop(id: string) {
     await this.getById(id)
     await this.jobRepo.update(id, { enabled: false, status: 'paused' })
-    scheduler.stopJob(id)
+    if (this.schedulingEnabled) scheduler.stopJob(id)
     return this.getById(id)
   }
 
@@ -210,6 +222,7 @@ export default class CronService {
    */
   async execute(id: string) {
     const job: any = await this.getById(id)
+    // 手动触发是管理员显式动作，仍允许在 API 进程直接执行；定时触发只在 worker。
     const { logId } = await scheduler.executeJob(toSchedulerJob(job), 'manual', true)
     return { logId, status: 'running' as const, jobId: id }
   }

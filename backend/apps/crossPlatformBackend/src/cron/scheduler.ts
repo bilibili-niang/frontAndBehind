@@ -95,6 +95,19 @@ export class Scheduler {
     await this.startJob(job)
   }
 
+  /**
+   * 增量重载（worker 专用）：不执行 resetRunning，避免把本进程正在跑的任务误判为僵死。
+   * API 进程只写 cron_job 不建 timer；worker 每 60s 按 DB 最新 enabled/nextRunAt 重建 timer。
+   */
+  async reload(): Promise<void> {
+    this.stopAll()
+    const jobs = await this.jobRepo.findAllEnabled()
+    for (const job of jobs) {
+      await this.resumeJob(toSchedulerJob(job as any), (job as any).nextRunAt)
+    }
+    logInfo(`[Scheduler] reload 完成，当前启用任务 ${jobs.length} 个`)
+  }
+
   /** 停止全部调度 */
   stopAll(): void {
     for (const [, timer] of this.timers) {

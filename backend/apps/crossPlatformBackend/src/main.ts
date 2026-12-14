@@ -18,6 +18,8 @@ import { realtimeEventBus } from '@/realtime/eventBus'
 // 注意：编译后 __dirname 为 dist/src/，源码下为 src/；统一通过 process.cwd() 定位项目根目录
 const NODE_ENV = process.env.NODE_ENV || 'development'
 const envPath = path.resolve(process.cwd(), `.env.${NODE_ENV}`)
+// 进程角色：API 默认 api（不建 cron timer、不跑启动采集）；仅 worker 进程承担 cron/采集
+const isWorkerProcess = process.env.PROCESS_ROLE === 'worker'
 
 // 如果特定环境文件存在，优先加载；否则加载默认 .env
 let env: any
@@ -199,12 +201,14 @@ async function bootstrap() {
       error('[cron] 内置任务 seed 失败（不影响应用启动）:', seedErr)
     }
 
-    // 进程内调度（CRON_ENABLED=false 时跳过，Vercel/开发默认关闭）
-    if (process.env.CRON_ENABLED === 'true') {
+    // 进程内调度只在 worker 进程启动；API 进程即使 CRON_ENABLED=true 也不建 timer
+    if (isWorkerProcess && process.env.CRON_ENABLED === 'true') {
       const { startCrons } = await import('@/service/Cron')
-      startCrons()
+      void startCrons()
+    } else if (isWorkerProcess) {
+      info('[cron] worker 进程 CRON_ENABLED !== "true"，未启动调度')
     } else {
-      info('[cron] CRON_ENABLED !== "true"，进程内调度未启动（内置任务已 seed 落库）')
+      info('[cron] 当前为 API 进程，不启动进程内调度（由 worker 承担）')
     }
 
     // 初始化搜索提供者配置（从数据库加载配置到注册表）
@@ -242,8 +246,9 @@ async function bootstrap() {
       error('回收工作流超时运行失败:', err)
     }
 
-    // 启动时自动执行一次网盘爬取任务
-    try {
+    // 启动时自动执行一次网盘爬取任务：仅 worker 进程执行，API 进程不跑采集
+    if (isWorkerProcess) {
+      try {
       const { scheduler } = await import('@/cron/scheduler')
       const CronService = (await import('@/service/Cron/CronService')).default
       const CronJobRepository = (await import('@/repository/CronJobRepository')).default
@@ -321,8 +326,9 @@ async function bootstrap() {
         )
         info('[启动爬取] 网盘爬取任务已触发（后台执行）')
       }
-    } catch (err) {
-      error('[启动爬取] 启动时执行网盘爬取任务失败:', err)
+      } catch (err) {
+        error('[启动爬取] 启动时执行网盘爬取任务失败:', err)
+      }
     }
 
     startServer()
