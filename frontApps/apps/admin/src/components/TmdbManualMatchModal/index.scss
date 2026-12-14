@@ -57,15 +57,15 @@
 
 /* 两栏主体：左=资源文件树（匹配依据），右=当前匹配+搜索操作区。
    视觉左右用 row-reverse 翻转，DOM 保持操作区在前——窄视口堆叠时操作区仍居首。
-   高度 flex:1 吃满弹窗剩余空间（弹窗已定高 92vh，purge/footer/header 之外全给两栏），
-   极矮视口下 min-height 340px 保底，body 内部滚动 */
+   纵向 flex 链每一级都必须 min-height:0，否则子项按 min-content 撑高、把弹窗顶出视口；
+   滚动只发生在 .ice-modal-body（弹窗唯一滚动区），两栏按内容自然展开，底部开关条/按钮 sticky 粘底常驻 */
 .tmdb-manual-match-modal__body {
   display: flex;
   flex-direction: row-reverse;
   align-items: stretch;
   gap: 12px;
   flex: 1;
-  min-height: 40vh;
+  min-height: 0;
 }
 
 .tmdb-manual-match-modal__main {
@@ -75,8 +75,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  /* 自定义信息表单等超高内容在 vh 定高的两栏里可滚动 */
-  overflow-y: auto;
 }
 
 /* 搜索模式下结果列表吃满剩余高度（覆盖其自带 max-height） */
@@ -117,12 +115,11 @@
   gap: 2px;
 }
 
+/* 树按内容自然高度展开，不做独立内滚——整栏随 .ice-modal-body 统一滚动；
+   侧栏窄容器内压缩树的行内边距，避免深层级横向溢出 */
 .tmdb-manual-match-modal__tree-scroll {
-  flex: 1;
   min-height: 0;
-  overflow: auto;
 
-  /* 侧栏窄容器内压缩树的行内边距，避免深层级横向溢出 */
   .file-tree__row {
     gap: 4px;
     padding: 2px 4px;
@@ -172,6 +169,7 @@
 
   .tmdb-manual-match-modal__tree-scroll {
     max-height: 300px;
+    overflow-y: auto;
   }
 
   .tmdb-manual-match-modal__main > .meta-result-list {
@@ -228,9 +226,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  /* 弹窗定高后可用空间更大：随视口给到 40vh（上限 420px），合集资源几十条边也可滚动管理 */
-  max-height: min(40vh, 420px);
-  overflow-y: auto;
+  /* 边列表按内容自然展开，随 body 统一滚动，不再独立限高 */
 }
 
 /* 行：勾选框 + 海报 + 信息 + 操作；主绑定行以左侧主色竖条 + 淡主底强调，不再整圈描边 */
@@ -412,11 +408,24 @@
   }
 }
 
+/* 底部操作区整体粘在弹窗唯一滚动区（.ice-modal-body）底部：
+   树/匹配列表再多，开关条与确认按钮也常驻可见 */
+.tmdb-manual-match-modal__action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  background: var(--ice-color-bg-100);
+}
+
 .tmdb-manual-match-modal__footer {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--color-border-split);
 }
 

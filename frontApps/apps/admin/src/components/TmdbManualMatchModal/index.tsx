@@ -307,46 +307,49 @@ export default defineComponent({
           </aside>
         </div>
 
-        {/* 绑定后清理误配关联（0926）：默认开启；多选时语义=保留选中集合、移除其它 */}
-        <div class="tmdb-manual-match-modal__purge">
-          <div class="tmdb-manual-match-modal__purge-text">
-            <span class="tmdb-manual-match-modal__purge-label">{t('shareAdmin.matchModal.purgeLabel')}</span>
-            <span class="tmdb-manual-match-modal__purge-hint">
-              {mode.value === 'search' && selectedResults.value.length > 1
-                ? t('shareAdmin.matchModal.purgeOn', { n: selectedResults.value.length })
-                : t('shareAdmin.matchModal.purgeOff')}
-            </span>
+        {/* 底部操作区：开关条 + 按钮整体 sticky 粘在 body 底部，内容再多也常驻可见 */}
+        <div class="tmdb-manual-match-modal__action-bar">
+          {/* 绑定后清理误配关联（0926）：默认开启；多选时语义=保留选中集合、移除其它 */}
+          <div class="tmdb-manual-match-modal__purge">
+            <div class="tmdb-manual-match-modal__purge-text">
+              <span class="tmdb-manual-match-modal__purge-label">{t('shareAdmin.matchModal.purgeLabel')}</span>
+              <span class="tmdb-manual-match-modal__purge-hint">
+                {mode.value === 'search' && selectedResults.value.length > 1
+                  ? t('shareAdmin.matchModal.purgeOn', { n: selectedResults.value.length })
+                  : t('shareAdmin.matchModal.purgeOff')}
+              </span>
+            </div>
+            <Switch
+              checked={purgeForeignWorks.value}
+              onChange={(v: any) => (purgeForeignWorks.value = v === true)}
+            />
           </div>
-          <Switch
-            checked={purgeForeignWorks.value}
-            onChange={(v: any) => (purgeForeignWorks.value = v === true)}
-          />
-        </div>
 
-        {/* 底部按钮 */}
-        <div class="tmdb-manual-match-modal__footer">
-          <Button onClick={() => emit('close')}>{t('shareAdmin.matchModal.close')}</Button>
-          {mode.value === 'search' ? (
-            <Button
-              type="primary"
-              disabled={!selectedResults.value.length}
-              loading={binding.value}
-              onClick={handleBind}
-            >
-              {selectedResults.value.length > 1
-                ? t('shareAdmin.matchModal.bindCount', { n: selectedResults.value.length })
-                : t('shareAdmin.matchModal.confirmBind')}
-            </Button>
-          ) : (
-            <Button
-              type="primary"
-              disabled={!customFormRef.value?.customForm?.title?.trim()}
-              loading={customFormRef.value?.customBinding === true}
-              onClick={() => customFormRef.value?.handleCustomBind()}
-            >
-              {t('shareAdmin.matchModal.saveAndBind')}
-            </Button>
-          )}
+          {/* 底部按钮 */}
+          <div class="tmdb-manual-match-modal__footer">
+            <Button onClick={() => emit('close')}>{t('shareAdmin.matchModal.close')}</Button>
+            {mode.value === 'search' ? (
+              <Button
+                type="primary"
+                disabled={!selectedResults.value.length}
+                loading={binding.value}
+                onClick={handleBind}
+              >
+                {selectedResults.value.length > 1
+                  ? t('shareAdmin.matchModal.bindCount', { n: selectedResults.value.length })
+                  : t('shareAdmin.matchModal.confirmBind')}
+              </Button>
+            ) : (
+              <Button
+                type="primary"
+                disabled={!customFormRef.value?.customForm?.title?.trim()}
+                loading={customFormRef.value?.customBinding === true}
+                onClick={() => customFormRef.value?.handleCustomBind()}
+              >
+                {t('shareAdmin.matchModal.saveAndBind')}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     )
