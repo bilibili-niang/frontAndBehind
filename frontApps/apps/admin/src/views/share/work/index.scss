@@ -186,7 +186,10 @@
   align-items: center;
 }
 
-.share-work__meta-row span::after {
+// 类型徽章是 inline-flex 的 span，通用 ::after 会被当成徽章内部 flex 子项，
+// 圆点和 margin 画进虚线框里，叠加徽章 padding 后形成视觉空白；这里排除它，
+// 徽章与后续元信息靠 flex gap 分隔即可。
+.share-work__meta-row span:not(.share-work__kind-chip)::after {
   margin: 0 var(--ice-spacing-sm);
   color: var(--color-text-tertiary);
   content: "·";
