@@ -17,6 +17,9 @@ import {
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { CloseCircleFilled } from "@ant-design/icons-vue";
+import { reqResolve } from "@pkg/utils";
+import request from "@/api/request";
+import { useCachedConfig } from "@/composables/useCachedConfig";
 import { stripLocalePrefix } from "@/locales/localeUrl";
 import { Button, Empty, Spin, Select, Input, Pagination } from "@pkg/ui";
 import { useModal, usePermissionStore } from "@pkg/core";
@@ -32,10 +35,10 @@ import {
   translateOptions,
 } from "@/constants/share";
 import {
-  getShareTagTypes,
-  listSharePlatforms,
   listItems,
   type ShareTagItem,
+  type ShareTagTypeItem,
+  type SharePlatformOption,
   type ShareItemCard,
   type WorkListParams,
 } from "@/api/share";
@@ -44,6 +47,45 @@ import "./index.scss";
 
 // 每页条数默认值：列表请求与分页器共用（0924 用户需求：分页器支持改条数）
 const PAGE_SIZE = 20;
+
+// 过滤器数据源本地持久化（.docs/12-15/过滤器数据源本地持久化与静默更新方案.md）：
+// 标签/平台这类配置数据首帧从 localStorage 水合，后台静默刷新，失败保留旧值不弹提示。
+// fetcher 走底层 request + reqResolve（不挂 reqToast），确保后台刷新失败不打扰用户。
+type PlatformFilterOption = { value: string; label: string; labelKey: string };
+type FilterKey = "tags" | "platforms";
+const FILTER_STORAGE_KEY: Record<FilterKey, string> = {
+  tags: "share:home:tags:v1",
+  platforms: "share:home:platforms:v1",
+};
+/** 用户是否主动改过标签筛选；值=选中的 tagId（""=主动选「全部标签」），null=从未选过 */
+const TAG_CHOICE_KEY = "share:home:tag-choice:v1";
+const DEFAULT_TAG_NAME = "剧集";
+
+const PLATFORM_ALL_OPTION: PlatformFilterOption = {
+  value: "",
+  label: "全部平台",
+  labelKey: "dict.platformAll",
+};
+
+const isTagList = (v: unknown): v is ShareTagItem[] =>
+  Array.isArray(v) &&
+  v.every(
+    (x) =>
+      x &&
+      typeof x === "object" &&
+      typeof (x as ShareTagItem).id === "string" &&
+      typeof (x as ShareTagItem).name === "string",
+  );
+const isPlatformList = (v: unknown): v is PlatformFilterOption[] =>
+  Array.isArray(v) &&
+  v.every(
+    (x) =>
+      x &&
+      typeof x === "object" &&
+      typeof (x as PlatformFilterOption).value === "string" &&
+      typeof (x as PlatformFilterOption).label === "string" &&
+      typeof (x as PlatformFilterOption).labelKey === "string",
+  );
 
 // 从作品/详情页返回时恢复列表现场（页码/全部筛选/滚动位置/列表数据/下拉选项）。
 // 仅在去往作品页与详情页时写入快照，其他离开目标清除，保证从导航重新进入时回到首屏。
@@ -171,26 +213,50 @@ export default defineComponent({
     const keyword = ref(urlFilters.keyword);
     const selectedPlatform = ref(urlFilters.platform);
     // 平台筛选项动态化（2026-09-19）：按库内实际有资源的平台生成，避免「选中即空结果」的死选项；
-    // 加载失败回落全平台常量（PLATFORM_OPTIONS 语义）
-    const platformOptions = ref([{ value: "", label: "全部平台", labelKey: "dict.platformAll" }]);
-    const loadPlatformOptions = async () => {
-      const res = await listSharePlatforms();
-      // 失败 toast 已由 api 层统一提示；list 为空时保持回落选项（全平台常量）
-      const list = res?.isSuccess() ? (res.getData() ?? []) : [];
-      if (list.length) {
-        platformOptions.value = [
-          { value: "", label: "全部平台", labelKey: "dict.platformAll" },
-          ...list.map((p) => ({
-            value: p.platform,
-            label: PLATFORM_LABELS[p.platform] ?? p.platform,
-            labelKey: "dict.platform." + p.platform,
-          }))
-        ];
-      }
-    };
+    // 2026-12-15 起数据源走 useCachedConfig：首帧从 localStorage 水合，后台静默刷新。
+    // 加载失败回落全平台常量（PLATFORM_OPTIONS 语义），不弹提示。
+    const platformFilter = useCachedConfig<PlatformFilterOption[]>({
+      key: FILTER_STORAGE_KEY.platforms,
+      fallback: [PLATFORM_ALL_OPTION],
+      validate: isPlatformList,
+      fetcher: async () => {
+        try {
+          const res = await reqResolve<SharePlatformOption[]>(request.get("/api/share/platforms"));
+          if (!res?.isSuccess()) return null;
+          const list = res.getData() ?? [];
+          if (!list.length) return null;
+          return [
+            PLATFORM_ALL_OPTION,
+            ...list.map((p) => ({
+              value: p.platform,
+              label: PLATFORM_LABELS[p.platform] ?? p.platform,
+              labelKey: "dict.platform." + p.platform,
+            })),
+          ];
+        } catch {
+          return null;
+        }
+      },
+    });
+    const platformOptions = platformFilter.data;
     // 默认最新收录（2026-11-25 用户改档，替代 2026-09-19 的评分最高默认）；无评分的组由后端垫底
     const selectedSort = ref(urlFilters.sort || "createdAt");
-    const tagList = ref<ShareTagItem[]>([]);
+    // 标签数据源走 useCachedConfig（首帧缓存水合 + 后台静默刷新）
+    const tagFilter = useCachedConfig<ShareTagItem[]>({
+      key: FILTER_STORAGE_KEY.tags,
+      fallback: [],
+      validate: isTagList,
+      fetcher: async () => {
+        try {
+          const res = await reqResolve<ShareTagTypeItem[]>(request.get("/api/share/tag/list"));
+          if (!res?.isSuccess()) return null;
+          return (res.getData() ?? []).flatMap((t) => t.tags);
+        } catch {
+          return null;
+        }
+      },
+    });
+    const tagList = tagFilter.data;
 
     // 筛选区专用窄屏断点（≤480：真手机仍降为 middle 规格，桌面缩放不再误触发降档）。
     // 卡片网格保持 640 断点防海报单列塌陷（见 index.scss 卡片网格段）——两处断点刻意不一致
@@ -208,22 +274,43 @@ export default defineComponent({
       window.removeEventListener("resize", syncNarrowViewport);
     });
 
-    const loadTags = async () => {
-      const res = await getShareTagTypes();
-      if (res?.isSuccess()) {
-        tagList.value = (res.getData() ?? []).flatMap((t) => t.tags);
-      }
-    };
-
     // 标签筛选下拉（单选；空值=不过滤）。首项空值选项承载「全部标签」文案：
     // Select 初始值为 ""，没有匹配选项时显示空白而非 placeholder，与其他筛选下拉同模式
     const TAG_OPTIONS = computed(() => [
       { label: "全部标签", labelKey: "sharePublic.homeList.allTags", value: "" },
       ...tagList.value.map((tag) => ({ label: tag.name, labelKey: "", value: tag.id })),
     ]);
+
+    // 默认剧集 + 记住用户选择（.docs/12-15/过滤器数据源本地持久化与静默更新方案.md）
+    // 用户选择记录：null=从未主动选过（可注入默认剧集）；""=主动选了「全部标签」；其他=选中的 tagId
+    const readTagChoice = (): string | null => {
+      try {
+        return localStorage.getItem(TAG_CHOICE_KEY);
+      } catch {
+        return null;
+      }
+    };
+    const writeTagChoice = (tagId: string) => {
+      try {
+        localStorage.setItem(TAG_CHOICE_KEY, tagId);
+      } catch {
+        /* 隐私模式静默降级 */
+      }
+    };
+
     const selectedTagId = ref(urlFilters.tagId);
+    // 默认剧集的 id 从数据源按 name 匹配（跨环境 id 不同，不硬编码）；找不到则无默认（降级不报错）
+    const defaultTagId = computed(
+      () => tagList.value.find((t) => t.name === DEFAULT_TAG_NAME)?.id ?? "",
+    );
+    // 默认剧集注入 watch 定义在所有依赖（snapshot/loadWorks/worksLoaded）就绪之后，见快照水合段末尾。
+    let defaultTagApplied = false;
+
     const handleTagChange = async (tagId?: string) => {
       selectedTagId.value = tagId ?? "";
+      // 用户主动改动即落记录：即使选回「全部标签」也要记住，避免刷新后反弹回默认剧集
+      defaultTagApplied = true;
+      writeTagChoice(selectedTagId.value);
       await loadWorks(1);
     };
 
@@ -472,24 +559,43 @@ export default defineComponent({
       // 补上之后用户再刷新/再新标签打开才不会掉回第 1 页
       syncListQuery(snapshot.page);
       worksLoaded.value = true;
-      tagList.value = snapshot.tags;
-      platformOptions.value = snapshot.platforms;
+      // 快照里的下拉选项灌进 hook（seed 不写缓存、不触发请求），后台刷新会再纠正陈旧数据
+      tagFilter.seed(snapshot.tags);
+      platformFilter.seed(snapshot.platforms);
       clearListSnapshot();
     }
+
+    // 默认剧集注入：优先级 URL ?tag= > 快照 tagId > 用户选择记录 > 默认剧集。
+    // 放在此处（快照水合后、onMounted 前）确保 immediate 时所有依赖已就绪。
+    // 覆盖两种情况：① 缓存首帧已有标签 → 同步注入；② 缓存未命中、后台刷新后才有标签 → watch 补注入。
+    watch(
+      [tagList, defaultTagId],
+      () => {
+        if (defaultTagApplied) return;
+        if (urlFilters.tagId || snapshot?.tagId) return;
+        if (readTagChoice() !== null) return;
+        if (selectedTagId.value || !defaultTagId.value) return;
+        selectedTagId.value = defaultTagId.value;
+        defaultTagApplied = true;
+        // 标签数据晚于首查返回时补拉一次，使默认剧集真正生效（首屏查询已发出）
+        if (worksLoaded.value) void loadWorks(1);
+      },
+      { immediate: true },
+    );
 
     onMounted(async () => {
       // 快照返回：列表已在 setup 同步水合，首帧零请求；仅还原滚动位置，
       // 并在后台静默校验一次真实数据（SWR），纠正同版本内的陈旧快照（如重匹配后残留的旧卡）。
+      // hook 数据源在各自 onMounted 里后台静默刷新，无需这里 await。
       if (snapshot) {
         await nextTick();
         getScrollContainer()?.scrollTo({ top: snapshot.scrollTop });
         void revalidateHydrated(snapshot.page, snapshot.works);
         return;
       }
-      // 标签条加载失败不阻断首查(搜索与列表比标签条更重要；失败 toast 由 api 层统一提示)
-      await loadTags();
-      // 平台筛选项动态化：失败静默回落全平台常量
-      await loadPlatformOptions();
+      // 标签数据源：缓存命中时首帧已有值（默认剧集已在 watch 注入）；未命中时等一次后台刷新，
+      // 确保默认剧集在首查前落地，避免首屏查全部再补拉。失败（fetcher 返回 null）不阻断首查。
+      if (!tagFilter.loaded.value) await tagFilter.refresh();
       // URL 带页码（?page=n，来自返回/刷新/深链）：按该页拉取，不回到第 1 页
       const pageToLoad = urlPage || 1;
       // 落地页搜索带词进入：显式用户意图，直接按词检索作品
@@ -522,7 +628,8 @@ export default defineComponent({
         Boolean(selectedGenre.value) ||
         Boolean(selectedCountry.value) ||
         Boolean(selectedYearRange.value) ||
-        Boolean(selectedTagId.value),
+        // 默认剧集是页面默认态，不算激活筛选（避免一进页面就显示清空 ×）
+        (Boolean(selectedTagId.value) && selectedTagId.value !== defaultTagId.value),
     );
     const clearFilters = async () => {
       keyword.value = "";
@@ -532,6 +639,9 @@ export default defineComponent({
       selectedCountry.value = "";
       selectedYearRange.value = "";
       selectedTagId.value = "";
+      // 清空全部筛选也把标签归空记为「用户主动选择」，避免刷新后反弹回默认剧集
+      defaultTagApplied = true;
+      writeTagChoice("");
       clearListSnapshotStorage();
       await handleSearch();
     };
