@@ -15,7 +15,7 @@
 .tmdb-manual-match-modal {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ice-spacing-lg);
   width: 100%;
 }
 
@@ -26,7 +26,7 @@
   display: flex;
   flex-direction: row-reverse;
   align-items: stretch;
-  gap: 12px;
+  gap: var(--ice-spacing-md);
 }
 
 .tmdb-manual-match-modal__main {
@@ -34,7 +34,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ice-spacing-lg);
 }
 
 /* 右栏：资源文件树 */
@@ -43,8 +43,8 @@
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: var(--ice-spacing-sm);
+  padding: var(--ice-spacing-sm);
   background: var(--ice-color-bg-200);
   border-radius: var(--radius-md);
   min-width: 0;
@@ -54,7 +54,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ice-spacing-sm);
 }
 
 .tmdb-manual-match-modal__tree-title {
@@ -72,7 +72,7 @@
    侧栏窄容器内压缩树的行内边距，避免深层级横向溢出 */
 .tmdb-manual-match-modal__tree-scroll {
   .file-tree__row {
-    gap: 4px;
+    gap: var(--ice-spacing-xs);
     padding: 2px 4px;
   }
 }
@@ -82,7 +82,7 @@
   align-items: center;
   justify-content: center;
   min-height: 120px;
-  padding: 0 12px;
+  padding: 0 var(--ice-spacing-md);
   font-size: 13px;
   color: var(--color-text-tertiary);
   text-align: center;
@@ -98,8 +98,8 @@
 .tmdb-manual-match-modal__edge-paths {
   flex: 1;
   min-width: 40px;
-  margin-inline-start: 8px;
-  padding-inline-start: 8px;
+  margin-inline-start: var(--ice-spacing-sm);
+  padding-inline-start: var(--ice-spacing-sm);
   border-left: 1px solid var(--color-border-split);
   font-size: 11px;
   color: var(--color-text-tertiary);
@@ -134,8 +134,8 @@
 .tmdb-manual-match-modal__current {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--ice-spacing-sm);
+  padding: var(--ice-spacing-md);
   background: var(--ice-color-bg-200);
   border-radius: var(--radius-md);
 }
@@ -143,7 +143,7 @@
 .tmdb-manual-match-modal__current-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ice-spacing-sm);
 }
 
 .tmdb-manual-match-modal__current-title {
@@ -161,43 +161,42 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--ice-spacing-md);
 }
 
 .tmdb-manual-match-modal__current-state {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--ice-spacing-sm);
   min-height: 48px;
   font-size: 13px;
   color: var(--color-text-tertiary);
 }
 
+/* 作品边网格：横向排列、一行放不下自动换行（不再每条独占一行）。
+   auto-fill + minmax 让列数随弹窗宽度自适应，窄屏自然退回单列；
+   gap 走项目间距变量，随主题/密度口径统一。 */
 .tmdb-manual-match-modal__edge-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  /* 边列表按内容自然展开，随 body 统一滚动，不再独立限高 */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--ice-spacing-sm);
+  align-content: start;
 }
 
-/* 行：勾选框 + 海报 + 信息 + 操作。
-   2026-12-15 紧凑化：普通行去整圈描边改为细底分隔线，压缩 padding 与 gap，
-   海报缩小，整体每条高度显著下降；主绑定行仍以左侧主色竖条 + 淡主底强调。 */
+/* 卡片：勾选框 + 海报 + 信息 + 操作。
+   作为网格单元各自独立描边；主绑定仍以左侧主色竖条 + 淡主底强调。 */
 .tmdb-manual-match-modal__edge {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px 5px 12px;
+  gap: var(--ice-spacing-xs);
+  min-width: 0;
+  padding: var(--ice-spacing-xs) var(--ice-spacing-sm);
   background: var(--ice-color-bg-100);
-  border-bottom: 1px solid var(--color-border-split);
-  border-left: 3px solid transparent;
+  border: 1px solid var(--color-border-base);
+  border-left: 3px solid var(--color-border-base);
+  border-radius: var(--radius-sm);
   transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-/* 末行去掉分隔线，避免列表底部多余细线 */
-.tmdb-manual-match-modal__edge:last-child {
-  border-bottom-color: transparent;
 }
 
 .tmdb-manual-match-modal__edge-check {
@@ -211,7 +210,6 @@
 .tmdb-manual-match-modal__edge--primary {
   border-left-color: var(--ice-color-primary);
   background: var(--ice-color-primary-01);
-  border-radius: var(--radius-sm);
 }
 
 .tmdb-manual-match-modal__edge--primary:hover {
@@ -246,14 +244,14 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--ice-spacing-xs);
 }
 
 /* 第一行：标题 + 状态徽章（每行最多一个，徽章只表状态不做装饰） */
 .tmdb-manual-match-modal__edge-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ice-spacing-xs);
   min-width: 0;
 }
 
@@ -268,7 +266,7 @@
 
 .tmdb-manual-match-modal__badge {
   flex-shrink: 0;
-  padding: 0 6px;
+  padding: 0 var(--ice-spacing-sm);
   font-size: 11px;
   line-height: 18px;
   border-radius: 999px;
@@ -310,11 +308,15 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--ice-spacing-xs);
 }
 
-/* 窄屏（弹窗自适应全宽时）：操作换行到信息下方 */
+/* 窄屏（弹窗自适应全宽时）：网格退化为单列，卡片内元素可换行避免溢出 */
 @media (max-width: 768px) {
+  .tmdb-manual-match-modal__edge-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .tmdb-manual-match-modal__edge {
     flex-wrap: wrap;
   }
@@ -327,7 +329,7 @@
 
 .tmdb-manual-match-modal__search {
   display: flex;
-  gap: 8px;
+  gap: var(--ice-spacing-sm);
   align-items: center;
 
   .ice-input {
@@ -338,7 +340,7 @@
 .tmdb-manual-match-modal__source-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--ice-spacing-md);
   align-items: center;
 
   .ice-tag {
@@ -350,12 +352,12 @@
 .tmdb-manual-match-modal__custom-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ice-spacing-md);
 
   .form-row {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--ice-spacing-xs);
 
     .form-row__label {
       font-size: 13px;
@@ -365,13 +367,13 @@
 
   .form-row--inline {
     flex-direction: row;
-    gap: 12px;
+    gap: var(--ice-spacing-md);
 
     .form-field {
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: var(--ice-spacing-xs);
     }
   }
 }
@@ -384,16 +386,16 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-top: 12px;
+  gap: var(--ice-spacing-md);
+  padding-top: var(--ice-spacing-md);
   background: var(--ui-popup-bg);
 }
 
 .tmdb-manual-match-modal__footer {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  padding-top: 12px;
+  gap: var(--ice-spacing-sm);
+  padding-top: var(--ice-spacing-md);
   border-top: 1px solid var(--color-border-split);
 }
 
