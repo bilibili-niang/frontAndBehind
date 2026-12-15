@@ -2,7 +2,6 @@
 
 > 所有 AI 工具/CLI/IDE 的项目入口规则文件。详细规范在 `skills/` 目录。
 > **每次任务开始前必读 `skills/INDEX.md`**，匹配当前任务加载对应 skill。
-> 本文件是**唯一权威入口**：`.zcode/AGENTS.md` 与 `.agents/AGENTS.md` 均不存在（2026-12-12 核实），ZCode 等新工具直接读本文件即可；与 `CLAUDE.md` 冲突时以本文件为准。
 
 ---
 
@@ -106,7 +105,7 @@ pnpm adminMini:dev:h5 / :dev:weapp / :build:h5 / :build:weapp
 ### 运行单个测试文件
 
 ```bash
-# Admin 后端（Node 内置 test runner + tsx；测试在 backend/.test/crossPlatformBackend/，2026-11-10 实测）
+# Admin 后端（Node 内置 test runner + tsx；测试在 backend/.test/crossPlatformBackend/，2026-12-04 实测 161 个）
 cd backend/apps/crossPlatformBackend && cross-env NODE_ENV=test dotenv -e .env -- tsx --test ../../.test/crossPlatformBackend/<子目录>/<文件>.test.ts
 
 # CodeScope——vitest（admin 业务当前无单测；工具内核测试用 vitest，tsx --test 跑不了）
@@ -230,6 +229,24 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - routeMeta（菜单/文档标题）、页面内表格 title（如有合法豁免）、弹窗 title（`useModal`/`Modal` 的 title 是弹窗语义，不受此约束）三者职责分离，禁止互相复制
 - **通用方法论**：发现规范缺失时按「架构防呆（改 API 让错误写法无效）> ESLint 静态拦截 > 文档引导」三层落地，不要只写文档靠 AI 自觉
 
+### 7.9 列表页增删改收敛（2026-10-27 收敛，2026-12-04 核实）
+
+- 删除统一 `commonDelete`（`@pkg/utils` `dataProcessing.tsx`，函数内动态 import @pkg/ui 防 ESM 循环依赖；高危防线 = `maskClosable:false` + 默认焦点落取消，兼容 reqResolve ResponseChain 与原始 envelope 两种响应），视图层**禁手写 `Modal.confirm` 删除**
+- 批量/非删除危险确认用 `useConfirmAction` + `assertBatchLimit(ids, 500, verb)`（`apps/admin/src/composables/useConfirmAction.tsx`）——批量操作上限 **500**（原 7 处 message.warning 同构收敛）
+- `useTableAction` 字段契约只有 `title` / `type?: 'danger' | 'default'` / `icon` / `disabled` / `hidden` / `description` / `show` / `onClick`——传 `label` / `key` / 裸 `danger: true` **静默失效**（无文字、无红色样式）
+- `useSearchTable` 本地/静态数据用 `dataSource?: (filterState?) => any[]`；`customRequest` 已于 2026-10-27 剥离且无执行分支，**禁止再写**（§7.6 的 `requestURL` 口径不变）
+
+### 7.10 多语言（i18n，2026-11-25 起）
+
+- **全站路由已 hash → history**（2026-09-29，commit `f7ec4b36`，SEO 死链根因修复；`@pkg/core` `createWebHistory(import.meta.env.BASE_URL)`）
+- C 端三语 `zh-CN`（默认，eager 打包）/ `en-US` / `ja-JP`（动态 import），实例在 `frontApps/apps/admin/src/locales/`（vue-i18n@9 组合式，`app.use(i18n)` 全局注册，与 @pkg/core **共享同一实例**——core 组件内 `useI18n` 直接可用）
+- URL 语言前缀 `/:localePrefix(en|ja)?` **单棵路由树不复制路由**（复制会炸出 109 个工具页双份）；`locales/localeUrl.ts` 的 `localeFromPath`/`withLocalePrefix` 负责解析回写，**字符串 redirect 必须转函数式回写前缀**，否则 `/ja/landing` 跳回无前缀（`router/index.ts` 已按此处理，改路由照抄）
+- 译文按域拆 JSON（`locales/<语言>/<域>.json`：common/menu/shareAdmin/sharePublic/tools/market/workflow/...）；**新增文案三语同步**，键集合 zh ⊆ en = ja
+- 门禁两道（node/ts 内置 runner，非 vitest；路径按 `__dirname` 解析，任意目录可跑）：
+  - `node .test/i18n-translation-quality.test.mjs`——en/ja 值与 zh 逐字相同 = 疑似未翻译；**2026-12-04 现状 25 条 FAIL**（ja-JP/tools.json 的 emoji 关键词/国名同形词），非你引入也别误删白名单
+  - `pnpm -C frontApps exec tsx --test ../.test/locale-url-prefix.test.ts`——语言前缀解析（须同时兼容 vue-router `route.path` 与含 Vite base 的 `location.pathname`）
+- 剩余改造清单：`.docs/12-01/C端多语言扫尾剩余任务.md`；需求：`.docs/11-25/admin多语言需求.md`
+
 ---
 
 ## 8. 后端核心规则
@@ -248,16 +265,16 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **博客域（2026-10-13/15 交付）**：`controller/Blog/`（BlogArticleController / BlogInteractionController）+ `schema/blog/`（BlogArticle / BlogArticleTag / BlogComment / BlogTag / BlogUserAction）。作者写接口鉴权是 `jwtMust + roleMust('editor','admin')`（**editor 是 admin 之外第二个业务角色**，归属校验收敛在 Service）；前端 `views/blog/`（detail/edit/manage），编辑器 Tiptap v3（`@tiptap/*` 3.32 + tiptap-markdown），渲染消毒统一走 `@pkg/markdown`（内含 DOMPurify）；评论/点赞互动体系已对齐掘金改造（`.docs/10-15/博客功能对齐掘金改造需求.md`）
 - **市场情报域（Market，2026-11 交付）**：`controller/Market/`（MarketController，路由 `/market/quote/daily`、`/market/quote/sources`、`/market/news`、`/market/outlook`、`/market/hit-stats` 等）+ `schema/market/`；前端 `views/market/`「市场情报」（events 事件时间轴 / news / outlook / quotes / symbols / watch / settings 子页）。ECharts 一律走 `views/market/chartTheme.ts` 统一适配（读 CSS 变量色板 + theme-change 监听 + ResizeObserver 容器重排 + 热力图全年 range 防巨型格子），新图表**禁止自起 echarts.init**；事件时间轴 Tag 色只能用 antd 合法状态预设（success/processing/error/default/warning——`color='danger'` 非预设会渲染成透明底白字不可见，利好=error/利空=success 是 A 股红涨绿跌习惯，用户确认不改）；标的标签色用 djb2 hash 12 色相板（避开红绿语义区，42% 亮度双主题）
 - **Resume 域近期演进（2026-11 上旬，commit `68fc13a9`/`79f1503a`/`f25d8db3`）**：编辑器本地草稿（防抖落稿+意外关闭可恢复）、站内路由脏守卫（未保存修改离开弹确认）、保存产出真实缩略图（首页卡片展示文档缩影）；前端主体在 `frontApps/packages/resume/`（`views/resume/create|home|list`）
-- **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`）。现有 19 类 job（`jobs/index.ts` 的 `jobRegistry` 全量；内置种子 18 类见 `cron/index.ts` 的 `BUILTIN_JOB_SEEDS`）：panCrawl / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService.ts`）/ itemAutoMatch（条目自动匹配）/ metaEnrich（多源刮削）/ treeRefresh（文件树刷新）/ contentDedup / mailReport / quarkKeepAlive / quarkDirectUrlWarm / telegramChannel（TG 频道监听）/ seoPush / workflowTrigger（工作流定时触发）。**调度已全面切换工作流触发（2026-10-22，切换批次 1~3）**：19 类任务 1:1 复刻为 16 个工作流定义、由 `workflowTrigger` 拉动，原独立 cron 调度任务已停用；job 与工作流节点都只是薄封装，**业务实现一律写 service 层双方复用**（commit `9b0caace`）；前端任务表单 workflowTrigger 类型支持手动 id / 工作流定义下拉双来源（懒加载+停用禁选，commit `30516d7c`）
-- **工作流编排域（2026-10-19~21 交付）**：LLM 低代码编排平台。后端 `controller/Workflow/`（WorkflowController + WorkflowTemplateController 邮件模板库）+ `service/Workflow/`（RunEngine 引擎 + `nodeRegistry.ts` 的 `NODE_EXECUTORS` 注册 55+ 节点，`nodes/` 一节点一文件；唯一扩展点 = 加执行器文件 + `NODE_EXECUTORS` 一行，画布物料栏 / node-types 接口 / 引擎分发自动跟随）+ `schema/workflow/` 四模型（WorkflowDefinition / WorkflowRun / WorkflowRunStep / WorkflowEmailTemplate，须注册 `config/db`）。触发三途径：页面手动 run、`workflowTrigger` cron job（running 未结束互斥跳过）、`POST /workflow/hook/:token` 免登录 webhook（token 即凭证，§17.6 例外）。运行秒回 runId、进度走 WS `workflow:run:<runId>`；引擎特性：skipWhen 前置条件（任一节点引用为真即跳过）、subflow 子工作流（嵌套 >3 防环）、fan-out 一输出多下游、forEach 循环体 item/index 插值（循环体子步骤引用挂 step.id 快照）、失败自动投站内信（`wf-run:` 前缀可展开明细）。LLM 节点走 glm 通道与 aiReview 共用（AI_REVIEW_GLM_KEY）。前端 `views/workflow/`（list / edit 画布 / runs / run-detail / templates + `useWorkflowRun` 实时续播），顶级 `/workflow`「工作流编排」二级菜单。**2026-10-22 起全量定时任务已由工作流接管**（19 类 job 1:1 复刻，粗粒度节点被细节节点取代——dataClean/seoPush 各拆多节点，见上条定时任务体系）。文档：`.docs/10-19/LLM编排工作流低代码平台需求.md`、`.docs/10-20/工作流自动化扩展需求.md`
+- **定时任务体系**（`src/cron/`，2026-09-15 服务端化后格局）：scheduler 为 setTimeout 驱动 + DB 状态落库，服务重启自动恢复调度。**新增任务类型三步**：`cron/jobs/` 下建 `xxx.job.ts` 继承 `BaseJob` → `jobs/index.ts` 的 `jobRegistry` 注册 →（内置任务）`cron/index.ts` 的 `BUILTIN_JOB_SEEDS` 补 seed。`GET /api/cron/job-types` 自动返回 configSchema 供前端定时任务表单动态渲染（`views/admin/cron/components/JobForm/cronUtils.ts`）。现有 20 类 job（`jobs/index.ts` 的 `jobRegistry` 全量，2026-12-04 实测；内置种子 22 条/19 个独立 type 见 `cron/index.ts` 的 `BUILTIN_JOB_SEEDS`——workflowTrigger 占 4 条按工作流分列、seoPush 无独立种子已由 workflowTrigger 接管）：panCrawl / dataClean / shareMaintain / shareHealth / alertCheck / resupply / tvFollow / aiReview（LLM 资源审查，`service/Share/AiReviewService/`）/ tmdbIngest（TMDB 片单批量收录，`service/PanCrawl/TmdbIngestService.ts`）/ itemAutoMatch（条目自动匹配）/ metaEnrich（多源刮削）/ treeRefresh（文件树刷新）/ contentDedup / mailReport / quarkKeepAlive / quarkDirectUrlWarm / telegramChannel（TG 频道监听）/ seoPush / workflowTrigger（工作流定时触发）/ marketOutlookBackfill（市场展望回填）。**调度已全面切换工作流触发（2026-10-22，切换批次 1~3）**：19 类任务 1:1 复刻为 16 个工作流定义、由 `workflowTrigger` 拉动，原独立 cron 调度任务已停用；job 与工作流节点都只是薄封装，**业务实现一律写 service 层双方复用**（commit `9b0caace`）；前端任务表单 workflowTrigger 类型支持手动 id / 工作流定义下拉双来源（懒加载+停用禁选，commit `30516d7c`）
+- **工作流编排域（2026-10-19~21 交付）**：LLM 低代码编排平台。后端 `controller/Workflow/`（WorkflowController + WorkflowTemplateController 邮件模板库）+ `service/Workflow/`（RunEngine 引擎 + `nodeRegistry.ts` 的 `NODE_EXECUTORS` 注册 55+ 节点，`nodes/` 一节点一文件；唯一扩展点 = 加执行器文件 + `NODE_EXECUTORS` 一行，画布物料栏 / node-types 接口 / 引擎分发自动跟随）+ `schema/workflow/` 四模型（WorkflowDefinition / WorkflowRun / WorkflowRunStep / WorkflowEmailTemplate，须注册 `config/db`）。触发三途径：页面手动 run、`workflowTrigger` cron job（running 未结束互斥跳过）、`POST /workflow/hook/:token` 免登录 webhook（token 即凭证，§17.6 例外）。运行秒回 runId、进度走 WS `workflow:run:<runId>`；引擎特性：skipWhen 前置条件（任一节点引用为真即跳过）、subflow 子工作流（嵌套 >3 防环）、fan-out 一输出多下游、forEach 循环体 item/index 插值（循环体子步骤引用挂 step.id 快照）、失败自动投站内信（`wf-run:` 前缀可展开明细）。LLM 节点走 glm 通道与 aiReview 共用（AI_REVIEW_GLM_KEY）。前端 `views/workflow/`（list / edit 画布 / runs / run-detail / templates + `useWorkflowRun` 实时续播），顶级 `/workflow`「工作流编排」二级菜单。**2026-10-22 起全量定时任务已由工作流接管**（迁移时点 19 类 job 1:1 复刻为 16 个工作流定义，粗粒度节点被细节节点取代——dataClean/seoPush 各拆多节点，现 20 类见上条定时任务体系）。文档：`.docs/10-19/LLM编排工作流低代码平台需求.md`、`.docs/10-20/工作流自动化扩展需求.md`
 - **运行日志双写**：全级别日志写 `app_log` 表（`log4js` + `config/dbAppender.ts`，`dataClean.job` 定期清理）——后端行为排查除控制台外必查该表
 - **可变配置/凭据单一数据源**：一律存 `cron_config` 表（KV JSON，`CronConfigRepository.getJson/setJson`，照 `providerConfigService` 先例）；**禁止** env → 文件 → DB 多级兜底链（2026-09-03 用户叫停）
-- 测试现状（2026-11-10 实测修正）：后端测试全量在 `backend/.test/crossPlatformBackend/`（fixtures/helpers/http/integration/setup/unit 六目录，121 个 *.test.ts，tsx --test）；仓库根 `.test/` 已空；新测试按 §10.1 放 `.test/`
-
+- 测试现状（2026-12-04 实测）：后端测试全量在 `backend/.test/crossPlatformBackend/`（fixtures/helpers/http/integration/setup/unit 六目录，161 个 *.test.ts，tsx --test）；仓库根 `.test/` 有 2 个 i18n 门禁（见 §7.10）；新测试按 §10.1 放 `.test/`
 - **数据库迁移治理（2026-12-06 执行器上线，2026-12-10 加固）**：结构变更一律走 `src/migrations/` 手写迁移 + `manifest.ts` 登记（`legacy:false`，**新增禁止再标 legacy**）；`sequelize.sync()` 只建缺失表/索引、不用 `alter:true`。启动时序 `runMigrations(pre) → sync → runMigrations(post) → 孤儿表清理 → 基础数据`，`schema_migrations` 必须在 `dropUnregisteredTables()` keepList。命令：`pnpm adminBackend:migrate` / `:status` / `-- --dry-run` / `-- --down <name>`（生产须 `--allow-prod`）。
   - **已发布迁移冻结**：`src/migrations/frozen-checksums.ts` 固化全部已登记迁移的 sha256，`frozen-baseline.test.ts` 校验磁盘文件 checksum 必须等于基线——**改已发布迁移（含格式化）提交前必红灯**；结构变更只能新增迁移文件 + 登记基线。历史 20 条 legacy 迁移只登记不重放（`2026-07-17-001` 直接 createTable，重放会炸存量库）。
   - **checksum 失配处置 SOP**：①先判环境——`adminBackend:dev` 连 `.env.development`（**共享 dev 库 = 首尔新机 `43.128.150.12:23303`，2026-12-12 起；旧机 `122.51.117.18` 已弃用**），migrate CLI 默认连 `.env`（本地 3306），刷新必须显式指定正确 env；②`migrate:status` 查 appliedAt/checksum；③逐项核对实际 schema 与迁移 DDL 是否一致（`SHOW INDEX` 查索引，`information_schema.STATISTICS` 在此库会漏报）；④DDL 全落地 + 记录早于文件提交 = 草稿补档（无害），DDL 未落地 = 真没跑完（禁止刷新，新增迁移补齐或回滚重跑）；⑤受控刷新 `NODE_ENV=development npx dotenv -e .env.development -- npx tsx ./src/migrations/cli.ts --refresh-checksum`（runner 会打印旧→新审计轨迹）；⑥跑 `.temp/db-migration-audit/verify-bootstrap.mts` 确认自检通过、二次刷新无新变更。
   - 已执行迁移禁止改内容（runner 校验 checksum，变更即启动失败）；`@zandian/contracts`/`@behind/utils` 改动后须 `npm run build`（后端 tsconfig paths 指 dist/*.d.ts）。详见 `.docs/12-06/本地库Schema迁移专项方案.md`、`.docs/12-10/迁移checksum防复发工程化方案.md`。
+
 ### 8.2 文件管理后端（fileManagerServer）— 已删除
 
 > 2026-10-27 随项目整体移除：前后端目录、根/工作区脚本、测试目录（`.test/frontApps/file-manager/`）、CI job 同步清理；其 MySQL 库（`FM_DB_*`）未随代码删除。历史实现溯 git 历史。
@@ -301,7 +318,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - **所有测试文件必须放在 `.test/` 目录**，禁止散落在源码目录
 - 目录结构：`.test/<工作区或模块>/<测试类型>/`
 - 例：`backend/.test/crossPlatformBackend/http/auth-github.test.ts`
-- ⚠️ 现状（2026-11-10 实测修正）：后端测试全量在 `backend/.test/crossPlatformBackend/`（fixtures/helpers/http/integration/setup/unit 六目录，121 个 *.test.ts）；仓库根 `.test/` 已空（历史记载的根级 2 个后端测试与 frontApps QuarkSaveModal 测试均已不在）；前端仅 code-scope 自带测试（`frontApps/apps/code-scope/engine/tests/` + `.test/security/`）；admin 业务测试待补；新测试一律按上述规范新建 `.test/`
+- ⚠️ 现状（2026-12-04 实测）：后端测试全量在 `backend/.test/crossPlatformBackend/`（fixtures/helpers/http/integration/setup/unit 六目录，161 个 *.test.ts，tsx --test）；仓库根 `.test/` 现有 **2 个 i18n 门禁**（非 vitest，`i18n-translation-quality.test.mjs` + `locale-url-prefix.test.ts`，运行法与现状见 §7.10）——历史记载的根级后端测试与 frontApps QuarkSaveModal 测试均已不在；前端仅 code-scope 自带测试（`frontApps/apps/code-scope/engine/tests/` + `.test/security/`，共 9 个）；admin 业务测试待补；新测试一律按上述规范新建 `.test/`
 
 ### 10.2 调试输出
 
@@ -396,7 +413,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })  // 成功提
 - 默认不执行 TypeScript 类型检查（包括 `typecheck`、`vue-tsc`、`tsc`）；除非用户明确要求。
 - 类型检查基线：admin 前端 vue-tsc 已**清零**（2026-11-11 治理完成：531（--noEmit 口径，2026-10-23 审查实测）→ 251（--build 口径）→ 0，源头修复包括 jsf WidgetComponentDefine 放宽、UseModalOptions/UiModalFuncProps/TableAction 补字段、TMap 声明包进 declare global、@zandian/contracts link 指向 backend/packages/contracts）——**任何改动不得引入新的 vue-tsc 错误**，跑 `pnpm adminFront:typecheck` 应保持 0。
 - 可进行静态检查、差异检查和必要的文件级校验，并如实报告未执行的构建验证。
-- **前端改动默认自己开浏览器自测**（用户明确要求）：dev 起页面点到修复为止，不接受"改完即交付"；TSX/SCSS 静态检查只兜底。实操坑：Vue 上程序化点击用 `el.click()`（dispatchEvent 不触发 onClick）；hash 路由 goto 同源 URL 不重渲染须 reload；vite HMR 中途重置状态先 reload 再操作
+- **前端改动默认自己开浏览器自测**（用户明确要求）：dev 起页面点到修复为止，不接受"改完即交付"；TSX/SCSS 静态检查只兜底。实操坑：Vue 上程序化点击用 `el.click()`（dispatchEvent 不触发 onClick）；浏览器自动化 goto 同源 URL 不重渲染须 reload（路由 2026-09-29 已 hash → history，`f7ec4b36`，见 §7.10）；vite HMR 中途重置状态先 reload 再操作
 - **禁止兜底逻辑（2026-09-30 用户铁律，连说三遍）**：任何业务逻辑**不做兜底/防御性分支**——数据契约要么完整有效要么整体无效（整体无效走正常主路径），禁止对缺失字段补默认值、禁止同一功能写「主路径+兜底路径」双实现、禁止 try/catch 吞错走备选。1 就是 1。契约版本变更用 key/版本号切换（旧数据自然失效），不写格式兼容代码
 - **跨链路共享概念单一真源（2026-12-07 用户确认，两次生产事故倒逼的元规则）**：身份判定、标题清洗、状态枚举、分页/时间口径等「同一个概念」，全仓库只允许一个权威实现。动这类逻辑前必须先全仓 Grep 定位现有真源并复用，**禁止复制一份相似实现**——两套口径必然在某个写路径上分叉，而分叉点往往是唯一能写终态（notFound / 双卡）的入口，最终只能靠生产事故暴露（12-07 双卡 = `e:`/`t:` 双身份命名空间；未识别 = `cleanTitle`/`cleanName` 双清洗口径致 24,372 条锁死）。**编码阶段三道闸**：① 识别——动「归一/清洗/判定/格式化」类函数前先搜同类实现，确认真源；② 委托——调用方一律 import 真源，需扩展就在真源文件加导出，禁止内联重写；③ 哨兵——已登记真源配 parity 测试防回潮（参照 `constants-enum-parity.test.ts` 34 条）。事故复盘若根因是双实现，必须把真源路径登记回本节。**现有登记**：`@zandian/contracts/response.ts`（响应/分页）、`@behind/common:normalizePositiveInt`（分页规范化）、`itemGroupKey.ts`（作品身份）、`cleanTitle.ts:cleanSearchQuery`（标题清洗）、`cron_config` 表（可变配置）、`date.ts:formatDate`（北京时间展示）、`TmdbMetaService:hasEffectiveSearchSignal`（守卫层查询词有效性，2026-12-08 A 类垃圾变体错配倒逼，空串/泛词变体必须在此拒绝而非放行）、`recoverableNotFound.ts:RESOURCE_PACKAGE/analyzeBlindspot`（谓词层非影视资源 + 无噪声盲区判定，2026-12-08 B 类错配倒逼，重刮筛选只走此真源勿内联重写）。
 - **验证必须同数据源（2026-12-08 两次事故教训）**：评估识别/匹配修复效果时，离线复刻必须走与生产**完全相同**的数据源链路（含缓存层、守卫层、选优层），禁止用 `meta-search` 实时接口替代真实 `tmdbGet + tmdb_meta_cache + guardFirstHitByTitle` —— 12-08 盲区离线命中 77% vs 真实 enrich 正确率 12.5%，差 6 倍即因数据源不同；12-07 verify-19-real 同类教训。结论以真实链路实证为准，复刻仅作参考。
@@ -628,4 +645,4 @@ modal = useModal({
 ### 17.20 工具箱注册表模式（frontApps/apps/admin/src/views/tools/）
 
 - 工具箱门户由 `src/constants/tools` 的 `TOOL_REGISTRY` + `TOOL_CATEGORIES` 驱动，每工具一个目录 + `ToolPageShell` 外壳（`isToolAvailable` 控制上线态）；新工具"建目录 → 注册表登记"两步，不碰门户页
-- 工具全部**本地计算、数据不出浏览器**（SEO description 明示）；入口 routeMeta 在 `views/tools/index.tsx`
+- 工具全部**本地计算、数据不出浏览器**（SEO description 明示）；入口 routeMeta 在 `views/tools/index.tsx`；上线态由 `constants/tools.ts` 的 `RELEASED_WAVE = 5`（2026-12-04 实测）控制——`wave <= RELEASED_WAVE` 已上线，否则门户渲染「规划中」占位，**新增工具不改此值**
