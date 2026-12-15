@@ -28,6 +28,13 @@ import {
   type SearchableMetaSource
 } from '@/service/Share/MetaProvider'
 import { shareItemService } from '@/service/Share/ItemService'
+import {
+  readCreditsFromExtra,
+  readLanguagesFromExtra,
+  readRuntimeFromExtra,
+  COLLECTION_NAME_EXTRA_KEY,
+  ORIGINAL_LANGUAGE_EXTRA_KEY
+} from '@/service/Share/shared/metaExtra'
 import { findPrimaryWorkIdByShareId } from '@/service/Share/shared/workIdentity'
 import { messageService } from '@/service/Message/MessageService'
 
@@ -529,29 +536,35 @@ export default class MetaMatchService {
    * 把资源已挂载的条目设为主绑定（2026-10-03 手动匹配弹窗「设为主绑定」）：
    * 人工断言资源主身份为该条目——写 tmdbMeta/manualMatch/标题跟随，**不动任何边**
    * （目标条目已挂边，isPrimary 由 adminDetail 按条目键判定，无需镜像行）。
-   * 外部来源条目复用 manualBind 管线（重新拉取最新详情，主绑定元数据最全）；
-   * custom 条目条目行即完整元数据，直接断言不发起外部请求；无外部来源（t: 标题键）不支持
+   *
+   * 2026-12-15 超时根治：旧实现对所有非 custom 条目无条件 fetchDetail 回源（TMDB 等外部源
+   * 慢/不通时单请求卡 32~64s，本地 dev 到 TMDB 不通直接复现）。设主绑定语义是"断言已挂载
+   * 条目"，条目行本就是当初从 meta 落库的完整元数据，故元数据齐全时直接用条目行重建 meta
+   * 本地断言（零外部请求）；仅条目稀疏（未富化占位）才回退回源 manualBind 保证质量。
+   * custom 条目行即完整元数据，同样走本地断言；无外部来源（t: 标题键）不支持。
    */
   async setPrimaryByItem(shareId: string, itemId: string): Promise<TmdbMetaColumn> {
     const item = await shareItemService.getItemWithEdge(shareId, itemId)
     if (!item) throw new BusinessError('条目不存在或未挂载在该资源下', 404)
 
-    if (item.externalSource === 'custom' && item.externalId) {
-      const meta: TmdbMetaColumn = {
-        tmdbId: Number(item.externalId) > 0 ? Number(item.externalId) : Date.now(),
-        source: 'custom',
-        mediaType: item.kind,
-        title: item.title,
-        originalTitle: item.originalTitle ?? null,
-        releaseDate: item.releaseDate ?? null,
-        year: item.year ?? null,
-        posterPath: item.posterPath ?? null,
-        backdropPath: null,
-        overview: item.overview || '',
-        voteAverage: item.voteAverage ?? null,
-        genres: Array.isArray(item.genres) ? item.genres : [],
-        retrievedAt: new Date().toISOString()
-      }
+    const isCustom = item.externalSource === 'custom' && !!item.externalId
+    // 外部来源可映射 + kind 可绑定，才考虑回源路径；custom 不受此限
+    const source = externalSourceToMetaSource(item.externalSource)
+    const externalId = Number(item.externalId)
+    const canBindExternal = !!source && !!externalId && PRIMARY_BINDABLE_KINDS.includes(String(item.kind))
+    if (!isCustom && !canBindExternal) {
+      throw new BusinessError('该条目无外部来源（未匹配到平台条目），暂不支持设为主绑定', 400)
+    }
+
+    // 元数据齐全判定：海报 + 简介 + 评分三者齐备即视为已富化条目（AI 识别/历史绑定的落库形态），
+    // 且 externalId 必须是纯数字串——isPrimaryItemRow 用 String(meta.tmdbId) 与条目 externalId 比对，
+    // 非数字串（字母 ID）重建会导致主绑定判定失效，这类条目回退回源由 provider 生成数字 ID。
+    // 这类条目直接由条目行重建 meta，避免任何外部请求——设主绑定本就不要求"最新详情"。
+    const rowComplete =
+      !!item.posterPath && !!item.overview && item.voteAverage != null && Number(item.voteAverage) > 0 &&
+      /^\d+$/.test(String(item.externalId ?? ''))
+    if (isCustom || rowComplete) {
+      const meta = this.metaFromItemRow(item, isCustom)
       const affected = await this.shareRepo.update(shareId, {
         tmdbMeta: meta,
         manualMatch: true,
@@ -560,22 +573,56 @@ export default class MetaMatchService {
       })
       if (!affected) throw new BusinessError('分享不存在', 404)
       detailOnlyLogger.info(
-        `[MetaMatchService] 设主绑定(custom) ${shareId.slice(0, 8)} → ${meta.title}(${meta.year})`
+        `[MetaMatchService] 设主绑定(本地断言) ${shareId.slice(0, 8)} → ${meta.title}(${meta.year}) source=${meta.source} 回源=否`
       )
       return meta
     }
 
-    const source = externalSourceToMetaSource(item.externalSource)
-    const externalId = Number(item.externalId)
-    if (!source || !externalId || !PRIMARY_BINDABLE_KINDS.includes(String(item.kind))) {
-      throw new BusinessError('该条目无外部来源（未匹配到平台条目），暂不支持设为主绑定', 400)
-    }
-    // 复用手动绑定管线：purge=false，设主绑定不清理其它作品关联
+    // 条目元数据稀疏（未富化占位）：回退原手动绑定管线回源拉全量详情，保证主绑定数据质量。
+    // purge=false，设主绑定不清理其它作品关联。
+    detailOnlyLogger.info(
+      `[MetaMatchService] 设主绑定(回源) ${shareId.slice(0, 8)} → ${item.title} source=${item.externalSource} 条目元数据稀疏`
+    )
     return this.manualBind(
       shareId,
-      [{ source, externalId, mediaType: item.kind as 'movie' | 'tv' | 'game' | 'book' }],
+      [{ source: source!, externalId, mediaType: item.kind as 'movie' | 'tv' | 'game' | 'book' }],
       { purgeForeignWorks: false }
     )
+  }
+
+  /**
+   * 条目行（share_item）→ TmdbMetaColumn：字段与 customBind / buildExtraMetaFromTmdbMeta 同源。
+   * extraMeta 存有 credits/runtime/collectionName/spokenLanguages/originalLanguage，读回补齐详情展示字段。
+   * tmdbId 优先取条目 externalId（正数满足 workVersions 的 id>0 校验），custom 伪 ID 沿用条目值。
+   */
+  private metaFromItemRow(item: Record<string, any>, isCustom: boolean): TmdbMetaColumn {
+    const extra = item.extraMeta && typeof item.extraMeta === 'object' ? item.extraMeta : null
+    const numericExternalId = Number(item.externalId)
+    // 正数外部 ID 直接用；custom 伪 ID 或异常值回退时间戳，保证作品聚合独立成组且 id>0
+    const tmdbId = numericExternalId > 0 ? numericExternalId : Date.now()
+    const mediaType = (PRIMARY_BINDABLE_KINDS.includes(String(item.kind))
+      ? item.kind
+      : 'movie') as TmdbMetaColumn['mediaType']
+    return {
+      tmdbId,
+      source: isCustom ? 'custom' : (externalSourceToMetaSource(item.externalSource) ?? 'tmdb'),
+      mediaType,
+      title: item.title,
+      originalTitle: item.originalTitle ?? null,
+      releaseDate: item.releaseDate ?? null,
+      year: item.year ?? null,
+      posterPath: item.posterPath ?? null,
+      backdropPath: null,
+      overview: item.overview || '',
+      voteAverage: item.voteAverage ?? null,
+      genres: Array.isArray(item.genres) ? item.genres : [],
+      credits: readCreditsFromExtra(extra) ?? null,
+      runtime: readRuntimeFromExtra(extra),
+      spokenLanguages: readLanguagesFromExtra(extra),
+      originalLanguage: (extra?.[ORIGINAL_LANGUAGE_EXTRA_KEY] as string | null | undefined) ?? null,
+      collectionName: (extra?.[COLLECTION_NAME_EXTRA_KEY] as string | null | undefined) ?? null,
+      retrievedAt: new Date().toISOString()
+    }
   }
 
   /**
