@@ -16,6 +16,7 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
+import { CloseCircleFilled } from "@ant-design/icons-vue";
 import { stripLocalePrefix } from "@/locales/localeUrl";
 import { Button, Empty, Spin, Select, Input, Pagination } from "@pkg/ui";
 import { useModal, usePermissionStore } from "@pkg/core";
@@ -617,10 +618,20 @@ export default defineComponent({
                   class="share-home__search-input"
                   aria-label={t("sharePublic.homeList.searchAria")}
                   v-model={keyword.value}
-                  allowClear
                   placeholder={t("sharePublic.homeList.searchPlaceholder")}
                   size={isNarrowViewport.value ? "middle" : "large"}
                   onPressEnter={handleSearch}
+                  /* @pkg/ui Input 包装未透传 slots，suffix 走 attrs 透传给底层 AntInput（其 props.suffix 优先于同名 slot） */
+                  suffix={
+                    hasActiveFilter.value ? (
+                      <CloseCircleFilled
+                        class="share-home__clear-filters-icon"
+                        title={t("sharePublic.homeList.clearFilters")}
+                        aria-label={t("sharePublic.homeList.clearFilters")}
+                        onClick={clearFilters}
+                      />
+                    ) : undefined
+                  }
                 />
                 {/* Button 的 size 联合无 "middle"（antd Button 默认档 default 即 32px 中等高度，与 middle 视觉一致） */}
                 <Button
@@ -693,17 +704,6 @@ export default defineComponent({
                     allowClear
                     onChange={handleTagChange}
                   />
-                )}
-                {/* 清空筛选：仅任一筛选激活时出现，一键回到全量；空态不占视觉噪音 */}
-                {hasActiveFilter.value && (
-                  <Button
-                    class="share-home__clear-filters"
-                    type="text"
-                    size={isNarrowViewport.value ? "default" : "large"}
-                    onClick={clearFilters}
-                  >
-                    {t("sharePublic.homeList.clearFilters")}
-                  </Button>
                 )}
               </div>
             </div>
