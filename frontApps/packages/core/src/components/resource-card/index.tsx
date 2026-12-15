@@ -110,6 +110,11 @@ export default defineComponent({
       type: String,
       default: "",
     },
+    /** 底部动作图标 URL（作品详情页版本卡传网盘 logo）：有值时替代 actionText 渲染为图片 */
+    actionIcon: {
+      type: String,
+      default: "",
+    },
     /** 展示提取码标签（影片详情页版本卡：不再下钻，提取码直接上卡） */
     showExtractCode: {
       type: Boolean,
@@ -234,23 +239,26 @@ export default defineComponent({
                 >
                   {statusLabel.value}
                 </span>
-                <span
-                  class={[
-                    "resource-card__platform resource-card__tag card-info-platform",
-                    { "resource-card__platform--icon": Boolean(props.platformIcon) },
-                  ]}
-                  title={platformLabel.value}
-                >
-                  {props.platformIcon ? (
-                    <img
-                      class="resource-card__platform-icon"
-                      src={props.platformIcon}
-                      alt={platformLabel.value}
-                    />
-                  ) : (
-                    platformLabel.value
-                  )}
-                </span>
+                {/* 底部已传网盘 logo（actionIcon）时不再渲染头部平台位，避免一张卡出现两个 logo */}
+                {!props.actionIcon && (
+                  <span
+                    class={[
+                      "resource-card__platform resource-card__tag card-info-platform",
+                      { "resource-card__platform--icon": Boolean(props.platformIcon) },
+                    ]}
+                    title={platformLabel.value}
+                  >
+                    {props.platformIcon ? (
+                      <img
+                        class="resource-card__platform-icon"
+                        src={props.platformIcon}
+                        alt={platformLabel.value}
+                      />
+                    ) : (
+                      platformLabel.value
+                    )}
+                  </span>
+                )}
                 {props.item.source === "telegram" && (
                   <span class="resource-card__source resource-card__tag card-info-source">{sourceLabel.value}</span>
                 )}
@@ -273,7 +281,16 @@ export default defineComponent({
                   <span>{viewsLabel.value}</span>
                 </div>
                 <div class="card-info-footer">
-                  <span class="card-info-action">{actionText.value}</span>
+                  {props.actionIcon ? (
+                    <img
+                      class="resource-card__platform-icon"
+                      src={props.actionIcon}
+                      alt={platformLabel.value}
+                      title={platformLabel.value}
+                    />
+                  ) : (
+                    <span class="card-info-action">{actionText.value}</span>
+                  )}
                 </div>
               </div>
             </>

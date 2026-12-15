@@ -35,7 +35,9 @@ export default defineComponent({
           <span class="share-work__section-tip">{t("sharePublic.card.version.tip")}</span>
         </div>
         <div class="share-work__grid">
-          {props.versions.map((v) => (
+          {props.versions.map((v) => {
+            const platformIcon = platformIconFor(v.platform);
+            return (
             <div
               key={v.id}
               class={[
@@ -61,7 +63,7 @@ export default defineComponent({
               <ResourceCard
                 item={v}
                 seen={props.isSeen(v.id)}
-                platformIcon={platformIconFor(v.platform)}
+                actionIcon={platformIcon}
               />
               {/* 管理端口径（0925）：下架版本在组内可见可管理，左上角状态徽章 */}
               {Number((v as { status?: number }).status) === SHARE_STATUS.OFFLINE && (
@@ -74,7 +76,8 @@ export default defineComponent({
                 </span>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
     );
