@@ -1,15 +1,16 @@
 import { defineComponent, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ResourceCard } from '@pkg/core'
-import { listShares, type ShareItem } from '@/api/share'
-import { platformIconFor } from '@/constants/platformIcons'
+import { listItems, type ShareItemCard } from '@/api/share'
+import WorkCardItem from '@/views/share/home/components/WorkCardItem'
 import './HotResourcesSection.scss'
 
 const HOT_SIZE = 8
 
 /**
- * 落地页随机资源区：调公开列表接口 sort=random 每次访问随机取 N 条，复用 @pkg/ui ResourceCard
+ * 落地页随机作品区：调作品聚合接口 sort=random + matchedOnly，每次访问随机取 N 部
+ * 已正确匹配外部源的作品（滤掉 t: 未匹配标题占位），复用新首页的作品卡 WorkCardItem，
+ * 点击进新作品详情页 /share/work/:workId（不再进旧 /share/detail/:id）。
  * 三态：骨架屏（加载）/ 网格（有数据）/ 空态文案（接口空或失败）
  */
 export default defineComponent({
@@ -17,11 +18,12 @@ export default defineComponent({
   setup() {
     const { t } = useI18n()
     const router = useRouter()
-    const list = ref<ShareItem[]>([])
+    const list = ref<ShareItemCard[]>([])
     const loading = ref(true)
 
     onMounted(async () => {
-      const res = await listShares({ current: 1, size: HOT_SIZE, sort: 'random' })
+      // 作品粒度 + 随机 + 只出已匹配作品；WorkCardItem 内部按 workId 跳新详情页
+      const res = await listItems({ current: 1, size: HOT_SIZE, sort: 'random', matchedOnly: true })
       if (res?.isSuccess()) {
         list.value = res.getData()?.records ?? []
       }
@@ -44,14 +46,13 @@ export default defineComponent({
             </div>
           ) : list.value.length > 0 ? (
             <div class="hot-resources-section__grid">
-              {/* 卡片直接作为 grid item（与 share-home 同构）：包一层 div 会停下
-                  blockification，a.card-wrap 保持 inline 导致 aspect-ratio 失效、卡片塌高 */}
-              {list.value.map((item) => (
-                <ResourceCard
-                  key={item.id}
-                  item={item}
-                  to={`/share/detail/${item.id}`}
-                  platformIcon={platformIconFor(item.platform)}
+              {/* 作品卡直接作为 grid item（与 share-home 同构）：包一层 div 会停下
+                  blockification，卡片壳保持 inline 导致 aspect-ratio 失效、卡片塌高。
+                  WorkCardItem 内部按 workId 跳新作品详情页 /share/work/:workId */}
+              {list.value.map((work) => (
+                <WorkCardItem
+                  key={work.workId || work.id}
+                  work={work}
                 />
               ))}
             </div>

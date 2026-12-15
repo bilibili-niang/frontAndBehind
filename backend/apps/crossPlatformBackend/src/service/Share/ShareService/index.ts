@@ -616,12 +616,12 @@ export default class ShareService {
    * total=筛选后影片数（精确）。kw 搜条目 title/originalTitle（内存 contains）；
    * platform/tagIds 仍走 share 维度降维后按成员条目交集过滤。
    */
-  async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; country?: string; yearFrom?: number; yearTo?: number; tagIds?: string[] }) {
+  async listItems(query: { current?: number; size?: number; keyword?: string; sort?: string; platform?: string; genre?: string; country?: string; yearFrom?: number; yearTo?: number; tagIds?: string[]; matchedOnly?: boolean }) {
     const { empty, taggedIds, current, size, genre } = await this.resolveWorksFilters(query)
     if (empty) return empty
     const country = query.country?.trim().toUpperCase() || undefined
-    const order: 'hot' | 'createdAt' | 'rating' =
-      query.sort === 'createdAt' ? 'createdAt' : query.sort === 'rating' ? 'rating' : 'hot'
+    const order: 'hot' | 'createdAt' | 'rating' | 'random' =
+      query.sort === 'createdAt' ? 'createdAt' : query.sort === 'rating' ? 'rating' : query.sort === 'random' ? 'random' : 'hot'
     const kw = query.keyword?.trim().toLowerCase() || undefined
     const yearFrom = Math.floor(Number(query.yearFrom))
     const yearTo = Math.floor(Number(query.yearTo))
@@ -658,7 +658,13 @@ export default class ShareService {
     const allWorks = await getWorksAggregate(this.shareRepo)
 
     // 内存筛选：平台/标签（成员条目交集）、genre（任一成员命中）、kw（条目 title/originalTitle contains）、年份（卡面 rep 年）
+    // matchedOnly（落地页随机作品区）：只保留正确匹配到外部源的作品——代表条目 rep 的 externalSource
+    // 非空且非 none 且 externalId 非空（与 buildWorkCards 输出卡片的同源判据），滤掉 t: 未匹配标题占位
     const works = allWorks.filter((w) => {
+      if (query.matchedOnly) {
+        const src = w.rep?.externalSource
+        if (!src || src === 'none' || !w.rep?.externalId) return false
+      }
       if (itemIdsConstraint && !w.items.some((it) => itemIdsConstraint!.has(String(it.id)))) return false
       if (genre && !w.items.some((it) => toGenreArray(it.genres).includes(genre!))) return false
       // 国家筛选：成员条目 originCountries（ISO 3166-1 码）任一命中
@@ -670,17 +676,26 @@ export default class ShareService {
     })
 
     // 排序：rating=卡面评分（无分垫底）/ createdAt=成员最新收录 / hot=成员热度求和；并列按 workKey 稳定序
-    works.sort((a, b) => {
-      if (order === 'rating') {
-        const av = a.rep.voteAverage == null ? -1 : Number(a.rep.voteAverage)
-        const bv = b.rep.voteAverage == null ? -1 : Number(b.rep.voteAverage)
-        return bv - av || (a.workKey < b.workKey ? -1 : 1)
+    // random=落地页随机区：works 已是 filter 产生的新数组（非缓存本体），Fisher-Yates 原地洗牌即可，
+    // 每次请求批内随机；作品量级千级、单次取 8，无 DB / 大排序开销
+    if (order === 'random') {
+      for (let i = works.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[works[i], works[j]] = [works[j], works[i]]
       }
-      if (order === 'createdAt') {
-        return new Date(b.latestCreatedAt ?? 0).getTime() - new Date(a.latestCreatedAt ?? 0).getTime() || (a.workKey < b.workKey ? -1 : 1)
-      }
-      return b.hot - a.hot || (a.workKey < b.workKey ? -1 : 1)
-    })
+    } else {
+      works.sort((a, b) => {
+        if (order === 'rating') {
+          const av = a.rep.voteAverage == null ? -1 : Number(a.rep.voteAverage)
+          const bv = b.rep.voteAverage == null ? -1 : Number(b.rep.voteAverage)
+          return bv - av || (a.workKey < b.workKey ? -1 : 1)
+        }
+        if (order === 'createdAt') {
+          return new Date(b.latestCreatedAt ?? 0).getTime() - new Date(a.latestCreatedAt ?? 0).getTime() || (a.workKey < b.workKey ? -1 : 1)
+        }
+        return b.hot - a.hot || (a.workKey < b.workKey ? -1 : 1)
+      })
+    }
 
     const total = works.length
     const records = await buildWorkCards(works.slice((current - 1) * size, (current - 1) * size + size))

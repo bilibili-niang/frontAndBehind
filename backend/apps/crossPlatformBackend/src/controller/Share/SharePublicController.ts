@@ -204,7 +204,9 @@ class SharePublicController {
         country: q.country,
         yearFrom: q.yearFrom !== undefined && q.yearFrom !== '' ? Number(q.yearFrom) : undefined,
         yearTo: q.yearTo !== undefined && q.yearTo !== '' ? Number(q.yearTo) : undefined,
-        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined
+        tagIds: q.tagIds ? String(q.tagIds).split(',').filter(Boolean) : undefined,
+        // 落地页随机作品区：只返回已正确匹配外部源的作品（t: 未匹配标题占位不出卡）
+        matchedOnly: q.matchedOnly === true || q.matchedOnly === 'true' || q.matchedOnly === '1'
       })
       setEdgeCacheHeader(ctx)
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取条目列表成功', data })

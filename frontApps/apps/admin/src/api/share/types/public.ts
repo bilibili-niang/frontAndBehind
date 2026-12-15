@@ -65,8 +65,10 @@ export interface WorkCard {
 
 export interface WorkListParams extends Partial<RequestPagination> {
   keyword?: string;
-  /** createdAt（默认最新）/ viewCount（最热） */
+  /** createdAt（默认最新）/ viewCount（最热）/ rating（评分）/ random（随机，落地页随机作品区） */
   sort?: string;
+  /** 只返回已正确匹配外部源的作品（externalSource 非 none 且 externalId 非空）；落地页随机区用，缺省不过滤 */
+  matchedOnly?: boolean;
   platform?: string;
   /** TMDB 类型（后端白名单校验） */
   genre?: string;
