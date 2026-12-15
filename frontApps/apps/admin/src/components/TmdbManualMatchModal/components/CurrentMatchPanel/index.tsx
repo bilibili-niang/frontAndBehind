@@ -273,17 +273,21 @@ export default defineComponent({
                       )}
                     </div>
                     <div class="tmdb-manual-match-modal__edge-meta">
-                      {metaParts.filter(Boolean).join(' · ')}
+                      <span class="tmdb-manual-match-modal__edge-meta-text">
+                        {metaParts.filter(Boolean).join(' · ')}
+                      </span>
+                      {/* 证据路径 inline 并入 meta 行（原独占一行浪费纵向空间）；
+                          完整路径仍在 title 悬停可见，点击/操作契约不变 */}
+                      {evidencePaths.length > 0 && (
+                        <span
+                          class="tmdb-manual-match-modal__edge-paths"
+                          title={evidencePaths.join('\n')}
+                        >
+                          {evidencePaths[0]}
+                          {evidencePaths.length > 1 ? t('shareAdmin.matchModal.evidenceMore', { n: evidencePaths.length }) : ''}
+                        </span>
+                      )}
                     </div>
-                    {evidencePaths.length > 0 && (
-                      <div
-                        class="tmdb-manual-match-modal__edge-paths"
-                        title={evidencePaths.join('\n')}
-                      >
-                        {evidencePaths[0]}
-                        {evidencePaths.length > 1 ? t('shareAdmin.matchModal.evidenceMore', { n: evidencePaths.length }) : ''}
-                      </div>
-                    )}
                   </div>
                   <div class="tmdb-manual-match-modal__edge-actions">
                     {edgeType === 'primary' && isManualMatch.value && (
