@@ -29,7 +29,12 @@ export default defineComponent({
       // mitt 未标注事件映射（默认 Handler<unknown>），载荷契约实为 LoginRequiredEvent（@pkg/core useLoginGuard emit），一次性收窄
       const evt = event as LoginRequiredEvent
       openLoginModal()
-      await waitForLogin()
+      try {
+        await waitForLogin()
+      } catch {
+        // 用户取消登录（关闭弹窗）会 reject，此时不执行后续受保护回调
+        return
+      }
       if (evt?.callback) {
         await evt.callback()
       }

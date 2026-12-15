@@ -27,8 +27,12 @@ const pendingUserName = ref('')
 // 待跳转的受保护路由
 export let pendingPath: string | null = null
 
-// 登录完成回调队列（用于请求 401 后等待登录再重试）
-const loginWaiters: Array<() => void> = []
+// 登录等待队列（用于请求 401 后等待登录再重试）。
+// 2026-12-15 修复：waiter 必须同时携带 reject——用户点「取消」关闭登录弹窗时
+// 要唤醒所有等待者（以 reject 表「登录已取消」），否则 request.ts 里的
+// `await waitForLogin()` 永久 pending，表现为「搜索中…」一直转圈、按钮无响应。
+type LoginWaiter = { resolve: () => void; reject: (reason?: unknown) => void }
+const loginWaiters: LoginWaiter[] = []
 
 let ctrl: ModalCtrl | null = null
 /** GitHub 登录是否开放（后端探测 github_oauth 配置；弹窗打开时异步拉取） */
@@ -379,25 +383,43 @@ export function openLoginModal() {
 export function closeLoginModal() {
   ensureModal().close?.()
   loginVisible.value = false
+  // 取消登录 = 唤醒所有等待者并置为 reject（取消语义）。
+  // 关键：不能让 waiter 悬而未决——request.ts 的 401 分支 `await waitForLogin()`
+  // 会一直 pending，导致原请求永不 settle、调用方 finally 不执行（「搜索中…」永久转圈）。
+  // reject 会被 request.ts 的 try/catch 吞掉并继续走 reject(error)，链路正常收尾。
+  rejectAllLoginWaiters()
 }
 
-export function waitForLogin(): Promise<void> {
-  return new Promise<void>((resolve) => {
-    loginWaiters.push(resolve)
-  })
-}
-
-export function notifyLoginSuccess() {
-  // 关闭弹窗并唤醒所有等待者
-  closeLoginModal()
+/** 以「登录已取消」唤醒全部等待者（关闭弹窗 / 点取消时调用） */
+function rejectAllLoginWaiters() {
   while (loginWaiters.length) {
-    const fn = loginWaiters.shift()!
+    const waiter = loginWaiters.shift()!
     try {
-      fn()
+      waiter.reject(new Error('登录已取消'))
     } catch (_e) {
       void 0
     }
   }
+}
+
+export function waitForLogin(): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    loginWaiters.push({ resolve, reject })
+  })
+}
+
+export function notifyLoginSuccess() {
+  // 唤醒所有等待者（登录成功 → resolve，请求会用新 token 自动重试）
+  while (loginWaiters.length) {
+    const waiter = loginWaiters.shift()!
+    try {
+      waiter.resolve()
+    } catch (_e) {
+      void 0
+    }
+  }
+  // 再关弹窗：此时 waiters 已清空，closeLoginModal 里的 rejectAll 不会误伤刚 resolve 的请求
+  closeLoginModal()
   // 如果存在待跳转路径，登录成功后自动重定向
   if (pendingPath) {
     const target = pendingPath
