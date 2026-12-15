@@ -65,17 +65,25 @@ const app = new koa()
  * 捕获应用中的未处理错误，统一返回 JSON 格式的错误响应
  */
 onError(app, {
+  // json 分支：ctx.body 必须传**对象**，不能预 stringify——koa-onerror 在本分支末尾
+  // 会执行 `this.body = JSON.stringify(this.body)` 再 res.end（其默认 json 实现给的也是对象）。
+  // 若这里先 stringify 成字符串，会被二次序列化成 `"{\"code\":400,...}"`：axios 只 parse
+  // 一次拿到 string，err.response.data.msg 取不到，前端 useRequestErrorMessage 只能落到
+  // err.message（"Request failed with status code 400"），业务 msg（如「手机号格式不正确…」）
+  // 永不展示（2026-12-15 实测：Accept: application/json 走本分支必现）。
   json: function (err, ctx) {
     const isValidationError = Array.isArray((err as any)?.issues) || Array.isArray((err as any)?.errors)
     ctx.status = isValidationError ? ResponseCode.BAD_REQUEST : (err.status || ResponseCode.BAD_REQUEST)
     const formatted = formatError(err)
-    ctx.body = JSON.stringify(ctxBody({
+    ctx.body = ctxBody({
       code: ctx.status,
       success: false,
       msg: formatted.message,
       data: { issues: formatted.issues, detail: formatted.detail }
-    }))
+    })
   },
+  // html 分支不经过上面的二次 stringify（koa-onerror 直接 res.end(this.body)），
+  // body 必须保持字符串，传对象会在 res.end 抛类型错误
   html: function (err, ctx) {
     const isValidationError = Array.isArray((err as any)?.issues) || Array.isArray((err as any)?.errors)
     ctx.status = isValidationError ? ResponseCode.BAD_REQUEST : (err.status || ResponseCode.BAD_REQUEST)
