@@ -190,6 +190,10 @@ export interface ItemVersion extends Omit<WorkVersion, "coveredSeasons"> {
 export interface ItemVersions {
   /** 作品不可变身份（32hex）：URL 与 canonical 用此 */
   workId: string;
+  /** 归一后的作品分类（TMDB 标准中文名，如剧情/奇幻/动作）：相关资源按类别推荐用 */
+  genres?: string[] | null;
+  /** 非标准标签（bangumi 标签等） */
+  genreTags?: string[] | null;
   /** 规范 URL：/share/work/{workId} */
   canonicalUrl: string;
   /** 代表条目当前 groupKey（可变，仅展示/兼容，不用于 URL） */

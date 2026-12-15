@@ -227,6 +227,18 @@ export const ORIGIN_COUNTRY_OPTIONS = [
   { value: "IN", label: "印度", labelKey: "dict.country.IN" },
   { value: "CA", label: "加拿大", labelKey: "dict.country.CA" },
 ] as const;
+/**
+ * TMDB 类型完整白名单（与后端 config/shareEnums.ts 的 TMDB_GENRE_WHITELIST 同源镜像）。
+ * 用途：作品页「相关资源」按类别推荐时，先把作品 genres 过滤到白名单内再下传——
+ * 归一后的 tv 类目（动作冒险/科幻奇幻等）不在后端白名单，直接传会被后端忽略而退化成全量推荐。
+ * 新增/删除类别时后端 shareEnums.ts 与本常量须同步。
+ */
+export const TMDB_GENRE_WHITELIST = [
+  "剧情", "喜剧", "动作", "爱情", "科幻", "动画", "悬疑", "惊悚", "恐怖",
+  "犯罪", "奇幻", "冒险", "战争", "歌舞", "历史", "西部", "传记", "运动", "灾难", "黑色电影",
+  "纪录", "短片", "音乐", "家庭", "儿童", "现实", "武侠", "古装",
+] as const;
+
 /** R5 分类筛选：TMDB 类型选项（与后端 TMDB_GENRE_WHITELIST 白名单同源子集） */
 export const TMDB_GENRE_OPTIONS = [
   { value: '', label: '全部类型', labelKey: 'perm.common.all' },

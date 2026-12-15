@@ -126,7 +126,8 @@
       "moreBtn": "もっと見る",
       "related": {
         "title": "関連リソース",
-        "sameTag": "「{name}」タグ共通"
+        "sameTag": "「{name}」タグ共通",
+        "sameGenre": "「{name}」ジャンル共通"
       },
       "media": {
         "score": "スコア {v}",

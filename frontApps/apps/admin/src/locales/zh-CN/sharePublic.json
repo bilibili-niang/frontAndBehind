@@ -126,7 +126,8 @@
       "moreBtn": "加载更多",
       "related": {
         "title": "相关资源",
-        "sameTag": "同「{name}」标签"
+        "sameTag": "同「{name}」标签",
+        "sameGenre": "同「{name}」类别"
       },
       "media": {
         "score": "评分 {v}",

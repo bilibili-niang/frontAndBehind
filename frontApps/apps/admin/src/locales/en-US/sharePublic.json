@@ -126,7 +126,8 @@
       "moreBtn": "Load more",
       "related": {
         "title": "Related shares",
-        "sameTag": "Same \"{name}\" tag"
+        "sameTag": "Same \"{name}\" tag",
+        "sameGenre": "Same \"{name}\" genre"
       },
       "media": {
         "score": "Score {v}",

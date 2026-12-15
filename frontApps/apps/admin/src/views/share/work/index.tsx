@@ -174,6 +174,16 @@ export default defineComponent({
         work.value?.versions?.[0] ??
         null,
     );
+    // 相关资源入参（2026-12-15）：从三种 work 口径里收窄出 genres/workId。
+    // legacyTmdbId 深链走 getWorkVersions（WorkVersions 无 workId），排除自身退化为不排除（其卡片均有 workId，不误伤）。
+    const relatedMeta = computed(() => {
+      const val = work.value;
+      if (!val) return { genres: [] as string[], excludeId: "" };
+      return {
+        genres: (val.genres ?? []).filter(Boolean),
+        excludeId: "workId" in val ? val.workId : "",
+      };
+    });
     const selectedTree = ref<any>(null);
     const selectedTruncated = ref(false);
     const selectedWorks = ref<ContentWork[]>([]);
@@ -506,11 +516,12 @@ export default defineComponent({
               />
             )}
 
-            {/* 相关资源（2026-11-20 收录优化②）：以选中版本为锚拉同标签资源内链。
-                作品页版本行是精简集不带 tags，故由组件自拉详情取标签 */}
-            {selectedVersion.value?.id && (
-              <RelatedResources shareId={selectedVersion.value.id} />
-            )}
+            {/* 相关资源（2026-12-15 改为按作品类别推荐）：用作品归一后的 genres 查同类别作品卡，
+                替代此前「以选中版本 shareId 拉同网盘标签资源」的错误维度；排除当前作品自身 */}
+            <RelatedResources
+              genres={relatedMeta.value.genres}
+              excludeId={relatedMeta.value.excludeId}
+            />
           </main>
         </div>
       );
