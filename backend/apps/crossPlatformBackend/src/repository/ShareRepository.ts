@@ -214,6 +214,11 @@ export default class ShareRepository extends BaseRepository<Share> {
     return this.model.findAll({
       where: await this.buildPublicScopeWhere(extra),
       order,
+      // 显式瘦列：fileTree 平均 7.8KB/行、4.2 万行约 316MB，曾被 filesort 一起拖回导致热度榜 503。
+      // 榜单只展示标题/热度/时间和 TMDB/AI 元数据投影，不读 fileTree。
+      attributes: [
+        'id', 'title', 'platform', 'viewCount', 'createdAt', 'tmdbMeta', 'aiReviewResult'
+      ],
       ...(limit != null ? { limit } : {})
     } as any)
   }
