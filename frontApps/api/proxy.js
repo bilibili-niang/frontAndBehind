@@ -9,7 +9,7 @@ const http = require('http')
 const https = require('https')
 const { URL } = require('url')
 
-const BACKEND_TARGET = process.env.BACKEND_TARGET || 'https://api.fight4beauty.com'
+const BACKEND_TARGET = process.env.BACKEND_TARGET || 'https://play.fight4beauty.com'
 
 const getErrorDetail = (err) => ({
   code: err.code || null,
