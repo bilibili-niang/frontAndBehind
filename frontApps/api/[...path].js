@@ -9,7 +9,7 @@
 const http = require('http')
 const { URL } = require('url')
 
-const BACKEND_TARGET = process.env.BACKEND_TARGET || 'http://122.51.117.18:30033'
+const BACKEND_TARGET = process.env.BACKEND_TARGET || 'https://play.fight4beauty.com'
 
 module.exports = (req, res) => {
   if (req.method === 'OPTIONS') {
