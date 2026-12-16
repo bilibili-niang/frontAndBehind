@@ -223,6 +223,8 @@ export interface ItemVersionsAdmin extends Omit<ItemVersions, "versions"> {
 export interface ShareRankItem {
   rank: number;
   id: string;
+  /** 作品不可变身份（share_work.id）；前端优先跳作品详情，缺省时回退资源详情 */
+  workId?: string;
   title: string;
   /** 统一展示名（后端已处理 mismatch/占位 meta 降级）：短剧优先用它，title 保留原文 */
   displayTitle?: string | null;

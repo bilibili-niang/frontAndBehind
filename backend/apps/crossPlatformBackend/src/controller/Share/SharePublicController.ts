@@ -244,6 +244,7 @@ class SharePublicController {
     try {
       const q = ctx.query as any
       const data = await shareService.rank(q.type === 'weekly' ? 'weekly' : 'hot', Number(q.limit) || 20)
+      ctx.set('Cache-Control', 'no-store')
       ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '获取榜单成功', data })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: '获取榜单失败', data: getErrorMessage(e) })

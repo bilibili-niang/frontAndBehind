@@ -884,35 +884,44 @@ export default class ShareService {
     return payload
   }
 
-  /** R7 榜单（公开）：hot=全量热度；weekly=近 7 天上新按热度。ORM 实时查询（量级数百行） */
+  /** R7 榜单（公开）：hot=作品热度；weekly=近 7 天上新。聚合口径与首页作品卡一致，不按网盘资源重复出榜 */
   async rank(type: 'hot' | 'weekly' = 'hot', limit = 20) {
-    const rows = await this.shareRepo.findPublicScopeRows(
-      type === 'weekly' ? { createdAt: { [Op.gte]: new Date(Date.now() - 7 * 86400000) } } : {},
-      [['viewCount', 'DESC'], ['id', 'ASC']],
-      Math.min(50, Math.max(1, limit))
-    )
-    return rows.map((row, i) => {
-      const r = row.get({ plain: true }) as any
+    const allWorks = await getWorksAggregate(this.shareRepo)
+    const cutoff = Date.now() - 7 * 86400000
+    const works = type === 'weekly'
+      ? allWorks.filter((work) => new Date(work.latestCreatedAt ?? 0).getTime() >= cutoff)
+      : allWorks
+
+    works.sort((a, b) => {
+      if (type === 'weekly') {
+        const timeDiff = new Date(b.latestCreatedAt ?? 0).getTime() - new Date(a.latestCreatedAt ?? 0).getTime()
+        return timeDiff || b.hot - a.hot || a.workKey.localeCompare(b.workKey)
+      }
+      return b.hot - a.hot || a.workKey.localeCompare(b.workKey)
+    })
+
+    return works.slice(0, Math.min(50, Math.max(1, limit))).map((work, i) => {
+      const rep = (work.rep ?? {}) as Record<string, any>
+      const item = (work.items?.[0] ?? rep) as Record<string, any>
+      const member = (work.members?.[0] ?? {}) as Record<string, any>
+      const title = String(rep.title || item.title || work.workTitle || '')
+      const displayTitle = displayTitleOf({
+        shareTitle: title,
+        aiReviewResult: rep.aiReviewResult ?? item.aiReviewResult
+      })
       return {
         rank: i + 1,
-        id: r.id,
-        title: r.title,
-        // 2026-12-08 displayTitle 覆盖 C 端全链路：榜单也走统一口径，
-        // 短剧/占位 meta 端出干净剧名而非序号+集数+演员串原始标题
-        displayTitle: displayTitleOf({
-          shareTitle: r.title,
-          tmdbTitle: r.tmdbMeta?.title,
-          tmdbId: r.tmdbMeta?.tmdbId,
-          tmdbNotFound: r.tmdbMeta?.notFound,
-          aiReviewResult: r.aiReviewResult
-        }),
-        platform: r.platform,
-        viewCount: Number(r.viewCount || 0),
-        createdAt: r.createdAt,
-        year: r.tmdbMeta?.year ?? null,
-        posterPath: r.tmdbMeta?.posterPath ?? null,
-        // TMDB 评分存于 voteAverage（与 pluckWorkCard 同源修正；rating 字段不存在恒 null）
-        rating: numOrNull(r.tmdbMeta?.voteAverage)
+        id: String(rep.id || item.id || work.workId),
+        workId: work.workId,
+        title,
+        displayTitle,
+        platform: String(member.platform || rep.platform || item.platform || ''),
+        viewCount: Number(work.hot || 0),
+        createdAt: work.latestCreatedAt,
+        year: rep.year ?? item.year ?? null,
+        posterPath: rep.posterPath ?? item.posterPath ?? null,
+        // 评分存于 voteAverage（与 pluckWorkCard 同源修正；rating 字段不存在恒 null）
+        rating: numOrNull(rep.voteAverage ?? item.voteAverage)
       }
     })
   }
