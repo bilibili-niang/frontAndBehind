@@ -39,7 +39,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|------|------|------|
 | 本地开发 | `admin` | `123456` | 全权限 |
 | 本地开发 | `guest` | `123456` | 只读 |
-| 远程生产库 | `icestone` | `icestone233` | 真实管理员（isAdmin/roleId=1），浏览器登录与线上权限验证 |
+| 远程生产库 | `icestone` | 见私有密钥库 | 真实管理员（isAdmin/roleId=1）；密码已轮换、禁止明文入库，需要时向用户索取 |
 
 **产品定位（AGENTS.md §2）**：面向 C 端求职者，视觉吸引力 > 工程严谨；移动端优先、暗色模式一等公民、动效 0.2~0.3s；skill 规范与 C 端体验冲突时以体验为准。
 

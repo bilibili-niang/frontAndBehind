@@ -31,8 +31,8 @@ const GATEWAY_HOST = process.env.AI_REVIEW_GATEWAY_HOST || '172.21.103.57'
 const GATEWAY_PORT = Number(process.env.AI_REVIEW_GATEWAY_PORT || 4000)
 const PROXY_HOST = process.env.AI_REVIEW_PROXY_HOST || '172.21.101.102'
 const PROXY_PORT = Number(process.env.AI_REVIEW_PROXY_PORT || 8050)
-/** 内网网关虚拟 key（出内网即不可用；可用 env 覆盖） */
-const LITELLM_KEY = process.env.AI_REVIEW_API_KEY || 'sk-ehwNSiDKeGLQtHoGfz9McA'
+/** 内网网关虚拟 key（出内网即不可用；必须通过 env AI_REVIEW_API_KEY 注入，禁止硬编码） */
+const LITELLM_KEY = process.env.AI_REVIEW_API_KEY || ''
 
 // ---- 智谱 GLM 通道配置（2026-10-05：用户 Token Plan，OpenAI 兼容 /chat/completions）----
 const GLM_API_HOST = process.env.AI_REVIEW_GLM_HOST || 'open.bigmodel.cn'
