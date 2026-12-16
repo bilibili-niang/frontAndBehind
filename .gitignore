@@ -170,6 +170,10 @@ behind/src/upload/**
 .screenshots
 .test
 
+# 密钥轮换完整台账：含服务器地址/账号/密钥前缀/回滚点，仅本地留档、不进公开仓库
+# 脱敏版见 .docs/12-16/仓库公开化密钥轮换台账.md（会被提交）
+.docs/**/密钥轮换清单.md
+
 # Windows 保留设备名（Git on Windows 误报为 untracked 文件）
 NUL
 
