@@ -26,6 +26,8 @@ export default defineComponent({
       }>
         <Select
           class="locale-toggle__select"
+          // 下拉面板私有 class：面板与触发器同宽（样式见 index.scss 的 .locale-toggle__dropdown）
+          popupClassName="locale-toggle__dropdown"
           size="small"
           value={locale.value}
           options={LOCALE_OPTIONS}
