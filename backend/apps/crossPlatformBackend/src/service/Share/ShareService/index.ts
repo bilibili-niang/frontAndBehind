@@ -22,6 +22,7 @@ import ShareItemMap from '@/schema/share/ShareItemMap'
 import ShareWork from '@/schema/share/ShareWork'
 import { getShareSearchGates } from '@/service/Share/shared/searchGates'
 import { displayTitleOf } from '@/service/Share/shared/displayTitle'
+import { normalizeItemTitle } from '@/service/Share/shared/itemGroupKey'
 import { registerWorksRebuild, getVersionsCache, setVersionsCache } from '@/service/Share/shared/worksCache'
 import { type ShareListParams } from '@/service/Share/ShareService/query'
 import { SHARE_STATUS, TMDB_GENRE_WHITELIST } from '@/config/shareEnums'
@@ -900,7 +901,11 @@ export default class ShareService {
       return b.hot - a.hot || a.workKey.localeCompare(b.workKey)
     })
 
-    return works.slice(0, Math.min(50, Math.max(1, limit))).map((work, i) => {
+    const maxRows = Math.min(50, Math.max(1, limit))
+    const seen = new Set<string>()
+    const result: Array<Record<string, any>> = []
+
+    for (const work of works) {
       const rep = (work.rep ?? {}) as Record<string, any>
       const item = (work.items?.[0] ?? rep) as Record<string, any>
       const member = (work.members?.[0] ?? {}) as Record<string, any>
@@ -909,8 +914,13 @@ export default class ShareService {
         shareTitle: title,
         aiReviewResult: rep.aiReviewResult ?? item.aiReviewResult
       })
-      return {
-        rank: i + 1,
+      const year = rep.year ?? item.year ?? null
+      const key = normalizeItemTitle(displayTitle || title).toLowerCase()
+      if (!key || seen.has(key)) continue
+      seen.add(key)
+
+      result.push({
+        rank: result.length + 1,
         id: String(rep.id || item.id || work.workId),
         workId: work.workId,
         title,
@@ -918,12 +928,16 @@ export default class ShareService {
         platform: String(member.platform || rep.platform || item.platform || ''),
         viewCount: Number(work.hot || 0),
         createdAt: work.latestCreatedAt,
-        year: rep.year ?? item.year ?? null,
+        year,
         posterPath: rep.posterPath ?? item.posterPath ?? null,
         // 评分存于 voteAverage（与 pluckWorkCard 同源修正；rating 字段不存在恒 null）
         rating: numOrNull(rep.voteAverage ?? item.voteAverage)
-      }
-    })
+      })
+
+      if (result.length >= maxRows) break
+    }
+
+    return result
   }
 
   // ========== detail / reportView / publicViewByHash / 管理端写路径（职责E 实现 2026-10-27 拆至
