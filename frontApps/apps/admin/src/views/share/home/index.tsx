@@ -47,6 +47,11 @@ import "./index.scss";
 
 // 每页条数默认值：列表请求与分页器共用（0924 用户需求：分页器支持改条数）
 const PAGE_SIZE = 20;
+/** 分页器可选的每页条数（字符串形态供 @pkg/ui Pagination）；同 0924 的 10/20/50/100 口径 */
+const PAGE_SIZE_OPTIONS = ["10", "20", "50", "100"];
+/** 分页器显示阈值 = 最小可选页容量：只要作品数超过它，就保留分页器（含 sizeChanger）。
+ *  不能用「total > 当前 pageSize」——用户切到 100 条/页会把切换入口一起藏掉（85 条标签实测）。 */
+const PAGINATION_MIN_TOTAL = Math.min(...PAGE_SIZE_OPTIONS.map(Number));
 
 // 过滤器数据源本地持久化（.docs/12-15/过滤器数据源本地持久化与静默更新方案.md）：
 // 标签/平台这类配置数据首帧从 localStorage 水合，后台静默刷新，失败保留旧值不弹提示。
@@ -842,14 +847,16 @@ export default defineComponent({
                     />
                   ))}
                 </div>
-                {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转与条/页切换 */}
-                {worksTotal.value > pageSize.value && (
+                {/* 0924：标准分页器（@pkg/ui 二次封装，主题色联动），支持页码跳转与条/页切换。
+                    显示条件用最小页容量而非当前 pageSize：切到 100 条/页时仍保留 sizeChanger，
+                    用户能切回小页；仅总数 ≤ 最小页容量（真正只有 1 页）才隐藏。 */}
+                {worksTotal.value > PAGINATION_MIN_TOTAL && (
                   <div class="share-home__pagination">
                     <Pagination
                       current={worksPage.value}
                       total={worksTotal.value}
                       pageSize={pageSize.value}
-                      pageSizeOptions={["10", "20", "50", "100"]}
+                      pageSizeOptions={PAGE_SIZE_OPTIONS}
                       showSizeChanger
                       showQuickJumper
                       showLessItems
