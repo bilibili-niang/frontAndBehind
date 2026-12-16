@@ -157,9 +157,9 @@ behind/src/upload/**
 
 
 # ---------- 覆盖全局 gitignore（~/.gitignore）规则 ----------
-# 全局规则排除了 AGENTS.md 和 _bmad/，本项目需要纳入版本控制
+# AGENTS.md 需要纳入版本控制；_bmad/ 已随公开化移除，不再反忽略
 !AGENTS.md
-!/_bmad/
+_bmad/
 
 # 本地工具目录
 /.playwright-mcp/
