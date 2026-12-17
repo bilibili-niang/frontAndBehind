@@ -113,11 +113,13 @@ ComponentName/
 
 **编码规范**：
 
-- 组件名使用 PascalCase
+- 组件名使用 PascalCase 且语义化，禁止 `componentName` 等占位名
 - Props 使用 camelCase
 - 事件名使用 camelCase（模板中自动转为 kebab-case）
 - 样式类名使用 BEM 规范（`.ice-component__element--modifier`）
 - 样式不能写为行内样式
+- 文件头记录中文名、路由/菜单入口、职责、上游组件或数据源；长文件补常量、状态、工具函数、表格列、操作按钮、渲染区块等分区注释
+- 关键 JSX 区块标注可见标签与 i18n key，方便从页面元素全局反查
 
 ### 3.3 测试要求
 

@@ -40,6 +40,9 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 - [ ] **使用 `useTableAction`**，按钮 `icon + 文字` 或仅 `icon`
 - [ ] 标准新增/编辑/删除使用 `useCrud`，新增按钮位于 `useSearchTable.toolbar`
 - [ ] 表单字段和必填规则定义在 `useCrud.schema`，无手写 `Modal + Form + ref`
+- [ ] 页面/组件文件头记录中文名、路由或入口、职责、上游组件或数据源
+- [ ] 长文件有常量、状态、工具函数、表格列、操作按钮、渲染区块等分区注释
+- [ ] 关键 JSX 区块标注可见标签与 i18n key；组件名语义化，无占位组件名
 - [ ] 单文件 < 1000 行（> 1000 强制抽组件）
 
 ### C. SearchTable 列表

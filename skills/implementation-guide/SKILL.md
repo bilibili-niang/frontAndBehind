@@ -86,6 +86,7 @@ description: 编码前的强制 7 步开发流程。Invoke when 用户说"开发
 - [ ] 列出了影响面（含跨包/数据库）
 - [ ] 严格按 skill 规则编码
 - [ ] 跑了对应目录的自测命令
+- [ ] 页面/组件文件头、分区注释和关键 JSX 检索锚点齐全
 - [ ] 文档、注释、截图和提交信息已脱敏，无凭据或个人信息
 - [ ] 用 `code-review-checklist` 过了一遍
 - [ ] 用 `commit-message` 生成了 commit 信息
