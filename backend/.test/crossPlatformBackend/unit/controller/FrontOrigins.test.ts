@@ -10,6 +10,7 @@ import {
   resolveCallbackUrl,
   resolveCallbackOrigin,
   isLocalOriginUrl,
+  isValidFrontendBase,
   KNOWN_FRONT_ORIGINS,
 } from '../../../../apps/crossPlatformBackend/src/controller/AuthGithub/frontOrigins'
 
@@ -84,4 +85,14 @@ test('⑧ 本地地址识别只接受回环主机与 http/https 协议', () => {
   assert.equal(isLocalOriginUrl('https://example.com'), false)
   assert.equal(isLocalOriginUrl('http://localhost.evil.com'), false)
   assert.equal(isLocalOriginUrl('ftp://localhost:3300'), false)
+})
+
+test('⑨ 前端基址校验：本地回环仅开发环境放行，生产要求合法域名', () => {
+  assert.equal(isValidFrontendBase('https://www.fight4beauty.com'), true)
+  assert.equal(isValidFrontendBase('http://localhost:3300'), false)
+  assert.equal(isValidFrontendBase('http://localhost:3300', { allowLocal: true }), true)
+  assert.equal(isValidFrontendBase('http://127.0.0.1:3300', { allowLocal: true }), true)
+  assert.equal(isValidFrontendBase('http://internal:3000'), false)
+  assert.equal(isValidFrontendBase('ftp://localhost:3300'), false)
+  assert.equal(isValidFrontendBase('not-a-url'), false)
 })

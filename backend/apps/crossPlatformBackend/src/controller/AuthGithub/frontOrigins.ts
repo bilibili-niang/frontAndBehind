@@ -85,7 +85,8 @@ export function isValidFrontendBase(raw: unknown, options: { allowLocal?: boolea
   try {
     const url = new URL(raw.trim())
     if (!WEB_PROTOCOLS.has(url.protocol)) return false
-    return options.allowLocal || !isLocalOriginUrl(url)
+    if (isLocalOriginUrl(url)) return !!options.allowLocal
+    return url.hostname.includes('.')
   } catch {
     return false
   }
