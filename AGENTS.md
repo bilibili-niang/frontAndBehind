@@ -9,7 +9,7 @@
 ## 0. 快速总览
 
 - 本仓含 **3 个独立 pnpm workspace**：`backend/`、`frontApps/`、`mini-app/`（各自有 `pnpm-workspace.yaml`，非统一根 workspace）+ 根 `functions/`（CF Pages Function）。
-- 独立产品线 `open-it/`、`game-roguelike/`、`ide/`（ZCode）、`scripts/` 已迁至 **`R:/frontAndBehind-local-only/`**（本地保留、不随仓提交，见 §14）。
+- 独立产品线 `open-it/`、`game-roguelike/`、`ide/`（ZCode）、`scripts/` 已迁至 **`<本地私有目录>/`**（本地保留、不随仓提交，见 §14）。
 - 每次任务先读 `skills/INDEX.md` 加载对应 skill 并告知中文名；无匹配 skill 必须先问用户。
 - 常用命令：`pnpm adminBackend:dev`、`pnpm adminFront:dev`、`pnpm codeScope:dev`。
 - 前端业务代码只从 `@pkg/ui` 导入，禁止直接引入 `ant-design-vue`。
@@ -22,11 +22,11 @@
 
 | 账号 | 密码 | 说明 |
 |------|------|------|
-| `icestone` | 见私有密钥库 | 远程生产库真实管理员账号（isAdmin/roleId=1）；**密码已轮换，禁止明文入库**，需要时向用户索取 |
-| `admin` | `123456` | 本地测试账号（管理员） |
-| `guest` | `123456` | 本地测试账号（普通用户） |
+| `<生产管理员账号>` | 见私有密钥库 | 远程生产库真实管理员账号（isAdmin/roleId=1）；**账号与密码均不写入公开文档**，需要时向用户索取 |
+| `admin` | `<本地测试密码>` | 本地测试管理员账号；真实口令不写入公开文档 |
+| `guest` | `<本地测试密码>` | 本地测试普通用户账号；真实口令不写入公开文档 |
 
-本地账号可直接用于调试；生产账号需用户授权后使用。
+本地账号口令不在公开仓库维护；生产账号需用户授权后使用。
 
 ---
 
@@ -112,7 +112,7 @@ pnpm adminFront:dev / :build / :build:test / :typecheck / :lint
 ## 6. 部署与公开化红线
 
 ### 部署链路
-- **后端（2026-09-18 起，2026-12-12 迁首尔新机）**：push `main` → GitHub webhook → 服务器 `43.128.150.12:9000/hooks/deploy-backend`（HMAC 签名）→ `/opt/projects/frontAndBehind` git pull → 容器内 `pnpm install` → 重启 `admin-prod`。**push main = 自动部署生产**，勿随意 push
+- **后端自动部署**：push `main` 后由生产 webhook 拉取代码、安装依赖并重启 `admin-prod`；服务器地址、webhook 路径、部署目录和签名密钥见本地私有运维台账。**push main = 自动部署生产**，勿随意 push
 - **GitHub Actions 已停用**（免费额度耗尽），workflow 文件仅遗留参考，勿 re-enable
 - **Vercel**（前端备份通道）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`。**`vercel.json` 有两份**（仓库根 + `frontApps/`）——rewrites/headers 改动必须两份同步
 - **Cloudflare Pages 双通道（2026-10-30）**：push main 自动构建 → `zandian-d4p.pages.dev` + `zandian.fight4beauty.com`；输出目录必须填 `frontApps/apps/admin/dist`（填错产出空部署 1101）；SPA 兜底/缓存在 `frontApps/apps/admin/public/_redirects|_headers`
@@ -120,7 +120,7 @@ pnpm adminFront:dev / :build / :build:test / :typecheck / :lint
 
 ### 生产 API 入口（play 域 DNS-only 直连，2026-12-12 起）
 ```
-浏览器 → https://play.fight4beauty.com（CF 灰云 A → 43.128.150.12:443）→ nginx → 127.0.0.1:30033
+浏览器 → https://play.fight4beauty.com（CDN/DNS 直连生产后端）→ nginx → 本机后端服务
 ```
 - 前端开关：`frontApps/apps/admin/.env.production` 的 `VITE_APP_BASE_API=https://play.fight4beauty.com`
 - 改回 `https://api.fight4beauty.com` = 旧 CF Tunnel 链路，**已废弃**（api 域 502），勿作可用回滚
@@ -130,7 +130,7 @@ pnpm adminFront:dev / :build / :build:test / :typecheck / :lint
 ### 公开化红线（2026-12-17，.gitignore 强制）
 - **真 `.env` 一律不入库**，仅 `.env.example` / `.env.*.example` / `.env.template` 模板入库；`backend/apps/crossPlatformBackend/.env.production` 仅留在部署服务器
 - `.temp/`、`.test/`、`.screenshots/`、`_bmad/`、`*.miora`、`.workbuddy/memory/` 均不入库——**别再 `git add` 这些路径**（新测试文件需 `git add -f`，见 §10）
-- 敏感 `.docs`（密钥/服务器/审计/备份等命名）被 .gitignore 拦截只留本地；运维密钥台账见脱敏版 `.docs/12-16/仓库公开化密钥轮换台账.md`
+- 敏感 `.docs`（密钥/服务器/审计/备份等命名）被 .gitignore 拦截只留本地；运维密钥台账只保留在本地私有环境
 - **只提交本次任务声明过的文件**，不要 `git add -A` 把他人改动或无关内容一并提交
 
 ---
@@ -262,8 +262,9 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })
 
 - 文档放项目根 `.docs/<月>-<日>/`（如 `.docs/05-30/`），文件名中文，**禁止空格/下划线/括号**
 - 必须用对应模板，详见 `skills/docs-convention/SKILL.md`
-- `.docs/README.md` 索引由脚本自动生成，禁止手工登记；重建脚本 `gen-docs-index.mjs` 随 `scripts/` 迁至 `R:/frontAndBehind-local-only/scripts/`（在仓库根执行 `node R:/frontAndBehind-local-only/scripts/gen-docs-index.mjs`）
+- `.docs/README.md` 索引由脚本自动生成，禁止手工登记；重建脚本 `gen-docs-index.mjs` 随 `scripts/` 迁至 `<本地私有目录>/scripts/`（在仓库根执行 `node <本地私有目录>/scripts/gen-docs-index.mjs`）
 - 敏感运维类文档（密钥/服务器/审计/备份）不入库，只留本地
+- 公开入库的文档、技能、注释、Swagger 描述和提交信息遵守 `skills/docs-convention` 隐私红线：不写真实凭据、个人信息、服务器情报、敏感日志或截图
 
 ---
 
@@ -291,7 +292,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })
 
 ## 14. 其他注意事项
 
-- **独立产品线已迁出本仓**（2026-12-17 公开化）：`open-it/`（Tauri 2 文件查看器）、`game-roguelike/`（Unity 肉鸽）、`ide/`（ZCode IDE）、`scripts/` 均移至 **`R:/frontAndBehind-local-only/`** 本地保留——涉及这些产品线去该目录工作；**不适用本仓 §7 前端规则**（open-it 自有 `--oi-*` token，game-roguelike 为 Unity 工程，ide 有独立 lint/门禁）
+- **独立产品线已迁出本仓**（2026-12-17 公开化）：`open-it/`（Tauri 2 文件查看器）、`game-roguelike/`（Unity 肉鸽）、`ide/`（ZCode IDE）、`scripts/` 均移至 **`<本地私有目录>/`** 本地保留——涉及这些产品线去该目录工作；**不适用本仓 §7 前端规则**（open-it 自有 `--oi-*` token，game-roguelike 为 Unity 工程，ide 有独立 lint/门禁）
 - `_bmad/`、`_bmad-output/`、`.temp/`、`.screenshots/`、`.log/` 等为本地目录（多数被忽略，不入库），勿当工程代码
 - `CLAUDE.md` 仅是指针文件，指向本文件 + `skills/INDEX.md`，冲突时以本文件为准
 - `opencode.jsonc`：OpenCode AI 工具配置；`RALPH_STATE.md`：Ralph 流程状态（模板态，普通任务忽略）

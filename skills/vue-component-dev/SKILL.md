@@ -145,9 +145,9 @@ import Button from '@pkg/ui/src/components/button/index.tsx'
 
 参考真实组件：
 
-- [packages/ui/src/components/menu/index.tsx](file:///Z:/frontAndBehind/frontApps/packages/ui/src/components/menu/index.tsx) — 基础 UI 组件
-- [packages/core/src/components/search-table/table.tsx](file:///Z:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx) — 业务通用组件
-- [packages/core/src/components/search-table/filter.tsx](file:///Z:/frontAndBehind/frontApps/packages/core/src/components/search-table/filter.tsx) — 业务通用组件
+- [packages/ui/src/components/menu/index.tsx](../../frontApps/packages/ui/src/components/menu/index.tsx) — 基础 UI 组件
+- [packages/core/src/components/search-table/table.tsx](../../frontApps/packages/core/src/components/search-table/table.tsx) — 业务通用组件
+- [packages/core/src/components/search-table/filter.tsx](../../frontApps/packages/core/src/components/search-table/filter.tsx) — 业务通用组件
 
 ### ❌ 反例
 

@@ -247,6 +247,6 @@ cat coverage/lcov-report/index.html
 
 ## 8. 参考资源
 
-- [AGENTS.md - 组件开发规范章节](file:///Z:/frontAndBehind/AGENTS.md)
+- [AGENTS.md - 组件开发规范章节](../../AGENTS.md)
 - [Vue 3 组件开发最佳实践](https://vuejs.org/guide/components/)
 - [TypeScript 组件类型定义指南](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)

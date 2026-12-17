@@ -1,6 +1,6 @@
 ---
 name: code-review-checklist
-description: 提交代码前的自检清单。Invoke before git commit or MR or when 用户说"审查代码"/"review"/"自查". 覆盖: 硬编码颜色、跨包 SCSS、组件分级、useSearchTable 写法、reqToast 规范、命名、AGENTS.md 强约束项。
+description: 提交代码前的自检清单。Invoke before git commit or MR or when 用户说"审查代码"/"review"/"自查". 覆盖: 硬编码颜色、跨包 SCSS、组件分级、useSearchTable 写法、reqToast 规范、命名、公开仓库脱敏、AGENTS.md 强约束项。
 ---
 
 # code-review-checklist（代码审查清单）
@@ -73,6 +73,7 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 - [ ] 公共组件单测覆盖率 ≥ 80%
 - [ ] 改动公共 API → 更新 CHANGELOG
 - [ ] 文档改动放 `.docs/<月-日>/`
+- [ ] 文档、注释、截图、示例配置无真实账号、口令、token、内部地址或个人信息
 
 ### H. 跨链路共享概念单一真源（AGENTS.md §15）
 
@@ -84,6 +85,7 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 
 - [ ] 改动分主题 commit（不堆叠）
 - [ ] commit message 用 conventional 格式
+- [ ] commit message 不携带凭据、账号、服务器地址或私人路径
 - [ ] 不提交本地数据库、`.env`、`node_modules`
 
 ## 自检命令
@@ -111,8 +113,8 @@ rg -n "successMsg:\s*''" admin/apps admin/packages
 ## 真实范例
 
 ### ✅ 好例
-- [packages/ui/src/components/menu/index.tsx](file:///Z:/frontAndBehind/frontApps/packages/ui/src/components/menu/index.tsx)：用 CSS 变量选中态
-- [packages/core/src/components/search-table/table.tsx](file:///Z:/frontAndBehind/frontApps/packages/core/src/components/search-table/table.tsx)：useSearchTable 包装
+- [packages/ui/src/components/menu/index.tsx](../../frontApps/packages/ui/src/components/menu/index.tsx)：用 CSS 变量选中态
+- [packages/core/src/components/search-table/table.tsx](../../frontApps/packages/core/src/components/search-table/table.tsx)：useSearchTable 包装
 
 ### ❌ 反例
 - `apps/admin/src/views/xxx/BadExample.tsx`（不存在，反面教材靠规则约束）
