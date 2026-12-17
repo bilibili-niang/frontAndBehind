@@ -217,3 +217,10 @@ __pycache__/
 *.miora
 # 会话记忆日志：含操作过程与内部信息，不随公开仓库提交
 .workbuddy/memory/
+
+# ---------- 仓库公开化：独立产品线本地保留，不进公开仓库（2026-12-17）----------
+# 以下目录为独立 workspace/产品线，仅本地保留（移至 R:/frontAndBehind-local-only/），不随本仓提交
+game-roguelike/
+ide/
+open-it/
+scripts/
