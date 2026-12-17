@@ -7,6 +7,7 @@
  */
 
 const http = require('http')
+const https = require('https')
 const { URL } = require('url')
 
 const BACKEND_TARGET = process.env.BACKEND_TARGET || 'https://play.fight4beauty.com'
@@ -30,7 +31,9 @@ module.exports = (req, res) => {
     const headers = { ...req.headers }
     delete headers.host
 
-    const proxyReq = http.request(
+    // 按目标协议选客户端：BACKEND_TARGET 默认为 https，若用 http.request 代理 HTTPS 目标会协议错配失败
+    const client = backendUrl.protocol === 'https:' ? https : http
+    const proxyReq = client.request(
       backendUrl.href,
       {
         method: req.method,
