@@ -339,25 +339,18 @@ const CONTRACTS_PERMISSION = read('backend/packages/contracts/src/permission.ts'
 const FRONT_USER_API = read('frontApps/apps/admin/src/api/user/index.ts')
 const PERMISSION_CONTROLLER = read('backend/apps/crossPlatformBackend/src/controller/Permission/index.ts')
 
-test('Auth 断链哨兵：contracts LoginResult 必含 roles/needChangePassword（前端消费前提）', () => {
-  for (const key of ['roles', 'needChangePassword']) {
-    assert.ok(CONTRACTS_AUTH.includes(key), `contracts LoginResult 缺 ${key}——断链回潮`)
-  }
+test('Auth 断链哨兵：contracts LoginResult 必含 roles（前端消费前提）', () => {
+  assert.ok(CONTRACTS_AUTH.includes('roles'), 'contracts LoginResult 缺 roles——断链回潮')
   assert.ok(
     FRONT_USER_API.includes("from '@zandian/contracts'") && FRONT_USER_API.includes('LoginResult'),
-    'api/user 应从 contracts 引 LoginResult（手写 3 字段缩窄版回潮）'
-  )
-  assert.ok(
-    FRONT_USER_API.includes('$changeOwnPassword'),
-    'api/user 缺 $changeOwnPassword——强制改密链路断链回潮'
+    'api/user 应从 contracts 引 LoginResult（手写缩窄版回潮）'
   )
 })
 
-test('Auth zod 文档哨兵：UserLoginRes 必含 roles/needChangePassword 声明', () => {
+test('Auth zod 文档哨兵：UserLoginRes 必含 roles 声明', () => {
   const USER_TYPE = read('backend/apps/crossPlatformBackend/src/controller/User/type.ts')
   const loginBlock = USER_TYPE.match(/const UserLoginRes = commonResponse\(\{[\s\S]*?\n\}\)/)?.[0] ?? ''
   assert.ok(loginBlock.includes('roles'), 'UserLoginRes zod 缺 roles（文档-运行时脱节回潮）')
-  assert.ok(loginBlock.includes('needChangePassword'), 'UserLoginRes zod 缺 needChangePassword')
 })
 
 test('Permission 码值哨兵：后端 controller 用 contracts PERMISSION_CODES（字面值双写回潮）', () => {
