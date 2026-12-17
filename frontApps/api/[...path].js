@@ -31,7 +31,6 @@ module.exports = (req, res) => {
     const headers = { ...req.headers }
     delete headers.host
 
-    // 按目标协议选客户端：BACKEND_TARGET 默认为 https，若用 http.request 代理 HTTPS 目标会协议错配失败
     const client = backendUrl.protocol === 'https:' ? https : http
     const proxyReq = client.request(
       backendUrl.href,
