@@ -141,7 +141,7 @@ pnpm -C frontApps exec tsx --test ../.test/locale-url-prefix.test.ts
 - **Vercel**（前端主通道，免费不受 Actions 影响）：`buildCommand: pnpm --filter @pkg/admin adminFront:build`，`outputDirectory: "dist"`（无 root 字段，靠 buildCommand 定位 frontApps），仅 `main` 分支自动部署。**`vercel.json` 有两份**（仓库根 + `frontApps/`，镜像配置），rewrites/headers 改动必须两份同步
 - **Cloudflare Pages 双通道（2026-10-30 上线，与 Vercel 互为备份）**：push main → CF 自家 CI 构建（服务器 1.9G 内存跑不动 vite，勿迁 webhook）→ `zandian-d4p.pages.dev` + 自定义域 `zandian.fight4beauty.com`；构建输出目录必须填 `frontApps/apps/admin/dist`（填错产出空部署 1101）；SPA 兜底/缓存规则在 `frontApps/apps/admin/public/_redirects|_headers`；文档 `.docs/10-30/CloudflarePages前端部署上线.md`
 - **SEO 双域名收录（2026-11-20 上线）**：`www.fight4beauty.com`（Vercel）与 `zandian.fight4beauty.com`（CF Pages）站点级 SEO 标签按 Host 改写——**改 RULES 必须两处同步**：dev=`frontApps/apps/admin/vite-plugin-seo-host.ts`，生产=仓库根 `functions/_middleware.js`；sitemap/robots 由后端 SeoProtocolController 按域出双快照；资源上架即推 SEO（`SeoCronService`）。文档 `.docs/11-20/SEO双域名推送与收录改造.md`
-- **`.env*` 与 `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 已于 `52203fac`（2026-10-29）移除 `.env*` 排除规则，`git ls-files` 跟踪 23 个 `.env*`（含 example/template 样板，2026-11-13 实测），无需 `git add -f`；`.temp/<脚本名>/` 随任务提交——改动时只提交自己声明的文件
+- **`.env*` 与 `.temp/` 一律不入库**（2026-12-17 仓库公开化）：`.gitignore` 忽略 `.env` / `.env.*`，仅放行 `.example` / `.template` / `.production.example` 样板；`git ls-files` 仅跟踪 3 个 example 模板，真 env 只存在于本地与服务器；`.temp/` 已在历史重写中彻底清除（0 文件），不再随代码提交。真实密钥统一走 env 或数据库配置，严禁写死在代码或提交文件中
 
 ---
 
