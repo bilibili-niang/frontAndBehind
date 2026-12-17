@@ -5,7 +5,11 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveFrontOrigin, KNOWN_FRONT_ORIGINS } from '../../../../apps/crossPlatformBackend/src/controller/AuthGithub/frontOrigins'
+import {
+  resolveFrontOrigin,
+  resolveCallbackUrl,
+  KNOWN_FRONT_ORIGINS
+} from '../../../../apps/crossPlatformBackend/src/controller/AuthGithub/frontOrigins'
 
 const conf = (frontendBase: string) => ({ frontendBase })
 
@@ -41,4 +45,23 @@ test('④ 任意外部 origin / 非法 URL / 缺参 → undefined（回落 front
 test('⑤ frontendBase 为空时仍放行已知生产域与本地，不抛错', () => {
   assert.equal(resolveFrontOrigin(conf(''), 'https://www.fight4beauty.com'), 'https://www.fight4beauty.com/')
   assert.equal(resolveFrontOrigin(conf(''), 'http://localhost:3300'), 'http://localhost:3300/')
+})
+
+test('⑥ 回调地址优先复用白名单前端域，本地/未知来源回落 play 直连域', () => {
+  assert.equal(
+    resolveCallbackUrl(conf('https://www.fight4beauty.com'), 'https://www.fight4beauty.com'),
+    'https://www.fight4beauty.com/api/auth/github/callback'
+  )
+  assert.equal(
+    resolveCallbackUrl(conf('https://zandian.fight4beauty.com'), 'https://zandian.fight4beauty.com'),
+    'https://zandian.fight4beauty.com/api/auth/github/callback'
+  )
+  assert.equal(
+    resolveCallbackUrl(conf('https://www.fight4beauty.com'), 'http://localhost:3300'),
+    'https://play.fight4beauty.com/api/auth/github/callback'
+  )
+  assert.equal(
+    resolveCallbackUrl({ frontendBase: 'https://www.fight4beauty.com', callbackBase: 'https://evil.example.com' }),
+    'https://play.fight4beauty.com/api/auth/github/callback'
+  )
 })
