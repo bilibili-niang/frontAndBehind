@@ -173,6 +173,8 @@ pnpm adminFront:dev / :build / :build:test / :typecheck / :lint
 ### 7.6 SearchTable 列表接口
 - `useSearchTable` 统一 `requestURL`，禁止 `customRequest`；响应 `{ success, data: { records, total, current, size } }`
 - 操作列统一 `useTableAction`，按钮 `icon + 文字` 或仅 `icon`，禁止 emoji
+- **列表页高度（必须成对配置，缺一不可）**：纯列表页在 `routeMeta` 开 `fillHeight: true`，并在页面 scss 补 `st-*` 稳定化链——根 `display:flex; height:100%; min-height:0`，逐层 `.st-container / .st-body / .st-table-area` 设 `flex:1; min-height:0; overflow:hidden`，内层 `.st-table-area .st-table-area { overflow-y:auto }`。目的：把滚动锁在表体内部，筛选/分页常驻。范本 `views/admin/shareHealth/`、`views/admin/share/items/`。原理：宿主无界时 `table.tsx` 探测到宿主高度依赖表格内容，会主动放弃 `scroll.y`、把滚动交还整页；只有外层锁高 + 内层 flex 链齐全，内部滚动才成立。
+- **例外**：图表/仪表盘页（`market/gold`、`market/quotes` 等 `useTabSearchTable` + K 线/热力图）保持整页滚动，禁止开 `fillHeight`（锁高会截断图表）。
 
 ### 7.7 API 请求
 ```typescript

@@ -123,8 +123,7 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
 |------|------|
 | Admin 后端 API | http://localhost:30033 |
 | Swagger 文档 | http://localhost:30033/swagger-html |
-| Admin 前端 | http://localhost:3300 |
-| Admin 前端 | http://localhost:3300 |
+| Admin 前端 | http://localhost:3300/pkg-admin/（dev 带 base 前缀） |
 
 ### 环境变量
 
@@ -171,4 +170,4 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
 ---
 
 **维护者**：`<项目维护者>`
-**最后更新**：2026-10-27
+**最后更新**：2026-12-17
