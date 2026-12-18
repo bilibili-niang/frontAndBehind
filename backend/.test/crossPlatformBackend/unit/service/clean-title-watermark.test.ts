@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { cleanSearchQuery } from '@/service/Share/ItemAutoMatchService/cleanTitle'
+import { cleanSearchQuery, normalizeMatchQuery } from '@/service/Share/ItemAutoMatchService/cleanTitle'
 
 test('发布组水印与音轨标记：整串剥掉，片名主体完整保留', () => {
   const cases = [
@@ -48,4 +48,22 @@ test('边界：短 token / 纯数字不被当作水印剥掉', () => {
   assert.equal(cleanSearchQuery('Coco 265'), 'Coco 265')
   // 单字母 + FRDS 不匹配（[A-Za-z0-9]{2,} 要求 ≥2）
   assert.equal(cleanSearchQuery('A FRDS'), 'A FRDS')
+})
+
+test('2026-12-19 最近收录样本：序号/括号集数/演员串/胶连年份进入匹配查询前剥离', () => {
+  assert.deepEqual(normalizeMatchQuery('10.我称霸武林，爹你靠边站（61集）胡文晖＆汪巧2026'), {
+    query: '我称霸武林，爹你靠边站',
+    prefixVariant: null
+  })
+  assert.deepEqual(normalizeMatchQuery('S送葬人22026'), {
+    query: 'S送葬人2',
+    prefixVariant: '送葬人2'
+  })
+})
+
+test('2026-12-19 单字母前缀：原词保留，同时返回剥前缀变体，不误伤合法片名', () => {
+  const got = normalizeMatchQuery('M冒牌暴徒2026')
+  assert.equal(got.query, 'M冒牌暴徒')
+  assert.equal(got.prefixVariant, '冒牌暴徒')
+  assert.equal(normalizeMatchQuery('A计划').query, 'A计划')
 })

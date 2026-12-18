@@ -39,3 +39,9 @@ test('deriveTitleVariants：变体去重（stripped 与 cjk 段相同时只留�
   const v = deriveTitleVariants('大王饶命3 第3季')
   assert.equal(new Set(v).size, v.length)
 })
+
+test('deriveTitleVariants：单字母防爬前缀标题追加剥前缀变体', () => {
+  const v = deriveTitleVariants('M冒牌暴徒2026')
+  assert.ok(v.includes('M冒牌暴徒'))
+  assert.ok(v.includes('冒牌暴徒'))
+})
