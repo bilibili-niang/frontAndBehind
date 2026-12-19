@@ -122,3 +122,65 @@ export function buildTreeEvidenceText(root: FileTreeNode | null, shareTitle = ''
   if (shareTitle) lines.push(`参照分享标题：${shareTitle}（若高频节点名是其残缺投影，以完整形态为准）`)
   return lines.join('\n')
 }
+
+/**
+ * 平台 / 语言 / 画质 / 版本标记：不是片名主体，抽取外语文片名时剔除。
+ * 多为采集文件名里尾随的平台缩写、语言标记与版本尾缀（AMZN / CHS-HAN / 中英 等）。
+ */
+const FOREIGN_NOISE_WORDS = new Set(
+  [
+    'amzn', 'amc', 'apple', 'hulu', 'netflix', 'disney', 'hbo', 'prime', 'catchplay',
+    'chs', 'cht', 'han', 'eng', 'hin', 'korean', 'korea', 'jap', 'jpn', 'hindi', 'tamil', 'telugu',
+    'hd', 'uhd', '4k', '8k', '404', 'true', 'remux', 'webrip', 'webdl', 'web', 'dl', 'bl', 'ray',
+    'bdrip', 'hdr', 'dolby', 'dts', 'aac', 'flac', 'ac3', 'atmos', 'hevc', 'x265', 'x264', 'h264', 'h265',
+    '中英', '双语', '国英', '官中', '官译', '中字', '国语', '粤语', '简体', '繁体', '字幕'
+  ].map(w => w.toLowerCase())
+)
+
+/**
+ * 从文件树节点名抽取外语文（拉丁 / 谚文 / 假名）片名候选（2026-12-19）。
+ *
+ * 背景：LLM 还原出的 query 常退化成残留防爬首字母的脏中文译名，而文件树证据里
+ * 已有完整英文原名（如 `Woodwalkers 2024 中英`、`Cold Wallet 2024 中英 404`）；
+ * TMDB 是英文库，拿英文原名检索命中率远高于脏中文词。本函数把这些原名抽出来作为
+ * 备选 query，交由多源编排依次尝试。
+ *
+ * 口径：
+ *   - 复用 stripNoise / deinterfereTitle 去噪去干扰；
+ *   - 剔除年份、纯数字、平台 / 语言 / 画质标记词；
+ *   - 仅保留含 ≥3 字母拉丁词、谚文或假名的片段；纯中文 / 纯数字片段不作为备选；
+ *   - 保序去重，最多 limit 个；纯函数、零 IO。
+ */
+export function extractForeignTitleCandidates(tree: FileTreeNode | null, limit = 5): string[] {
+  if (!tree || !Array.isArray((tree as any).children) || (tree as any).children.length === 0) return []
+  const nodes = collectTreeNames(tree as any, NAME_LIMIT)
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const n of nodes) {
+    const cleaned = deinterfereTitle(stripNoise(n.name)) || stripNoise(n.name)
+    if (!cleaned) continue
+    const parts = cleaned.split(/[\s._\-/]+/).filter(Boolean)
+    const kept = parts.filter((p) => {
+      const lower = p.toLowerCase()
+      if (FOREIGN_NOISE_WORDS.has(lower)) return false
+      if (/^(19|20)\d{2}$/.test(p)) return false // 年份
+      if (/^\d+$/.test(p)) return false // 纯集号 / 数字
+      return true
+    })
+    const joined = kept.join(' ').trim()
+    if (!joined) continue
+    // 码点区间判断：谚文音节 AC00–D7AF、假名 3040–30FF；用码点比较而非正则区间，
+    // 避免宽区间误纳汉字，也规避正则字面量 unicode 转义在转译期被改写的歧义。
+    const hasLatin = /[A-Za-z]{3,}/.test(joined)
+    const cps = [...joined].map((ch) => ch.codePointAt(0)!)
+    const hasKorean = cps.some((c) => c >= 0xAC00 && c <= 0xD7AF)
+    const hasKana = cps.some((c) => c >= 0x3040 && c <= 0x30FF)
+    if (!hasLatin && !hasKorean && !hasKana) continue
+    const key = joined.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(joined)
+    if (out.length >= limit) break
+  }
+  return out
+}

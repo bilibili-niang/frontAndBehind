@@ -19,6 +19,7 @@ import { info as logInfo, error as logError } from '@/config/log4j'
 import { identifyTitle } from '@/service/Share/AiReviewService/titleIdentify'
 import { buildTreeEvidenceText } from '@/service/Share/AiReviewService/treeEvidence'
 import { detectTreeContentKind } from '@/service/Share/AiReviewService/treeKind'
+import { extractForeignTitleCandidates } from '@/service/Share/AiReviewService/treeEvidence'
 import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
@@ -247,7 +248,10 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     // ③ 多源搜索（2026-12-12 根因修复）：TMDB → youku → bangumi → douban，
     //    TMDB 含持久缓存与相似度守卫，兜底源过 titleSimilarity 守卫，全源未中才 notFound。
     //    用 LLM 还原的标准片名 query（如「喜人奇妙夜3」），不再因 TMDB 单源未收录而失败。
-    const hit = await enrichByTitleMultiSource(query, identification.mediaType)
+    //    2026-12-19：文件树证据抽出的外语文片名（英文原名等）作为备选 query 依次尝试，
+    //    避免证据已有原名却只拿脏中文译名检索导致多源全落空。
+    const extraQueries = extractForeignTitleCandidates(tree)
+    const hit = await enrichByTitleMultiSource(query, identification.mediaType, { extraQueries })
     if (!hit) {
       detail.reason = `${detail.reason || 'LLM 识别'}；TMDB/优酷/Bangumi/豆瓣 均未命中搜索词「${query}」`.slice(0, 200)
       return { outcome: 'notFound', detail }

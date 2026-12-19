@@ -42,48 +42,57 @@ export interface MultiSourceHit {
  * @param query 已清洗的标准片名（来自 titleIdentify / normalizeWorkQueryTitle）
  * @param mediaType 媒体类型提示（保留为兼容入参；兜底源已按候选自带类型检索，不再据此硬过滤）
  * @param opts.skipTmdb 调用方已单独试过 TMDB 时可跳过，避免重复请求
+ * @param opts.extraQueries 文件树证据抽出的外语文片名备选词（如英文原名）；主 query 全源落空后依次尝试，
+ *   备选词只跑 TMDB 英文库（兜底源以中文译名为主，原名命中率低），控制外部请求量。
  */
 export async function enrichByTitleMultiSource(
   query: string,
   _mediaType: 'movie' | 'tv' = 'tv',
-  opts: { skipTmdb?: boolean } = {}
+  opts: { skipTmdb?: boolean; extraQueries?: string[] } = {}
 ): Promise<MultiSourceHit | null> {
-  const q = String(query ?? '').trim()
-  if (!q) return null
+  const queries = [...new Set(
+    [query, ...(opts.extraQueries ?? [])]
+      .map((q) => String(q ?? '').trim())
+      .filter(Boolean)
+  )]
+  if (!queries.length) return null
 
-  // ① TMDB（保留其持久缓存与既有相似度守卫）
-  if (!opts.skipTmdb) {
-    try {
-      const tmdbMeta = await tmdbMetaService.enrichByTitle(q)
-      if (tmdbMeta && !tmdbMeta.notFound && Number(tmdbMeta.tmdbId) > 0) {
-        return { meta: tmdbMeta, source: 'tmdb', matchedTitle: String(tmdbMeta.title ?? q) }
+  for (let idx = 0; idx < queries.length; idx++) {
+    const q = queries[idx]
+    const isPrimary = idx === 0
+
+    // ① TMDB（保留其持久缓存与既有相似度守卫）
+    if (!opts.skipTmdb) {
+      try {
+        const tmdbMeta = await tmdbMetaService.enrichByTitle(q)
+        if (tmdbMeta && !tmdbMeta.notFound && Number(tmdbMeta.tmdbId) > 0) {
+          return { meta: tmdbMeta, source: 'tmdb', matchedTitle: String(tmdbMeta.title ?? q) }
+        }
+      } catch (e) {
+        detailOnlyLogger.warn(`[MultiSourceEnrich] TMDB 富化异常 query="${q}": ${(e as Error).message}`)
       }
-    } catch (e) {
-      detailOnlyLogger.warn(`[MultiSourceEnrich] TMDB 富化异常 query="${q}": ${(e as Error).message}`)
     }
-  }
 
-  // ② 兜底源：搜索 → 相似度守卫挑首选 → fetchDetail 取完整 meta。
-  // 统一走 multi 混合检索、候选自带真实 mediaType：类型只用于排除书籍，不再按推断的
-  // movie/tv 硬过滤——短剧/冷门片在源侧常被标成另一类（如短剧条目落在 movie 端点），
-  // 精确标题候选不能被类型守卫挡掉。
-  for (const source of FALLBACK_SOURCES) {
-    try {
-      const provider = getMetaProvider(source)
-      const result = await provider.search(q, 'multi', 1)
-      const candidates = (result?.results ?? []).filter((c) => c.mediaType !== 'book')
-      // 挑最佳而非取首个达标：季号精确一致的主干同名候选优先（避免「喜人奇妙夜3」命中第一季）
-      const candidate = pickBestTitleMatch(q, candidates)
-      if (!candidate) continue
-      const meta = await provider.fetchDetail(candidate.externalId, candidate.mediaType)
-      if (!meta || Number(meta.tmdbId) <= 0) continue
-      detailOnlyLogger.info(
-        `[MultiSourceEnrich] "${q}" → ${source}:${candidate.externalId} "${candidate.title}" (${meta.title ?? '-'})`
-      )
-      return { meta, source: meta.source ?? source, matchedTitle: candidate.title }
-    } catch (e) {
-      // 单源失败（被墙/超时/反代未配）只降级，继续下一源
-      detailOnlyLogger.warn(`[MultiSourceEnrich] ${source} 兜底失败 query="${q}": ${(e as Error).message}`)
+    // ② 兜底源：仅主 query 跑优酷 / Bangumi / 豆瓣 / 红果；备选外文原名只走 TMDB（见 opts 说明）
+    if (!isPrimary) continue
+    for (const source of FALLBACK_SOURCES) {
+      try {
+        const provider = getMetaProvider(source)
+        const result = await provider.search(q, 'multi', 1)
+        const candidates = (result?.results ?? []).filter((c) => c.mediaType !== 'book')
+        // 挑最佳而非取首个达标：季号精确一致的主干同名候选优先（避免「喜人奇妙夜3」命中第一季）
+        const candidate = pickBestTitleMatch(q, candidates)
+        if (!candidate) continue
+        const meta = await provider.fetchDetail(candidate.externalId, candidate.mediaType)
+        if (!meta || Number(meta.tmdbId) <= 0) continue
+        detailOnlyLogger.info(
+          `[MultiSourceEnrich] "${q}" → ${source}:${candidate.externalId} "${candidate.title}" (${meta.title ?? '-'})`
+        )
+        return { meta, source: meta.source ?? source, matchedTitle: candidate.title }
+      } catch (e) {
+        // 单源失败（被墙/超时/反代未配）只降级，继续下一源
+        detailOnlyLogger.warn(`[MultiSourceEnrich] ${source} 兜底失败 query="${q}": ${(e as Error).message}`)
+      }
     }
   }
   return null
