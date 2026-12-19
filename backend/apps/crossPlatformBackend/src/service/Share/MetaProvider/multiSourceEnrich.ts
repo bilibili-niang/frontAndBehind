@@ -19,7 +19,7 @@ import { detailOnlyLogger } from '@/config/log4j'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { getMetaProvider } from './index'
 import { pickBestTitleMatch } from './titleSimilarity'
-import type { MetaSearchType, SearchableMetaSource } from './types'
+import type { SearchableMetaSource } from './types'
 
 /**
  * 非 TMDB 兜底源顺序：优酷（国产综艺/网剧）→ Bangumi（三次元）→ 豆瓣（冷门影视）→ 红果（短剧）。
@@ -40,12 +40,12 @@ export interface MultiSourceHit {
  * 按标题多源富化。先 TMDB（含其缓存/守卫），未中再依次兜底源。
  *
  * @param query 已清洗的标准片名（来自 titleIdentify / normalizeWorkQueryTitle）
- * @param mediaType 媒体类型提示；电影走 movie、剧集/综艺走 tv（综艺在 youku 归 tv）
+ * @param mediaType 媒体类型提示（保留为兼容入参；兜底源已按候选自带类型检索，不再据此硬过滤）
  * @param opts.skipTmdb 调用方已单独试过 TMDB 时可跳过，避免重复请求
  */
 export async function enrichByTitleMultiSource(
   query: string,
-  mediaType: 'movie' | 'tv' = 'tv',
+  _mediaType: 'movie' | 'tv' = 'tv',
   opts: { skipTmdb?: boolean } = {}
 ): Promise<MultiSourceHit | null> {
   const q = String(query ?? '').trim()
@@ -63,16 +63,19 @@ export async function enrichByTitleMultiSource(
     }
   }
 
-  // ② 兜底源：搜索 → 相似度守卫挑首选 → fetchDetail 取完整 meta
-  const searchType: MetaSearchType = mediaType === 'movie' ? 'movie' : 'tv'
+  // ② 兜底源：搜索 → 相似度守卫挑首选 → fetchDetail 取完整 meta。
+  // 统一走 multi 混合检索、候选自带真实 mediaType：类型只用于排除书籍，不再按推断的
+  // movie/tv 硬过滤——短剧/冷门片在源侧常被标成另一类（如短剧条目落在 movie 端点），
+  // 精确标题候选不能被类型守卫挡掉。
   for (const source of FALLBACK_SOURCES) {
     try {
       const provider = getMetaProvider(source)
-      const result = await provider.search(q, searchType, 1)
+      const result = await provider.search(q, 'multi', 1)
+      const candidates = (result?.results ?? []).filter((c) => c.mediaType !== 'book')
       // 挑最佳而非取首个达标：季号精确一致的主干同名候选优先（避免「喜人奇妙夜3」命中第一季）
-      const candidate = pickBestTitleMatch(q, result?.results ?? [])
+      const candidate = pickBestTitleMatch(q, candidates)
       if (!candidate) continue
-      const meta = await provider.fetchDetail(candidate.externalId, mediaType)
+      const meta = await provider.fetchDetail(candidate.externalId, candidate.mediaType)
       if (!meta || Number(meta.tmdbId) <= 0) continue
       detailOnlyLogger.info(
         `[MultiSourceEnrich] "${q}" → ${source}:${candidate.externalId} "${candidate.title}" (${meta.title ?? '-'})`
