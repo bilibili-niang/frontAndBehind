@@ -150,8 +150,10 @@ const seq = new Sequelize(DATABASE_NAME, process.env.USER_NAME, process.env.DATA
     AiQuiz,
     QuizQuestionBank
   ],
+  // 连接池：原值 max=5，慢查询/并发时连接被占满、请求排队到 acquire 超时，网关侧表现为 503/504。
+  // 上调到 10（可由 DB_POOL_MAX 环境变量覆盖）；min=0 不常驻占连接。MySQL 默认 max_connections 151，余量充足。
   pool: {
-    max: 5,
+    max: Number(process.env.DB_POOL_MAX) || 10,
     min: 0,
     acquire: 30000,
     idle: 10000
