@@ -41,7 +41,11 @@ $tag-preset-colors: (
   warning,
   default
 );
-$tag-neutral-selector: ".#{$prefix}-tag:not(.#{$prefix}-tag-has-color)";
+// primary 是封装层拦截 color="primary" 后手工加的类（index.tsx），不走 antd 预设色板，
+// 因此没有 .ice-tag-has-color 标记，也不会落在下方 @each 里。必须在此显式排除：
+// 否则 neutral 那串 :not(.xxx) 的特异性（每个 :not 内的类都计入）会堆到 (0,N,0)，
+// 盖掉 .ice-tag.ice-tag-primary 的 (0,2,0)，导致选中态拿不到主题色字（正文色/白底）。
+$tag-neutral-selector: ".#{$prefix}-tag:not(.#{$prefix}-tag-has-color):not(.#{$prefix}-tag-primary)";
 @each $color in $tag-preset-colors {
   $tag-neutral-selector: "#{$tag-neutral-selector}:not(.#{$prefix}-tag-#{$color})";
 }
