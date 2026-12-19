@@ -226,7 +226,28 @@ export default class ShareItemService {
       patch.matchConfidence = base.matchConfidence
     }
     if (Object.keys(patch).length) await row.update(patch, { transaction: options?.transaction })
+    // 外部命中时把作品表展示名/类型收敛到候选正式名：条目层标题在合并口径下不覆盖旧值，
+    // 但作品表不能残留收录时的防爬前缀/年份噪声标题，否则首页卡片继续显示脏标题。
+    if (isMeaningful('externalSource', base.externalSource) && base.title) {
+      const workKey = workKeyOfGroupKey(row.groupKey) ?? row.groupKey
+      await retargetWork(String(row.workId), workKey, { title: base.title, kind: base.kind }, options)
+    }
     return row.id
+  }
+
+  /**
+   * 条目身份/标题/类型变更后，同步收敛所属作品表的 title/kind/canonicalKey。
+   * workId 身份恒定；作品展示名跟随当前主条目的正式名与类型，避免首页卡片残留
+   * 收录时的防爬前缀、年份噪声标题。
+   */
+  private async syncWorkIdentity(
+    row: ShareItem,
+    options?: { transaction?: Transaction }
+  ): Promise<void> {
+    const workId = String(row.workId ?? '').trim()
+    if (!workId) return
+    const workKey = workKeyOfGroupKey(row.groupKey) ?? row.groupKey
+    await retargetWork(workId, workKey, { title: row.title, kind: row.kind }, options)
   }
 
   /**
@@ -1199,6 +1220,8 @@ export default class ShareItemService {
     }
 
     await row.update({ ...toUpdate, groupKey }, { transaction: options?.transaction })
+    // 标题/类型/外部键变更后同步收敛作品表展示名与类型（见 syncWorkIdentity）
+    await this.syncWorkIdentity(row, options)
     logInfo(`${this.logTag} replaceItemFields id=${id} fields=${Object.keys(toUpdate).join(',')}`)
     return row.get({ plain: true }) as Record<string, any>
   }
