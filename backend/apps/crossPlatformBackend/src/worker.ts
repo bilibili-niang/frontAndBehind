@@ -41,16 +41,30 @@ const shutdown = async (signal: string) => {
   if (shuttingDown) return
   shuttingDown = true
   info(`[worker] 收到 ${signal}，停止调度...`)
+
+  // 整体兜底：任一阶段卡死都强退，避免被 Docker 在宽限期后 SIGKILL 打断在途任务
+  const forceExitTimer = setTimeout(() => {
+    error('[worker] 优雅退出超时，强制退出')
+    process.exit(1)
+  }, 15_000)
+  forceExitTimer.unref?.()
+
   if (reloadTimer) clearInterval(reloadTimer)
   scheduler.stopAll()
   try {
     const sequelize = (await import('@/config/db')).default
-    await sequelize.close()
+    // DB 池关闭带 5s 超时，防止连接释放卡住
+    await Promise.race([
+      sequelize.close(),
+      new Promise<void>(resolve => setTimeout(resolve, 5_000))
+    ])
     info('[worker] 数据库连接池已关闭')
   } catch (err) {
     error('[worker] 数据库连接池关闭失败:', err)
+  } finally {
+    clearTimeout(forceExitTimer)
+    process.exit(0)
   }
-  process.exit(0)
 }
 
 process.once('SIGINT', () => void shutdown('SIGINT'))

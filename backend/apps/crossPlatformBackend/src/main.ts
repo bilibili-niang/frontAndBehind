@@ -49,7 +49,14 @@ setupGlobalErrorHandler({
 
 let activeServer: ReturnType<typeof app.listen> | null = null
 let activeGateway: RealtimeWebSocketGateway | null = null
+// 现存底层 socket 集合（HTTP keep-alive 与 WS upgrade 复用同一 net.Socket）：退出时排空后强制销毁残留长连接
+let activeSockets = new Set<import('node:net').Socket>()
 let shuttingDown = false
+
+// 优雅退出各阶段超时（毫秒）：在途 HTTP 排空 / DB 池关闭 / 整体兜底强退
+const SERVER_DRAIN_TIMEOUT_MS = 10_000
+const DB_CLOSE_TIMEOUT_MS = 5_000
+const SHUTDOWN_TOTAL_TIMEOUT_MS = 15_000
 
 const getWsToken = (request: import('node:http').IncomingMessage) => {
   const queryToken = new URL(request.url || '/', 'http://localhost').searchParams.get('token')
@@ -101,6 +108,11 @@ const startServer = () => {
       info(`WebSocket realtime is running at ws://localhost:${port}/ws/realtime`)
       info(`swaggerDoc is running at http://localhost:${port}/swagger-html`)
     })
+    // 记录现存底层 socket：退出排空后销毁残留 keep-alive / WS 长连接，避免 server.close 被拖住
+    server.on('connection', socket => {
+      activeSockets.add(socket)
+      socket.on('close', () => activeSockets.delete(socket))
+    })
     server.on('error', async (err: NodeJS.ErrnoException) => {
       if (err.code === 'EADDRINUSE' && !retried) {
         const result = await PortManager.handlePortConflict(port)
@@ -125,23 +137,48 @@ const shutdown = async (signal: string) => {
   if (shuttingDown) return
   shuttingDown = true
   info(`收到 ${signal}，开始关闭服务...`)
-  await activeGateway?.close().catch(err => error('实时网关关闭失败:', err))
-  await realtimeEventBus.close().catch(err => error('实时总线关闭失败:', err))
-  if (activeServer) {
-    // 等待在途请求排空，超时 10s 强制继续关停
-    await Promise.race([
-      new Promise<void>(resolve => activeServer?.close(() => resolve())),
-      new Promise<void>(resolve => setTimeout(resolve, 10_000))
-    ])
-  }
+
+  // 整体兜底：任一阶段卡死都强退，避免被 Docker 在宽限期后 SIGKILL 打断在途事务/响应
+  const forceExitTimer = setTimeout(() => {
+    error('优雅退出超时，强制退出')
+    process.exit(1)
+  }, SHUTDOWN_TOTAL_TIMEOUT_MS)
+  forceExitTimer.unref?.()
+
   try {
+    // 1. 先停实时推送：关闭 WS 网关与事件总线，不再向已连接客户端投递新事件
+    await activeGateway?.close().catch(err => error('实时网关关闭失败:', err))
+    await realtimeEventBus.close().catch(err => error('实时总线关闭失败:', err))
+
+    // 2. 停止接新 HTTP 连接，排空在途请求；超时后强制销毁残留长连接（WS/keep-alive 的底层 socket）
+    if (activeServer) {
+      const server = activeServer
+      await new Promise<void>(resolve => {
+        let settled = false
+        const finish = () => { if (!settled) { settled = true; resolve() } }
+        server.close(() => finish())
+        setTimeout(() => {
+          for (const socket of activeSockets) {
+            try { socket.destroy() } catch { /* 忽略已关闭 socket */ }
+          }
+          finish()
+        }, SERVER_DRAIN_TIMEOUT_MS)
+      })
+    }
+
+    // 3. 排空后关闭 DB 连接池（带超时，防止连接释放卡住）
     const sequelize = (await import('@/config/db')).default
-    await sequelize.close()
+    await Promise.race([
+      sequelize.close(),
+      new Promise<void>(resolve => setTimeout(resolve, DB_CLOSE_TIMEOUT_MS))
+    ])
     info('数据库连接池已关闭')
   } catch (err) {
-    error('数据库连接池关闭失败:', err)
+    error('优雅退出过程出错:', err)
+  } finally {
+    clearTimeout(forceExitTimer)
+    process.exit(0)
   }
-  process.exit(0)
 }
 
 process.once('SIGINT', () => void shutdown('SIGINT'))
