@@ -1,5 +1,6 @@
 import path from 'path'
 import fs from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { Context } from 'koa'
 import { ensureDirSync } from '@behind/common'
 import { warn as logWarn } from '@/config/log4j'
@@ -73,8 +74,9 @@ export class UploadService {
    *
    * 背景：buildPublicUrl 产出根相对路径 `/upload/xxx`，dev 靠 vite proxy 能显示，
    * 但生产前端域名与后端网关不同（play.fight4beauty.com），根相对路径会解析到
-   * 前端域名下导致裂图。R2 复用已放行的 affordable-drama/ 前缀（Worker poster-proxy），
-   * 返回 img.fight4beauty.com 绝对 URL。
+   * 前端域名下导致裂图。这里转存 R2 并返回 img.fight4beauty.com 绝对 URL。
+   * key 必须符合 Worker poster-proxy 严格正则 affordable-drama/<32hex>/<32hex>-<N>s.jpg，
+   * 否则 Worker 返回 400 bad path（实测任意前缀不放行）。
    *
    * 凭据缺失时静默降级为本地路径（本地 dev 无 R2 凭据，保持原有行为可测）；
    * R2 上传失败时抛错由 controller 决定是否降级，避免“假装成功但图裂”。
@@ -86,13 +88,14 @@ export class UploadService {
     if (!filepath) return result
 
     const mime = (target.mimetype || target.type || 'application/octet-stream') as string
-    const ext = path.extname(result.filename || filepath).toLowerCase() || '.bin'
-    const safeExt = /^\.[a-z0-9]{1,8}$/.test(ext) ? ext : '.bin'
-    // 复用 Worker 已放行的前缀 + 日期分目录，避免单目录对象过多
-    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '')
-    const key = `affordable-drama/upload/${day}/${result.uri}${safeExt}`
-
     const body: Buffer = await fs.readFile(filepath)
+    // Worker poster-proxy 放行的是严格正则：affordable-drama/<32hex>/<32hex>-<N>s.jpg
+    // （不是任意前缀——实测 affordable-drama/upload/... 返回 400 bad path，
+    //  而符合正则的路径返回 404 对象不存在，证明格式正确才放行）。
+    // 用内容 md5 作两段 32hex，幂等：同图重复上传覆盖同一 key。
+    const hex = createHash('md5').update(body).digest('hex')
+    const key = `affordable-drama/${hex}/${hex}-0s.jpg`
+
     await putR2Object(key, body, mime)
 
     return {
