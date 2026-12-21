@@ -121,14 +121,19 @@ function buildSignedFetch(req: SignedRequest): { url: string; headers: Record<st
   return { url: `${ENDPOINT}/${BUCKET}/${req.key}${qs}`, headers }
 }
 
-/** PUT 一个 jpg 对象到 R2 */
-export async function putCoverObject(key: string, jpg: Buffer): Promise<void> {
-  const { url, headers } = buildSignedFetch({ method: 'PUT', key, body: jpg, contentType: 'image/jpeg' })
-  const res = await fetch(url, { method: 'PUT', headers, body: new Uint8Array(jpg), signal: AbortSignal.timeout(30_000) })
+/** PUT 一个带显式 Content-Type 的对象到 R2（通用上传复用点） */
+export async function putR2Object(key: string, body: Buffer, contentType: string): Promise<void> {
+  const { url, headers } = buildSignedFetch({ method: 'PUT', key, body, contentType })
+  const res = await fetch(url, { method: 'PUT', headers, body: new Uint8Array(body), signal: AbortSignal.timeout(30_000) })
   if (!res.ok) {
     const text = await res.text().catch(() => '')
     throw new Error(`R2 PUT 失败 key=${key} HTTP ${res.status}: ${text.slice(0, 200)}`)
   }
+}
+
+/** PUT 一个 jpg 对象到 R2（封面专用薄封装） */
+export async function putCoverObject(key: string, jpg: Buffer): Promise<void> {
+  return putR2Object(key, jpg, 'image/jpeg')
 }
 
 /** DELETE 一个对象（封面重做/下架回滚用） */

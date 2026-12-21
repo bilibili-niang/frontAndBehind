@@ -1,7 +1,9 @@
 import path from 'path'
+import fs from 'node:fs/promises'
 import { Context } from 'koa'
 import { ensureDirSync } from '@behind/common'
 import { warn as logWarn } from '@/config/log4j'
+import { isR2Configured, putR2Object, R2_PUBLIC_BASE } from '@/service/Share/FrameCoverService/r2Client'
 
 /**
  * 上传文件类型
@@ -64,6 +66,40 @@ export class UploadService {
    */
   buildPublicUrl(_ctx: Context, filename: string): string {
     return `/upload/${filename}`
+  }
+
+  /**
+   * 把本地临时文件转存到 R2 并把 result.url 改为绝对 URL。
+   *
+   * 背景：buildPublicUrl 产出根相对路径 `/upload/xxx`，dev 靠 vite proxy 能显示，
+   * 但生产前端域名与后端网关不同（play.fight4beauty.com），根相对路径会解析到
+   * 前端域名下导致裂图。R2 复用已放行的 affordable-drama/ 前缀（Worker poster-proxy），
+   * 返回 img.fight4beauty.com 绝对 URL。
+   *
+   * 凭据缺失时静默降级为本地路径（本地 dev 无 R2 凭据，保持原有行为可测）；
+   * R2 上传失败时抛错由 controller 决定是否降级，避免“假装成功但图裂”。
+   */
+  async uploadToR2(target: KoaBodyFile, result: UploadResult): Promise<UploadResult> {
+    if (!isR2Configured()) return result
+
+    const filepath = (target.filepath || target.path) as string
+    if (!filepath) return result
+
+    const mime = (target.mimetype || target.type || 'application/octet-stream') as string
+    const ext = path.extname(result.filename || filepath).toLowerCase() || '.bin'
+    const safeExt = /^\.[a-z0-9]{1,8}$/.test(ext) ? ext : '.bin'
+    // 复用 Worker 已放行的前缀 + 日期分目录，避免单目录对象过多
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    const key = `affordable-drama/upload/${day}/${result.uri}${safeExt}`
+
+    const body: Buffer = await fs.readFile(filepath)
+    await putR2Object(key, body, mime)
+
+    return {
+      ...result,
+      url: `${R2_PUBLIC_BASE}/${key}`,
+      uri: key
+    }
   }
 
   /**

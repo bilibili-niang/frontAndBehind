@@ -80,12 +80,15 @@ class UploadController {
       const result = uploadService.processSingleFile(target, ctx)
       // 图片压缩接线：image/* 且 ≥100KB 才压缩（原地替换，不影响响应契约）
       await this.applyOptimize(target, result)
+      // R2 转存必须在压缩之后：否则上传的是未压缩原图，优化白做。
+      // 凭据缺失时 uploadToR2 原样返回（本地 dev 行为不变）；失败抛错交给下方 catch。
+      const finalResult = await uploadService.uploadToR2(target, result)
 
       ctx.body = ctxBody({
         success: true,
         code: ResponseCode.OK,
         msg: '上传成功',
-        data: result
+        data: finalResult
       })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '上传失败', data: getErrorMessage(e) })
@@ -112,8 +115,11 @@ class UploadController {
 
       // 图片压缩接线：过滤条件与 processBatchFiles 内部一致，保证 result 与 targets 一一对应
       const targets = arr.filter(f => f && (f.filepath || f.path))
+      const finalResults: UploadResult[] = []
       for (let i = 0; i < targets.length && i < result.length; i++) {
         await this.applyOptimize(targets[i], result[i])
+        // 与单文件一致：压缩后再转存 R2，返回绝对 URL（凭据缺失时原样返回）
+        finalResults.push(await uploadService.uploadToR2(targets[i], result[i]))
       }
 
       if (result.length === 0) {
@@ -121,7 +127,7 @@ class UploadController {
         return
       }
 
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '批量上传成功', data: result })
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '批量上传成功', data: finalResults })
     } catch (e: unknown) {
       ctx.body = ctxBody({ success: false, code: ResponseCode.INTERNAL_ERROR, msg: '批量上传失败', data: getErrorMessage(e) })
     }

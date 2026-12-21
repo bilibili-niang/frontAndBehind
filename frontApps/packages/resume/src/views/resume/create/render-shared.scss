@@ -80,8 +80,18 @@
 /* 章节标题消费主题色 --resume-primary（2026-11-17 样式补全；未注入时 #222 = 原观感） */
 .widget .section-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: var(--resume-primary, #222); }
 
-/* 基本信息双列网格 (原行内样式, 2026-11-12 行内样式治理) */
-.widget-basic-info { display: grid; grid-template-columns: 100px 1fr; gap: 12px; align-items: center; }
+/* 基本信息双列网格 (原行内样式, 2026-11-12 行内样式治理)。
+ * align-items 用 start 而非 center：正文（尤其 Markdown 长简历）可达整页高，
+ * center 会把头像垂直居中推到页面底部（看起来像“头像偏移/掉下去”）。
+ * 头像固定顶部、贴右侧，贴近 PDF 简历常见排版。 */
+.widget-basic-info {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: start;
+}
+.widget-basic-info > .avatar { grid-column: 2; grid-row: 1; }
+.widget-basic-info > div:not(.avatar) { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
 
 .widget-basic-info .avatar img { width: 90px; height: 90px; object-fit: cover; }
 
