@@ -405,6 +405,7 @@ cssinjs 规则 `:where(<hash>)` 只把 hash 段特异性归零——覆盖用同
 ### 17.16 @pkg/ui 用法坑
 - `Input` 无 `TextArea` 静态子组件，多行写 `type="textarea"`；封装组件暴露 v-model 必须显式映射
 - `Tag` 有 `color="primary"`；静态/命令式弹窗（`Modal.confirm`）脱离主题会露 antd 默认蓝，要补容器链覆盖
+- `Tag` 封装的 `color`/`class` 必须在 render 函数内从 `attrs` 实时读取，禁止在 setup 顶层解构成常量：`isPrimary` 一旦冻结，来源 Tab 从「未选中」切到「选中 primary」时 `ice-tag-primary` 不更新、`color="primary"` 透传给 antd 触发 `ant-tag-has-color` 白字（看不清）。拦截 `color` 的封装还需 `inheritAttrs: false`，否则 Vue 默认自动继承会把原始 `attrs.color` 再透传给根组件 AntTag，非法状态从源头产生；primary 主题色类按 §17.15 用同元素三类 `(0,3,0)` 兜底压过 antd 白字
 - 暗色下 `--ice-color-primary-50/100/200` 固定浅色阶，暗底上用会浅底浅字——改用 `color-mix(var(--ice-color-primary) N%, transparent)`
 
 ### 17.17 布局与 SearchTable 高度

@@ -57,8 +57,13 @@ $tag-neutral-selector: ".#{$prefix}-tag:not(.#{$prefix}-tag-has-color):not(.#{$p
 }
 
 // 主题色变体：color="primary"（封装层拦截，不进 antd 预设色板）。
-// 双类压过 :where(hash) 的 cssinjs 注入（见 AGENTS.md §17.15），淡底+主色字随主题联动
-.#{$prefix}-tag.#{$prefix}-tag-primary {
+// 特异性说明（AGENTS.md §17.15）：antd 的 white-text 规则
+// `:where(<hash>).ant-tag.ant-tag-has-color` 是 (0,2,0)（:where 归零），且 cssinjs 运行时注入晚于
+// 本文件，同级时后者胜。用同元素三类抬到 (0,3,0) 作为兜底：万一 antd 仍给 has-color 类
+// （如直接调用 antd Tag 或后续封装改动），主题色字不会被白字盖掉。
+// 正常路径下 index.tsx 已关闭 inheritAttrs 并拦截 color，antd 不会拿到 has-color；
+// 背景/边框同步提权，避免淡底覆盖主题淡底。
+.#{$prefix}-tag.#{$prefix}-tag-primary.#{$prefix}-tag-primary {
   color: var(--ice-color-primary);
   background-color: color-mix(in srgb, var(--ice-color-primary) 10%, transparent);
   border-color: color-mix(in srgb, var(--ice-color-primary) 35%, transparent);
