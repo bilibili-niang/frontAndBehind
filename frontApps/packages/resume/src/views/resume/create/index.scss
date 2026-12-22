@@ -412,11 +412,35 @@
 
 	.pdf-modal .modal-actions { display: flex; justify-content: flex-end; gap: calc(var(--spacing) * 2); margin-top: calc(var(--spacing) * 3); }
 
-	.global-overlay { position: fixed; inset: 0; background: color-mix(in srgb, var(--color-text-base) 28%, transparent); display: flex; align-items: center; justify-content: center; z-index: 2000; }
+	/* 导出进度提示：改为右下角轻量浮层，不再用全屏遮罩挡住画布。
+	 * 导出是后台任务，用户仍可查看/操作页面，全屏半透明层既突兀又没必要。 */
+	.global-overlay {
+		position: fixed;
+		right: calc(var(--spacing) * 4);
+		bottom: calc(var(--spacing) * 4);
+		z-index: 2000;
+		pointer-events: none; /* 不拦截点击 */
+	}
 
-	.global-overlay .card { min-width: 200px; padding: calc(var(--spacing) * 4) calc(var(--spacing) * 5); border-radius: var(--radius-lg); background: var(--ice-color-bg-100); border: 1px solid var(--color-border-base); box-shadow: 0 10px 24px color-mix(in srgb, var(--color-text-base) 25%, transparent); display: flex; align-items: center; gap: calc(var(--spacing) * 3); }
+	.global-overlay .card {
+		min-width: 200px;
+		padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+		border-radius: var(--radius-lg);
+		background: var(--ice-color-bg-100);
+		border: 1px solid var(--color-border-base);
+		box-shadow: 0 8px 24px color-mix(in srgb, var(--color-text-base) 18%, transparent);
+		display: flex;
+		align-items: center;
+		gap: calc(var(--spacing) * 3);
+		animation: toastIn 0.2s ease-out both;
+	}
 
-	.global-overlay .spinner { width: 24px; height: 24px; border: 3px solid var(--color-border-base); border-top-color: var(--ice-color-primary-500); border-radius: 50%; animation: spin 1s linear infinite; }
+	.global-overlay .spinner { width: 18px; height: 18px; border: 2px solid var(--color-border-base); border-top-color: var(--ice-color-primary-500); border-radius: 50%; animation: spin 1s linear infinite; }
+
+	@keyframes toastIn {
+		from { opacity: 0; transform: translateY(8px); }
+		to { opacity: 1; transform: translateY(0); }
+	}
 
 	@keyframes spin {
 		to { transform: rotate(360deg); }

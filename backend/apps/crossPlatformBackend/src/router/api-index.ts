@@ -4,6 +4,7 @@ import blogRouter from './blog'
 import decorateRouter from './decorate'
 import fakeApiRouter from './fakeApi'
 import iconsRouter from './icons'
+import imageProxyRouter from './image-proxy'
 import navigationRouter from './navigation'
 import permissionRouter from './permission'
 import resumeRouter from './resume'
@@ -40,6 +41,7 @@ const routers = [
   decorateRouter,
   fakeApiRouter,
   iconsRouter,
+  imageProxyRouter,
   navigationRouter,
   permissionRouter,
   resumeRouter,
