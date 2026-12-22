@@ -45,10 +45,10 @@
 .resume-create-page {
 	display: grid;
 	/* 三列三行：左右面板通高跨三行，工具栏+AI概要条占中间列，画布占剩余。
-	 * 右列宽度用固定 px 而非 minmax(260px,20%)：收起时要能平滑过渡到 0，
-	 * minmax 的 260px 下限会卡住无法归零。展开宽度 260px 与原 minmax 在常见
-	 * 视口下的实际值一致（20% of 1258≈252 < 260，原设计本就取 260px 下限）。 */
-	grid-template-columns: minmax(260px, 20%) minmax(0, 1fr) 260px;
+	 * 右列用 max(260px, 20%) 保留原响应式宽度（窄屏保底 260px、宽屏取 20%，
+	 * 1920 视口下约 384px），避免写死 260px 在宽屏显得过窄。
+	 * 收起态改为 0px，靠 grid-template-columns 过渡平滑收展。 */
+	grid-template-columns: minmax(260px, 20%) minmax(0, 1fr) max(260px, 20%);
 	grid-template-rows: auto auto minmax(0, 1fr);
 	grid-template-areas:
 		"left toolbar right"
