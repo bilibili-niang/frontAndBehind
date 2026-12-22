@@ -44,8 +44,11 @@
 
 .resume-create-page {
 	display: grid;
-	/* 三列三行：左右面板通高跨三行，工具栏+AI概要条占中间列，画布占剩余 */
-	grid-template-columns: minmax(260px, 20%) minmax(0, 1fr) minmax(260px, 20%);
+	/* 三列三行：左右面板通高跨三行，工具栏+AI概要条占中间列，画布占剩余。
+	 * 右列宽度用固定 px 而非 minmax(260px,20%)：收起时要能平滑过渡到 0，
+	 * minmax 的 260px 下限会卡住无法归零。展开宽度 260px 与原 minmax 在常见
+	 * 视口下的实际值一致（20% of 1258≈252 < 260，原设计本就取 260px 下限）。 */
+	grid-template-columns: minmax(260px, 20%) minmax(0, 1fr) 260px;
 	grid-template-rows: auto auto minmax(0, 1fr);
 	grid-template-areas:
 		"left toolbar right"
@@ -55,22 +58,34 @@
 	min-height: 0;
 	overflow: hidden;
 	box-sizing: border-box;
+	/* 关键：grid-template-columns 可插值（列数不变、单位同为 px），
+	 * 让中间画布列宽随右栏收展平滑变化，消除宽度跳变。 */
+	transition: grid-template-columns 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
 	.resume-left { grid-area: left; }
 
-	.resume-right { grid-area: right; }
+	.resume-right {
+		grid-area: right;
+		min-width: 0;
+		/* 收起过程中列宽趋于 0，内容靠 overflow-x 裁剪而非瞬间 display:none；
+		 * 纵向滚动仍由 right/index.scss 的 overflow-y:auto 负责，这里不覆盖 */
+		overflow-x: hidden;
+		transition: opacity 0.2s ease, padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+	}
 
 	.resume-center { grid-area: stage; }
 
-	/* 未选中组件时收起右侧面板 (2026-11-17): 不再渲染「未选中组件」占位, 画布列吃满剩余宽度 */
+	/* 未选中组件时收起右侧面板：只把右列宽度收到 0，保持三列布局不变，
+	 * 这样 grid-template-columns 才有相同结构可过渡（列数从 3 变 2 无法插值）。 */
 	&.right-collapsed {
-		grid-template-columns: minmax(260px, 20%) minmax(0, 1fr);
-		grid-template-areas:
-			"left toolbar"
-			"left ai-summary"
-			"left stage";
+		grid-template-columns: minmax(260px, 20%) minmax(0, 1fr) 0px;
 
-		.resume-right { display: none; }
+		.resume-right {
+			padding-left: 0;
+			padding-right: 0;
+			opacity: 0;
+			pointer-events: none;
+		}
 	}
 
 	/* AI 概要折叠条 (2026-11-20): 与画布同宽, 默认收起, 仅已保存简历显示 */
@@ -378,7 +393,8 @@
 	/* 面板入场动画 */
 	.resume-left { animation: slideInLeft 0.5s ease-out 0.1s both; }
 
-	.resume-right { animation: slideInRight 0.5s ease-out 0.1s both; }
+	/* 右栏不再用一次性 slideInRight 入场动画：其 both 填充会把 opacity 锁在 1，
+	 * 覆盖收起态的 opacity:0，且与宽度收展过渡打架。收展改由 grid 列宽 + opacity 过渡统一处理。 */
 
 	.resume-center { animation: scaleIn 0.4s ease-out 0.05s both; }
 
@@ -487,7 +503,17 @@
 			transform: translateX(0);
 		}
 
-		/* 右栏弹层: 底部半屏滑入滑出 */
+		/* 右栏弹层: 底部半屏滑入滑出。
+		 * 桌面端 .right-collapsed 的 opacity/padding 收起规则不用于移动端——
+		 * 移动端抽屉靠 .sheet-open 控制，此时可能同时处于 right-collapsed，
+		 * 必须恢复 opacity/padding，否则抽屉内容透明。 */
+		&.right-collapsed .resume-right {
+			opacity: 1;
+			padding-left: 12px;
+			padding-right: 12px;
+			pointer-events: auto;
+		}
+
 		.resume-right {
 			position: fixed;
 			left: 0;
@@ -538,6 +564,12 @@
 	.resume-right,
 	.resume-center {
 		animation: none;
+	}
+
+	/* 右栏收展的宽度/opacity 过渡一并关闭，尊重减少动画偏好 */
+	.resume-create-page,
+	.resume-create-page .resume-right {
+		transition: none;
 	}
 }
 
