@@ -1,79 +1,159 @@
 @import '@/styles/design-tokens.scss';
 
-// ==================== 热门资源区：真实数据卡片网格 ====================
+// ==================== 随机资源海报墙：单栏板报下半部，横贯宽度的视觉主体 ====================
 .hot-resources-section {
-  padding: clamp(64px, 8vw, 96px) calc(var(--spacing) * 6);
-  background-color: var(--board-paper-alt);
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(6px, 1vh, 12px) calc(var(--spacing) * 5) clamp(8px, 1.4vh, 16px);
+  overflow: hidden;
+  border-top: 3px dotted var(--board-line-soft);
+  background-color: var(--board-paper);
+  transition: background-color var(--interaction-transition) var(--interaction-easing);
 
   &__inner {
-    max-width: 1200px;
+    max-width: 1120px;
+    width: 100%;
+    height: 100%;
     margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1.5);
+    min-height: 0;
   }
 
+  // 标题行：左标题，右侧「查看全部资源」，与海报墙同宽
   &__header {
-    text-align: center;
-    margin-bottom: calc(var(--spacing) * 8);
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 3);
+    min-width: 0;
   }
 
   &__title {
+    flex: none;
     font-family: var(--board-title);
-    font-size: clamp(24px, 3vw, 32px);
+    font-size: clamp(18px, 1.7vw, 24px);
     font-weight: 700;
     color: var(--board-text);
-    margin: 0 0 calc(var(--spacing) * 2);
+    margin: 0;
+    padding-left: calc(var(--spacing) * 2);
+    border-left: 3px solid var(--board-accent);
+  }
 
-    &::first-letter {
-      color: var(--board-accent);
+  // 4 张海报错落贴纸墙：直接把卡片贴在纸面上，不再套一层「卡片外的卡片框」
+  &__wall {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(calc(var(--spacing) * 3), 2.4vw, calc(var(--spacing) * 6));
+    align-items: center;
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 1);
+    transition: background-color var(--interaction-transition) var(--interaction-easing);
+  }
+
+  // 复用 @pkg/core PosterCard 壳：useCardTilt 3D 倾斜 + 背景视差偏移 + 加载态兜底；
+  // 局部覆盖全局 .card-wrap 的固定宽与外边距，适配单屏四列海报墙
+  &__wall > &__poster {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: 100%;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: var(--radius-md);
+
+    // 板报错落贴纸感作用在外层，与内层 .card 的 3D 倾斜不冲突
+    &:nth-child(1) { transform: translateY(-5px) rotate(-1.2deg); }
+    &:nth-child(2) { transform: translateY(7px) rotate(0.9deg); }
+    &:nth-child(3) { transform: translateY(-7px) rotate(-0.8deg); }
+    &:nth-child(4) { transform: translateY(5px) rotate(1.1deg); }
+
+    .card {
+      border: 2px dashed var(--board-line-soft);
+      box-shadow: var(--ui-shadow-soft);
+      transition: border-color var(--interaction-transition) var(--interaction-easing),
+                  box-shadow var(--interaction-transition) var(--interaction-easing);
+    }
+
+    // 外部海报源慢时显示板报点阵纸纹，避免 loading 态看起来像空白框
+    .card-bg--loading {
+      background: radial-gradient(
+        color-mix(in srgb, var(--board-line) 70%, transparent) 1.5px,
+        transparent 1.5px
+      );
+      background-color: var(--board-paper-alt);
+      background-size: calc(var(--spacing) * 2) calc(var(--spacing) * 2);
+      animation: none;
+    }
+
+    &:hover .card,
+    &:focus-visible .card {
+      border-color: var(--board-accent);
+      box-shadow: var(--ui-shadow-soft-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--board-accent);
+      outline-offset: 2px;
+    }
+
+    // hover 信息层：底部蒙版常驻淡显，hover 时加深并展开次级信息（与 WorkCardItem 同构）
+    .card-info {
+      padding: calc(var(--spacing) * 2) calc(var(--spacing) * 1.5) calc(var(--spacing) * 1.5);
+    }
+
+    .card-info-title {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    // hover 层平台 icon 组（复用 resource-card 全局 card-info-platform-icon 基础样式）
+    .card-info-platform-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(var(--spacing) * 0.75);
     }
   }
 
-  &__desc {
-    font-size: var(--text-sm);
-    color: var(--board-text-soft);
-    margin: 0;
-  }
-
-  // 与 share-home__grid 同构：卡片（a.card-wrap）直接作为 grid item 被块化，
-  // aspect-ratio 才能生效
-  &__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: clamp(calc(var(--spacing) * 3), 2vw, calc(var(--spacing) * 6));
-    justify-content: center;
-  }
-
-  // 骨架：与 ResourceCard 卡片近似的海报比例块，呼吸动画
+  // 骨架：与海报等高的虚线比例块，呼吸动画
   &__skeleton {
-    aspect-ratio: 3 / 4;
-    max-width: 320px;
-    width: 100%;
-    margin: 0 auto;
-    border-radius: var(--radius-lg);
+    height: 100%;
+    border-radius: var(--radius-md);
     border: 2px dashed var(--board-line-soft);
     background: color-mix(in srgb, var(--board-text) 4%, transparent);
     animation: hot-resources-breath 1.6s ease-in-out infinite;
   }
 
   &__empty {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
     font-size: var(--text-sm);
     color: var(--board-text-soft);
-    padding: calc(var(--spacing) * 10) 0;
-  }
-
-  &__more {
-    text-align: center;
-    margin-top: calc(var(--spacing) * 8);
+    border: 2px dashed var(--board-line-soft);
+    border-radius: var(--radius-lg);
   }
 
   &__more-btn {
-    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 6);
+    flex: none;
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
     background: transparent;
-    border: 2px solid var(--board-line);
-    border-radius: var(--radius-md);
+    border: none;
+    border-bottom: 2px dotted var(--board-line);
     cursor: pointer;
-    font-size: var(--text-base);
-    color: var(--board-text);
+    font-size: var(--text-xs);
+    color: var(--board-text-soft);
+    white-space: nowrap;
     transition: border-color var(--interaction-transition) var(--interaction-easing),
                 color var(--interaction-transition) var(--interaction-easing);
 
@@ -98,18 +178,45 @@
   .hot-resources-section__skeleton {
     animation: none;
   }
+
+  .hot-resources-section__poster,
+  .hot-resources-section__poster:nth-child(n) {
+    transform: none;
+    transition: none;
+  }
+
+  .hot-resources-section__poster .card,
+  .hot-resources-section__poster .card.is-returning {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* 矮屏：压缩海报墙内边距与标题行 */
+@media (max-height: 720px) {
+  .hot-resources-section {
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 4) calc(var(--spacing) * 1);
+  }
+
+  .hot-resources-section__wall {
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1.5);
+  }
 }
 
 /* Responsive */
 @media (max-width: 768px) {
   .hot-resources-section {
-    padding: calc(var(--spacing) * 10) calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3) calc(var(--spacing) * 1.5);
   }
-}
 
-@media (max-width: 640px) {
-  .hot-resources-section__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: calc(var(--spacing) * 2);
+  .hot-resources-section__header {
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  .hot-resources-section__wall {
+    gap: calc(var(--spacing) * 1);
+    padding: calc(var(--spacing) * 1.5);
   }
 }

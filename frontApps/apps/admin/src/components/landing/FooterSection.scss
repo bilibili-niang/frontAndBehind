@@ -69,3 +69,36 @@
     padding: calc(var(--spacing) * 8) calc(var(--spacing) * 3);
   }
 }
+
+/* ==================== compact：单屏首页底部单行页脚 ==================== */
+.footer-section--compact {
+  flex: 0 0 auto;
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 6);
+  border-top: 3px dotted var(--board-line-soft);
+  background-color: transparent;
+
+  .footer-section__inner {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: calc(var(--spacing) * 3);
+    text-align: left;
+  }
+
+  .footer-section__name,
+  .footer-section__copyright {
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 768px) {
+  .footer-section--compact {
+    padding: calc(var(--spacing) * 0.75) calc(var(--spacing) * 3);
+  }
+
+  .footer-section--compact .footer-section__inner {
+    flex-direction: column;
+    gap: 0;
+  }
+}

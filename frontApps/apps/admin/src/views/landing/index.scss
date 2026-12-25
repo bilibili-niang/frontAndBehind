@@ -1,8 +1,9 @@
 @import '@/styles/design-tokens.scss';
 
-// ==================== design tokens（板报/画报风） ====================
+// ==================== design tokens（板报/画报风，单屏门面） ====================
+// 与 LandingHeader.scss 的 56px 顶栏高度保持同步；fixed 顶栏靠 padding-top 让位
 .landing-page {
-  // 组件级局部变量
+  --landing-header-h: 56px;
   --board-paper: var(--ice-color-bg-100);
   --board-paper-alt: var(--ice-color-bg-300);
   --board-line: var(--color-border-base);
@@ -13,10 +14,16 @@
   --board-title: Georgia, 'Times New Roman', 'Noto Serif SC', serif;
 
   position: relative;
-  min-height: 100vh;
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding-top: var(--landing-header-h);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background-color: var(--board-paper);
+  // 点阵纸纹全页恒定：CSS 渐变无法平滑插值，切换时只过渡纯色背景与变量驱动的前景色
   background-image: radial-gradient(
     circle,
     color-mix(in srgb, var(--board-text) 5%, transparent) 1px,
@@ -24,26 +31,93 @@
   );
   background-size: 18px 18px;
   background-blend-mode: multiply;
+  transition: background-color var(--interaction-transition) var(--interaction-easing);
+}
+
+// 功能切换态：只重映射局部变量，强调色仍统一取 --ice-color-primary
+// resume 态用既有底色混一点主题色，保证单屏下背景切换可被感知，且不引入新配色
+.landing-page[data-feature='share'] {
+  --board-paper: var(--ice-color-bg-100);
+  --board-paper-alt: var(--ice-color-bg-300);
+}
+
+.landing-page[data-feature='resume'] {
+  --board-paper: color-mix(in srgb, var(--ice-color-bg-400) 96%, var(--board-accent));
+  --board-paper-alt: var(--ice-color-bg-100);
 }
 
 .landing-main {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+// 主展示区：占满除底部常驻区之外的全部高度，绝不参与滚动
+.landing-feature-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.landing-feature-stage__pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-// section 之间的板报风节奏：每两个 section 之间用一条短虚线分隔
-.landing-main > section:not(:first-child) {
+// share 态主展示区：上下分层的单栏板报（报头在上，随机资源海报墙横贯在下）
+// 不做左右对半分栏，避免内容缩成两个孤岛、留白割裂
+.share-stage {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 64px;
-    border-top: 3px dotted var(--board-line-soft);
-    pointer-events: none;
+// 底部常驻区：相对定位靠 flex margin-top:auto 贴住单屏底部，不新增滚动容器
+.landing-deck {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 0;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+// 主展示区切换：out-in 两段各 110ms，合计 220ms 与 --interaction-transition 对齐
+.landing-feature-enter-active,
+.landing-feature-leave-active {
+  transition:
+    opacity calc(var(--interaction-transition) / 2) var(--interaction-easing),
+    transform calc(var(--interaction-transition) / 2) var(--interaction-easing);
+}
+
+.landing-feature-enter-from,
+.landing-feature-leave-to {
+  opacity: 0;
+  transform: translateY(calc(var(--spacing) * 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page,
+  .landing-feature-enter-active,
+  .landing-feature-leave-active {
+    transition: none;
+  }
+
+  .landing-feature-enter-from,
+  .landing-feature-leave-to {
+    opacity: 1;
+    transform: none;
   }
 }

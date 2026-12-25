@@ -1,84 +1,87 @@
 @import '@/styles/design-tokens.scss';
 
-// ==================== 首屏：价值主张 + 搜索 + 平台覆盖 + 真实统计 ====================
+// ==================== 报头区（刊头）：左对齐价值主张+搜索，右侧竖排数据栏（单栏板报） ====================
+// 打破居中对称：标题左对齐、统计做成报刊 ledger 式侧栏，避免「英雄指标模板」脸
 .hero-section {
   position: relative;
-  min-height: calc(100vh - 56px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(72px, 8vw, 96px) calc(var(--spacing) * 6);
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: clamp(10px, 1.6vh, 20px) calc(var(--spacing) * 6) clamp(8px, 1.2vh, 16px);
   overflow: hidden;
   background-color: var(--board-paper);
-  background-image: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--board-text) 5%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 18px 18px;
-  background-blend-mode: multiply;
+  transition: background-color var(--interaction-transition) var(--interaction-easing);
 
-  &__inner {
+  &__masthead {
     position: relative;
     z-index: 1;
-    max-width: 760px;
-    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: clamp(calc(var(--spacing) * 8), 6vw, calc(var(--spacing) * 20));
+  }
+
+  // 左侧主栏：标题 + 搜索，整体左对齐
+  &__lead {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 620px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
+    align-items: flex-start;
   }
 
-  &__eyebrow {
-    margin: 0 0 calc(var(--spacing) * 3);
-    font-size: var(--text-sm);
-    letter-spacing: 0.35em;
-    color: var(--board-text-soft);
-  }
-
+  // 刊头大标题：报头感的衬线粗体，左对齐（首字下沉由标题色块突出）
   &__title {
     font-family: var(--board-title);
-    font-size: clamp(30px, 4.5vw, 48px);
+    font-size: clamp(26px, 2.9vw, 42px);
     font-weight: 700;
     color: var(--board-text);
-    line-height: 1.2;
-    margin: 0 0 calc(var(--spacing) * 4);
-    letter-spacing: -0.5px;
+    line-height: 1.15;
+    margin: 0 0 clamp(calc(var(--spacing) * 2), 1.8vh, calc(var(--spacing) * 4));
+    letter-spacing: -0.02em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    // 标题左侧一道竖向强调线，强化报头/编辑感
+    padding-left: calc(var(--spacing) * 4);
+    border-left: 4px solid var(--board-accent);
   }
 
   &__title-accent {
     color: var(--board-accent);
-  }
-
-  &__subtitle {
-    font-size: var(--text-lg);
-    color: var(--board-text-soft);
-    line-height: 1.7;
-    margin: 0 0 calc(var(--spacing) * 8);
-    max-width: 520px;
+    // 关键色块：主色高亮，模拟报刊抢眼字头
+    background-image: linear-gradient(
+      transparent 62%,
+      color-mix(in srgb, var(--board-accent) 22%, transparent) 62%
+    );
+    padding: 0 0.04em;
   }
 
   &__search {
     display: flex;
     width: 100%;
-    max-width: 560px;
+    max-width: 520px;
     background-color: var(--board-paper-alt);
-    border: 2px solid var(--board-line);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--ui-shadow-soft);
-    overflow: hidden;
+    // 直边 + 仅底部下划线：报刊风格更像「搜索栏」而非圆角胶囊卡
+    border: none;
+    border-bottom: 2px solid var(--board-line);
+    border-radius: 0;
+    box-shadow: none;
     transition: border-color var(--interaction-transition) var(--interaction-easing);
 
     &:focus-within {
-      border-color: var(--board-accent);
+      border-bottom-color: var(--board-accent);
     }
   }
 
   &__search-input {
     flex: 1;
     min-width: 0;
-    height: 52px;
-    padding: 0 calc(var(--spacing) * 4);
+    height: 46px;
+    padding: 0 calc(var(--spacing) * 3);
     border: none;
     outline: none;
     background: transparent;
@@ -88,6 +91,9 @@
 
     &::placeholder {
       color: var(--board-text-soft);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 
@@ -95,8 +101,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: calc(var(--spacing) * 10);
-    height: 52px;
+    width: calc(var(--spacing) * 9);
+    height: 46px;
     padding: 0;
     flex: none;
     border: none;
@@ -116,15 +122,17 @@
     }
   }
 
+  // 搜索按钮：方角主色块，像报刊上的「查找」印章
   &__search-btn {
-    height: 52px;
+    height: 46px;
     padding: 0 calc(var(--spacing) * 5);
     border: none;
+    border-radius: 0;
     cursor: pointer;
     background-color: var(--board-accent);
-    color: var(--ice-color-bg-300);
+    color: var(--ice-color-bg-100);
     font-size: var(--text-base);
-    font-weight: 500;
+    font-weight: 600;
     white-space: nowrap;
     transition: filter var(--interaction-transition) var(--interaction-easing);
 
@@ -133,90 +141,68 @@
     }
   }
 
-  &__platforms {
+  // 数据栏：报刊 ledger 侧栏，label ——点线—— 数字，右对齐
+  &__ledger {
+    flex: 0 0 auto;
+    align-self: stretch;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: calc(var(--spacing) * 2);
-    list-style: none;
-    margin: calc(var(--spacing) * 4) 0 0;
-    padding: 0;
-  }
-
-  &__platform-chip {
-    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 3);
-    border: 1px dashed var(--board-line-soft);
-    border-radius: var(--radius-full, 999px);
-    font-size: var(--text-xs);
-    color: var(--board-text-soft);
-  }
-
-  &__stats {
-    display: flex;
-    gap: clamp(calc(var(--spacing) * 8), 6vw, calc(var(--spacing) * 12));
-    margin: calc(var(--spacing) * 8) 0 0;
-    padding: calc(var(--spacing) * 4) 0 0;
-    border-top: 3px dotted var(--board-line-soft);
-    width: 100%;
-    max-width: 560px;
-    justify-content: center;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: calc(var(--spacing) * 1.5);
+    margin: 0;
+    padding-left: calc(var(--spacing) * 5);
+    min-width: 220px;
+    // 与左侧主栏之间用一道虚线分隔，明确版块界线
+    border-left: 3px dotted var(--board-line-soft);
   }
 
   &__stat {
     display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    gap: var(--spacing);
+    align-items: baseline;
+    gap: calc(var(--spacing) * 1.5);
+    white-space: nowrap;
+  }
+
+  &__stat-label {
+    flex: 0 0 auto;
+    font-size: var(--text-xs);
+    color: var(--board-text-soft);
+    letter-spacing: 0.02em;
+  }
+
+  // 点线引导：把 label 与数字连起来，还原报纸目录的「……」视觉
+  &__stat-leader {
+    flex: 1 1 auto;
+    align-self: center;
+    height: 0;
+    min-width: calc(var(--spacing) * 3);
+    border-bottom: 2px dotted var(--board-line-soft);
   }
 
   &__stat-value {
+    flex: 0 0 auto;
     margin: 0;
+    min-width: 2.4em;
+    text-align: right;
     font-family: var(--board-title);
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
     font-weight: 700;
     color: var(--board-text);
     font-variant-numeric: tabular-nums;
   }
-
-  &__stat-label {
-    font-size: var(--text-xs);
-    color: var(--board-text-soft);
-  }
 }
 
-/* ==================== 首屏数据加载骨架（板报风呼吸占位,对齐 HotResourcesSection 先例） ==================== */
+/* ==================== 首屏数据加载骨架（板报风呼吸占位） ==================== */
 
 /* 数字位骨架：占住 stat-value 的视觉高度,数据到达后无缝替换 */
 .hero-section__stat-skeleton {
   display: inline-block;
-  width: 3.2em;
-  height: calc(var(--text-2xl) * 1.1);
-  border-radius: var(--radius-md);
+  width: 2.4em;
+  height: calc(var(--text-xl) * 1.1);
+  border-radius: var(--radius-sm);
   border: 2px dashed var(--board-line-soft);
   background: color-mix(in srgb, var(--board-text) 4%, transparent);
   animation: hero-section-breath 1.6s ease-in-out infinite;
-}
-
-/* 平台条骨架 chip：三档宽度错落,模拟真实 chips 的长度差异 */
-.hero-section__platform-skeleton {
-  display: inline-block;
-  height: calc(var(--text-xs) * 1.9);
-  border: 1px dashed var(--board-line-soft);
-  border-radius: var(--radius-full, 999px);
-  background: color-mix(in srgb, var(--board-text) 4%, transparent);
-  animation: hero-section-breath 1.6s ease-in-out infinite;
-}
-
-.hero-section__platform-skeleton--lg {
-  width: calc(var(--spacing) * 14);
-}
-
-.hero-section__platform-skeleton--md {
-  width: calc(var(--spacing) * 11);
-}
-
-.hero-section__platform-skeleton--sm {
-  width: calc(var(--spacing) * 8);
 }
 
 @keyframes hero-section-breath {
@@ -230,33 +216,62 @@
   }
 }
 
-/* 动效降级：系统减弱动效时骨架静止（对齐 HotResourcesSection） */
+/* 动效降级：系统减弱动效时骨架静止 */
 @media (prefers-reduced-motion: reduce) {
-  .hero-section__stat-skeleton,
-  .hero-section__platform-skeleton {
+  .hero-section__stat-skeleton {
     animation: none;
+  }
+}
+
+/* 窄屏：数据栏从侧栏落到标题下方成一行，仍带点线引导 */
+@media (max-width: 900px) {
+  .hero-section__masthead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: calc(var(--spacing) * 3);
+  }
+
+  .hero-section__lead {
+    max-width: none;
+  }
+
+  .hero-section__ledger {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-self: auto;
+    justify-content: flex-start;
+    gap: calc(var(--spacing) * 6);
+    padding-left: 0;
+    padding-top: calc(var(--spacing) * 2);
+    border-left: none;
+    border-top: 2px dotted var(--board-line-soft);
+  }
+}
+
+/* 矮屏再压缩一档，保证单屏不裁切 */
+@media (max-height: 720px) {
+  .hero-section {
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 5);
+  }
+
+  .hero-section__title {
+    font-size: clamp(24px, 2.6vw, 34px);
+    margin-bottom: calc(var(--spacing) * 2);
   }
 }
 
 /* Responsive */
 @media (max-width: 768px) {
   .hero-section {
-    padding: clamp(48px, 8vw, 72px) calc(var(--spacing) * 3) calc(var(--spacing) * 8);
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
   }
 
   .hero-section__title {
-    font-size: clamp(26px, 6vw, 32px);
-  }
-
-  .hero-section__subtitle {
-    font-size: var(--text-base);
+    font-size: clamp(22px, 5vw, 30px);
+    padding-left: calc(var(--spacing) * 3);
   }
 
   .hero-section__search-btn {
-    padding: 0 calc(var(--spacing) * 4);
-  }
-
-  .hero-section__stats {
-    gap: calc(var(--spacing) * 8);
+    padding: 0 calc(var(--spacing) * 3);
   }
 }
