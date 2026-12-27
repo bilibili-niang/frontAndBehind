@@ -8,7 +8,7 @@
  */
 
 import { shareItemService } from '@/service/Share/ItemService'
-import { cleanDisplayTitle } from '@/service/Share/shared/displayTitle'
+import { cleanDisplayTitle, preferCleanWorkTitle } from '@/service/Share/shared/displayTitle'
 import { normalizeGenresForDisplay } from '@/service/Share/shared/genreDisplay'
 import {
   readCreditsFromExtra,
@@ -433,7 +433,9 @@ export async function buildWorkCards(works: Array<{ workId: string; workKey: str
     )
     // 展示名：作品表标题（后台编辑优先）→ 代表条目标题回退；保守清洗，不采信资源级 tmdbMeta
     // （2026-12-10 作品管理页：share_work.title 此前只写不读，后台编辑需反映到 C 端卡片）
-    const displayTitle = cleanDisplayTitle(w.workTitle || w.rep.title)
+    // 2026-12-27：作品表标题若只是「残留防爬首字母 + 条目标题」（W威尔第 vs 威尔第），
+    // 以条目标题为证据剥掉前缀，避免首页卡裸露单字母（合法片名 A计划 等不受影响）。
+    const displayTitle = cleanDisplayTitle(preferCleanWorkTitle(w.workTitle, rep.title) || w.rep.title)
     cards.push({
       id: w.rep.id,
       /** 作品不可变身份（2026-12-10）：前端跳详情页用此，替代派生的 groupKey */

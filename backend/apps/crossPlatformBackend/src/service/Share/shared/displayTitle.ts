@@ -76,6 +76,28 @@ export function cleanDisplayTitle(raw: unknown): string {
   return t || String(raw ?? '').trim()
 }
 
+/**
+ * 作品表标题采信（2026-12-27）：拿条目标题当证据，剥掉作品名上残留的防爬首字母。
+ *
+ * 背景：存量匹配回填时 LLM 的 query 带防爬前缀（`W威尔第` / `M魔术师的雨衣`），
+ * 该值被写进 share_work.title，首页作品卡优先展示作品表标题 → 单字母前缀裸露。
+ * cleanDisplayTitle 出于保护 `A计划`/`V字仇杀队` 等合法片名，刻意不剥单个开头字母，
+ * 纯规则无法区分「防爬前缀」与「合法首字母」。这里改用**同作品条目标题做证据**：
+ * 条目标题（share_item.title）来自另一条识别链路，通常已是干净片名，若作品表标题
+ * 恰好等于「单个拉丁字母 + 条目标题」，那这个字母必是残留前缀，直接采信条目标题。
+ * 判定保守：只在完全等长 +1 且剥掉后完全一致时生效，其他差异（季号/后台人工编辑）一律保留作品表标题。
+ */
+export function preferCleanWorkTitle(workTitle: unknown, itemTitle: unknown): string {
+  const work = String(workTitle ?? '').trim()
+  const item = String(itemTitle ?? '').trim()
+  if (!work || !item) return work || item
+  if (work === item) return work
+  if (work.length === item.length + 1 && /^[A-Za-z]$/.test(work[0]) && work.slice(1) === item) {
+    return item
+  }
+  return work
+}
+
 export interface DisplayTitleInput {
   /** 资源原始标题（share.title）——保守清洗的数据源 */
   shareTitle: unknown
