@@ -78,6 +78,21 @@ export function formatLlmMatchLogLine(
 }
 
 /**
+ * 查询词备选变体（纯函数，供单测）：剥掉「单个拉丁字母 + 汉字」开头里的字母。
+ *
+ * 背景：`normalizeWorkQueryTitle` 会把结尾的 case 归一成小写，但**开头紧贴汉字的单个字母**
+ * 不会被剥（cleanName 只处理空格隔离的孤立字母），于是 `Z作恶者` 变成 `z作恶者` 送去检索，
+ * TMDB 自然搜不到。合法片名（`V字仇杀队`）无法纯规则区分，所以不直接改主 query，
+ * 而是作为**备选词**追加：主 query 全源落空后才用剥离版再试一次 TMDB，命中即采信。
+ */
+export function buildQueryVariants(query: unknown): string[] {
+  const q = String(query ?? '').trim()
+  if (!q) return []
+  const m = q.match(/^([A-Za-z])([\p{Script=Han}].*)$/u)
+  return m ? [m[2].trim()].filter(Boolean) : []
+}
+
+/**
  * 异常摘要（纯函数，供单测）：单条失败时只落 `err.message` 会让 Sequelize `Validation error`
  * 这类无信息量文案把真正的字段级原因吃掉（12-19 第二批失败条目即因此无法定位到具体列）。
  * 这里补上 Sequelize 的 `errors[].path/message` 与堆栈首帧，日志仍单行、不含凭据。
@@ -278,7 +293,8 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     //    用 LLM 还原的标准片名 query（如「喜人奇妙夜3」），不再因 TMDB 单源未收录而失败。
     //    2026-12-19：文件树证据抽出的外语文片名（英文原名等）作为备选 query 依次尝试，
     //    避免证据已有原名却只拿脏中文译名检索导致多源全落空。
-    const extraQueries = extractForeignTitleCandidates(tree)
+    // 备选词 ①：文件树证据里的外语文原名；②：剥掉 query 开头残留的防爬字母（z作恶者→作恶者）
+    const extraQueries = [...extractForeignTitleCandidates(tree), ...buildQueryVariants(query)]
     const hit = await enrichByTitleMultiSource(query, identification.mediaType, { extraQueries })
     if (!hit) {
       detail.reason = `${detail.reason || 'LLM 识别'}；TMDB/优酷/Bangumi/豆瓣 均未命中搜索词「${query}」`.slice(0, 200)
