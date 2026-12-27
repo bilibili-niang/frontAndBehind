@@ -77,6 +77,33 @@ export function formatLlmMatchLogLine(
   return `[ItemLlmMatch] jobId=${jobId} [${current}/${total}] ${sanitize(title)} → ${sanitize(detail.query ?? '-')} ${source}${tmdb} ${outcome}${evidence} reason=${sanitize(detail.reason || '-')}`
 }
 
+/**
+ * 异常摘要（纯函数，供单测）：单条失败时只落 `err.message` 会让 Sequelize `Validation error`
+ * 这类无信息量文案把真正的字段级原因吃掉（12-19 第二批失败条目即因此无法定位到具体列）。
+ * 这里补上 Sequelize 的 `errors[].path/message` 与堆栈首帧，日志仍单行、不含凭据。
+ */
+export function describeItemMatchError(err: unknown): string {
+  const e = err as { message?: string; name?: string; stack?: string; errors?: Array<{ path?: string; message?: string }> }
+  const message = String(e?.message ?? err ?? '未知异常')
+  const parts: string[] = [message]
+  if (Array.isArray(e?.errors) && e.errors.length) {
+    const fields = e.errors
+      .slice(0, 5)
+      .map((it) => `${it?.path ?? '?'}: ${String(it?.message ?? '').slice(0, 80)}`)
+      .join('; ')
+    parts.push(`fields=[${fields}]`)
+  }
+  // 堆栈只取调用帧首两行（跳过首行 message 本体），并去掉前缀重复的 `at `
+  const stackHead = String(e?.stack ?? '')
+    .split('\n')
+    .map((l) => l.trim().replace(/^at\s+/, ''))
+    .filter((l) => l && !l.startsWith('Error') && !l.includes('Error:'))
+    .slice(0, 2)
+    .join(' | ')
+  if (stackHead) parts.push(`at ${stackHead.slice(0, 200)}`)
+  return parts.join(' ；').slice(0, 400)
+}
+
 /** 单次上限：逐条 LLM + 两次 TMDB 请求，50 条是成本/时长可接受边界 */
 export const ITEM_LLM_MATCH_MAX = 50
 
@@ -164,9 +191,10 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
         outcome = result.outcome
         detail = result.detail
       } catch (err: unknown) {
-        logError(`${this.logTag} 单条失败 id=${String(item.id).slice(0, 8)} title=${item.title}: ${(err as Error)?.message}`)
+        const summary = describeItemMatchError(err)
+        logError(`${this.logTag} 单条失败 id=${String(item.id).slice(0, 8)} title=${item.title}: ${summary}`)
         outcome = 'failed'
-        detail = { ...emptyDetail(), reason: `执行异常：${(err as Error)?.message ?? String(err)}` }
+        detail = { ...emptyDetail(), reason: `执行异常：${summary}`.slice(0, 300) }
       }
       job[outcome]++
       job.done = index + 1
