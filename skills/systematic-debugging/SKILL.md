@@ -62,4 +62,4 @@ description: 系统化调试流程。遇到 bug、测试失败、异常行为时
 ## 项目内参考
 
 - 前端 lint：`cd frontApps/apps/admin && pnpm lint`
-- 前端类型检查：`cd frontApps/apps/admin && pnpm type-check`
+- 前端类型检查：`pnpm adminFront:typecheck`（默认不主动跑，见 `AGENTS.md` §15）

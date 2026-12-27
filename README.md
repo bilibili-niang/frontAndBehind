@@ -81,8 +81,7 @@ front-and-behind/
 ├── frontApps/                  # 前端 Monorepo
 │   ├── apps/
 │   │   ├── admin/                   # 主应用（C 端 landing/share/blog/tools 等 + admin 管理端）
-│   │   ├── code-scope/              # CodeScope 静态审查客户端（Electron + ts-morph）
-│   │   └── file-manager/            # 已删除（2026-10-27，历史实现溯 git 历史）
+│   │   └── code-scope/              # CodeScope 静态审查客户端（Electron + ts-morph）
 │   └── packages/
 │       ├── core/                    # useSearchTable / useTableAction / useModal / 路由注册
 │       ├── ui/                      # ICE UI 组件库（@pkg/ui）
@@ -92,7 +91,7 @@ front-and-behind/
 ├── skills/                     # 项目级 AI skills（INDEX.md 总目录）
 ├── functions/                  # CF Pages 仓库根 Function（_middleware.js 按 Host 改写 SEO）
 ├── .docs/                      # 开发文档（按 <月-日> 分组）
-├── .temp/                      # 临时脚本（须带 readme，随代码提交）
+├── .temp/                      # 临时脚本（本地目录，不入库，见 AGENTS.md §6）
 ├── .test/                      # 测试文件统一目录
 └── .github/workflows/          # CI 已停用仅遗留（部署走 webhook，见 AGENTS.md §6）
 ```
@@ -127,7 +126,7 @@ pnpm adminMini:build:h5       # 小程序 H5 构建
 
 ### 环境变量
 
-- **`.env*` / `.temp/` 实际入库**（私有仓，用户明确要求全提交）：`.gitignore` 虽有排除规则，但 13 个 `.env` 早已 `git add -f` 跟踪，`.temp/<脚本名>/` 随任务提交——改动时只 stage 与本次任务相关的文件
+- **`.env*` / `.temp/` 一律不入库**（2026-12-17 公开化）：`.gitignore` 忽略真 `.env` 与 `.temp/`，仅放行 `.example` / `.template` 样板；真 env 本地自备，改动时只 stage 与本次任务相关的文件（见 `AGENTS.md` §6）
 - Admin 后端必须：`PORT`、`DATABASE_*`、`ADMIN_USER_*`、`WEAPP_*`
 - 配置项明细见 `AGENTS.md` §13
 

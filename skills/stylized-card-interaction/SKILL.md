@@ -17,7 +17,6 @@ description: 风格化卡片的主题色、hover 背景、固定尺寸内容切�
 - `AGENTS.md` §1：C 端体验优先、动效不得突变
 - `style-writing`：CSS 变量、完整类名、禁止行内样式
 - `css-variable-reference`：主题、背景、边框和过渡变量
-- `ui-style-guide`：板报/画报风组件装饰规则（适用时）
 
 ## 设计目标
 
@@ -52,16 +51,16 @@ description: 风格化卡片的主题色、hover 背景、固定尺寸内容切�
 ### 过渡时间与方向
 
 - 普通 hover：`150–200ms`。
-- 内容面切换：`220–280ms`，优先使用 `var(--ease-in-out)`。
+- 内容面切换：`220–280ms`，优先使用 `var(--interaction-transition)` + `var(--interaction-easing)`。
 - 同一次切换中，摘要面向上轻移淡出，详情面从下方轻移淡入；位移使用一个现有间距变量，避免明显滑动。
 - `prefers-reduced-motion: reduce` 下关闭过渡，直接切换状态。
 
 ```scss
 .feature-card__summary-face,
 .feature-card__detail-face {
-  transition: opacity var(--default-transition-duration) var(--ease-in-out),
-    transform var(--default-transition-duration) var(--ease-in-out),
-    visibility 0s linear var(--default-transition-duration);
+  transition: opacity var(--interaction-transition) var(--interaction-easing),
+    transform var(--interaction-transition) var(--interaction-easing),
+    visibility 0s linear var(--interaction-transition);
 }
 ```
 
@@ -102,8 +101,8 @@ description: 风格化卡片的主题色、hover 背景、固定尺寸内容切�
   overflow: hidden;
   background-color: var(--ice-color-bg-300);
   border: 1px solid var(--color-border-base);
-  transition: transform var(--default-transition-duration) var(--ease-out),
-    box-shadow var(--default-transition-duration) var(--ease-out);
+  transition: transform var(--interaction-transition) var(--interaction-easing),
+    box-shadow var(--interaction-transition) var(--interaction-easing);
 }
 
 .feature-card::before {
@@ -113,12 +112,12 @@ description: 风格化卡片的主题色、hover 背景、固定尺寸内容切�
   background: linear-gradient(to right, transparent, var(--card-accent));
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--default-transition-duration) var(--ease-out);
+  transition: opacity var(--interaction-transition) var(--interaction-easing);
 }
 
 .feature-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--ui-glass-shadow-hover);
+  box-shadow: var(--ui-shadow-soft-hover);
 }
 
 .feature-card:hover::before {

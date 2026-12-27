@@ -24,8 +24,8 @@
 | 2 | `requirement-review` | "审查需求"/"需求评审" | 提交需求文档后、编码前的完整性与隐私公开化审查 |
 | 3 | `implementation-guide` | "开发"/"实现"/"做这个需求" | 编码前的强制 7 步流程 |
 | 4 | `vue-component-dev` | "新建组件"/"抽组件"/"封装组件" | 创建/抽离 .tsx 组件 |
-| 5 | `style-writing` | 写 .scss/.css 文件、"手绘"/"涂鸦"/"doodle" | 涉及颜色/阴影/圆角/间距时，含手绘涂鸦风规范 |
-| 6 | `css-variable-reference` | "查变量"/"颜色值"/"阴影值"/"doodle变量" | 查具体 CSS 变量值，含 `--doodle-*` 体系 |
+| 5 | `style-writing` | 写 .scss/.css 文件 | 涉及颜色/阴影/圆角/间距时，工程约束与写法 |
+| 6 | `css-variable-reference` | "查变量"/"颜色值"/"阴影值" | 查已定义 CSS 变量值与禁止项 |
 | 7 | `use-search-table-modal` | "列表"/"弹窗"/"useSearchTable" | 列表查询 + 弹层展示 |
 | 8 | `use-crud-form` | "useCrud"/"新增"/"编辑"/"删除"/"SchemaForm"/"toolbar" | 列表页 CRUD 表单与操作列 |
 | 9 | `backend-response-contract` | "接口响应"/"分页协议"/"返回结构" | 新增/修改 API 响应 |
@@ -40,90 +40,19 @@
 | 18 | `bug-investigation` | "这个 bug"/"复现"/"为什么报错" | 复杂 bug 的系统化调查 |
 | 19 | `systematic-debugging` | "调试"/"排查"/"根因"/"为什么报错" | 系统化调试流程，先定位根因再修复 |
 | 20 | `ide-compatibility` | "Trae 报错"/"Claude 报错"/"工具问题" | AI 工具/平台问题 |
-| 21 | `ui-style-guide` | "板报"/"画报"/"UI风格"/"组件风格" | 板报/画报风格UI约束，与项目CSS变量系统兼容 |
-| 22 | `stylized-card-interaction` | "风格化卡片"/"卡片切换"/"卡片hover"/"卡片过渡" | 固定尺寸卡片的主题色、hover背景、摘要/详情切换与交互动画 |
-| 23 | `sql-optimizer` | "慢查询"/"SQL优化"/"索引"/"N+1" | MySQL 查询优化、索引建议、执行计划分析 |
-| 24 | `api-tester` | "测试接口"/"调接口"/"API测试" | REST 端点测试、响应验证 |
-| 25 | `monorepo-manager` | "monorepo"/"依赖同步"/"workspace" | pnpm workspace 依赖管理、跨包问题排查 |
-| 26 | `security-audit` | "安全审计"/"漏洞"/"密钥泄露" | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
-| 27 | `ai-development-requirement` | "AI开发需求"/"需求分析" | AI 辅助需求开发 |
-| 28 | `component-development-guide` | "组件开发指南"/"组件规范" | 组件开发最佳实践 |
-| 29 | `temp-scripts` | "临时脚本"/"调试脚本"/"数据库脚本" | 临时脚本存放规范，必须放 `.temp/` 目录 |
-| 30 | `ace-taffy` | "塔菲"/"taffy"/"永雏塔菲"/"小菲"/"猫叫"/"喵" | 调用永雏塔菲人格 skill，生成微博文案/开播口播/营业短句/对话回复（人格角色，非开发类） |
-| 31 | `page-design` | "页面设计"/"UI设计"/"重构页面"/"页面丑"/"交互不合理"/"改版"/"优化页面" | 页面设计/改版全流程：用户任务→信息架构→线框→视觉层级→交互动效→状态自检，先出方案再编码 |
-| 32 | `frontend-design` | "视觉设计"/"设计感"/"去AI味"/"避免模板化"/配合 page-design | Anthropic 官方视觉设计技能：独特视觉方向、排版、反模板默认款自检、两遍法（token方案→对照brief自检→编码） |
-| 33 | `share-resource-actions` | "资源操作"/"管理员操作"/"加管理按钮"/"检测链接"/"下架上架"/"提码找回"/"TMDB刮削"/"ShareResourceActions" | 在展示单个分享资源的页面接入管理员操作按钮组，或扩展 share 域 WS 进度型异步任务 |
-| 34 | `xiaohei` | "小黑配图"/"Ian风格"/"正文配图"/"配图建议" | 生成 Ian 风格中文正文配图（小黑 IP、纯白手绘） |
+| 21 | `stylized-card-interaction` | "风格化卡片"/"卡片切换"/"卡片hover"/"卡片过渡" | 固定尺寸卡片的主题色、hover背景、摘要/详情切换与交互动画 |
+| 22 | `sql-optimizer` | "慢查询"/"SQL优化"/"索引"/"N+1" | MySQL 查询优化、索引建议、执行计划分析 |
+| 23 | `api-tester` | "测试接口"/"调接口"/"API测试" | REST 端点测试、响应验证 |
+| 24 | `monorepo-manager` | "monorepo"/"依赖同步"/"workspace" | pnpm workspace 依赖管理、跨包问题排查 |
+| 25 | `security-audit` | "安全审计"/"漏洞"/"密钥泄露" | 代码安全扫描、OWASP 审查、依赖 CVE 检查 |
+| 26 | `temp-scripts` | "临时脚本"/"调试脚本"/"数据库脚本" | 临时脚本存放规范，放本地 `.temp/` 目录（不入库） |
+| 27 | `ace-taffy` | "塔菲"/"taffy"/"永雏塔菲"/"小菲"/"猫叫"/"喵" | 调用永雏塔菲人格 skill，生成微博文案/开播口播/营业短句/对话回复（人格角色，非开发类） |
+| 28 | `page-design` | "页面设计"/"UI设计"/"重构页面"/"页面丑"/"交互不合理"/"改版"/"优化页面" | 页面设计/改版全流程：用户任务→信息架构→线框→视觉层级→交互动效→状态自检，先出方案再编码 |
+| 29 | `frontend-design` | "视觉设计"/"设计感"/"去AI味"/"避免模板化"/配合 page-design | Anthropic 官方视觉设计技能：独特视觉方向、排版、反模板默认款自检、两遍法（token方案→对照brief自检→编码） |
+| 30 | `share-resource-actions` | "资源操作"/"管理员操作"/"加管理按钮"/"检测链接"/"下架上架"/"提码找回"/"TMDB刮削"/"ShareResourceActions" | 在展示单个分享资源的页面接入管理员操作按钮组，或扩展 share 域 WS 进度型异步任务 |
+| 31 | `xiaohei` | "小黑配图"/"Ian风格"/"正文配图"/"配图建议" | 生成 Ian 风格中文正文配图（小黑 IP、纯白手绘） |
 
-### 全局技能（.zcode/skills/）
-
-| # | Skill | 触发关键词 | 何时使用 |
-|---|-------|-----------|---------|
-| 1 | `storyboard-table` | "分镜表"/"storyboard"/"剧本分镜" | 影视剧本分镜表制作（顾得猫，Excel 分镜表） |
-
-> ⚠️ 历史技能已全量清理（2026-11-09 实测核对）：原收录的 32 个通用技能（brainstorming / executing-plans / test-driven-development / 日报生成 等）已从 `.zcode/skills/` 删除，仅剩 `storyboard-table`。其中开发流程类需求由本项目 `skills/` 的对应技能承接（如 systematic-debugging → 项目版、writing-plans → implementation-guide）。
-
-### BMAD 方法论技能（.claude/skills/bmad-*）
-
-> 由 BMAD-METHOD v6.12.0 installer 装入（2026-09-07）。29 个 skill，扫描路径 `.claude/skills/`。完整 BMAD 工作目录在项目根 `_bmad/`，文档输出在 `_bmad-output/`。
->
-> **与本项目 `skills/` 开发规范 skill 不同**：BMAD skill 是多 agent 协作任务模板（brainstorming / PRD / arch / sprint 等），通过 `bmad-help` 入口调度；本项目 `skills/` 是开发规范（编码/审查/调试）。两者并存，互不替代。
-
-| 阶段 | Skill | 触发词 | 用途 |
-|------|-------|--------|------|
-| Core | `bmad-help` | "bmad 怎么用" | BMAD 总入口，路由到任意 skill |
-| Core | `bmad-brainstorming` | "头脑风暴"/"想法" | 结构化创意发散 |
-| Core | `bmad-advanced-elicitation` | "深挖需求" | 高级需求引导 |
-| Core | `bmad-forge-idea` | "锻造想法" | 概念验证 |
-| Core | `bmad-deep-recon` | "深度调研" | 深度技术调研 |
-| Core | `bmad-party-mode` | "多角色讨论" | 多视角评审 |
-| Core | `bmad-review` | "BMAD审查" | BMAD 输出审查 |
-| Core | `bmad-customize` | "定制 BMAD" | 自定义 BMAD 配置 |
-| BMM Agent | `bmad-agent-analyst` | "分析师" | 业务分析 agent |
-| BMM Agent | `bmad-agent-pm` | "PM" | 产品经理 agent |
-| BMM Agent | `bmad-agent-architect` | "架构师" | 架构设计 agent |
-| BMM Agent | `bmad-agent-dev` | "开发者" | 开发执行 agent |
-| BMM Agent | `bmad-agent-ux-designer` | "UX" | UX 设计 agent |
-| Plan | `bmad-product-brief` | "产品简报" | 写产品简报 |
-| Plan | `bmad-prd` | "PRD" | 写产品需求文档 |
-| Plan | `bmad-prfaq` | "PRFAQ" | 写 PRFAQ 文档 |
-| Plan | `bmad-spec` | "规格说明" | 写技术规格 |
-| Plan | `bmad-architecture` | "架构设计" | 架构方案 |
-| Plan | `bmad-ux` | "UX设计" | UX 方案 |
-| Plan | `bmad-create-epics-and-stories` | "史诗故事" | 拆史诗与故事 |
-| Plan | `bmad-sprint-planning` | "冲刺规划" | 迭代计划 |
-| Plan | `bmad-project-context` / `bmad-generate-project-context` | "项目上下文" | 项目知识生成 |
-| Ship | `bmad-build` | "BMAD构建" | 全流程构建 |
-| Ship | `bmad-build-auto` | "自动构建" | 自动化构建 |
-| Ship | `bmad-code-review` | "BMAD代码审查" | BMAD 流程的代码审查 |
-| Ship | `bmad-correct-course` | "纠正方向" | 迭代纠偏 |
-| Ship | `bmad-qa-generate-e2e-tests` | "E2E测试" | 生成端到端测试 |
-| Ship | `bmad-walkthrough` | "BMAD走查" | 走查演示 |
-| Ship | `bmad-retrospective` | "BMAD回顾" | 迭代回顾 |
-
-### agents 专属技能（.agents/skills/，2026-11-13 实测 19 个，均已安装可用）
-
-| # | Skill | 触发关键词 | 何时使用 |
-|---|-------|-----------|---------|
-| 1 | `academy-guide` | "怎么用 Claude"/"Claude Academy"/"教我用" | 回答 Claude 用法问题前推荐官方课程与用例 |
-| 2 | `algorithmic-art` | "算法艺术"/"p5.js"/"生成艺术"/"flow field" | p5.js 种子随机算法艺术创作 |
-| 3 | `brand-guidelines` | "Anthropic 品牌"/"品牌色"/"品牌字体" | 套用 Anthropic 官方品牌色与排版 |
-| 4 | `canvas-design` | "海报"/"视觉作品"/"PNG 设计"/"PDF 艺术" | 用设计哲学创作静态视觉作品（png/pdf） |
-| 5 | `claude-api` | "Claude API"/"模型 id"/"定价"/"token 计数" | Claude API/SDK 参考——查模型、定价、参数前必读，禁止凭记忆答 |
-| 6 | `discernment-nudge` | （自动触发）实质性回答/草案定稿前 | 输出后附 2-3 个跟进问题帮助用户深挖 |
-| 7 | `doc-coauthoring` | "共写文档"/"协作写文档"/"写提案" | 结构化协作撰写文档/提案/技术规格 |
-| 8 | `docx` | "Word"/".docx"/"文档转换" | Word 文档创建/读取/编辑/转 PDF 图片 |
-| 9 | `frontend-design` | "视觉设计"/"去 AI 味"/"反模板化" | 前端视觉设计方向与排版决策（配合 page-design） |
-| 10 | `internal-comms` | "内部沟通"/"状态报告"/"leadership update" | 公司内部沟通文体（status/汇报/公告） |
-| 11 | `mcp-builder` | "MCP server"/"MCP 服务器"/"建 MCP" | 构建 MCP 服务器（FastMCP/官方 SDK） |
-| 12 | `pdf` | "PDF" | PDF 读取/提取/合并/拆分/水印/创建 |
-| 13 | `pptx` | "PPT"/".pptx"/"演示文稿" | PPT 创建/读取/编辑/转图片 |
-| 14 | `skill-creator` | "创建 skill"/"改 skill"/"评测 skill" | 创建、修改、测量（eval）skills |
-| 15 | `slack-gif-creator` | "Slack GIF"/"动图" | 制作 Slack 优化的动画 GIF |
-| 16 | `theme-factory` | "套主题"/"theme" | 给产物（slides/docs/HTML）套 10 种预设主题 |
-| 17 | `web-artifacts-builder` | "HTML artifacts"/"React+Tailwind 组件" | 复杂多组件 claude.ai HTML artifacts |
-| 18 | `webapp-testing` | "Playwright"/"网页测试"/"截图验证" | 本地 Web 应用 Playwright 交互测试 |
-| 19 | `xlsx` | "Excel"/".xlsx"/"表格文件" | 电子表格创建/读取/编辑/公式 |
+> 历史隐藏技能目录（`.zcode/skills/`、`.claude/skills/`、`.agents/skills/`、`.trae/skills/`）已随公开化清理，不再索引。
 
 ---
 
@@ -250,59 +179,4 @@ description: <中文，含 WHAT + WHEN + 触发词，≤ 200 字符>
 | **frontmatter 极简** | 仅 `name` + `description`，不冒险用其他字段 |
 | **description ≤ 200 字符** | Trae 限制更严 |
 | **目录名 kebab-case** | `vue-component-dev`，不是 `vueComponentDev` |
-| **SKILL.md 目标 ≤ 200 行** | 超长内容拆到 `references/` 子文件（2026-10-27 抽查：style-writing 708、css-variable-reference 652 仍超，待拆分） |
-
----
-
-## 工具发现配置（参考）
-
-各 AI 工具默认扫描的 skills 目录：
-
-| 工具 | 默认扫描目录 | 需配置项 |
-|------|------------|---------|
-| Trae | `.opencode/skills/`、`.trae/skills/` | `.trae/settings.json` |
-| Claude Code CLI | `.claude/skills/` | `.claude/settings.json` 的 `additionalDirectories` |
-| OpenCode | `.opencode/skills/`、`.agents/skills/` | 自动发现 |
-| GitHub Copilot | `.github/skills/` | 不支持本项目 `skills/` |
-
-**本项目 skills 在 `skills/`（无前导点）**。各工具需在配置中显式声明。
-
-兜底：AGENTS.md 末尾的"AI 必读"段落。
-
----
-
-## 技能清理记录
-
-**最后更新：2026-11-09**
-
-### 2026-11-09：.zcode/skills/ 全量清理同步
-
-- 原收录的 32 个通用技能（brainstorming、executing-plans、test-driven-development、日报生成 等）已从 `.zcode/skills/` 删除，仅剩 `storyboard-table`（本次为索引补记，磁盘删除发生于更早）
-
-### 已删除的重复技能
-
-从 `.agents/skills/` 删除了 29 个与 `.zcode/skills/` 重复的技能：
-- brainstorming, chinese-code-review, chinese-commit-conventions, chinese-documentation, chinese-git-workflow, create-adaptable-composable, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, mcp-builder, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, vue-best-practices, vue-debug-guides, vue-development-guides, vue-jsx-best-practices, vue-options-api-best-practices, vue-pinia-best-practices, vue-router-best-practices, vue-testing-best-practices, workflow-runner, writing-plans, writing-skills
-
-从 `.zcode/skills/` 删除了冗余技能：
-- codereview（功能不完整，保留 code-review-checklist）
-- chinese-code-review（与项目技能重叠）
-- receiving-code-review（合并到工作流）
-- requesting-code-review（合并到工作流）
-- git-commit（保留项目版 commit-message）
-- chinese-commit-conventions（与项目技能重叠）
-- 生成提交记录（功能太简陋）
-- systematic-debugging（保留项目版）
-- vue-best-practices（保留项目版 vue-component-dev）
-- vue-development-guides（与项目版重叠）
-- vue-debug-guides, vue-jsx-best-practices, vue-options-api-best-practices, vue-pinia-best-practices, vue-router-best-practices, vue-testing-best-practices（与项目版重叠）
-- vue开发规范（功能太基础）
-
-### 已优化的技能描述
-
-- `cavecrew`：英文 → 中文
-- `harness`：韩文 → 中文
-- `ponytail`：英文 → 中文
-- `imagegen`：英文 → 中文
-- `evolving-tone`：移除不符合项目规范的表述
-- `生成svn提交信息`：补充详细描述
+| **SKILL.md 主文件 ≤ 200 行** | 超长内容拆到 `references/` 子文件，主文件保留规则与 Checklist、文末集中索引（人格技能除外） |

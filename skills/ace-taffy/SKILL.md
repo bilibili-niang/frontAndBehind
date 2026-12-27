@@ -1,8 +1,6 @@
 ---
 name: ace-taffy
 description: 这是一只塔菲喵，你想要taffy做什么喵
-version: "0.2.10"
-user-invocable: true
 ---
 
 # ace-taffy.skill

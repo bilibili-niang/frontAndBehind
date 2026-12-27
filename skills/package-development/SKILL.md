@@ -34,7 +34,7 @@ description: 项目包（@pkg/*、@behind/*）的开发规范。Invoke when 创�
 
 **业务语义代码**（qrcode/countdown/mock）**禁止**进入通用包，**禁止**循环依赖。
 
-### admin/packages
+### frontApps/packages
 
 | 包 | 职责 |
 |----|------|
@@ -116,18 +116,13 @@ import { ElButton } from 'element-plus'
   - 主版本：不兼容的 API 修改
   - 次版本：向下兼容的功能新增
   - 修订号：向下兼容的问题修复
-- **变更日志**（CHANGELOG.md）：
-  - 记录每个版本的变更内容
-  - 标注 Breaking Changes
-  - 关联 Issue 或 PR 编号
+- 当前 `@pkg/*` 包未维护逐包 CHANGELOG，公共 API 变更在提交信息与 `.docs/` 中说明即可
 
 ## 公共组件要求
 
 - [ ] TypeScript 类型定义完整
-- [ ] README（含 Props/Events/Slots/示例）
-- [ ] 单元测试覆盖率 ≥ 80%
-- [ ] 使用 demo（Storybook 或 demo/ 目录）
-- [ ] CHANGELOG 记录
+- [ ] 导出走包根（`lib.ts` / `index.ts`），不要求深路径导入
+- [ ] 样式遵守 `style-writing` + `css-variable-reference`
 
 ## Checklist
 
@@ -135,8 +130,6 @@ import { ElButton } from 'element-plus'
 - [ ] 无反向依赖（UI 不引 core、styles 不引 UI）
 - [ ] import 走公共包名（不路径、不直引第三方）
 - [ ] SCSS 通过 `exports["./styles"]` 暴露
-- [ ] 公共组件有 README + 单测 + demo
-- [ ] CHANGELOG 更新
 
 ## 真实范例
 
@@ -168,4 +161,4 @@ import { Button } from 'ant-design-vue'
 | 业务代码路径导入 `@pkg/ui/src/...` | 改 `from '@pkg/ui'` |
 | 业务代码直引 `ant-design-vue` | 走 `@pkg/ui` 封装 |
 | 跨包 `@import '@pkg/ui/src/styles/...'` | 改 `exports["./styles"]` + 业务主动 import |
-| 公共 API 改动无 CHANGELOG | 补 CHANGELOG + 主版本 bump |
+| 公共 API 改动破坏向后兼容 | 按 SemVer 升主版本，并在提交信息说明 |

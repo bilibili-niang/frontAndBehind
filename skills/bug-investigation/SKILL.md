@@ -107,61 +107,6 @@ description: 复杂 bug 的系统化调查流程。Invoke when 用户说"这个 
 | 桌面端 | Electron DevTools |
 | 后端 | Node Inspector / 进程日志 |
 
-## 记录：debug-<调查编号>.md
-
-调查过程沉淀为公开入库前已脱敏的文档：
-
-```markdown
-# Bug 调查：<标题>
-
-> 调查编号: <脱敏编号>
-> 日期: YYYY-MM-DD
-> 报告人: <角色或 AI 助手>
-
-## 现象
-
-<用户反馈 / 截图 / 报错>
-
-## 复现条件
-
-- 浏览器：Chrome 126
-- 操作系统：Windows 11
-- 步骤：...
-
-## 假设
-
-1. (高) ...
-2. (中) ...
-3. (低) ...
-
-## 调查过程
-
-### Step 1. 假设
-### Step 2. 插桩
-### Step 3. 复现
-### Step 4. 分析
-### Step 5. 修复
-### Step 6. 验证
-
-## 根因
-
-<一句话>
-
-## 修复方案
-
-<代码 diff + 解释>
-
-## 验证
-
-- 复现条件不再触发 ✅
-- 相关功能无回归 ✅
-- 已加测试用例 ✅
-
-## 预防
-
-<如何避免类似 bug>
-```
-
 ## Checklist
 
 - [ ] 列出 3-5 个假设
@@ -199,3 +144,9 @@ description: 复杂 bug 的系统化调查流程。Invoke when 用户说"这个 
 | 修完不复现 | 必须 100% 复现 → 100% 不复现 |
 | 不加防回归测试 | 必加单测 |
 | 调查过程不记录 | 写 `debug-<sessionId>.md` |
+
+---
+
+## 详细参考（references/）
+
+- [report-template.md](references/report-template.md)：bug 调查记录模板

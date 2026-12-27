@@ -181,6 +181,15 @@ CREATE INDEX idx_role_builtin ON role(is_builtin);
 - [ ] API 契约、截图、日志和用户反馈已脱敏，无凭据、个人信息、服务器情报
 - [ ] 验收标准可勾选
 
+## AI 可执行需求补充
+
+用于「生成 AI 开发需求」时，在上述 10 章基础上追加：
+
+- 文件路径必须是项目内真实路径，代码行号准确
+- 变更前后代码块完整可读，但不得贴真实凭据、连接串、账号、token、内部地址
+- 模块关系/数据流向/状态流转用 Mermaid 图
+- 目标：AI 读完后能直接按 `implementation-guide` 执行
+
 ## 写完下一步
 
 用 `requirement-review` skill 自我审查。

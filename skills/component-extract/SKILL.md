@@ -92,9 +92,9 @@ import { MyButton } from '@pkg/ui' // 或 @pkg/core
 ### Step 5. 验证
 
 - [ ] 替换处功能不变
-- [ ] 公共组件单测覆盖 ≥ 80%
+- [ ] 公共组件单测覆盖核心场景
 - [ ] 公共组件 README + demo
-- [ ] `pnpm type-check` / `pnpm lint` 通过
+- [ ] 静态检查与功能自测通过（见 `AGENTS.md` §15，默认不跑构建/typecheck）
 
 ## 反模式（不抽离的场景）
 
@@ -119,7 +119,7 @@ import { MyButton } from '@pkg/ui' // 或 @pkg/core
 
 项目内已有的抽离范例：
 
-- **基础 UI**：`.opencode/skills/css-variable-reference` 涉及的 `ice-` 前缀组件
+- **基础 UI**：`skills/css-variable-reference` 涉及的 `ice-` 前缀组件
 - **业务通用**：`@pkg/core` 下的 `useSearchTable` 组件：
   - [packages/core/src/components/search-table/table.tsx](../../frontApps/packages/core/src/components/search-table/table.tsx)
   - [packages/core/src/components/search-table/filter.tsx](../../frontApps/packages/core/src/components/search-table/filter.tsx)

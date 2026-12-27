@@ -58,81 +58,6 @@ async CreateUser(ctx: Context) {
 }
 ```
 
-## tags 分组规范
-
-### tags 命名原则
-
-| 业务域 | tags | Swagger 显示 |
-|--------|------|-------------|
-| 用户管理 | `用户` | 用户 |
-| 角色管理 | `角色管理` | 角色管理 |
-| 权限管理 | `权限管理` | 权限管理 |
-| 菜单管理 | `菜单管理` | 菜单管理 |
-| 文件检索 | `files` | files |
-| 工具类 | `tools` | tools |
-| 通知类 | `notifications` | notifications |
-
-### 多 tags 场景
-
-```typescript
-// 登录接口同时属于"用户"和"登录"分组
-@routeConfig({
-  method: 'post',
-  path: '/user/login',
-  summary: '用户登录',
-  tags: ['用户', '登录']  // 同时出现在两个分组
-})
-```
-
-### tags 与 Controller 目录对应
-
-```
-controller/
-├── User/         → tags: ['用户']
-├── Role/         → tags: ['角色管理']
-├── Permission/   → tags: ['权限管理']
-├── Menu/         → tags: ['菜单管理']
-└── common/       → tags: ['通用']
-```
-
-## summary 编写规范
-
-### ✅ 好的 summary
-
-```typescript
-summary: '创建用户'
-summary: '获取用户列表（分页）'
-summary: '更新角色信息'
-summary: '删除指定用户'
-summary: '为用户分配角色'
-summary: '获取搜索建议'
-```
-
-### ❌ 不好的 summary
-
-```typescript
-summary: '接口1'        // 太模糊
-summary: 'post请求'      // 没意义
-summary: '处理用户数据'  // 不够明确
-```
-
-## description 编写规范
-
-description 是可选的，用于补充说明：
-
-```typescript
-@routeConfig({
-  method: 'get',
-  path: '/user/list',
-  summary: '获取用户列表',
-  description: `
-    1. 需要登录后访问
-    2. 支持分页查询
-    3. 默认按创建时间倒序
-  `
-})
-```
-
 ## @responses 响应类型
 
 ```typescript
@@ -166,124 +91,6 @@ export const UserRes = {
 @responses({ 200: UserRes, 400: ErrorRes })
 ```
 
-## 参数说明
-
-### Query 参数
-
-```typescript
-import { paginationQuery } from '@/controller/common'
-
-@routeConfig({
-  method: 'get',
-  path: '/user/list',
-  summary: '获取用户列表',
-  tags: ['用户'],
-  request: {
-    query: paginationQuery({ keyword: z.string().optional() })
-  }
-})
-```
-
-### Header 参数
-
-```typescript
-import { headerParams } from '@/controller/common'
-
-@routeConfig({
-  method: 'get',
-  path: '/user/info',
-  summary: '获取当前用户信息',
-  tags: ['用户'],
-  request: {
-    headers: headerParams()  // 自动包含 Authorization
-  }
-})
-@middlewares([jwtMust])
-```
-
-## RESTful 规范
-
-### 路径命名
-
-| 操作 | 方法 | 路径 | summary |
-|------|------|------|---------|
-| 查询列表 | GET | `/users` | 获取用户列表 |
-| 查询单个 | GET | `/users/{id}` | 获取用户详情 |
-| 创建 | POST | `/users` | 创建用户 |
-| 更新 | PUT | `/users/{id}` | 更新用户 |
-| 部分更新 | PATCH | `/users/{id}` | 更新用户部分信息 |
-| 删除 | DELETE | `/users/{id}` | 删除用户 |
-
-### 嵌套资源
-
-```typescript
-// 获取用户的角色
-@routeConfig({ method: 'get', path: '/users/{id}/roles', tags: ['用户'] })
-
-// 为用户分配角色
-@routeConfig({ method: 'post', path: '/users/{id}/roles', tags: ['用户'] })
-
-// 获取角色的用户
-@routeConfig({ method: 'get', path: '/roles/{id}/users', tags: ['角色管理'] })
-```
-
-## 完整示例
-
-```typescript
-import { Context } from 'koa'
-import { body, routeConfig, responses } from 'koa-swagger-decorator'
-import { CreateUserReq } from './type'
-import { successResponse, errorResponse } from '@/utils/response'
-import { formatError } from '@/utils/error'
-
-class UserController {
-  /**
-   * 创建用户
-   */
-  @routeConfig({
-    method: 'post',
-    path: '/user/create',
-    summary: '创建用户',
-    tags: ['用户'],
-    description: '创建一个新用户，需要提供用户名和密码'
-  })
-  @body(CreateUserReq)
-  async CreateUser(ctx: Context) {
-    try {
-      const data = ctx.request.body
-      const user = await userService.create(data)
-      ctx.body = successResponse(user, '创建用户成功')
-    } catch (err) {
-      const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 400)
-    }
-  }
-
-  /**
-   * 获取用户列表
-   */
-  @routeConfig({
-    method: 'get',
-    path: '/user/list',
-    summary: '获取用户列表（分页）',
-    tags: ['用户'],
-    description: '分页查询用户列表，支持按用户名搜索'
-  })
-  async getUserList(ctx: Context) {
-    try {
-      const { page = 1, size = 10 } = ctx.query
-      const result = await userService.getUserList(+page, +size)
-      ctx.body = successResponse(result)
-    } catch (err) {
-      const formatted = formatError(err)
-      ctx.body = errorResponse(formatted.message, 500)
-    }
-  }
-}
-
-export { UserController }
-```
-
 ## 常见错误
 
 | 错误 | 修复 |
@@ -307,3 +114,11 @@ export { UserController }
 
 - [backend/apps/crossPlatformBackend/src/controller/User/index.ts](../../backend/apps/crossPlatformBackend/src/controller/User/index.ts) — 完整 Swagger 文档
 - [backend/apps/crossPlatformBackend/src/controller/Role/index.ts](../../backend/apps/crossPlatformBackend/src/controller/Role/index.ts) — 角色管理接口
+
+---
+
+## 详细参考（references/）
+
+- [tags-and-summary.md](references/tags-and-summary.md)：tags 分组与 summary 规范
+- [params-and-restful.md](references/params-and-restful.md)：参数说明与 RESTful 规范
+- [examples.md](references/examples.md)：完整示例

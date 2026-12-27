@@ -48,6 +48,7 @@
 3. **遇到不存在的规则**：先问用户 → 确认后输出新规则 → 继续任务
 4. **执行中遇到分歧**：以 AGENTS.md + `skills/` 为权威，未覆盖的问用户
 5. 默认**中文**输出
+6. **审查 / 检查 / review**：只报告问题、不改代码，等用户确认
 
 ---
 
@@ -160,7 +161,7 @@ pnpm adminFront:dev / :build / :build:test / :typecheck / :lint
 - 统一 `class + scss/less`，写在 `index.scss`；**CSS 变量严禁硬编码**，禁止 `--tw-*` 或自造变量
 - **禁止 `rgba(var(--x), α)`**——统一 `color-mix(in srgb, var(--x) N%, transparent)`
 - **禁止跨包 SCSS 互引**：主题联动一律走 CSS 变量
-- 变量体系：通用管理后台 → `--ice-color-*`；手绘涂鸦风 → `--doodle-*`（设计系统见 `skills/`）；不确定先问用户
+- 变量体系：统一使用 `--ice-color-*` / `--color-text-*` 等已定义变量（详见 `skills/css-variable-reference`）；禁止引用 `--doodle-*`、`--ui-glass-*` 等全仓无定义的幽灵变量
 - 写任何 `.scss/.css` 前必须加载 `style-writing` + `css-variable-reference` 技能
 
 ### 7.4 TSX/JSX
@@ -270,7 +271,6 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })
 
 - 文档放项目根 `.docs/<月>-<日>/`（如 `.docs/05-30/`），文件名中文，**禁止空格/下划线/括号**
 - 必须用对应模板，详见 `skills/docs-convention/SKILL.md`
-- `.docs/README.md` 索引由脚本自动生成，禁止手工登记；重建脚本 `gen-docs-index.mjs` 随 `scripts/` 迁至 `<本地私有目录>/scripts/`（在仓库根执行 `node <本地私有目录>/scripts/gen-docs-index.mjs`）
 - 敏感运维类文档（密钥/服务器/审计/备份）不入库，只留本地
 - 公开入库的文档、技能、注释、Swagger 描述和提交信息遵守 `skills/docs-convention` 隐私红线：不写真实凭据、个人信息、服务器情报、敏感日志或截图
 
@@ -281,8 +281,7 @@ reqToast({ successMsg: '删除成功', errorMsg: '删除失败' })
 **所有 AI 编码/审查/调试指引存放于 `skills/` 目录**。任务前读 `skills/INDEX.md` 匹配并加载 `SKILL.md`，加载时告知中文名称。
 
 - 高频 skill：`implementation-guide`（编码前强制流程）、`vue-component-dev`、`style-writing` / `css-variable-reference`、`use-search-table-modal`、`use-crud-form`、`backend-*` 系列、`code-review-checklist`、`bug-investigation` / `systematic-debugging`、`docs-convention`、`temp-scripts`、`page-design` / `frontend-design`、`share-resource-actions`——完整触发词表以 `skills/INDEX.md` 为准
-- BMAD 方法论（原 `.claude/skills/bmad-*` 29 个）已随公开化清理移出本仓，如需使用在本地另行加载
-- `.agents/skills/` 存 Anthropic 官方通用技能（skill-creator / frontend-design / docx 等）；**项目规范以根 `skills/` 为准**
+- 历史隐藏技能目录（BMAD 的 `.claude/skills/bmad-*`、`.agents/skills/`、`.zcode/skills/` 等）已随公开化清理移出本仓，不再索引；**项目规范以根 `skills/` 为唯一真源**
 
 ---
 

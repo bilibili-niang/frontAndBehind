@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+description: 独特视觉设计技能：排版、视觉方向与反模板默认款自检。Invoke when "视觉设计"/"设计感"/"去AI味"/"避免模板化"/配合 page-design，两遍法（token方案→对照brief自检→编码）。
 ---
 
 # Frontend Design
@@ -73,10 +73,10 @@ Keep the tone conversational: plain verbs, sentence case, no filler, with tone m
 
 ---
 
-## 项目适配（SuperUtils）
+## 项目适配
 
-- **分工**：本技能管「设计创作与反模板化自检」；`page-design` 管「设计流程与方案产出格式」；`ui-style-guide` 管「板报/画报装饰细则」。页面改版任务三者叠加：先走 `page-design` 流程，设计方向用本技能两遍法（token 方案 → 对照 brief 自检 → 编码），落地样式遵守 `ui-style-guide` + `style-writing`。
-- **brief 已锁定**：项目板报/画报风（`ui-style-guide`）。按本技能 "Where the brief pins down a visual direction, follow it exactly"：风格基调遵循板报风，本技能用于在既定风格内避免模板化默认款（middle-dot meta 串、eyebrow 滥用、全卡同圆角同阴影、`→` 尾缀等）。
-- **强制阅读**：AGENTS.md §2（C 端定位）、`ui-style-guide`、`style-writing`、`css-variable-reference`。
+- **分工**：本技能管「设计创作与反模板化自检」；`page-design` 管「设计流程与方案产出格式」。页面改版任务两者叠加：先走 `page-design` 流程，设计方向用本技能两遍法（token 方案 → 对照 brief 自检 → 编码），落地样式遵守 `style-writing` + `css-variable-reference`。
+- **brief 基线**：AGENTS.md §2 的 C 端定位（视觉吸引力 > 工程严谨、移动端优先、暗色模式一等公民、动效 0.2~0.3s）；本技能用于在既定定位内避免模板化默认款（middle-dot meta 串、eyebrow 滥用、全卡同圆角同阴影、`→` 尾缀等）。
+- **强制阅读**：AGENTS.md §2（C 端定位）、`style-writing`、`css-variable-reference`。
 - **变量纪律**：本技能示例中的 hex/字体值仅作方法论示意，项目内落地必须换算为项目 CSS 变量（`--ice-color-*` / `--color-text-*` / `--radius-*` / `--text-*`），禁止硬编码。
 - **项目内范例**：`frontApps/apps/admin/src/views/share/detail/`（改版对象）、`frontApps/packages/ui/src/components/resource-card/`（含 "查看详情 →" 尾缀，属本技能点名的 tell）。

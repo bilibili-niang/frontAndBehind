@@ -38,8 +38,8 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 - [ ] **无 `h()` 函数**渲染 DOM
 - [ ] **无 emoji 图标**
 - [ ] **使用 `useTableAction`**，按钮 `icon + 文字` 或仅 `icon`
-- [ ] 标准新增/编辑/删除使用 `useCrud`，新增按钮位于 `useSearchTable.toolbar`
-- [ ] 表单字段和必填规则定义在 `useCrud.schema`，无手写 `Modal + Form + ref`
+- [ ] 新增/编辑/删除按 `use-crud-form` 的复杂度分级执行（存量页面多为复杂业务表单，不机械迁移）
+- [ ] 列表工具条按钮走 `useSearchTable.toolbar` + `useTableAction`
 - [ ] 页面/组件文件头记录中文名、路由或入口、职责、上游组件或数据源
 - [ ] 长文件有常量、状态、工具函数、表格列、操作按钮、渲染区块等分区注释
 - [ ] 关键 JSX 区块标注可见标签与 i18n key；组件名语义化，无占位组件名
@@ -61,7 +61,7 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 
 - [ ] 严格分层 `Router → Controller → Service → Repository`
 - [ ] **Router/Controller 无 SQL**
-- [ ] `services/databaseService.ts` 无业务逻辑
+- [ ] 数据库访问集中在 Repository 层，无业务逻辑
 - [ ] 响应统一 `{ code, success, msg, data }`
 
 ### F. 命名 / 风格
@@ -72,9 +72,7 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 
 ### G. 测试 / 文档
 
-- [ ] 公共组件有 README + JSDoc
-- [ ] 公共组件单测覆盖率 ≥ 80%
-- [ ] 改动公共 API → 更新 CHANGELOG
+- [ ] 公共组件 TypeScript 类型定义完整，导出走包根
 - [ ] 文档改动放 `.docs/<月-日>/`
 - [ ] 文档、注释、截图、示例配置无真实账号、口令、token、内部地址或个人信息
 
@@ -94,23 +92,23 @@ description: 提交代码前的自检清单。Invoke before git commit or MR or 
 ## 自检命令
 
 ```bash
-# 硬编码颜色
-rg -n '#[0-9a-fA-F]{3,6}\b' admin/apps admin/packages
+# 在 frontApps/ 目录执行；硬编码颜色
+rg -n '#[0-9a-fA-F]{3,6}\b' apps packages --glob '*.scss' --glob '*.tsx'
 
 # 硬编码 rgba
-rg -n 'rgba?\(' admin/apps admin/packages
+rg -n 'rgba?\(' apps packages --glob '*.scss' --glob '*.tsx'
 
 # 禁止的 import 路径
-rg -n "from '@pkg/[^']+src/" admin/apps admin/packages
+rg -n "from '@pkg/[^']+src/" apps packages
 
 # emoji
-rg -n '[\x{1F300}-\x{1F9FF}]' admin/apps admin/packages
+rg -n '[\x{1F300}-\x{1F9FF}]' apps packages --glob '*.tsx'
 
 # h() 函数
-rg -n "import \{ h \}|h\(['\"]" admin/apps admin/packages
+rg -n "import \{ h \}|h\(['\"]" apps packages --glob '*.tsx'
 
 # successMsg: ''
-rg -n "successMsg:\s*''" admin/apps admin/packages
+rg -n "successMsg:\s*''" apps packages
 ```
 
 ## 真实范例
