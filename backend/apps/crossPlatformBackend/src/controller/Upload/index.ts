@@ -26,21 +26,23 @@ class UploadController {
    * 对单个图片上传结果执行压缩并回填尺寸字段（步骤 5/9 消费接线）
    *
    * 规则：mimetype 为 image/* 且体积 ≥ 100KB 才压缩；
-   * - 体积 > 2MB：先调 enqueueImageOptimize 走异步队列（true=已入队，后台处理），
+   * - forceSync=true（将由 R2 转存）：一律同步压缩。异步队列会在请求返回后才压本地
+   *   临时文件，而转存已把未压缩原图写进 R2，等于压缩白做（2026-12-27 修正）
+   * - 否则体积 > 2MB：先调 enqueueImageOptimize 走异步队列（true=已入队，后台处理），
    *   返回 false（无 Redis）时回退同步 await optimizeImageFile
    * - 体积 ≤ 2MB：直接同步 await optimizeImageFile
    *
    * 压缩是尽力而为且原地替换：filename/url 不变，仅回填 optimized/beforeSize
    * 可选字段，任何跳过/失败都不影响上传响应。
    */
-  private async applyOptimize(target: KoaBodyFile, result: UploadResult): Promise<void> {
+  private async applyOptimize(target: KoaBodyFile, result: UploadResult, forceSync = false): Promise<void> {
     const filepath = (target.filepath || target.path) as string
     const mime = target.mimetype || target.type
     const filesize = target.size || 0
     if (!filepath || !shouldOptimize(mime, filesize)) return
     try {
-      if (filesize > QUEUE_THRESHOLD_BYTES) {
-        // 大图转异步队列：true=已入队（后台 worker 调 optimizeImageFile），无需同步等待
+      if (!forceSync && filesize > QUEUE_THRESHOLD_BYTES) {
+        // 大图转异步队列：true = 已入队（后台 worker 调 optimizeImageFile），无需同步等待
         const queued = await enqueueImageOptimize(filepath)
         if (queued) return
       }
@@ -78,10 +80,10 @@ class UploadController {
       }
 
       const result = uploadService.processSingleFile(target, ctx)
-      // 图片压缩接线：image/* 且 ≥100KB 才压缩（原地替换，不影响响应契约）
-      await this.applyOptimize(target, result)
-      // R2 转存必须在压缩之后：否则上传的是未压缩原图，优化白做。
-      // 凭据缺失时 uploadToR2 原样返回（本地 dev 行为不变）；失败抛错交给下方 catch。
+      // 图片压缩接线：image/* 且 ≥100KB 才压缩（原地替换，不影响响应契约）。
+      // 将由 R2 转存时必须同步压缩，否则转存出去的是未压缩原图。
+      await this.applyOptimize(target, result, uploadService.willStoreToR2())
+      // R2 转存：仅图片、失败自动降级本地路径（url/uri 统一为可访问绝对地址）
       const finalResult = await uploadService.uploadToR2(target, result)
 
       ctx.body = ctxBody({
@@ -115,10 +117,11 @@ class UploadController {
 
       // 图片压缩接线：过滤条件与 processBatchFiles 内部一致，保证 result 与 targets 一一对应
       const targets = arr.filter(f => f && (f.filepath || f.path))
+      const forceSync = uploadService.willStoreToR2()
       const finalResults: UploadResult[] = []
       for (let i = 0; i < targets.length && i < result.length; i++) {
-        await this.applyOptimize(targets[i], result[i])
-        // 与单文件一致：压缩后再转存 R2，返回绝对 URL（凭据缺失时原样返回）
+        await this.applyOptimize(targets[i], result[i], forceSync)
+        // 与单文件一致：先压缩再转存，返回绝对地址（非图片/失败/未配置时原样返回）
         finalResults.push(await uploadService.uploadToR2(targets[i], result[i]))
       }
 
