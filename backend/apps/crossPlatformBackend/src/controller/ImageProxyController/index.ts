@@ -7,14 +7,28 @@
  * 由本接口转发取图，导出后恢复原 src。
  *
  * 安全：url 必须命中白名单域名（防 SSRF），只放行图片 MIME，只接受 GET。
+ * 反滥用（2026-12-27）：本接口公开免鉴权，等价于白名单域名的开放反代，因此加
+ * 单 IP 频率限制 + 响应体积上限，避免被外部刷带宽/内存。
  */
 import { Context } from 'koa'
 import { routeConfig } from 'koa-swagger-decorator'
+import { middlewares } from 'koa-swagger-decorator'
 import { ctxBody, ResponseCode } from '@/utils'
 import { getErrorMessage } from '@/types/controller'
+import { registerRateLimit } from '@/middleware/rateLimit'
 
 /** 允许代理的域名白名单（仅自家 R2 展示域；新增需评审，勿放宽为任意 URL） */
 const ALLOWED_HOSTS = new Set(['img.fight4beauty.com'])
+
+/** 单次代理最大响应体积（10MB）：头像/封面远小于此，超出直接拒绝，避免内存与带宽被消耗 */
+export const MAX_PROXY_BYTES = 10 * 1024 * 1024
+
+/** 单 IP 频率限制：1 分钟 120 次（一次 PDF 导出通常只代理几张图，正常使用远低于阈值） */
+const PROXY_RATE_LIMIT = registerRateLimit({
+  windowMs: 60_000,
+  max: 120,
+  message: '图片代理请求过于频繁，请稍后再试'
+})
 
 class ImageProxyController {
   @routeConfig({
@@ -23,6 +37,7 @@ class ImageProxyController {
     summary: '同源图片代理（白名单域名，导出 PDF 用）',
     tags: ['系统', '上传']
   })
+  @middlewares([PROXY_RATE_LIMIT])
   async proxy(ctx: Context) {
     try {
       const raw = String((ctx.query as any)?.url || '')
@@ -57,7 +72,19 @@ class ImageProxyController {
         ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '上游非图片内容', data: null })
         return
       }
+      // 体积上限：先看声明的 content-length 快速拒绝，再对实际字节兜底校验
+      const declaredLength = Number(res.headers.get('content-length') || 0)
+      if (declaredLength > MAX_PROXY_BYTES) {
+        ctx.status = 413
+        ctx.body = ctxBody({ success: false, code: 413, msg: '图片体积超过代理上限', data: null })
+        return
+      }
       const body = Buffer.from(await res.arrayBuffer())
+      if (body.byteLength > MAX_PROXY_BYTES) {
+        ctx.status = 413
+        ctx.body = ctxBody({ success: false, code: 413, msg: '图片体积超过代理上限', data: null })
+        return
+      }
       ctx.set('content-type', type)
       ctx.set('cache-control', 'public, max-age=86400')
       ctx.body = body
