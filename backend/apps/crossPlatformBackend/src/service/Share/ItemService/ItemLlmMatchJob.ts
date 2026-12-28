@@ -21,6 +21,7 @@ import { buildTreeEvidenceText } from '@/service/Share/AiReviewService/treeEvide
 import { detectTreeContentKind } from '@/service/Share/AiReviewService/treeKind'
 import { extractForeignTitleCandidates } from '@/service/Share/AiReviewService/treeEvidence'
 import { isPackagePlaceholderTitle } from '@/service/Share/shared/junkPackage'
+import { declaredModernYear, hasYearConflict } from '@/service/Share/shared/yearConflict'
 import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
@@ -308,6 +309,21 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     }
     const meta = hit.meta
     const source = hit.source
+
+    // ③b 同名老片守卫（2026-12-28）：资源名写着 2023-2026、命中元数据却是十几年前的同名片
+    // （`B便衣警察2025` → 便衣警察 1987、`L罗密欧行动2025` → Romeo! 2003），说明只是名字撞了，
+    // 不是同一部作品；绑上去会连带别人家的海报、简介、演职员。判 notFound，留给人工。
+    // 年份证据：条目名 + 文件树节点名（buildTreeEvidenceText 已把节点名拼成文本，无需再遍历）
+    const declaredYear = declaredModernYear([
+      String(item.title ?? ''),
+      tree ? buildTreeEvidenceText(tree, String(item.title ?? '')) : ''
+    ])
+    if (hasYearConflict(declaredYear, meta.year)) {
+      detail.tmdbId = Number(meta.tmdbId) || null
+      detail.tmdbTitle = String(meta.title ?? query)
+      detail.reason = `${detail.reason || 'LLM 识别'}；资源名年份 ${declaredYear} 与命中「${String(meta.title ?? query)}」(${meta.year}) 相差 5 年以上，判为同名老片不绑定`.slice(0, 220)
+      return { outcome: 'notFound', detail }
+    }
 
     const externalId = Number(meta.tmdbId)
     const mediaType = meta.mediaType === 'tv' ? 'tv' : 'movie'
