@@ -23,6 +23,7 @@ import { tmdbMetaService, tmdbDetailToMeta, hasEffectiveSearchSignal } from '@/s
 import { detailOnlyLogger } from '@/config/log4j'
 import { metaCacheService, metaCacheKeys } from '@/service/Share/MetaCacheService'
 import { dice } from '@/utils/textSimilarity'
+import { isPackagePlaceholderTitle } from '@/service/Share/shared/junkPackage'
 
 const ADOPT_THRESHOLD = 0.75
 
@@ -263,6 +264,13 @@ export async function matchTitle(input: TitleMatchInput): Promise<TitleMatchResu
 
     const notMatched = (basis: string, sim = 0): TitleMatchResult =>
       ({ matched: false, meta: null, finalTitle: null, basis, sim, exact: false })
+
+    // 空壳日期包闸门（12-28）：「2026年12月26日」这类每日更新包没有作品名，空树也会走到这里，
+    // 一旦被规则链猜成某部片就会整包绑上去（线上 41 部作品共 205 条此类边）。标题本身就是占位名时直接拒绝。
+    if (isPackagePlaceholderTitle(input.realTitle ?? collected.rootName ?? '')) {
+      detailOnlyLogger.info('[titleMatcher] 日期包/占位名资源拒绝自动绑定')
+      return notMatched('junk-package-title')
+    }
 
     // 合集闸门（12-11）：多个带集数的独立剧名目录时，不允许规则链挑其中一个剧去绑。
     // 必须放在 L1 ID 直查之前——合集里的 tt/tmdbid 标记同样不能代表整包资源身份。
