@@ -14,7 +14,7 @@
 import { Op } from 'sequelize'
 import ShareItem from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
-import Share from '@/schema/share/Share'
+import Share, { type TmdbMetaColumn } from '@/schema/share/Share'
 import { info as logInfo, error as logError } from '@/config/log4j'
 import { identifyTitle } from '@/service/Share/AiReviewService/titleIdentify'
 import { buildTreeEvidenceText } from '@/service/Share/AiReviewService/treeEvidence'
@@ -23,6 +23,7 @@ import { extractForeignTitleCandidates } from '@/service/Share/AiReviewService/t
 import { isPackagePlaceholderTitle } from '@/service/Share/shared/junkPackage'
 import { declaredModernYear, hasYearConflict } from '@/service/Share/shared/yearConflict'
 import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
+import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import { shareItemService } from '@/service/Share/ItemService'
@@ -257,6 +258,25 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
   /**
    * 单条识别 + 匹配 + 写回。verified 跳过（已人工校验，LLM 不覆盖）。
    */
+  /**
+   * 命中同名老片后，用备选检索词（文件树外文原名 / 剥掉防爬首字母版）在 TMDB 再找一次，
+   * 取第一个「年份不冲突」的命中。找不到返回 null（调用方判 notFound 留给人工）。
+   */
+  private async retryTmdbByQueries(
+    queries: string[],
+    declaredYear: number | null
+  ): Promise<TmdbMetaColumn | null> {
+    for (const raw of queries ?? []) {
+      const q = String(raw ?? '').trim()
+      if (!q) continue
+      const meta = await tmdbMetaService.enrichByTitle(q).catch(() => null)
+      if (!meta || meta.notFound || !(Number(meta.tmdbId) > 0)) continue
+      if (hasYearConflict(declaredYear, meta.year)) continue
+      return meta
+    }
+    return null
+  }
+
   private async matchOne(item: any): Promise<{ outcome: 'matched' | 'merged' | 'notFound' | 'skipped'; detail: LlmMatchDetail }> {
     if (item.matchStatus === 'verified') {
       return { outcome: 'skipped', detail: { ...emptyDetail(), reason: '已人工校验（verified），LLM 不覆盖' } }
@@ -302,27 +322,39 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     //    避免证据已有原名却只拿脏中文译名检索导致多源全落空。
     // 备选词 ①：文件树证据里的外语文原名；②：剥掉 query 开头残留的防爬字母（z作恶者→作恶者）
     const extraQueries = [...extractForeignTitleCandidates(tree), ...buildQueryVariants(query)]
-    const hit = await enrichByTitleMultiSource(query, identification.mediaType, { extraQueries })
-    if (!hit) {
-      detail.reason = `${detail.reason || 'LLM 识别'}；TMDB/优酷/Bangumi/豆瓣 均未命中搜索词「${query}」`.slice(0, 200)
-      return { outcome: 'notFound', detail }
-    }
-    const meta = hit.meta
-    const source = hit.source
-
-    // ③b 同名老片守卫（2026-12-28）：资源名写着 2023-2026、命中元数据却是十几年前的同名片
-    // （`B便衣警察2025` → 便衣警察 1987、`L罗密欧行动2025` → Romeo! 2003），说明只是名字撞了，
-    // 不是同一部作品；绑上去会连带别人家的海报、简介、演职员。判 notFound，留给人工。
-    // 年份证据：条目名 + 文件树节点名（buildTreeEvidenceText 已把节点名拼成文本，无需再遍历）
+    // 年份证据（先算，命中后要拿它判同名老片）：条目名 + 文件树节点名（buildTreeEvidenceText
+    // 已把节点名拼成文本，无需再遍历）
     const declaredYear = declaredModernYear([
       String(item.title ?? ''),
       tree ? buildTreeEvidenceText(tree, String(item.title ?? '')) : ''
     ])
-    if (hasYearConflict(declaredYear, meta.year)) {
-      detail.tmdbId = Number(meta.tmdbId) || null
-      detail.tmdbTitle = String(meta.title ?? query)
-      detail.reason = `${detail.reason || 'LLM 识别'}；资源名年份 ${declaredYear} 与命中「${String(meta.title ?? query)}」(${meta.year}) 相差 5 年以上，判为同名老片不绑定`.slice(0, 220)
+    let hit = await enrichByTitleMultiSource(query, identification.mediaType, { extraQueries })
+    if (!hit) {
+      detail.reason = `${detail.reason || 'LLM 识别'}；TMDB/优酷/Bangumi/豆瓣 均未命中搜索词「${query}」`.slice(0, 200)
       return { outcome: 'notFound', detail }
+    }
+    let meta = hit.meta
+    let source = hit.source
+
+    // ③b 同名老片守卫（2026-12-28）：资源名写着 2023-2026、命中元数据却是十几年前的同名片
+    // （`B便衣警察2025` → 便衣警察 1987、`L罗密欧行动2025` → Romeo! 2003），说明只是名字撞了，
+    // 不是同一部作品；绑上去会连带别人家的海报、简介、演职员。
+    // 但中文译名撞老片、正主其实在 TMDB 时不该直接判死（`X血誓2024` 的中文名撞 2013 港片，
+    // 文件树里写着原名「janji darah 2024」）——所以先用备选词（外文原名/剥防爬字母版）再找一次，
+    // 换词后仍然冲突才判 notFound 留给人工。
+    if (hasYearConflict(declaredYear, meta.year)) {
+      const oldTitle = String(meta.title ?? query)
+      const oldYear = meta.year
+      const alt = await this.retryTmdbByQueries(extraQueries, declaredYear)
+      if (!alt) {
+        detail.tmdbId = Number(meta.tmdbId) || null
+        detail.tmdbTitle = oldTitle
+        detail.reason = `${detail.reason || 'LLM 识别'}；资源名年份 ${declaredYear} 与命中「${oldTitle}」(${oldYear}) 相差 5 年以上，备选词也找不到同年份正主，判为同名老片不绑定`.slice(0, 220)
+        return { outcome: 'notFound', detail }
+      }
+      meta = alt
+      source = 'tmdb'
+      detail.reason = `${detail.reason || 'LLM 识别'}；中文名撞同名老片「${oldTitle}」(${oldYear})，改用文件树原名命中「${String(meta.title ?? '')}」(${meta.year})`.slice(0, 220)
     }
 
     const externalId = Number(meta.tmdbId)
