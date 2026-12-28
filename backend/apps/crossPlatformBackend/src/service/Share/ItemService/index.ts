@@ -31,6 +31,7 @@ import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import { shouldAdoptByPrimary, findPlaceholderPrimaryToDrop } from '@/service/Share/shared/primaryAdopt'
 import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
 import { buildExtraMetaFromTmdbMeta } from '@/service/Share/shared/metaExtra'
+import { isJunkPackageShare } from '@/service/Share/shared/junkPackage'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import {
@@ -319,6 +320,30 @@ export default class ShareItemService {
     }
   }
 
+  /** 空壳日期包判定缓存：同一 share 在一次同步里会被多条 works 反复挂边，避免 N 次查库 */
+  private readonly junkShareCache = new Map<string, { at: number; junk: boolean }>()
+
+  /** 该资源是否为空壳日期包（缓存 60 秒；查不到资源时按非空壳处理，宁放行不误杀） */
+  private async isJunkPackage(shareId: string): Promise<boolean> {
+    const hit = this.junkShareCache.get(shareId)
+    if (hit && Date.now() - hit.at < 60_000) return hit.junk
+    let junk = false
+    try {
+      const row = await Share.findByPk(shareId, { attributes: ['title', 'fileTree', 'fileCountPath'] })
+      if (row) {
+        junk = isJunkPackageShare({
+          title: row.get('title'),
+          fileTree: row.get('fileTree') as unknown,
+          fileCountPath: row.get('fileCountPath') ?? null
+        })
+      }
+    } catch (e) {
+      logWarn(`${this.logTag} 空壳包判定失败 shareId=${shareId.slice(0, 8)}（按非空壳放行）`, { error: (e as Error).message })
+    }
+    this.junkShareCache.set(shareId, { at: Date.now(), junk })
+    return junk
+  }
+
   /**
    * 挂边（资源↔条目）：uk(itemId, shareId) findOrCreate；已存在时 evidence.paths 并集合并
    * （同一资源对同一条目多次识别，路径互补；sizeHint 保留原键、都有取新），
@@ -331,6 +356,12 @@ export default class ShareItemService {
     contentConfidence: number | null,
     options?: { transaction?: Transaction }
   ): Promise<void> {
+    // 空壳日期包（`2026年12月26日` 这类无内容更新包）禁止建边：其标题会被识别成随机作品，
+    // 一旦挂边就整包并进真实作品（线上「抱紧我的电竞老公」曾挂 48 条）。手动挂边放行，管理员说了算。
+    if (!evidence?.manual && (await this.isJunkPackage(shareId))) {
+      logWarn(`${this.logTag} 跳过空壳日期包建边 shareId=${shareId.slice(0, 8)} itemId=${itemId.slice(0, 8)}`)
+      return
+    }
     const [row, created] = await ShareItemMap.findOrCreate({
       where: { itemId, shareId },
       defaults: { itemId, shareId, evidence, contentConfidence, status: 0 },

@@ -20,6 +20,7 @@ import { identifyTitle } from '@/service/Share/AiReviewService/titleIdentify'
 import { buildTreeEvidenceText } from '@/service/Share/AiReviewService/treeEvidence'
 import { detectTreeContentKind } from '@/service/Share/AiReviewService/treeKind'
 import { extractForeignTitleCandidates } from '@/service/Share/AiReviewService/treeEvidence'
+import { isPackagePlaceholderTitle } from '@/service/Share/shared/junkPackage'
 import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
 import { itemGroupKey } from '@/service/Share/shared/itemGroupKey'
 import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
@@ -258,6 +259,11 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
   private async matchOne(item: any): Promise<{ outcome: 'matched' | 'merged' | 'notFound' | 'skipped'; detail: LlmMatchDetail }> {
     if (item.matchStatus === 'verified') {
       return { outcome: 'skipped', detail: { ...emptyDetail(), reason: '已人工校验（verified），LLM 不覆盖' } }
+    }
+    // 占位名（纯日期/纯数字/纯符号）不是作品名：送 LLM 只会被凭空猜出一个剧名，猜中同键还会
+    // 把整包资源并进真实作品（12-28 线上「抱紧我的电竞老公」被挂了 48 条日期包边）。入口直接跳过。
+    if (isPackagePlaceholderTitle(item.title)) {
+      return { outcome: 'skipped', detail: { ...emptyDetail(), reason: '条目名是日期/数字占位，不是作品名，跳过识别' } }
     }
 
     // ① 反查成员资源，取一个带 fileTree 的资源作为证据（主绑定边优先，evidence 边兜底）
