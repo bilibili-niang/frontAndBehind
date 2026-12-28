@@ -46,6 +46,17 @@ export const BUILTIN_JOB_SEEDS: BuiltinJobSeed[] = [
     }
   },
   {
+    name: '条目 LLM 识别匹配（内置）',
+    type: 'itemLlmMatch',
+    description: '挑脏标题未匹配条目交给 LLM 还原标准片名后多源搜索；单轮 50 条，跑完 pending 自然收敛',
+    scheduleType: 'cron',
+    schedule: '*/20 * * * *',
+    enabled: true,
+    config: {
+      batchSize: 50
+    }
+  },
+  {
     name: '重复作品条目收敛（内置）',
     type: 'itemDedup',
     description: '成员已全部归属某平台条目的标题键条目自动合并，消除同名双卡（零外部搜索，默认关闭待验证）',
