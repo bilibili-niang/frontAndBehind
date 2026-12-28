@@ -27,17 +27,29 @@ export async function ensureWork(
     transaction: options?.transaction
   })
   if (existing) return existing.id
-  const created = await ShareWork.create(
-    {
-      id: require('node:crypto').randomUUID().replace(/-/g, ''),
-      kind: (meta.kind || 'other') as ItemKind,
-      title: String(meta.title || ''),
-      canonicalKey: workKey,
-      status: 0
-    } as any,
-    { transaction: options?.transaction }
-  )
-  return created.id
+  try {
+    const created = await ShareWork.create(
+      {
+        id: require('node:crypto').randomUUID().replace(/-/g, ''),
+        kind: (meta.kind || 'other') as ItemKind,
+        title: String(meta.title || ''),
+        canonicalKey: workKey,
+        status: 0
+      } as any,
+      { transaction: options?.transaction }
+    )
+    return created.id
+  } catch (e) {
+    // 并发撞建（同一 workKey 两个请求同时 create）：唯一索引报错后回查一次，取已落库的那行，
+    // 不能让异常冒到上层把整条匹配判成 failed（2026-12-29 线上 6/20 失败即此）。
+    const again = await ShareWork.findOne({
+      where: { canonicalKey: workKey },
+      attributes: ['id'],
+      transaction: options?.transaction
+    })
+    if (again) return again.id
+    throw e
+  }
 }
 
 /** 把作品 canonicalKey 更新到新 workKey（身份不变，只是当前键变化） */
@@ -47,6 +59,22 @@ export async function retargetWork(
   meta: { kind?: string; title?: string },
   options?: { transaction?: Transaction }
 ): Promise<void> {
+  // 目标键已被另一个作品占用：两个作品其实指同一部片（重匹配后撞到同键），直接合并——
+  // 条目改挂到占位作品上、旧作品行删除。不加这层会撞 uk_share_work_canonical 唯一索引，
+  // 让整条匹配因「Validation error」判 failed（2026-12-29 线上实测 6/20 失败）。
+  const holder = await ShareWork.findOne({
+    where: { canonicalKey: newWorkKey, id: { [Op.ne]: workId } },
+    attributes: ['id'],
+    transaction: options?.transaction
+  })
+  if (holder) {
+    await ShareItem.update(
+      { workId: holder.id } as any,
+      { where: { workId }, transaction: options?.transaction }
+    )
+    await ShareWork.destroy({ where: { id: workId }, transaction: options?.transaction })
+    return
+  }
   const patch: Record<string, unknown> = { canonicalKey: newWorkKey }
   if (meta.title) patch.title = String(meta.title)
   if (meta.kind) patch.kind = meta.kind
