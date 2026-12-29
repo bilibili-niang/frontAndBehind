@@ -51,6 +51,7 @@
 | 29 | `frontend-design` | "视觉设计"/"设计感"/"去AI味"/"避免模板化"/配合 page-design | Anthropic 官方视觉设计技能：独特视觉方向、排版、反模板默认款自检、两遍法（token方案→对照brief自检→编码） |
 | 30 | `share-resource-actions` | "资源操作"/"管理员操作"/"加管理按钮"/"检测链接"/"下架上架"/"提码找回"/"TMDB刮削"/"ShareResourceActions" | 在展示单个分享资源的页面接入管理员操作按钮组，或扩展 share 域 WS 进度型异步任务 |
 | 31 | `xiaohei` | "小黑配图"/"Ian风格"/"正文配图"/"配图建议" | 生成 Ian 风格中文正文配图（小黑 IP、纯白手绘） |
+| 32 | `tasteful-ui` | "评审界面"/"对比截图"/"视觉改版"/"页面实测"/"品味" | 品味化界面评审与浏览器实测（本地化自 DonkeyKing01/tasteful-ui-skill v3.1）：保留现有设计系统，用表达/解释/决策三透镜定位最值得改的一处 |
 
 > 历史隐藏技能目录（`.zcode/skills/`、`.claude/skills/`、`.agents/skills/`、`.trae/skills/`）已随公开化清理，不再索引。
 
