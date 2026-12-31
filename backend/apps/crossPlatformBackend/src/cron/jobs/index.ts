@@ -28,6 +28,7 @@ import { MetaEnrichJob } from './metaEnrich.job'
 import { TelegramChannelJob } from './telegramChannel.job'
 import { WorkflowTriggerJob } from './workflowTrigger.job'
 import { MarketOutlookBackfillJob } from './marketOutlookBackfill.job'
+import { ItemLlmMatchJob } from './itemLlmMatch.job'
 
 /** 具体任务构造器（BaseJob 是抽象类，不能直接用 typeof BaseJob 实例化） */
 export type JobConstructor = new () => BaseJob
@@ -49,6 +50,7 @@ export const jobRegistry: Record<string, JobConstructor> = {
   quarkKeepAlive: QuarkKeepAliveJob,
   quarkDirectUrlWarm: QuarkDirectUrlWarmJob,
   itemAutoMatch: ItemAutoMatchJob,
+  itemLlmMatch: ItemLlmMatchJob,
   itemDedup: ItemDedupJob,
   metaEnrich: MetaEnrichJob,
   telegramChannel: TelegramChannelJob,
