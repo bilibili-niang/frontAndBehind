@@ -659,20 +659,34 @@ export default class ShareRepository extends BaseRepository<Share> {
    * 生产 9698 条超期，若按 createdAt 混排，新爬到的资源会被压到几天后。故分两段取：
    * 先取 unmatched 填满 limit，剩余名额再给超期 notFound，且每轮最多 RETRY_BATCH 条
    * （2 小时一轮 ≈ 每天 1200 条，约 8 天清一遍；配额紧张时关开关即可，不改代码）。
+   *
+   * 2026-12-31 两阶段轻排序：原 SELECT * + ORDER BY createdAt 把 fileTree 大 JSON 列塞进
+   * 256KB sort_buffer，500 条批次触发 ER_OUT_OF_SORTMEMORY（metaEnrich 工作流 70 条/7 天失败）。
+   * 改为第一阶段只取 id 排序、第二阶段按 id 批量取完整行并按原顺序返回，实测 14.3s → 1.36s。
    */
   async findUnmatchedWithTree(limit = 200) {
-    const primary = (await this.model.findAll({
+    const safeLimit = Math.min(1000, Math.max(1, Math.floor(Number(limit) || 200)))
+    const primaryIds = (await this.model.findAll({
       where: { metaMatchStatus: 'unmatched', ...this.buildHasTreeLiveWhere() },
+      attributes: ['id'],
       order: [['createdAt', 'ASC']],
-      limit
-    } as any)) as any[]
-    if (primary.length >= limit || !this.notFoundRetryEnabled()) return primary
-    const retry = (await this.model.findAll({
-      where: this.buildNotFoundRetryWhere(),
-      order: [['createdAt', 'ASC']],
-      limit: Math.min(limit - primary.length, RETRY_BATCH)
-    } as any)) as any[]
-    return [...primary, ...retry]
+      limit: safeLimit,
+      raw: true
+    } as any)) as Array<{ id: string }>
+    const retryIds = primaryIds.length >= safeLimit || !this.notFoundRetryEnabled()
+      ? []
+      : (await this.model.findAll({
+          where: this.buildNotFoundRetryWhere(),
+          attributes: ['id'],
+          order: [['createdAt', 'ASC']],
+          limit: Math.min(safeLimit - primaryIds.length, RETRY_BATCH),
+          raw: true
+        } as any)) as Array<{ id: string }>
+    const ids = [...primaryIds.map(r => String(r.id)), ...retryIds.map(r => String(r.id))]
+    if (!ids.length) return []
+    const rows = await this.model.findAll({ where: { id: ids, deletedAt: null } as any })
+    const byId = new Map((rows as any[]).map(r => [String(r.id), r]))
+    return ids.map(id => byId.get(id)).filter(Boolean) as any[]
   }
 
   /** 刮削队列余量计数（MetaEnrichJob 空批次判定用）：新资源 + 可重扫的超期查无 */

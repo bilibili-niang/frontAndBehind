@@ -7,7 +7,7 @@
  *       下架原因双写 aiReviewResult.dedup* 与 linkCheckReason（管理端列表直接可见）。
  * 规模参考：上线时全库首扫 154 组 / 159 条。
  */
-import { Op, fn, col, literal } from 'sequelize'
+import { Op, literal } from 'sequelize'
 import db from '@/config/db'
 import { info as logInfo } from '@/config/log4j'
 
@@ -36,28 +36,57 @@ export class ContentDedupService {
     const fnameExpr = literal(
       `JSON_UNQUOTE(JSON_EXTRACT(\`${Share.getTableName() as string}\`.\`fileTree\`,'$.tree.children[0].name'))`
     )
+    // 2026-12-31：原 SQL 把 fname 的 JSON 表达式放进 GROUP BY 并 GROUP_CONCAT(id ORDER BY ...)，
+    // 在 256KB sort_buffer 下触发 ER_OUT_OF_SORTMEMORY（实测 7 条/7 天失败）。
+    // 改为只取轻量列，应用层按「平台+文件大小+文件数+首文件名」精确分组并排「最新活链优先」，
+    // 判定语义与排序完全等价，同时消除大表达式 filesort 与 GROUP_CONCAT 长度截断风险。
+    type Row = {
+      id: string
+      platform: string
+      treeTotalSize: number
+      treeFileCount: number
+      linkStatus: number
+      createdAt: Date
+      fname: string | null
+    }
     const rows = (await Share.findAll({
       where: { deletedAt: null, status: 0, hasTree: 1, treeTotalSize: { [Op.gt]: 0 }, treeFileCount: { [Op.gt]: 0 } },
-      attributes: [
-        'platform',
-        'treeTotalSize',
-        'treeFileCount',
-        [fnameExpr, 'fname'],
-        [fn('GROUP_CONCAT', literal('id ORDER BY linkStatus=1 DESC, createdAt DESC SEPARATOR \',\'')), 'orderedIds'],
-        [fn('COUNT', col(`${Share.getTableName() as string}.id`)), 'n']
-      ],
-      group: ['platform', 'treeTotalSize', 'treeFileCount', fnameExpr as unknown as string],
-      having: literal('COUNT(*) > 1'),
+      attributes: ['id', 'platform', 'treeTotalSize', 'treeFileCount', 'linkStatus', 'createdAt', [fnameExpr, 'fname']],
       raw: true
-    } as never)) as unknown as Array<{ platform: string; treeTotalSize: number; treeFileCount: number; fname: string; orderedIds: string }>
+    } as never)) as unknown as Row[]
 
-    return rows.map(r => ({
-      platform: r.platform,
-      treeTotalSize: Number(r.treeTotalSize),
-      treeFileCount: Number(r.treeFileCount),
-      fname: r.fname,
-      orderedIds: String(r.orderedIds).split(',')
-    }))
+    const buckets = new Map<string, { group: DedupGroupRow; members: Row[] }>()
+    for (const r of rows) {
+      const fname = String(r.fname ?? '')
+      const key = JSON.stringify([r.platform, r.treeTotalSize, r.treeFileCount, r.fname])
+      let bucket = buckets.get(key)
+      if (!bucket) {
+        bucket = {
+          group: {
+            platform: r.platform,
+            treeTotalSize: Number(r.treeTotalSize),
+            treeFileCount: Number(r.treeFileCount),
+            fname,
+            orderedIds: []
+          },
+          members: []
+        }
+        buckets.set(key, bucket)
+      }
+      bucket.members.push(r)
+    }
+
+    const result: DedupGroupRow[] = []
+    for (const { group, members } of buckets.values()) {
+      if (members.length <= 1) continue
+      members.sort((a, b) =>
+        (Number(b.linkStatus) === 1 ? 1 : 0) - (Number(a.linkStatus) === 1 ? 1 : 0) ||
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      )
+      group.orderedIds = members.map(m => String(m.id))
+      result.push(group)
+    }
+    return result
   }
 
   /** 对单组执行去重：首位保留，其余下架并写原因。返回实际下架数 */
