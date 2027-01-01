@@ -13,8 +13,9 @@
  */
 const DATE_ONLY = /^\s*(?:19|20)\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日?\s*$/
 // 注意：JS 的 \W 包含汉字（汉字不是 \w），所以"纯数字/纯符号"不能直接用 /^[\d\W_]+$/ 判，
-// 否则「我爱我家2025」会被当成纯数字。改为显式判断"不含任何字母/汉字/假名/谚文"。
-const HAS_LETTER = /[A-Za-z\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/
+// 否则「我爱我家2025」会被当成纯数字。改为显式判断"不含任何 Unicode 字母"（含西里尔/希腊/阿拉伯等）。
+// target=es6 不支持正则字面量的 \p{L}，用构造式正则启用 Unicode 属性转义。
+const HAS_LETTER = new RegExp('\\p{L}', 'u')
 const NUMBER_ONLY = (t: string) => !HAS_LETTER.test(t) && /\d/.test(t)
 const SYMBOL_ONLY = (t: string) => !HAS_LETTER.test(t) && !/\d/.test(t)
 
