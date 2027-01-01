@@ -11,7 +11,7 @@ import { NodeRunError, requireConfig } from '../types'
 import { interpolateText, interpolateValue } from '../utils/template'
 import MarketService from '@/service/Market/MarketService'
 import { sendMail } from '@/service/Report/mailer'
-import { renderOutlookAlertMail } from '@/service/Market/mailTemplates'
+import { normalizeOutlookText, renderOutlookAlertMail } from '@/service/Market/mailTemplates'
 import { shouldSendNow } from '@/service/Market/mailGate'
 import CronConfigRepository from '@/repository/CronConfigRepository'
 import { getBeijingHour, todayBeijing } from '@/service/Workflow/utils/beijingDate'
@@ -105,9 +105,9 @@ export const marketSaveNode: NodeExecutor = {
               conviction: outlook.conviction,
               amountSuggestion: outlook.amountSuggestion ?? null,
               watchedFocus: outlook.watchedFocus ?? null,
-              reasons: outlook.reasons ?? null,
+              reasons: normalizeOutlookText(outlook.reasons, 'reasons'),
               newsRefs: outlook.newsRefs ?? null,
-              riskNotes: outlook.riskNotes ?? null
+              riskNotes: normalizeOutlookText(outlook.riskNotes, 'riskNotes')
             }
           : undefined,
         runId: ctx.runId ?? null

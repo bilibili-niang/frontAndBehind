@@ -247,6 +247,18 @@ export interface OutlookAlertMailInput {
   watchedFocus: string[]
 }
 
+/**
+ * 研判文本字段（reasons / riskNotes）落库与邮件共用的契约归一化（2026-12-31）。
+ * LLM 偶发把「2~3 个短句」输出成字符串数组；字符串数组按中文分号拼回字符串，
+ * 其他类型视为契约违约直接抛出，不做默认值补齐。
+ */
+export function normalizeOutlookText(value: unknown, field: string): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value === 'string') return value
+  if (Array.isArray(value) && value.every(item => typeof item === 'string')) return value.join('；')
+  throw new Error(`研判字段 ${field} 契约违约：应为字符串或字符串数组`)
+}
+
 /** 研判×自选联动提醒（T1-5b）：高把握非观望研判即发（无异动静默不发——normal 级受静默闸） */
 export const renderOutlookAlertMail = (input: OutlookAlertMailInput): { html: string; subject: string } => {
   const title = '研判联动提醒'
@@ -259,7 +271,7 @@ export const renderOutlookAlertMail = (input: OutlookAlertMailInput): { html: st
     input.amount === null || input.amount === undefined
       ? ''
       : `<p style="margin:8px 0 0;font-size:13px;color:${C.subtle}">单笔金额建议：${String(input.amount)} 元</p>`
-  const reasonText = Array.isArray(input.reasons) ? input.reasons.join('；') : input.reasons ?? ''
+  const reasonText = normalizeOutlookText(input.reasons, 'reasons') ?? ''
   const reasonLine = reasonText ? `<p style="margin:8px 0 0;font-size:13px;color:${C.subtle}">理由：${reasonText.slice(0, 160)}</p>` : ''
   const focusLine = input.watchedFocus.length
     ? `<p style="margin:8px 0 0;font-size:13px;color:${C.subtle}">关注标的：${input.watchedFocus.join('、')}</p>`
