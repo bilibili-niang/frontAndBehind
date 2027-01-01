@@ -9,7 +9,8 @@
  * itemLlmMatchJob.startMatch()，跑完自动把条目推向 matched/notFound，pending 自然收敛。
  *
  * 已在跑的批次会被 SequentialItemJob 的 isRunning 拦住（reused），不会叠跑烧配额。
- * 过滤口径与批跑脚本一致：跳过资源包/合集类标题、纯日期/纯数字占位名、无绑定边、非 movie/tv。
+ * 过滤口径与批跑脚本一致：跳过资源包/合集类标题、无绑定边、非 movie/tv；
+ * 占位名（纯日期/纯数字）保留在候选里，由 matchOne 按文件树反推作品名，推不出才跳过。
  */
 import { Op } from 'sequelize'
 import { BaseJob } from './base.job'
@@ -17,7 +18,6 @@ import type { JobContext, JobResult, ConfigSchema } from '../types'
 import ShareItem, { type ItemKind } from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import { itemLlmMatchJob } from '@/service/Share/ItemService/ItemLlmMatchJob'
-import { isPackagePlaceholderTitle } from '@/service/Share/shared/junkPackage'
 import { info as logInfo } from '@/config/log4j'
 
 export interface ItemLlmMatchConfig {
@@ -52,10 +52,10 @@ export class ItemLlmMatchJob extends BaseJob {
       raw: true
     })) as Array<{ id: string; title: string }>
 
+    // 2027-01-02：占位名（`2027年1月1日`）不再一律剔除——日期包里常藏单部真剧，
+    // ItemLlmMatchJob.matchOne 会先按文件树反推唯一作品名，推不出来才跳过（不下发 LLM）。
     const usable = rows.filter(
-      (r) => !!String(r.title ?? '').trim()
-        && !PACKAGE_TITLE.test(String(r.title))
-        && !isPackagePlaceholderTitle(r.title)
+      (r) => !!String(r.title ?? '').trim() && !PACKAGE_TITLE.test(String(r.title))
     )
     if (!usable.length) {
       return { success: true, message: '没有可跑的候选（pending 里都是资源包/占位名）', data: { started: 0 } }

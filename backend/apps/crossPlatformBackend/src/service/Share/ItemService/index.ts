@@ -31,7 +31,8 @@ import { invalidateWorksCache } from '@/service/Share/shared/worksCache'
 import { shouldAdoptByPrimary, findPlaceholderPrimaryToDrop } from '@/service/Share/shared/primaryAdopt'
 import { workEvidencePaths } from '@/service/Share/shared/workEvidence'
 import { buildExtraMetaFromTmdbMeta } from '@/service/Share/shared/metaExtra'
-import { isJunkPackageShare } from '@/service/Share/shared/junkPackage'
+import { isJunkPackageShare, isPackagePlaceholderTitle } from '@/service/Share/shared/junkPackage'
+import { buildPackageSplitPlan } from './packageSplit'
 import { info as logInfo, debug as logDebug, warn as logWarn } from '@/config/log4j'
 import { BusinessError } from '@behind/utils'
 import {
@@ -500,6 +501,65 @@ export default class ShareItemService {
       writtenItemIds.push(itemId)
     }
     return writtenItemIds
+  }
+
+  /**
+   * 日期包拆条（2027-01-02）
+   *
+   * 占位名条目（`2027年1月1日`）背后是每日短剧更新包，一包 10+ 部短剧。按文件树把包内作品
+   * 拆成独立条目（标题取树内目录名 + 展示清洗），每部作品在包资源上建带路径证据的边，随后
+   * 由 LLM 批量识别匹配；原占位名条目拆完后隐藏（status=0），不再占 pending 队列。
+   *
+   * @param ids 占位名条目 id（非占位名 / 不存在的条目会被跳过并说明原因）
+   * @param minVideos 单部作品最少视频数（默认 3，过滤样片/花絮）
+   */
+  async splitPackageItems(
+    ids: string[],
+    minVideos?: number
+  ): Promise<Array<{ itemId: string; title?: string; works: number; dropped: number; created: number; reason?: string }>> {
+    const out: Array<{ itemId: string; title?: string; works: number; dropped: number; created: number; reason?: string }> = []
+    for (const rawId of ids ?? []) {
+      const itemId = String(rawId ?? '').trim()
+      if (!itemId) continue
+      const item: any = await ShareItem.findByPk(itemId, { attributes: ['id', 'title', 'status'] })
+      if (!item) {
+        out.push({ itemId, works: 0, dropped: 0, created: 0, reason: '条目不存在' })
+        continue
+      }
+      const title = String(item.get('title') ?? '')
+      if (!isPackagePlaceholderTitle(title)) {
+        out.push({ itemId, title, works: 0, dropped: 0, created: 0, reason: '条目名不是日期/数字占位，拒绝拆条' })
+        continue
+      }
+      const edges = (await ShareItemMap.findAll({
+        where: { itemId },
+        attributes: ['shareId'],
+        raw: true
+      })) as Array<{ shareId: string }>
+      let works = 0
+      let dropped = 0
+      let created = 0
+      for (const e of edges) {
+        const share: any = await Share.findByPk(e.shareId, { attributes: ['id', 'title', 'fileTree'] })
+        const tree = share?.get('fileTree')?.tree ?? null
+        if (!tree) continue
+        const plan = buildPackageSplitPlan(tree, itemId, minVideos)
+        if (!plan.works.length) continue
+        works += plan.works.length
+        dropped += plan.dropped
+        // 交给既有的「works → 条目 + 边」写入路径：按 groupKey 归并同作、evidence 带树路径
+        const itemIds = await this.upsertItemsFromWorks(e.shareId, plan.works as any)
+        created += itemIds.length
+      }
+      // 拆完隐藏原包条目：它只是「某天的更新包」，不是作品，不该留在 pending 里反复识别
+      if (works > 0 && item.get('status') !== 0) {
+        await item.update({ status: 0 })
+      }
+      out.push({ itemId, title, works, dropped, created, reason: works > 0 ? undefined : '包内没有可拆的作品（空树或全是样片）' })
+    }
+    if (out.some((r) => r.created > 0)) invalidateWorksCache()
+    logInfo(`${this.logTag} 日期包拆条 ids=${out.length} 新建条目=${out.reduce((n, r) => n + r.created, 0)}`)
+    return out
   }
 
   /**

@@ -365,6 +365,43 @@ class ShareItemController {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || 'LLM 识别并匹配失败', data: null })
     }
   }
+  /**
+   * 日期包拆条（2027-01-02）：占位名条目（`2027年1月1日`）背后是每日短剧更新包，一包 10+ 部短剧。
+   * 按文件树把包内作品拆成独立条目并挂带路径证据的边，随后由 LLM 批量识别匹配；
+   * 原占位名条目拆完隐藏（status=0），不再占 pending 队列。非占位名条目会被拒绝。
+   * 同步执行（每包十几部作品，单条耗时数百毫秒），返回逐条结果供运营核对。
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/items/split-packages',
+    summary: '日期包拆条（把「2027年1月1日」这类占位包按文件树拆成包内各作品条目）',
+    tags: ['资源分享-条目管理']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  @body(z.object({
+    ids: z.array(idParam).min(1).max(ITEM_LLM_MATCH_MAX).describe('占位名条目 ID 列表（上限 50）'),
+    minVideos: z.number().int().min(1).max(200).optional().describe('单部作品最少视频数（默认 3，过滤样片）')
+  }))
+  @responses(commonResponse({
+    data: z.array(z.object({
+      itemId: z.string(),
+      title: z.string().optional(),
+      works: z.number().int().describe('包内识别出的作品数'),
+      dropped: z.number().int().describe('因视频数太少被丢弃的作品数'),
+      created: z.number().int().describe('写入的条目数（含归并到已有条目）'),
+      reason: z.string().optional().describe('未拆条时的原因')
+    }))
+  }))
+  async splitPackages(ctx: Context) {
+    try {
+      const { ids, minVideos } = ctx.parsed?.body as { ids: string[]; minVideos?: number }
+      const data = await shareItemService.splitPackageItems([...new Set(ids)], minVideos)
+      const created = data.reduce((n, r) => n + r.created, 0)
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: `拆条完成，写入条目 ${created} 个`, data })
+    } catch (e: unknown) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '日期包拆条失败', data: null })
+    }
+  }
 }
 
 export { ShareItemController }

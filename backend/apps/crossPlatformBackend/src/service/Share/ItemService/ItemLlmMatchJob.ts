@@ -21,6 +21,7 @@ import { buildTreeEvidenceText } from '@/service/Share/AiReviewService/treeEvide
 import { detectTreeContentKind } from '@/service/Share/AiReviewService/treeKind'
 import { extractForeignTitleCandidates } from '@/service/Share/AiReviewService/treeEvidence'
 import { isPackagePlaceholderTitle } from '@/service/Share/shared/junkPackage'
+import { deriveWorkTitleFromTree, listWorkCandidates } from '@/service/Share/shared/treeTitle'
 import { declaredModernYear, hasYearConflict } from '@/service/Share/shared/yearConflict'
 import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
 import { tmdbMetaService } from '@/service/Share/TmdbMetaService'
@@ -281,21 +282,32 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     if (item.matchStatus === 'verified') {
       return { outcome: 'skipped', detail: { ...emptyDetail(), reason: '已人工校验（verified），LLM 不覆盖' } }
     }
-    // 占位名（纯日期/纯数字/纯符号）不是作品名：送 LLM 只会被凭空猜出一个剧名，猜中同键还会
-    // 把整包资源并进真实作品（12-28 线上「抱紧我的电竞老公」被挂了 48 条日期包边）。入口直接跳过。
-    if (isPackagePlaceholderTitle(item.title)) {
-      return { outcome: 'skipped', detail: { ...emptyDetail(), reason: '条目名是日期/数字占位，不是作品名，跳过识别' } }
-    }
-
     // ① 反查成员资源，取一个带 fileTree 的资源作为证据（主绑定边优先，evidence 边兜底）
     const evidence = await this.findTreeEvidence(String(item.id))
     const tree = evidence?.fileTree?.tree ?? null
 
+    // 占位名（纯日期/纯数字/纯符号）不是作品名：送 LLM 只会被凭空猜出一个剧名，猜中同键还会
+    // 把整包资源并进真实作品（12-28 线上「抱紧我的电竞老公」被挂了 48 条日期包边）。
+    // 2027-01-02：日期包里常藏着**单部**真剧（实测 `2027年1月1日` → 《七零漂亮小媳妇不追了 第三季》），
+    // 先按文件树反推唯一作品名（多作品合集推不出来，自然返回 null），推不出来才跳过。
+    let baseTitle = String(item.title ?? '')
+    if (isPackagePlaceholderTitle(item.title)) {
+      const derived = deriveWorkTitleFromTree(tree)
+      if (!derived) {
+        const works = listWorkCandidates(tree)
+        const reason = works.length > 1
+          ? `日期/数字占位包内含 ${works.length} 部作品（${works.slice(0, 3).map((w) => w.title).join('、')}${works.length > 3 ? '…' : ''}），不是单部作品，跳过识别`
+          : '条目名是日期/数字占位，文件树里也没有可用作品名，跳过识别'
+        return { outcome: 'skipped', detail: { ...emptyDetail(), reason } }
+      }
+      baseTitle = derived
+    }
+
     // ② LLM 片名识别（失败内部降级清洗，不阻断）
     const identification = await identifyTitle({
-      title: String(item.title ?? ''),
+      title: baseTitle,
       platform: evidence?.platform ?? '',
-      treeEvidenceText: buildTreeEvidenceText(tree, String(item.title ?? '')).slice(0, TREE_EVIDENCE_MAX),
+      treeEvidenceText: buildTreeEvidenceText(tree, baseTitle).slice(0, TREE_EVIDENCE_MAX),
       treeKind: detectTreeContentKind(tree)
     })
     const query = identification.query
@@ -325,8 +337,8 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     // 年份证据（先算，命中后要拿它判同名老片）：条目名 + 文件树节点名（buildTreeEvidenceText
     // 已把节点名拼成文本，无需再遍历）
     const declaredYear = declaredModernYear([
-      String(item.title ?? ''),
-      tree ? buildTreeEvidenceText(tree, String(item.title ?? '')) : ''
+      baseTitle,
+      tree ? buildTreeEvidenceText(tree, baseTitle) : ''
     ])
     let hit = await enrichByTitleMultiSource(query, identification.mediaType, { extraQueries })
     if (!hit) {
