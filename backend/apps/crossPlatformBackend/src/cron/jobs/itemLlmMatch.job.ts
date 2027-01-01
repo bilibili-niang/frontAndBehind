@@ -19,6 +19,7 @@ import ShareItem, { type ItemKind } from '@/schema/share/ShareItem'
 import ShareItemMap from '@/schema/share/ShareItemMap'
 import { itemLlmMatchJob } from '@/service/Share/ItemService/ItemLlmMatchJob'
 import { info as logInfo } from '@/config/log4j'
+import { isBookLikeTitle } from '@/service/Share/MetaEnrichService/bookTitle'
 
 export interface ItemLlmMatchConfig {
   /** 单轮处理条数（服务端单任务上限 50） */
@@ -54,8 +55,11 @@ export class ItemLlmMatchJob extends BaseJob {
 
     // 2027-01-02：占位名（`2027年1月1日`）不再一律剔除——日期包里常藏单部真剧，
     // ItemLlmMatchJob.matchOne 会先按文件树反推唯一作品名，推不出来才跳过（不下发 LLM）。
+    // 电子书标题（《书名》(azw3+epub+…)）不在影视匹配范围：交给书籍链，别占配额（2027-01-02）
     const usable = rows.filter(
-      (r) => !!String(r.title ?? '').trim() && !PACKAGE_TITLE.test(String(r.title))
+      (r) => !!String(r.title ?? '').trim()
+        && !PACKAGE_TITLE.test(String(r.title))
+        && !isBookLikeTitle(String(r.title))
     )
     if (!usable.length) {
       return { success: true, message: '没有可跑的候选（pending 里都是资源包/占位名）', data: { started: 0 } }

@@ -21,6 +21,7 @@ import { buildTreeEvidenceText } from '@/service/Share/AiReviewService/treeEvide
 import { detectTreeContentKind } from '@/service/Share/AiReviewService/treeKind'
 import { extractForeignTitleCandidates } from '@/service/Share/AiReviewService/treeEvidence'
 import { isPackagePlaceholderTitle } from '@/service/Share/shared/junkPackage'
+import { isBookLikeTitle } from '@/service/Share/MetaEnrichService/bookTitle'
 import { deriveWorkTitleFromTree, listWorkCandidates } from '@/service/Share/shared/treeTitle'
 import { declaredModernYear, hasYearConflict } from '@/service/Share/shared/yearConflict'
 import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
@@ -282,6 +283,19 @@ export default class ItemLlmMatchJob extends SequentialItemJob<ItemLlmMatchJobSt
     if (item.matchStatus === 'verified') {
       return { outcome: 'skipped', detail: { ...emptyDetail(), reason: '已人工校验（verified），LLM 不覆盖' } }
     }
+    // ⓪ 电子书标题（《书名》(azw3+epub+mobi+pdf)）不是影视作品：改判 kind=book 交给书籍元数据链
+    // （MetaEnrichService 按 pdf/epub 主导走 Google Books → 豆瓣），继续送 TMDB/优酷只会空耗配额。
+    // 2027-01-02：存量 pending 里有 100+ 条这类书包（无绑定边、四源必 miss），每批 50 条里近全灭。
+    if (isBookLikeTitle(item.title)) {
+      let reason = '电子书标题，改判为 book 交给书籍元数据链，跳过影视识别'
+      try {
+        await shareItemService.replaceItemFields(String(item.id), { kind: 'book' })
+      } catch (e: unknown) {
+        reason = `电子书标题，本应改判 book 但写回失败：${(e as Error)?.message ?? e}`
+      }
+      return { outcome: 'skipped', detail: { ...emptyDetail(), reason } }
+    }
+
     // ① 反查成员资源，取一个带 fileTree 的资源作为证据（主绑定边优先，evidence 边兜底）
     const evidence = await this.findTreeEvidence(String(item.id))
     const tree = evidence?.fileTree?.tree ?? null
