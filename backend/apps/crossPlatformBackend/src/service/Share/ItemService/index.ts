@@ -323,23 +323,19 @@ export default class ShareItemService {
   /** 空壳日期包判定缓存：同一 share 在一次同步里会被多条 works 反复挂边，避免 N 次查库 */
   private readonly junkShareCache = new Map<string, { at: number; junk: boolean }>()
 
-  /** 该资源是否为空壳日期包（缓存 60 秒；查不到资源时按非空壳处理，宁放行不误杀） */
+  /** 该资源是否为空壳日期包（缓存 60 秒；fileCountPath 取 treeFileCount 生成列投影，与 ShareRepository 同口径） */
   private async isJunkPackage(shareId: string): Promise<boolean> {
     const hit = this.junkShareCache.get(shareId)
     if (hit && Date.now() - hit.at < 60_000) return hit.junk
-    let junk = false
-    try {
-      const row = await Share.findByPk(shareId, { attributes: ['title', 'fileTree', 'fileCountPath'] })
-      if (row) {
-        junk = isJunkPackageShare({
-          title: row.get('title'),
-          fileTree: row.get('fileTree') as unknown,
-          fileCountPath: row.get('fileCountPath') ?? null
-        })
-      }
-    } catch (e) {
-      logWarn(`${this.logTag} 空壳包判定失败 shareId=${shareId.slice(0, 8)}（按非空壳放行）`, { error: (e as Error).message })
-    }
+    const row = await Share.findByPk(shareId, {
+      attributes: ['title', 'fileTree', [literal('`treeFileCount`'), 'fileCountPath']]
+    })
+    if (!row) throw new BusinessError(`空壳包判定找不到资源 shareId=${shareId}`)
+    const junk = isJunkPackageShare({
+      title: row.get('title'),
+      fileTree: row.get('fileTree') as unknown,
+      fileCountPath: row.get('fileCountPath')
+    })
     this.junkShareCache.set(shareId, { at: Date.now(), junk })
     return junk
   }
