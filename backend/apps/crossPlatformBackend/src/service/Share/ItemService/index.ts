@@ -351,11 +351,13 @@ export default class ShareItemService {
     itemId: string,
     evidence: ItemEvidence | null,
     contentConfidence: number | null,
-    options?: { transaction?: Transaction }
+    options?: { transaction?: Transaction; skipJunkCheck?: boolean }
   ): Promise<void> {
     // 空壳日期包（`2026年12月26日` 这类无内容更新包）禁止建边：其标题会被识别成随机作品，
     // 一旦挂边就整包并进真实作品（线上「抱紧我的电竞老公」曾挂 48 条）。手动挂边放行，管理员说了算。
-    if (!evidence?.manual && (await this.isJunkPackage(shareId))) {
+    // skipJunkCheck：调用方已按文件树证明该包内有具体作品（日期包拆条），treeFileCount 生成列
+    // 对这类包的计数并不可靠（实测有内容的包也记 0/1），不能再按空壳拦。
+    if (!evidence?.manual && !options?.skipJunkCheck && (await this.isJunkPackage(shareId))) {
       logWarn(`${this.logTag} 跳过空壳日期包建边 shareId=${shareId.slice(0, 8)} itemId=${itemId.slice(0, 8)}`)
       return
     }
@@ -441,7 +443,8 @@ export default class ShareItemService {
   async upsertItemsFromWorks(
     shareId: string,
     works: WorkItem[],
-    primary?: { itemId: string | null; title: string | null; kind: string }
+    primary?: { itemId: string | null; title: string | null; kind: string },
+    options?: { skipJunkCheck?: boolean }
   ): Promise<string[]> {
     const writtenItemIds: string[] = []
     for (const w of works ?? []) {
@@ -466,7 +469,8 @@ export default class ShareItemService {
           shareId,
           primary.itemId,
           adoptedEvidence,
-          typeof w.contentConfidence === 'number' ? w.contentConfidence : null
+          typeof w.contentConfidence === 'number' ? w.contentConfidence : null,
+          options
         )
         logDebug(`${this.logTag} works 归一到主绑定 shareId=${shareId.slice(0, 8)} work="${w.title}" → item=${primary.itemId.slice(0, 8)}`)
         writtenItemIds.push(primary.itemId)
@@ -496,7 +500,8 @@ export default class ShareItemService {
         shareId,
         itemId,
         evidence,
-        typeof w.contentConfidence === 'number' ? w.contentConfidence : null
+        typeof w.contentConfidence === 'number' ? w.contentConfidence : null,
+        options
       )
       writtenItemIds.push(itemId)
     }
@@ -548,12 +553,12 @@ export default class ShareItemService {
         works += plan.works.length
         dropped += plan.dropped
         // 交给既有的「works → 条目 + 边」写入路径：按 groupKey 归并同作、evidence 带树路径
-        const itemIds = await this.upsertItemsFromWorks(e.shareId, plan.works as any)
+        const itemIds = await this.upsertItemsFromWorks(e.shareId, plan.works as any, undefined, { skipJunkCheck: true })
         created += itemIds.length
       }
-      // 拆完隐藏原包条目：它只是「某天的更新包」，不是作品，不该留在 pending 里反复识别
-      if (works > 0 && item.get('status') !== 0) {
-        await item.update({ status: 0 })
+      // 拆完隐藏原包条目（status=1）：它只是「某天的更新包」，不是作品，不该留在 pending 里反复识别
+      if (works > 0 && item.get('status') !== 1) {
+        await item.update({ status: 1 })
       }
       out.push({ itemId, title, works, dropped, created, reason: works > 0 ? undefined : '包内没有可拆的作品（空树或全是样片）' })
     }
