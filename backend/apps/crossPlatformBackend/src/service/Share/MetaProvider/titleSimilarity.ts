@@ -66,7 +66,10 @@ export function titleIdentity(raw: string): TitleIdentity {
   // 结尾孤立数字（前面是汉字，如 喜人奇妙夜3）
   const tail = s.match(/^(.*?[\p{Script=Han}])\s*(\d{1,2})\s*$/u)
   if (tail) { season = Number(tail[2]) || season; s = tail[1] }
-  const base = s.replace(/[\s·・、,，。.｜|/\\\-—_:：()（）【】\[\]]/gu, '').toLowerCase()
+  // 主干归一：只留字母与数字（2027-01-02）。原先按符号白名单剔除，漏了「！」「!」「？」
+  // 这类红果/优酷常见的标题尾巴——「末世降临我以长刀斩神魔！」与不带叹号的查询词主干不等，
+  // 候选被 titleMatchScore 判 -1 直接丢弃，看上去像「四源都没收录」。
+  const base = s.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
   return { base, season }
 }
 
@@ -106,9 +109,13 @@ export function isTitleMatch(query: string, candidateTitle: string, threshold = 
 export function titleMatchScore(query: string, candidateTitle: string): number {
   const ia = titleIdentity(query)
   const ib = titleIdentity(candidateTitle)
-  if (ia.base !== ib.base || seasonConflict(ia.season, ib.season)) return -1
+  // 只有「季号明确冲突」才硬否决。主干不等不再直接返回 -1：isTitleMatch 已用编辑距离/包含关系
+  // 放行「末世降临我以长刀斩神魔」↔「末世降临我以长刀斩神魔！」这类标点差异，
+  // 打分却按主干严格相等否决，两边口径打架 → 候选永远挑不出来（2027-01-02 修复）。
+  if (seasonConflict(ia.season, ib.season)) return -1
   let score = 0
-  if (ia.base === ib.base) score += 100
+  if (ia.base && ia.base === ib.base) score += 100
+  else if (ia.base.length >= 2 && ib.base.length >= 2 && (ia.base.includes(ib.base) || ib.base.includes(ia.base))) score += 40
   // 季号一致优先：都明确且相同 +50；query 未标季（0）时不加分，让无季标题排在明确匹配之后
   if (ia.season > 0 && ia.season === ib.season) score += 50
   else if (ia.season === 0 && ib.season === 0) score += 20
@@ -125,7 +132,7 @@ export function pickBestTitleMatch<T extends { title: string }>(
   candidates: T[]
 ): T | null {
   let best: T | null = null
-  let bestScore = -1
+  let bestScore = Number.NEGATIVE_INFINITY
   for (const c of candidates) {
     if (!isTitleMatch(query, c.title)) continue
     const score = titleMatchScore(query, c.title)
