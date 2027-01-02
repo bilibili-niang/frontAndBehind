@@ -15,6 +15,7 @@ import { metaMatchService, type RebindFieldMask } from '@/service/Share/MetaMatc
 import { shareRematchBatchService, REMATCH_BATCH_LIMIT, normalizeRematchFieldMask } from '@/service/Share/RematchBatchService'
 import { frameCoverBatchService, FRAME_COVER_BATCH_LIMIT } from '@/service/Share/FrameCoverService/FrameCoverBatchService'
 import { isMetaSource, providers } from '@/service/Share/MetaProvider'
+import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorCode, getErrorMessage } from '@/types/controller'
@@ -617,7 +618,7 @@ class ShareMetaAdminController {
   async adminMetaProviderTest(ctx: Context) {
     try {
       const payload = ((ctx as KoaContextWithUser).parsed?.body ?? ctx.request.body) as
-        | { query?: string; sources?: string[]; limit?: number }
+        | { query?: string; sources?: string[]; limit?: number; chain?: boolean }
         | undefined
       const query = String(payload?.query ?? '').trim()
       if (!query) {
@@ -647,7 +648,20 @@ class ShareMetaAdminController {
           results.push({ source, ok: false, ms: Date.now() - startedAt, error: String(getErrorMessage(e) || (e as Error)?.message || e).slice(0, 200) })
         }
       }
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '探测完成', data: { query, results } })
+      // 需要时再跑一次「真实编排链」（TMDB → 优酷 → Bangumi → 豆瓣 → 红果）：
+      // 单源都搜得到、链条却返回 null 时，用它区分是相似度守卫拦截还是详情取不到
+      let chain: Record<string, unknown> | null = null
+      if (payload?.chain) {
+        try {
+          const hit = await enrichByTitleMultiSource(query, 'tv')
+          chain = hit
+            ? { hit: true, source: hit.source, matchedTitle: hit.matchedTitle, title: hit.meta?.title ?? null }
+            : { hit: false }
+        } catch (e) {
+          chain = { hit: false, error: String(getErrorMessage(e) || (e as Error)?.message || e).slice(0, 200) }
+        }
+      }
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '探测完成', data: { query, results, chain } })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '探测失败', data: null })
     }
