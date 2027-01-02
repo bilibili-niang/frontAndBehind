@@ -599,6 +599,60 @@ class ShareMetaAdminController {
     }
   }
 
+  /**
+   * 元数据源逐源探测（2027-01-02）：同一标题挨个打各个 Provider 的 search，
+   * 返回每源的耗时 / 命中数 / 首条标题 / 异常信息。
+   *
+   * 为什么需要它：LLM 批跑只知道「四源都没命中」，看不到是「真没收录」还是「某源在线上挂了」——
+   * 红果短剧 SDK 的搜索异常此前只会落 detailOnly 日志（app_log），后台无从观测，
+   * 曾出现「红果本地能搜到、线上却全 miss」而无人发现的情况。
+   */
+  @routeConfig({
+    method: 'post',
+    path: '/admin/share/meta-provider/test',
+    summary: '元数据源逐源探测（按标题分别搜索各来源，返回命中与异常）',
+    tags: ['资源分享-后台']
+  })
+  @middlewares([jwtMust, roleMust('admin')])
+  async adminMetaProviderTest(ctx: Context) {
+    try {
+      const payload = ((ctx as KoaContextWithUser).parsed?.body ?? ctx.request.body) as
+        | { query?: string; sources?: string[]; limit?: number }
+        | undefined
+      const query = String(payload?.query ?? '').trim()
+      if (!query) {
+        ctx.body = ctxBody({ success: false, code: ResponseCode.BAD_REQUEST, msg: '缺少 query（要探测的标题）', data: null })
+        return
+      }
+      const limit = Math.min(10, Math.max(1, Number(payload?.limit) || 5))
+      const wanted = Array.isArray(payload?.sources) && payload!.sources!.length
+        ? payload!.sources!
+        : (Object.keys(providers) as string[])
+      const results: Array<Record<string, unknown>> = []
+      for (const source of wanted) {
+        if (!isMetaSource(source)) {
+          results.push({ source, ok: false, error: '未知来源' })
+          continue
+        }
+        const startedAt = Date.now()
+        try {
+          const r = await providers[source].search(query, 'multi', 1)
+          const items = (r?.results ?? []).slice(0, limit).map((it) => ({
+            title: it.title,
+            externalId: it.externalId,
+            mediaType: it.mediaType
+          }))
+          results.push({ source, ok: true, ms: Date.now() - startedAt, count: (r?.results ?? []).length, items })
+        } catch (e) {
+          results.push({ source, ok: false, ms: Date.now() - startedAt, error: String(getErrorMessage(e) || (e as Error)?.message || e).slice(0, 200) })
+        }
+      }
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '探测完成', data: { query, results } })
+    } catch (e) {
+      ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '探测失败', data: null })
+    }
+  }
+
 }
 
 export { ShareMetaAdminController }
