@@ -618,7 +618,7 @@ class ShareMetaAdminController {
   async adminMetaProviderTest(ctx: Context) {
     try {
       const payload = ((ctx as KoaContextWithUser).parsed?.body ?? ctx.request.body) as
-        | { query?: string; sources?: string[]; limit?: number; chain?: boolean }
+        | { query?: string; sources?: string[]; limit?: number; chain?: boolean; withDetail?: boolean }
         | undefined
       const query = String(payload?.query ?? '').trim()
       if (!query) {
@@ -638,11 +638,21 @@ class ShareMetaAdminController {
         const startedAt = Date.now()
         try {
           const r = await providers[source].search(query, 'multi', 1)
-          const items = (r?.results ?? []).slice(0, limit).map((it) => ({
-            title: it.title,
-            externalId: it.externalId,
-            mediaType: it.mediaType
-          }))
+          const top = (r?.results ?? []).slice(0, limit)
+          const items: Array<Record<string, unknown>> = []
+          for (const it of top) {
+            const row: Record<string, unknown> = { title: it.title, externalId: it.externalId, mediaType: it.mediaType }
+            // 需要时顺带验证 fetchDetail：搜得到但详情取不到时，链条会在这里静悄悄 return null
+            if (payload?.withDetail) {
+              try {
+                const meta = await providers[source].fetchDetail(it.externalId, it.mediaType)
+                row.detail = { ok: true, tmdbId: meta?.tmdbId ?? null, title: meta?.title ?? null, poster: !!meta?.posterPath }
+              } catch (e) {
+                row.detail = { ok: false, error: String(getErrorMessage(e) || (e as Error)?.message || e).slice(0, 160) }
+              }
+            }
+            items.push(row)
+          }
           results.push({ source, ok: true, ms: Date.now() - startedAt, count: (r?.results ?? []).length, items })
         } catch (e) {
           results.push({ source, ok: false, ms: Date.now() - startedAt, error: String(getErrorMessage(e) || (e as Error)?.message || e).slice(0, 200) })
