@@ -16,6 +16,7 @@ import { shareRematchBatchService, REMATCH_BATCH_LIMIT, normalizeRematchFieldMas
 import { frameCoverBatchService, FRAME_COVER_BATCH_LIMIT } from '@/service/Share/FrameCoverService/FrameCoverBatchService'
 import { isMetaSource, providers } from '@/service/Share/MetaProvider'
 import { enrichByTitleMultiSource } from '@/service/Share/MetaProvider/multiSourceEnrich'
+import { pickBestTitleMatch } from '@/service/Share/MetaProvider/titleSimilarity'
 import { jwtMust } from '@/middleware'
 import { roleMust } from '@/middleware/permission'
 import { getErrorCode, getErrorMessage } from '@/types/controller'
@@ -618,7 +619,7 @@ class ShareMetaAdminController {
   async adminMetaProviderTest(ctx: Context) {
     try {
       const payload = ((ctx as KoaContextWithUser).parsed?.body ?? ctx.request.body) as
-        | { query?: string; sources?: string[]; limit?: number; chain?: boolean; withDetail?: boolean }
+        | { query?: string; sources?: string[]; limit?: number; chain?: boolean; withDetail?: boolean; trace?: boolean }
         | undefined
       const query = String(payload?.query ?? '').trim()
       if (!query) {
@@ -671,7 +672,45 @@ class ShareMetaAdminController {
           chain = { hit: false, error: String(getErrorMessage(e) || (e as Error)?.message || e).slice(0, 200) }
         }
       }
-      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '探测完成', data: { query, results, chain } })
+      // trace：把编排链的每一步拆开跑一遍（TMDB → 优酷 → Bangumi → 豆瓣 → 红果），
+      // 逐步记录「候选数 / 守卫挑中的候选 / 详情结果」，用于定位链条为何整体返回 null
+      let trace: Array<Record<string, unknown>> | null = null
+      if (payload?.trace) {
+        trace = []
+        try {
+          const tmdbMeta = await tmdbMetaService.enrichByTitle(query)
+          trace.push({
+            step: 'tmdb',
+            tmdbId: tmdbMeta?.tmdbId ?? null,
+            notFound: (tmdbMeta as any)?.notFound ?? null,
+            title: tmdbMeta?.title ?? null
+          })
+        } catch (e) {
+          trace.push({ step: 'tmdb', error: String((e as Error)?.message ?? e).slice(0, 160) })
+        }
+        for (const source of ['youku', 'bangumi', 'douban', 'hongguo'] as const) {
+          const row: Record<string, unknown> = { step: source }
+          try {
+            const r = await providers[source].search(query, 'multi', 1)
+            const cands = (r?.results ?? []).filter((c) => c.mediaType !== 'book')
+            row.candidates = cands.length
+            const picked = pickBestTitleMatch(query, cands)
+            row.picked = picked ? { title: picked.title, externalId: picked.externalId } : null
+            if (picked) {
+              try {
+                const meta = await providers[source].fetchDetail(picked.externalId, picked.mediaType)
+                row.detail = { ok: true, tmdbId: meta?.tmdbId ?? null, title: meta?.title ?? null }
+              } catch (e) {
+                row.detail = { ok: false, error: String(getErrorMessage(e) || (e as Error)?.message || e).slice(0, 160) }
+              }
+            }
+          } catch (e) {
+            row.error = String((e as Error)?.message ?? e).slice(0, 160)
+          }
+          trace.push(row)
+        }
+      }
+      ctx.body = ctxBody({ success: true, code: ResponseCode.OK, msg: '探测完成', data: { query, results, chain, trace } })
     } catch (e) {
       ctx.body = ctxBody({ success: false, code: getErrorCode(e), msg: getErrorMessage(e) || '探测失败', data: null })
     }
