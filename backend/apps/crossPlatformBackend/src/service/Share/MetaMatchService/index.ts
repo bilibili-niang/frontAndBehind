@@ -117,6 +117,10 @@ export interface RebindAuditSnapshot {
   metaId: number | string | null
 }
 
+/** 全平台搜索整体超时预算：小于前端 request.ts 的 30s 超时，大于生产各源实测最慢耗时（~3.6s）。
+ *  单个慢源（如 TMDB 固定 IP + DNS 双 15s 超时）不应拖垮整次响应，导致已成功源的结果一起丢失。 */
+const SEARCH_ALL_TIMEOUT_MS = 12000
+
 /**
  * 从变更前快照 + 本次勾选推导变更后快照（纯函数，导出供单测）。
  * 口径与 rebindWithMask 事务内实际写入一致：只有 tmdbMeta 勾选才换主绑定身份，
@@ -209,20 +213,39 @@ export default class MetaMatchService {
     const sourceKeys = Object.keys(providers) as SearchableMetaSource[]
 
     // 步骤 4 弹性加固：p-limit(4) 控制同时打外的源数量——单源被墙/超时不再占满出口连接，
-    // 慢源与快源交错排队，整体延迟更平稳（单源失败仍由 allSettled 逐源降级）
+    // 慢源与快源交错排队，整体延迟更平稳（单源失败仍逐源降级）
     const limit = pLimit(4)
-    const settled = await Promise.allSettled(
-      sourceKeys.map(source => limit(() => getMetaProvider(source).search(keyword, 'multi', page)))
+    const outcomes = new Array<PromiseSettledResult<MetaSearchResult> | undefined>(sourceKeys.length)
+    const tasks = sourceKeys.map((source, i) =>
+      limit(() => getMetaProvider(source).search(keyword, 'multi', page))
+        .then(
+          value => { outcomes[i] = { status: 'fulfilled', value } },
+          reason => { outcomes[i] = { status: 'rejected', reason } }
+        )
     )
+
+    // 整体超时预算：到点即返回，未完成源按「超时失败」降级，不让单个慢源拖垮已成功源的结果。
+    // 底层请求已被上方 .then 双分支消费，超时后自然结束，不会产生 unhandled rejection。
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([
+        Promise.all(tasks),
+        new Promise<void>(resolve => { timer = setTimeout(resolve, SEARCH_ALL_TIMEOUT_MS) })
+      ])
+    } finally {
+      if (timer) clearTimeout(timer)
+    }
 
     const result = {} as MetaSearchAllResult['sources']
     sourceKeys.forEach((source, i) => {
-      const outcome = settled[i]
-      if (outcome.status === 'fulfilled') {
+      const outcome = outcomes[i]
+      if (outcome?.status === 'fulfilled') {
         result[source] = { ...outcome.value, ok: true, error: null }
       } else {
-        // 单来源失败只降级该来源（如 bangumi 未配反代），不让整体搜索报错
-        const error = outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason)
+        // 单来源失败只降级该来源（如 bangumi 未配反代）；超时未完成也显式标记，不伪造空结果冒充成功
+        const error = outcome
+          ? outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason)
+          : `搜索超时（超过 ${SEARCH_ALL_TIMEOUT_MS}ms 未完成）`
         detailOnlyLogger.warn(`[MetaMatchService] 全平台搜索 ${source} 失败: ${error.slice(0, 200)}`)
         result[source] = { results: [], totalResults: 0, totalPages: 0, ok: false, error }
       }
