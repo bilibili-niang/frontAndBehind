@@ -100,9 +100,20 @@ export function isTitleMatch(query: string, candidateTitle: string, threshold = 
   // 主干相等（去季号后）——最高置信，含「喜人奇妙夜3」↔「喜人奇妙夜 第三季」
   if (ia.base && ia.base === ib.base) return true
   if (editSimilarity(a, b) >= threshold) return true
-  // 包含关系且较短主干 ≥2 字，避免单字误命中
-  if (ia.base.length >= 2 && ib.base.length >= 2 && (ia.base.includes(ib.base) || ib.base.includes(ia.base))) return true
+  // 包含关系：较短主干 ≥2 字且长度占比 ≥60%（2027-01-02 收紧）。
+  // 原实现只要「短主干被长主干包含」就放行，导致十几字的短剧「扶摇直上我亲手掀翻侯府后院」
+  // 被 Bangumi 的老剧《扶摇》一票命中——链条在红果之前就返回，短剧被绑到不相关老片上。
+  // 季号/形式后缀差异（喜人奇妙夜3 ↔ 喜人奇妙夜 第三季）走上面主干相等分支，不受此约束。
+  if (isContainmentMatch(ia.base, ib.base)) return true
   return false
+}
+
+/** 主干包含且长度接近（防「扶摇」吞掉「扶摇直上我亲手掀翻侯府后院」这类短主干误命中） */
+function isContainmentMatch(a: string, b: string): boolean {
+  if (a.length < 2 || b.length < 2) return false
+  const [shortBase, longBase] = a.length <= b.length ? [a, b] : [b, a]
+  if (!longBase.includes(shortBase)) return false
+  return shortBase.length / longBase.length >= 0.6
 }
 
 /** 候选打分：优先季号精确一致 + 主干相等，再退包含/编辑距离。分数越高越该选。 */
@@ -115,7 +126,7 @@ export function titleMatchScore(query: string, candidateTitle: string): number {
   if (seasonConflict(ia.season, ib.season)) return -1
   let score = 0
   if (ia.base && ia.base === ib.base) score += 100
-  else if (ia.base.length >= 2 && ib.base.length >= 2 && (ia.base.includes(ib.base) || ib.base.includes(ia.base))) score += 40
+  else if (isContainmentMatch(ia.base, ib.base)) score += 40
   // 季号一致优先：都明确且相同 +50；query 未标季（0）时不加分，让无季标题排在明确匹配之后
   if (ia.season > 0 && ia.season === ib.season) score += 50
   else if (ia.season === 0 && ib.season === 0) score += 20
